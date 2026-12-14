@@ -2,7 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import sys, threading
+import sys, threading, time
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(root))
 from qa_browser import launch_chromium
@@ -13,6 +13,16 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(200); self.send_header('Content-Type','application/javascript'); self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)
         else: super().do_GET()
     def log_message(self,*args): pass
+def wait_until(page, predicate, timeout=15):
+    # Use a DevTools function evaluation, not wait_for_function's string eval:
+    # the production CSP intentionally disallows unsafe-eval.
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if page.evaluate(predicate):
+            return
+        time.sleep(0.1)
+    raise AssertionError(f"Timed out waiting for {predicate}")
+
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dist'))) as server,sync_playwright() as p:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     origin=f'http://127.0.0.1:{server.server_port}'; site=origin+'/web/'
@@ -20,9 +30,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dis
     context=browser.new_context(service_workers='allow')
     context.route('**/*',lambda route:route.continue_() if route.request.url.startswith(origin+'/') else route.abort())
     page=context.new_page(); page.goto(site,wait_until='load')
-    page.wait_for_function("navigator.serviceWorker.getRegistration().then(r=>Boolean(r?.active))",timeout=15000)
+    wait_until(page, "() => navigator.serviceWorker.getRegistration().then(r => Boolean(r?.active))")
     page.reload(wait_until='domcontentloaded')
-    page.wait_for_function('Boolean(navigator.serviceWorker.controller)',timeout=15000)
+    wait_until(page, "() => Boolean(navigator.serviceWorker.controller)")
     entries=page.evaluate("""async()=>{const names=await caches.keys(); const keys=[];for(const name of names){const c=await caches.open(name);keys.push(...(await c.keys()).map(r=>r.url));}return keys.sort()}""")
     assert entries==[site+'offline.css',site+'offline.html'],entries
     context.set_offline(True)

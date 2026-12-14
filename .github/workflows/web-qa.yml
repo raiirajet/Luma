@@ -106,16 +106,29 @@ jobs:
           python3 -m pip install --disable-pip-version-check -r requirements-qa.txt
           python3 -m playwright install --with-deps chromium
       - name: Run desktop and mobile web regression
+        shell: bash
         run: |
-          python3 qa_regression.py
-          python3 test_swipe_pointer.py
-          python3 tests/web_storage_smoke.py
-          python3 tests/web_privacy_smoke.py
-          python3 tests/web_photo_order_smoke.py
-          python3 tests/web_release199_smoke.py
-          python3 tests/web_release201_smoke.py
-          python3 tests/web_design_smoke.py
-          python3 tests/web_phase5_smoke.py
-          python3 tests/web_pwa.py
-          python3 tests/web_mvp.py
-          python3 tests/web_security.py
+          set -euo pipefail
+          result=0
+          for script in qa_regression.py \
+            test_swipe_pointer.py \
+            tests/web_storage_smoke.py \
+            tests/web_privacy_smoke.py \
+            tests/web_photo_order_smoke.py \
+            tests/web_release199_smoke.py \
+            tests/web_release201_smoke.py \
+            tests/web_design_smoke.py \
+            tests/web_phase5_smoke.py \
+            tests/web_pwa.py \
+            tests/web_mvp.py \
+            tests/web_security.py; do
+            echo "::group::$script"
+            if python3 "$script"; then
+              echo "PASS $script"
+            else
+              echo "::error file=$script::Regression failed"
+              result=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$result"
