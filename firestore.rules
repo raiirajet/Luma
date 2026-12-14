@@ -82,7 +82,8 @@ service cloud.firestore {
       let pattern = 'https://firebasestorage[.]googleapis[.]com/v0/b/limba-auto[.]firebasestorage[.]app/o/listings%2F'
         + data.uid + '%2F' + listingId + '%2F'
         + (allowReplacement ? '((clean-)?[0-5][.](jpg|png|webp)|replace-[a-f0-9-]{36}[.]jpg)' : '(clean-)?[0-5][.](jpg|png|webp)') + '[?].*';
-      return hasValidImageShape(data)
+      return images is list && count >= 1 && count <= 6
+        && data.image == images[0]
         && isValidImageUrl(images[0], pattern)
         && (count < 2 || isValidImageUrl(images[1], pattern))
         && (count < 3 || isValidImageUrl(images[2], pattern))
@@ -198,8 +199,15 @@ service cloud.firestore {
         ));
     }
 
+    // Preserve the original full validation for legacy creates and direct edits.
     function isValidListing(data, listingId, allowReplacement) {
-      return isValidImages(data, listingId, allowReplacement) && isValidListingMetadata(data);
+      return hasListingFields(data) && hasValidListingText(data) && hasValidListingSpecs(data)
+        && data.createdAt is timestamp
+        && isValidImages(data, listingId, allowReplacement)
+        && (!('photoDetails' in data) || isValidPhotoDetails(data.photoDetails, data.images.size()))
+        && (!('batteryReport' in data) || (
+          data.batteryReport is map && isValidBatteryReport(data.batteryReport)
+        ));
     }
 
     // =============================================================
@@ -515,11 +523,9 @@ service cloud.firestore {
         && canSetSellerType(data)
         && data.createdAt == request.time
         && !hasModerationHold(listingId)
-        && hasValidImageShape(data)
-        && (hasPreparedPhotos(data, listingId)
-          || (!requiresSecureWrites() && !exists(/databases/$(database)/documents/listingUploads/$(listingId))
-            && isValidImages(data, listingId, false)))
-        && isValidListingMetadata(data);
+        && (exists(/databases/$(database)/documents/listingUploads/$(listingId))
+          ? (hasPreparedPhotos(data, listingId) && hasValidImageShape(data) && isValidListingMetadata(data))
+          : (!requiresSecureWrites() && isValidListing(data, listingId, false)));
     }
 
     match /listings/{listingId} {

@@ -1,10 +1,17 @@
 import fs from 'node:fs';
-import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { initializeTestEnvironment, assertFails, assertSucceeds as checkSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query,
   serverTimestamp, setDoc, updateDoc, where, writeBatch
 } from 'firebase/firestore';
 import { getBytes, ref, uploadBytes } from 'firebase/storage';
+
+// Preserve the original assertion and report its call site for unexpected denials.
+async function assertSucceeds(operation) {
+  const location = new Error().stack?.split('\n')[2]?.trim();
+  try { return await checkSucceeds(operation); }
+  catch (error) { console.error('UNEXPECTED DENIAL:', location); throw error; }
+}
 
 const projectId = process.env.GCLOUD_PROJECT?.startsWith('demo-') ? process.env.GCLOUD_PROJECT : 'demo-limba';
 const host = '127.0.0.1';
@@ -214,6 +221,7 @@ try {
   const allPhotos = Array.from({ length: 6 }, (_, slot) => photoUrl('all-photos', 'alice', `${slot}.jpg`));
   const allPhotoDetails = Object.fromEntries(allPhotos.map((_, slot) => [String(slot), photoDetails['0']]));
   const fullListing = doc(dbA, 'listings', 'all-photos');
+  console.log('CHECK legacy six-photo listing');
   await assertSucceeds(setDoc(fullListing, {
     ...car('all-photos'), fuel: 'electric', image: allPhotos[0], images: allPhotos,
     photoDetails: allPhotoDetails, batteryReport, modelExtension: 'Special', title: 'Nissan GT-R Special',
@@ -221,6 +229,7 @@ try {
     engineName: 'Electric', engineCapacity: 0
   }));
   await assertSucceeds(updateDoc(fullListing, { price: 29000 }));
+  console.log('PASS legacy six-photo listing and edit');
 
   await assertSucceeds(getDocs(query(collection(dbGuest, 'listings'), where('status', '==', 'active'))));
 

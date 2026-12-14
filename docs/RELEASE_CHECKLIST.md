@@ -8,7 +8,8 @@
 - [x] Node-22-Recovery: npm-generierte Manifeste anhand SHA256 geprüft und übernommen; `npm ci --engine-strict` erfolgreich, 16 Backendtests bestanden, 7 ohne Emulator übersprungen. Compat 2.1.7 / Database 1.1.5.
 - [x] Playwright-/Chromium-Installation auf Ubuntu 24.04 erfolgreich; neun Browser-Skripte bestanden. PWA-Test scheiterte an CSP-verbotenem String-eval; Test korrigiert, CSP unverändert. Alle zwölf Skripte werden bei der nächsten CI einzeln ausgewertet.
 - [x] Offizieller Gradle-8.9-Wrapper in GitHub-QA erzeugt und damit Kotlin, Unit-Tests und Lint bestanden; vier Wrapperdateien per SHA256 verifiziert und übernommen.
-- [x] Reguläre Node-22-Installation und Start beider Firebase-Emulatoren erfolgreich. Firestore-Ausdruckslimit bei atomarer Veröffentlichung identifiziert; Regeln gezielt vereinfacht, erneute echte Abnahme offen.
+- [x] Reguläre Node-22-Installation und Start beider Firebase-Emulatoren erfolgreich. Firestore-Ausdruckslimit bei atomarer Veröffentlichung identifiziert; Regeln gezielt vereinfacht, Legacy-Pfad wiederhergestellt; separate Regelabnahme weiterhin offen.
+- [x] Backend-Tests mit echten Emulatoren 23/23 erfolgreich, keine übersprungen.
 - [ ] Vollständiger neuer Web-Lauf und echte Firebase-Emulatorprüfung abzunehmen. Keine Produktionsfreigabe.
 
 **Version 2.0.2 – Teilpunkte:**
