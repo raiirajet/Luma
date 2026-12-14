@@ -476,7 +476,11 @@ try {
   };
   await assertFails(listingBatch(dbA, car(secureId)));
   await assertFails(listingBatch(dbB, { ...secureCar, uid: 'bob' }));
+  await assertFails(listingBatch(dbA, { ...secureCar, image: photoUrl(secureId) }));
+  await assertFails(listingBatch(dbA, { ...secureCar, description: 'too short' }));
+  console.log('CHECK atomic prepared listing + upload grant + draft');
   await assertSucceeds(listingBatch(dbA, secureCar));
+  console.log('PASS atomic prepared listing + upload grant + draft');
   await assertFails(setDoc(draft, { ...initialDraft, revision: 4 }));
   await assertSucceeds(setDoc(draft, { ...initialDraft, draftId: 'test-generation-02' }));
   await assertSucceeds(setDoc(draft, {
@@ -497,7 +501,9 @@ try {
     engineName: 'Electric', engineCapacity: 0
   });
   fullBatch.update(doc(dbA, 'listingUploads', fullSecure), { used: true });
+  console.log('CHECK atomic prepared six-photo listing');
   await assertSucceeds(fullBatch.commit());
+  console.log('PASS atomic prepared six-photo listing');
   await assertSucceeds(getDoc(doc(dbGuest, secureListing.path)));
   await assertFails(updateDoc(secureListing, {
     image: photoUrl(secureId), images: [photoUrl(secureId)]

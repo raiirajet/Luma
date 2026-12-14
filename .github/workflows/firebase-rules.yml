@@ -45,4 +45,4 @@ jobs:
           npm ci --prefix functions --engine-strict
           npm install --no-save firebase@12.6.0 @firebase/rules-unit-testing@5.0.0
       - name: Start emulators and verify access-control rules and Cloud Functions
-        run: npx -y firebase-tools@15.37.0 emulators:exec --project demo-limba --only firestore,storage "node tests/firebase_rules.test.mjs && npm test --prefix functions"
+        run: npx -y firebase-tools@15.37.0 emulators:exec --project demo-limba --only firestore,storage "bash scripts/test_firebase_emulators.sh"

@@ -69,14 +69,20 @@ service cloud.firestore {
       return url.matches(pattern) && url.size() <= 2048;
     }
 
+    // Server-issued prepared grants already contain the exact ordered sanitized URLs.
+    // Keep the shape and cover-image invariant independent of legacy URL validation.
+    function hasValidImageShape(data) {
+      return data.images is list && data.images.size() >= 1 && data.images.size() <= 6
+        && data.image == data.images[0];
+    }
+
     function isValidImages(data, listingId, allowReplacement) {
       let images = data.images;
       let count = images.size();
       let pattern = 'https://firebasestorage[.]googleapis[.]com/v0/b/limba-auto[.]firebasestorage[.]app/o/listings%2F'
         + data.uid + '%2F' + listingId + '%2F'
         + (allowReplacement ? '((clean-)?[0-5][.](jpg|png|webp)|replace-[a-f0-9-]{36}[.]jpg)' : '(clean-)?[0-5][.](jpg|png|webp)') + '[?].*';
-      return images is list && count >= 1 && count <= 6
-        && data.image == images[0]
+      return hasValidImageShape(data)
         && isValidImageUrl(images[0], pattern)
         && (count < 2 || isValidImageUrl(images[1], pattern))
         && (count < 3 || isValidImageUrl(images[2], pattern))
@@ -183,14 +189,17 @@ service cloud.firestore {
         && data.sellerType in ['privateSeller', 'dealer'];
     }
 
-    function isValidListing(data, listingId, allowReplacement) {
+    function isValidListingMetadata(data) {
       return hasListingFields(data) && hasValidListingText(data) && hasValidListingSpecs(data)
         && data.createdAt is timestamp
-        && isValidImages(data, listingId, allowReplacement)
         && (!('photoDetails' in data) || isValidPhotoDetails(data.photoDetails, data.images.size()))
         && (!('batteryReport' in data) || (
           data.batteryReport is map && isValidBatteryReport(data.batteryReport)
         ));
+    }
+
+    function isValidListing(data, listingId, allowReplacement) {
+      return isValidImages(data, listingId, allowReplacement) && isValidListingMetadata(data);
     }
 
     // =============================================================
@@ -506,9 +515,11 @@ service cloud.firestore {
         && canSetSellerType(data)
         && data.createdAt == request.time
         && !hasModerationHold(listingId)
-        && isValidListing(data, listingId, false)
+        && hasValidImageShape(data)
         && (hasPreparedPhotos(data, listingId)
-          || (!requiresSecureWrites() && !exists(/databases/$(database)/documents/listingUploads/$(listingId))));
+          || (!requiresSecureWrites() && !exists(/databases/$(database)/documents/listingUploads/$(listingId))
+            && isValidImages(data, listingId, false)))
+        && isValidListingMetadata(data);
     }
 
     match /listings/{listingId} {

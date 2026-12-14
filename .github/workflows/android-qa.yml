@@ -28,13 +28,11 @@ jobs:
           sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)
           test -n "$sdkmanager"
           "$sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Generate and verify official Gradle wrapper
+      - name: Verify checked-in official Gradle wrapper
         run: |
-          bash scripts/generate_gradle_wrapper.sh
-          for f in android/gradlew android/gradlew.bat android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.properties; do
-            sha256sum "$f"
-            base64 -w 1000 "$f" | sed "s|^|LIMBA_WRAPPER ${f} |"
-          done
+          printf '%s  %s\n' '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17' android/gradle/wrapper/gradle-wrapper.jar | sha256sum -c -
+          grep -Fx 'distributionSha256Sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab' android/gradle/wrapper/gradle-wrapper.properties
+          test -x android/gradlew
       - name: Compile, unit-test and lint without packaging
         working-directory: android
         run: ./gradlew --no-daemon --stacktrace :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug

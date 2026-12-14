@@ -1,5 +1,6 @@
 ## 2.0.2 – Build 27 (Entwicklung, nicht freigegeben)
 
+- Offizieller, SHA256-geprüfter Gradle-8.9-Wrapper aus erfolgreichem CI-Lauf eingecheckt; Android-QA verwendet `./gradlew`. Firebase-Regelausdrucksbudget für vorbereitete Uploads reduziert; vertrauenswürdige Grant-Bildliste muss exakt übereinstimmen, Legacy-Validierung und Metadatenprüfung bleiben erhalten. Echte Emulatorprüfung erneut erforderlich.
 - Web-QA: PWA-Regressionsprüfung ohne CSP-verbotenes String-eval; alle 12 Browser-Skripte auch bei Einzelfehlern ausführen und Fehlerstatus erhalten. Keine Änderung an CSP oder UI.
 - Node-22-Konflikt: npm-generierter und SHA256-verifizierter Lockfile übernommen; Database Compat 2.1.7/Database 1.1.5, strikte Installation und 16 Backendtests im isolierten GitHub-Runner erfolgreich. Sieben Emulatortests dort übersprungen; erneute echte Emulatorprüfung erforderlich.
 - CI-Stabilisierung: Web/Android/Firebase-QA auf Ubuntu 24.04 fixiert; isolierte Node-22-Kandidatenauflösung bei EBADENGINE, offizieller Wrapper-Generierungs- und Prüfschritt in Android-QA. Keine APK oder Deploy. Erster Android-QA-Lauf erfolgreich; neue Läufe noch offen.
