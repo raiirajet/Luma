@@ -1,15 +1,16 @@
 ## 2.0.2 – Build 27 (Entwicklung, nicht freigegeben)
 
-- Offizieller, SHA256-geprüfter Gradle-8.9-Wrapper aus erfolgreichem CI-Lauf eingecheckt; Android-QA verwendet `./gradlew`. Firebase-Regelausdrucksbudget für vorbereitete Uploads reduziert; vertrauenswürdige Grant-Bildliste muss exakt übereinstimmen, Legacy-Validierung und Metadatenprüfung bleiben erhalten. Echte Backend-Emulatortests 23/23 bestanden, separate Regeltests weiterhin offen. Legacy-Validierung unverändert wiederhergestellt und Regeltest-Fehlerpositionen ergänzt.
-- Web-QA: PWA-Regressionsprüfung ohne CSP-verbotenes String-eval; alle 12 Browser-Skripte auch bei Einzelfehlern ausführen und Fehlerstatus erhalten. Keine Änderung an CSP oder UI.
-- Node-22-Konflikt: npm-generierter und SHA256-verifizierter Lockfile übernommen; Database Compat 2.1.7/Database 1.1.5, strikte Installation und 16 Backendtests im isolierten GitHub-Runner erfolgreich. Sieben Emulatortests dort übersprungen; erneute echte Emulatorprüfung erforderlich.
-- CI-Stabilisierung: Web/Android/Firebase-QA auf Ubuntu 24.04 fixiert; isolierte Node-22-Kandidatenauflösung bei EBADENGINE, offizieller Wrapper-Generierungs- und Prüfschritt in Android-QA. Keine APK oder Deploy. Erster Android-QA-Lauf erfolgreich; neue Läufe noch offen.
+- GitHub-CI: alle drei QA-Workflows auf Code-Commit `327b5be` bestanden ([Android](https://github.com/raiirajet/Luma/actions/runs/49370209092), [Web](https://github.com/raiirajet/Luma/actions/runs/49370209251), [Firebase](https://github.com/raiirajet/Luma/actions/runs/49370209044)). Keine APK, kein Deploy, kein UI-Redesign.
+- Node-22-Konflikt durch npm-generierten und SHA256-verifizierten Lockfile mit Database Compat 2.1.7/Database 1.1.5 behoben; strikte Installation und 23/23 Backendtests mit echten Emulatoren, ohne übersprungene Tests.
+- Offiziellen Gradle-8.9-Wrapper aus erfolgreichem GitHub-QA-Lauf eingecheckt; Prüfsummenprüfung und `./gradlew` für Kotlin-Kompilierung, Unit-Tests und Lint ohne APK.
+- QA-Runner auf Ubuntu 24.04 fixiert. Playwright-/Chromium-Installation wieder erfolgreich, PWA-Test unter strikter CSP korrigiert; 46/46 automatisierte Tests und 12/12 Browser-Skripte bestanden. Alle Skripte laufen auch bei Einzelfehlern, Fehlerstatus bleibt erhalten.
+- Firestore-Ausdrucksbudget bei vorbereiteten Uploads reduziert; Legacy-Validierung erhalten, exakte serverseitige Grant-Bildliste, Eigentum, Ablauf, atomare Nutzung und Metadaten geprüft. Positive Sechs-Foto- und Entwurfs-Batches sowie Zugriffsregeltests mit Firestore-/Storage-Emulator bestanden.
 
 - Native Admin-Konsole mit rollenbasierten Listen, Kontosuche, Sperrentscheidungen, Meldungen, Löschanträgen, Händlerentscheidungen und Audit; Konto-/Dialogwechsel abgesichert.
 - Händlerwiderruf mit zwei unabhängigen Händleradministratoren, expliziter Vorschlags-ID, 24h Gültigkeit, separatem nicht öffentlich lesbarem Vorschlag, Audit und atomarem Pausieren von maximal 100 aktiven Händler-Inseraten; Paketzuordnung wird entfernt. Kein automatisches Wiederfreigeben.
 - Manuelle Händlerpakete: Katalog anlegen/stilllegen, befristet zuordnen/entfernen, aktive Berechtigung für individuelle Statistikzeiträume, Web/Android-Integration, Export und Demo-Löschung. Keine Preise oder Zahlungen.
 - Demo-Kontolöschung: passende Bucket-ID, zusätzliche eigene Nachrichten über Collection-Group und Root-Unterkollektionen prüfen, Checkpoints erneut ausführen. Demo-Fotomigration: CLI-Argumente repariert; `--after` und `--max-pages` validiert.
-- 27 neue Beschriftungen je 14 Sprachen, zusätzliche Backend-Doubles, Browser- und vorbereitete Emulatorprüfungen. Keine APK, kein Deploy; Build- und Produktionsabnahme offen.
+- 27 neue Beschriftungen je 14 Sprachen, zusätzliche Backend-Doubles, Browser- und vorbereitete Emulatorprüfungen. Keine APK, kein Deploy; automatisierte CI-Buildabnahme bestanden, Geräte- und Produktionsabnahme offen.
 
 ## 2.0.1 – Build 26 (Entwicklung, nicht freigegeben)
 

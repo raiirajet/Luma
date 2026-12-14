@@ -1,30 +1,28 @@
 # Limba Auto 2.0.2 / Build 27 — Abnahmecheckliste Phase 1–6
 
-**Freigabe: NICHT ERTEILT.** Stand 14.12.2026. Ein Häkchen bedeutet nur, dass die konkret genannte lokale Prüfung erfolgreich war. Implementiert oder simuliert ist kein Ersatz für produktionsnahe Abnahme. Vor einem öffentlichen Release sind insbesondere die P0-Blocker zu schliessen. Alle früheren Prüfberichte bleiben Bestandteil des Archivs. Details dieses Stabilisierungslaufs: [RELEASE_STABILIZATION.md](RELEASE_STABILIZATION.md).
+**Freigabe: NICHT ERTEILT.** Stand 14.12.2026. Ein Häkchen bedeutet nur, dass die konkret genannte lokale oder GitHub-CI-Prüfung erfolgreich war. Implementiert oder simuliert ist kein Ersatz für produktionsnahe Abnahme. Vor einem öffentlichen Release sind insbesondere die P0-Blocker zu schliessen. Alle früheren Prüfberichte bleiben Bestandteil des Archivs. Details dieses Stabilisierungslaufs: [RELEASE_STABILIZATION.md](RELEASE_STABILIZATION.md).
 
-**GitHub-CI-Stabilisierung (14.12.2026):**
-- [x] Android-QA auf Import-Commit `2f189a9`: Kotlin-Kompilierung, Unit-Tests und Lint erfolgreich; keine APK.
-- [x] Firebase-Installationsfehler EBADENGINE und Web-Runner-Inkompatibilität (Ubuntu 26.04/Playwright 1.57) in echten CI-Protokollen identifiziert.
-- [x] Node-22-Recovery: npm-generierte Manifeste anhand SHA256 geprüft und übernommen; `npm ci --engine-strict` erfolgreich, 16 Backendtests bestanden, 7 ohne Emulator übersprungen. Compat 2.1.7 / Database 1.1.5.
-- [x] Playwright-/Chromium-Installation auf Ubuntu 24.04 erfolgreich; neun Browser-Skripte bestanden. PWA-Test scheiterte an CSP-verbotenem String-eval; Test korrigiert, CSP unverändert. Alle zwölf Skripte werden bei der nächsten CI einzeln ausgewertet.
-- [x] Offizieller Gradle-8.9-Wrapper in GitHub-QA erzeugt und damit Kotlin, Unit-Tests und Lint bestanden; vier Wrapperdateien per SHA256 verifiziert und übernommen.
-- [x] Reguläre Node-22-Installation und Start beider Firebase-Emulatoren erfolgreich. Firestore-Ausdruckslimit bei atomarer Veröffentlichung identifiziert; Regeln gezielt vereinfacht, Legacy-Pfad wiederhergestellt; separate Regelabnahme weiterhin offen.
-- [x] Backend-Tests mit echten Emulatoren 23/23 erfolgreich, keine übersprungen.
-- [ ] Vollständiger neuer Web-Lauf und echte Firebase-Emulatorprüfung abzunehmen. Keine Produktionsfreigabe.
+**GitHub-CI-Stabilisierung (14.12.2026) – aktueller Prüfstand: Code-Commit `327b5be`**
+
+- [x] Node-22-Lockfile mit strikter Installation, npm-generierten Manifesten und SHA256-Abgleich; Compat 2.1.7 / Database 1.1.5.
+- [x] [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49370209092): offizieller eingecheckter Gradle-8.9-Wrapper geprüft, Java 17 / SDK 35, Kotlin-Kompilierung, Unit-Tests, Lint; keine APK.
+- [x] [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49370209251): Ubuntu 24.04, Playwright/Chromium, 46/46 automatisierte Tests, 12/12 Browser-Skripte; PWA-Registrierung, Offline-Fallback, Inserat-Lebenszyklus und CSP bestanden.
+- [x] [Firebase-QA](https://github.com/raiirajet/Luma/actions/runs/49370209044): strikte npm-Installation, echte Firestore-/Storage-Emulatoren, Zugriffsregelprüfung, klassische und vorbereitete Sechs-Foto-Inserate sowie atomarer Inserat-/Uploadgrant-/Entwurfs-Batch erfolgreich; 23/23 Backendtests, keine übersprungen.
+- [ ] Geräte-/FCM-Abnahme, produktive Migration/Löschung, App Check, Staging-/Lasttests und rechtliche/fachliche Freigabe bleiben offen. Keine APK, kein Deploy. Ältere Prüfberichte und untenstehende historische Blocker sind hinsichtlich der jetzt bestandenen CI-Prüfungen überholt.
 
 **Version 2.0.2 – Teilpunkte:**
 
 - [x] 46/46 Node-Backend-/PWA-Tests mit Doubles, 8/8 lokale Browser-Smoketest-Skripte, Kotlin-JVM-Hilfstests sowie separate Syntax-, Versions- und Katalogprüfungen bestanden. Kombinierter Lauf zeitbegrenzt, kein Gesamt-Exitcode.
-- [ ] Vier HTTP-Browserprüfungen blockiert (ERR_BLOCKED_BY_ADMINISTRATOR). Echte Firebase-, Android- und Staging-Abnahme ausstehend.
+- [x] Zuvor lokal blockierte HTTP-Browser-, Firebase-Emulator- und Android-Kompilierungsprüfungen in GitHub-CI nachgeholt; Geräte- und Staging-Abnahme bleiben offen.
 
 - [x] Händlerwiderruf mit expliziter Vorschlags-ID, zwei unabhängigen Händleradministratoren, Sperrprüfung, atomarem Pausieren und Audit; Grenze 100 aktive Händler-Inserate, keine Teiländerung bei Überschreitung. Doubles bestanden.
 - [x] Manuelle Paketverwaltung mit aktiver Zuordnung, Ablauf, Stilllegung und Entzug; konkreter zusätzlicher Statistikzeitraum 1–30 Tage. Standard 7/30 bleibt. Backend-Doubles und Web-Smoke; keine erfundenen Preise oder Zahlungsverarbeitung.
-- [x] Native Admin- und Paketoberfläche im Quellcode eingebunden; Konto-/Dialogwechsel berücksichtigt. Vollständige Android-Kompilierung/Device-QA offen.
+- [x] Native Admin- und Paketoberfläche im Quellcode eingebunden; Konto-/Dialogwechsel berücksichtigt. Vollständige Android-Kompilierung in CI bestanden; Device-QA offen.
 - [x] Demo-Löschung: fremden Bucket ablehnen, eigene verwaiste Nachrichten und Unterkollektionen unter fehlenden Root-Dokumenten prüfen; Restdaten setzen Checkpoints zurück. Doubles bestanden.
 - [x] Demo-Migrations-CLI: undefinierten Cursor behoben, Dry-run und gültige Fortsetzung/Seitenlimit per Argumentparser getestet.
 - [x] 27 neue Schlüssel in 14 Sprachen (378 Einträge) in Web/Android abgeglichen.
-- [ ] P0: Echte Emulator-/Android-Abnahme, konkurrierende Händleraktionen und Index-/Cache-Latenz, grosse Händlerbestände, produktive Datenmigration und vollständige Löschkaskade einschliesslich asynchroner Schreiber/Backup-Aufbewahrung.
-- [ ] P0: Node-22-Lockfile und offizieller Gradle-Wrapper weiterhin blockiert; DNS-Fehler; kein APK-/Deploy-Lauf.
+- [ ] P0: Geräte-/Staging-Abnahme, konkurrierende Händleraktionen und Index-/Cache-Latenz, grosse Händlerbestände, produktive Datenmigration und vollständige Löschkaskade einschliesslich asynchroner Schreiber/Backup-Aufbewahrung. Die automatisierte Emulator- und Android-CI ist grün.
+- [x] Node-22-Lockfile und offizieller Gradle-Wrapper auf GitHub behoben und getestet; kein APK-/Deploy-Lauf.
 - [ ] Vollständige fachliche Paket-/Vertrags-/Zahlungsabwicklung, Übersetzungen aller Bestandstexte und Staging-Abnahme offen.
 - Details: [RELEASE_202.md](RELEASE_202.md).
 

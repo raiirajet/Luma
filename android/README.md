@@ -1,12 +1,12 @@
 # Limba Android 2.0.2 (unveröffentlichter Entwicklungsstand, Build 27)
 
-Neu: rollenbasierte native Administration unter Datenschutz; Händlerwiderruf und manuelle Paketverwaltung mit befristetem Statistikzusatznutzen. Vollständige Kompilierung und Geräteabnahme offen. Siehe `../docs/RELEASE_202.md`.
+Neu: rollenbasierte native Administration unter Datenschutz; Händlerwiderruf und manuelle Paketverwaltung mit befristetem Statistikzusatznutzen. Kotlin-Kompilierung, Unit-Tests und Lint in GitHub-CI bestanden; Geräteabnahme offen. Siehe `../docs/RELEASE_202.md`.
 
-Händlerentscheidungen laufen über den abgesicherten Callable `reviewDealer` mit Begründung und Audit. Dafür muss der neue Backendstand in Staging verfügbar sein. Native Gesamtkompilierung weiterhin offen.
+Händlerentscheidungen laufen über den abgesicherten Callable `reviewDealer` mit Begründung und Audit. Dafür muss der neue Backendstand in Staging verfügbar sein. Native Kompilierung in CI bestanden; Staging-Gerätetest weiterhin erforderlich.
 
-Phase 6: Preisalarm-Einstellung und Anzeige im Postfach, 23 synchronisierte Übersetzungen. Vollständige Android-Kompilierung und Gerätetest noch offen. `python3 ../scripts/release_preflight.py` aus dem Android-Verzeichnis zeigt Umgebungsblocker.
+Phase 6: Preisalarm-Einstellung und Anzeige im Postfach, 23 synchronisierte Übersetzungen. Vollständige Android-Kompilierung in CI bestanden; Gerätetest noch offen. `python3 ../scripts/release_preflight.py` aus dem Android-Verzeichnis zeigt Umgebungsblocker.
 
-Phase 5: Eingabefeldfehler aus Phase 4 korrigiert, Chat-Historie mit 50er-Seiten und Lesebestätigungen, Händler-Tagesstatistik, Borderless-Rechner, Showroom und Push-Synchronisierung. Android-Gesamtkompilierung und End-to-End-Gerätetests sind noch offen. Kein APK-Build. Siehe `../docs/PHASE5_QA.md`.
+Phase 5: Eingabefeldfehler aus Phase 4 korrigiert, Chat-Historie mit 50er-Seiten und Lesebestätigungen, Händler-Tagesstatistik, Borderless-Rechner, Showroom und Push-Synchronisierung. Android-Gesamtkompilierung in CI bestanden; End-to-End-Gerätetests sind noch offen. Kein APK-Build. Siehe `../docs/PHASE5_QA.md`.
 
 - Paketname `ch.luma.auto`, Buildnummer 27.
 - Dieselbe Firebase-Produktionskonfiguration wie die Website (`limba-auto`).
@@ -24,14 +24,14 @@ Der dauerhafte Release-Schlüssel ist im Secret Manager des Projekts `limba-auto
 
 ## Entwicklungsprüfung ohne APK
 
-Java 17, Gradle 8.9 und SDK 35 installieren. Im Android-Ordner `gradle --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug` ausführen. APK-Erstellung nur über den separaten manuellen Workflow. Der offizielle Wrapper muss noch über `scripts/generate_gradle_wrapper.sh` erzeugt und geprüft werden. Siehe [Phase-1-Prüfbericht](../docs/PHASE1_QA.md).
+Java 17 und SDK 35 installieren. Der offizielle Gradle-8.9-Wrapper liegt SHA256-geprüft im Repository. Im Android-Ordner `./gradlew --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug` ausführen. [GitHub-QA bestanden](https://github.com/raiirajet/Luma/actions/runs/49370209092). APK-Erstellung nur über den separaten manuellen Workflow. Siehe [Phase-1-Prüfbericht](../docs/PHASE1_QA.md).
 
 - Datenschutz: Löschantrag und Status nativ; JSON-Export und Moderation über die Website. Noch keine produktive Freigabe. Siehe [Phase 2](../docs/PHASE2_QA.md).
 
-- Phase 3: optional paginierte Firestore-Suche und Fotosortierung mit Titelbild; echte Android-Abnahme offen. Siehe [Phase 3](../docs/PHASE3_QA.md).
+- Phase 3: optional paginierte Firestore-Suche und Fotosortierung mit Titelbild; Kompilierung in CI bestanden; Geräteabnahme offen. Siehe [Phase 3](../docs/PHASE3_QA.md).
 
 ## Phase 4 – Darstellung und Datenschutz
 
-`LimbaDesign.kt` definiert die mit der Website abgestimmte Palette. Markt-Karten werden auf breiten Bildschirmen zweispaltig, Formulare und Detailkacheln passen sich an Schriftgrösse und Breite an. Der native JSON-Export nutzt `exportPersonalData` und den Android-Dokumentdialog; kein persistenter Zwischenexport. Bei Prozessende ist ein laufender Export zu wiederholen. Die Android-Gesamtkompilierung und echte Firebase-Exportprüfung sind noch offen.
+`LimbaDesign.kt` definiert die mit der Website abgestimmte Palette. Markt-Karten werden auf breiten Bildschirmen zweispaltig, Formulare und Detailkacheln passen sich an Schriftgrösse und Breite an. Der native JSON-Export nutzt `exportPersonalData` und den Android-Dokumentdialog; kein persistenter Zwischenexport. Bei Prozessende ist ein laufender Export zu wiederholen. Android-Gesamtkompilierung in CI bestanden; echte geräteübergreifende Firebase-Exportprüfung noch offen.
 
-Version 2.0.0: native Foto- und Firmenmedien-Editoren integriert; vollständige Kompilierung und Geräteabnahme ausstehend.
+Version 2.0.0: native Foto- und Firmenmedien-Editoren integriert; Kompilierung in CI bestanden, Geräteabnahme ausstehend.

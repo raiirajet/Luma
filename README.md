@@ -1,11 +1,15 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
 ## CI-Stabilisierung (14.12.2026)
-- Der erste GitHub-Lauf für 2.0.2 bestand Android-Kompilierung, Unit-Tests und Lint (Gradle 8.9, API 35). Firebase scheiterte an EBADENGINE (Database 1.1.6 unter Node 22); Web-QA scheiterte an Playwright 1.57 auf Ubuntu 26.04.
-- QA-Runner sind auf Ubuntu 24.04 fixiert; Playwright-/Chromium-Installation im neuen Web-Lauf erfolgreich. Node 22 bleibt erhalten: npm-generierter Lockfile mit Override `@firebase/database-compat: 2.1.7` und Database 1.1.5. Der isolierte Recovery-Job bestand `npm ci --engine-strict` (246 Pakete) und 16 Backendtests (7 ohne Emulator übersprungen). Beide Manifeste wurden anhand der CI-SHA256-Prüfsummen unverändert übernommen. Echte Emulatorprüfung steht noch aus; kein Deploy.
-- Der Web-Lauf erreichte erstmals die HTTP-Regression: neun vorangehende Skripte bestanden, PWA-Test scheiterte an CSP-verbotener String-Auswertung. PWA-Test verwendet jetzt begrenztes Polling mit Funktionsauswertung; CSP bleibt unverändert. Alle 12 Browser-Skripte laufen auch bei einem Einzelfehler, der Job bleibt bei jedem Fehler rot.
-- Offizieller Gradle-8.9-Wrapper wurde im grünen Android-QA-Lauf erzeugt, mit den Hersteller- und CI-Prüfsummen abgeglichen und unverändert eingecheckt. Android-QA nutzt jetzt den eingecheckten Wrapper für Kompilierung, Tests und Lint, ohne APK.
-- Echte Firebase-Emulatoren starten nach Lockfile-Reparatur. Der erste Lauf hat ein Firestore-Ausdruckslimit bei atomarer Inseratveröffentlichung gezeigt. Serverseitig erzeugte Fotogrants werden ohne redundante URL-Einzelprüfung verwendet; Eigentum, Ablauf, exakte Bildliste, atomare Nutzung und sämtliche Metadatenprüfungen bleiben erhalten. Legacy-Uploads bleiben URL-validiert. 23/23 Backendtests mit echten Emulatoren erfolgreich, keine übersprungen. Separate Regelprüfung weiterhin rot; Legacy-Validierung wiederhergestellt und präzise Fehlerdiagnose ergänzt. Erneute Regelabnahme offen.
+
+**Alle drei QA-Workflows für den Code-Commit `327b5be` bestanden.** [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49370209092) · [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49370209251) · [Firebase-Emulator-QA](https://github.com/raiirajet/Luma/actions/runs/49370209044). Unveröffentlichter Stand, Build 27; keine APK, kein produktiver Deploy.
+
+- Node 22 bleibt erhalten: npm-generierter und SHA256-verifizierter Lockfile, Override `@firebase/database-compat: 2.1.7`, Database 1.1.5. Reguläres `npm ci --engine-strict` und echte Firestore-/Storage-Emulatorprüfung erfolgreich.
+- Android: offizieller, SHA256-verifizierter Gradle-8.9-Wrapper eingecheckt (inkl. ausführbarem `android/gradlew`). Java 17, API 35, Kotlin-Kompilierung, Unit-Tests und Lint bestanden, ohne Paketierung.
+- Web: Ubuntu 24.04 statt `ubuntu-latest` (Ubuntu 26.04 war inkompatibel mit Playwright 1.57); 46/46 automatisierte Tests und 12/12 Browser-Skripte bestanden. PWA-Test nutzt Funktionsauswertung statt CSP-verbotenem String-eval. CSP unverändert; tatsächliche Service-Worker-Registrierung, Offline-Fallback, Inserat-Lebenszyklus und CSP-Test bestanden. Alle Browser-Skripte werden auch bei Einzelfehlern ausgeführt.
+- Firebase: Ausdruckslimit bei atomarer Inseratveröffentlichung behoben. Legacy-URL- und Metadatenvalidierung erhalten; bei serverseitig vorbereiteten Uploads wird die exakte vertrauenswürdige Grant-Bildliste mit Eigentum, Ablauf und atomarer Einlösung geprüft. Die echten Regeltests für klassische und vorbereitete Sechs-Foto-Inserate, Entwurf/Uploadgrant-Batch, Zugriffsgrenzen und Storage bestehen. 23/23 Backendtests, 0 übersprungen.
+- Die früheren Offline-Berichte sind historische Prüfstände. Geräte-/FCM-Tests, produktive Migration/Löschkaskade, App-Check-/Staging-Abnahme, Lasttests und vollständige fachliche/linguistische Freigabe bleiben offen. Keine Änderung am Design oder an produktiven Daten.
+
 
 ## Limba 2.0.2 · Native Administration und Händlerpakete (Android-Buildnummer 27)
 
