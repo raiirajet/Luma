@@ -2,7 +2,7 @@
 
 ## CI-Stabilisierung (14.12.2026)
 - Der erste GitHub-Lauf für 2.0.2 bestand Android-Kompilierung, Unit-Tests und Lint (Gradle 8.9, API 35). Firebase scheiterte an EBADENGINE (Database 1.1.6 unter Node 22); Web-QA scheiterte an Playwright 1.57 auf Ubuntu 26.04.
-- QA-Runner sind auf Ubuntu 24.04 fixiert. Ein isolierter, lesender CI-Recovery-Job erzeugt einen Node-22-Lockfile-Kandidaten mit strikter Engine-Prüfung. Der normale Firebase-Test bleibt verpflichtend; kein Deploy.
+- QA-Runner sind auf Ubuntu 24.04 fixiert; Playwright-/Chromium-Installation im neuen Web-Lauf erfolgreich. Node 22 bleibt erhalten: npm-generierter Lockfile mit Override `@firebase/database-compat: 2.1.7` und Database 1.1.5. Der isolierte Recovery-Job bestand `npm ci --engine-strict` (246 Pakete) und 16 Backendtests (7 ohne Emulator übersprungen). Beide Manifeste wurden anhand der CI-SHA256-Prüfsummen unverändert übernommen. Echte Emulatorprüfung steht noch aus; kein Deploy.
 - Android-QA erzeugt und verifiziert den offiziellen Gradle-8.9-Wrapper und nutzt ihn für Kompilierung, Tests und Lint, ohne APK. Die neuen Läufe sind noch abzunehmen.
 
 ## Limba 2.0.2 · Native Administration und Händlerpakete (Android-Buildnummer 27)

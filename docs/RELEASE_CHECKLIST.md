@@ -5,7 +5,9 @@
 **GitHub-CI-Stabilisierung (14.12.2026):**
 - [x] Android-QA auf Import-Commit `2f189a9`: Kotlin-Kompilierung, Unit-Tests und Lint erfolgreich; keine APK.
 - [x] Firebase-Installationsfehler EBADENGINE und Web-Runner-Inkompatibilität (Ubuntu 26.04/Playwright 1.57) in echten CI-Protokollen identifiziert.
-- [ ] Node-22-Kandidat, offizielle Wrapperdateien, neuer Web-Lauf und echte Firebase-Emulatorprüfung abzunehmen. Keine Produktionsfreigabe.
+- [x] Node-22-Recovery: npm-generierte Manifeste anhand SHA256 geprüft und übernommen; `npm ci --engine-strict` erfolgreich, 16 Backendtests bestanden, 7 ohne Emulator übersprungen. Compat 2.1.7 / Database 1.1.5.
+- [x] Playwright-/Chromium-Installation auf Ubuntu 24.04 erfolgreich.
+- [ ] Offizielle Wrapperdateien, vollständiger neuer Web-Lauf und echte Firebase-Emulatorprüfung abzunehmen. Keine Produktionsfreigabe.
 
 **Version 2.0.2 – Teilpunkte:**
 
