@@ -2,6 +2,11 @@
 
 **Freigabe: NICHT ERTEILT.** Stand 14.12.2026. Ein Häkchen bedeutet nur, dass die konkret genannte lokale Prüfung erfolgreich war. Implementiert oder simuliert ist kein Ersatz für produktionsnahe Abnahme. Vor einem öffentlichen Release sind insbesondere die P0-Blocker zu schliessen. Alle früheren Prüfberichte bleiben Bestandteil des Archivs. Details dieses Stabilisierungslaufs: [RELEASE_STABILIZATION.md](RELEASE_STABILIZATION.md).
 
+**GitHub-CI-Stabilisierung (14.12.2026):**
+- [x] Android-QA auf Import-Commit `2f189a9`: Kotlin-Kompilierung, Unit-Tests und Lint erfolgreich; keine APK.
+- [x] Firebase-Installationsfehler EBADENGINE und Web-Runner-Inkompatibilität (Ubuntu 26.04/Playwright 1.57) in echten CI-Protokollen identifiziert.
+- [ ] Node-22-Kandidat, offizielle Wrapperdateien, neuer Web-Lauf und echte Firebase-Emulatorprüfung abzunehmen. Keine Produktionsfreigabe.
+
 **Version 2.0.2 – Teilpunkte:**
 
 - [x] 46/46 Node-Backend-/PWA-Tests mit Doubles, 8/8 lokale Browser-Smoketest-Skripte, Kotlin-JVM-Hilfstests sowie separate Syntax-, Versions- und Katalogprüfungen bestanden. Kombinierter Lauf zeitbegrenzt, kein Gesamt-Exitcode.

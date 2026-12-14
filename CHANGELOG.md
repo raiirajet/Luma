@@ -1,5 +1,7 @@
 ## 2.0.2 – Build 27 (Entwicklung, nicht freigegeben)
 
+- CI-Stabilisierung: Web/Android/Firebase-QA auf Ubuntu 24.04 fixiert; isolierte Node-22-Kandidatenauflösung bei EBADENGINE, offizieller Wrapper-Generierungs- und Prüfschritt in Android-QA. Keine APK oder Deploy. Erster Android-QA-Lauf erfolgreich; neue Läufe noch offen.
+
 - Native Admin-Konsole mit rollenbasierten Listen, Kontosuche, Sperrentscheidungen, Meldungen, Löschanträgen, Händlerentscheidungen und Audit; Konto-/Dialogwechsel abgesichert.
 - Händlerwiderruf mit zwei unabhängigen Händleradministratoren, expliziter Vorschlags-ID, 24h Gültigkeit, separatem nicht öffentlich lesbarem Vorschlag, Audit und atomarem Pausieren von maximal 100 aktiven Händler-Inseraten; Paketzuordnung wird entfernt. Kein automatisches Wiederfreigeben.
 - Manuelle Händlerpakete: Katalog anlegen/stilllegen, befristet zuordnen/entfernen, aktive Berechtigung für individuelle Statistikzeiträume, Web/Android-Integration, Export und Demo-Löschung. Keine Preise oder Zahlungen.

@@ -72,7 +72,7 @@ permissions:
   contents: read
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +95,7 @@ jobs:
           node --experimental-default-type=module tests/marketplace_search_client.test.mjs
           node --experimental-default-type=module tests/phase5_borderless.test.mjs
           node --experimental-default-type=module tests/phase6_i18n.test.mjs
-          node --test tests/phase2_privacy.test.cjs tests/phase3_marketplace.test.cjs tests/phase4_pwa.test.cjs tests/phase5_communication.test.cjs tests/phase6_price_alerts.test.cjs tests/release_stabilization.test.cjs tests/release199.test.cjs
+          node --test tests/*.test.cjs
           node --experimental-default-type=module tests/rule_photos.test.mjs
       - name: Validate Python source and create preview
         run: |

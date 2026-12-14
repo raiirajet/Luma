@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +28,15 @@ jobs:
           sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)
           test -n "$sdkmanager"
           "$sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Generate and verify official Gradle wrapper
+        run: |
+          bash scripts/generate_gradle_wrapper.sh
+          for f in android/gradlew android/gradlew.bat android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.properties; do
+            sha256sum "$f"
+            base64 -w 1000 "$f" | sed "s|^|LIMBA_WRAPPER ${f} |"
+          done
       - name: Compile, unit-test and lint without packaging
         working-directory: android
-        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug
+        run: ./gradlew --no-daemon --stacktrace :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug
       - name: Validate version and release guards
         run: python3 scripts/check_phase1.py

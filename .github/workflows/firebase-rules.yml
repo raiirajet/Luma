@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -46,3 +46,32 @@ jobs:
           npm install --no-save firebase@12.6.0 @firebase/rules-unit-testing@5.0.0
       - name: Start emulators and verify access-control rules and Cloud Functions
         run: npx -y firebase-tools@15.37.0 emulators:exec --project demo-limba --only firestore,storage "node tests/firebase_rules.test.mjs && npm test --prefix functions"
+
+  # Temporary, read-only recovery job: the strict validate job above remains mandatory.
+  node22-recovery:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Resolve and verify a Node 22 candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cp -R functions "$work/functions"
+          cd "$work/functions"
+          npm view '@firebase/database-compat@2.1.7' engines dependencies --json --fetch-retries=0
+          npm pkg set 'overrides.@firebase/database-compat=2.1.7'
+          npm install --package-lock-only --ignore-scripts --engine-strict --fetch-retries=0
+          npm ci --engine-strict --fetch-retries=0
+          for f in package.json package-lock.json; do
+            sha256sum "$f"
+            base64 -w 1000 "$f" | sed "s/^/LIMBA_CANDIDATE ${f} /"
+          done
+          npm test
