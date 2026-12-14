@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+/* DEMO ONLY. This is not a production deletion mechanism.
+ * Requires all three local Firebase emulators, a demo project, an approved
+ * request, and an explicit --execute-demo argument. Defaults to dry run.
+ */
+const { createHash } = require('node:crypto');
+const local = /^127\.0\.0\.1:\d+$/;
+function validateEnvironment(env) {
+  const project = env.GCLOUD_PROJECT;
+  if (!/^demo-[a-z0-9-]+$/.test(project || '') ||
+      !['FIRESTORE_EMULATOR_HOST','FIREBASE_AUTH_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'].every(key => local.test(env[key] || ''))) {
+    throw new Error('Refusing: require demo-* project and all three loopback emulators.');
+  }
+  if (env.STORAGE_EMULATOR_HOST && env.STORAGE_EMULATOR_HOST !== `http://${env.FIREBASE_STORAGE_EMULATOR_HOST}`) {
+    throw new Error('Refusing conflicting Storage emulator host.');
+  }
+  return project;
+}
+const stableId = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const scopedQueries = uid => [['listings','uid'],['listingUploads','uid'],['photoReplacementJobs','uid'],['reports','reporterUid'],['chatReports','reporterUid']].map(([collection,field])=>({collection,field,uid}));
+function validateRequest(row,uid) {
+  if (!row || row.uid!==uid || !['approved','processing','completed'].includes(row.status) ||
+      !row.reviewedBy || !row.approvedBy || row.reviewedBy===row.approvedBy || row.reviewedBy===uid || row.approvedBy===uid) {
+    throw new Error('Two independent privacy administrators must approve an existing user request.');
+  }
+}
+async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimestamp,env=process.env}) {
+  const project=validateEnvironment(env);
+  if (execute && ![`${project}.appspot.com`,`${project}.firebasestorage.app`].includes(bucket?.name)) throw Error('Require demo project bucket.');
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('Invalid account ID.');
+  const request=db.doc(`privacyDeletionRequests/${uid}`);
+  const current=(await request.get()).data();validateRequest(current,uid);
+  if (current.status==='completed') return {status:'completed',demo:true};
+  const queryFor=({collection,field})=>db.collection(collection).where(field,'==',uid);
+  const threads=db.collection('chatThreads').where('participants','array-contains',uid);
+  const ownMessages=db.collectionGroup ? db.collectionGroup('messages').where('senderUid','==',uid) : null;
+  const roots=['users','dealerApplications','dealerRevocationProposals','dealerPackageAssignments','dealerProfiles','dealerMedia','androidPushAccounts','dealerAnalytics','marketplaceQuotas'];
+  const plan={demo:true,uid,status:current.status,roots,ownedQueries:scopedQueries(uid).map(x=>x.collection),sharedChatPolicy:'Remove own messages and participant reference, block future sends, retain counterparty messages.',storagePrefix:`listings/${uid}/`,retained:'Restricted deletion receipt, account tombstone, moderation records, backup copies, expiring hashed analytics/receipt metadata.'};
+  if (!execute) return plan;
+  if (!ownMessages) throw Error('Collection group inspection required.');
+  // Operators must run one worker at a time in an isolated emulator. The lock
+  // rejects marketplace writes; this does not substitute for production fencing.
+  await db.runTransaction(async tx=>{
+    const row=(await tx.get(request)).data();validateRequest(row,uid);
+    if(row.status==='completed') throw new Error('Already completed.');
+    tx.set(db.doc(`accountRestrictions/${uid}`),{active:true,deletion:true,updatedAt:serverTimestamp()},{merge:true});
+    tx.update(request,{status:'processing',updatedAt:serverTimestamp()});
+  });
+  async function ignoreMissingAuth(work){try{await work();}catch(error){if(error.code!=='auth/user-not-found')throw error;}}
+  // Persistent checkpoints, written only after a whole idempotent stage succeeds.
+  // Still requires an isolated emulator and a single operator.
+  const completed=new Set(Array.isArray(current.completedSteps)?current.completedSteps:[]);
+  async function step(name,work){if(completed.has(name))return;await work();completed.add(name);await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});}
+  await step('disableAuth',async()=>{await ignoreMissingAuth(()=>auth.updateUser(uid,{disabled:true}));await ignoreMissingAuth(()=>auth.revokeRefreshTokens(uid));});
+  async function drain(query, remove) {
+    for(;;){const page=(await query.limit(50).get()).docs;if(!page.length)return;for(const row of page)await remove(row);}
+  }
+  // Remove owned listing descendants and pending search jobs before deleting listings.
+  await step('listings',()=>drain(queryFor({collection:'listings',field:'uid'}),async row=>{
+    await drain(db.collection('listingSearchJobs').where('listingId','==',row.id),job=>job.ref.delete());
+    await drain(db.collection('priceAlertJobs').where('listingId','==',row.id),job=>job.ref.delete());
+    await db.doc(`listingModeration/${row.id}`).delete();
+    await db.recursiveDelete(row.ref);
+  }));
+  // Never delete another participant's authored messages. A retained thread is closed.
+  await step('threads',()=>drain(threads,async row=>{
+    await drain(row.ref.collection('messages').where('senderUid','==',uid),message=>message.ref.delete());
+    const data=(await row.ref.get()).data();if(!data)return;
+    const participants=(data.participants||[]).filter(id=>id!==uid);
+    if(!participants.length){await db.recursiveDelete(row.ref);return;}
+    const patch={participants,blockedBy:['deleted-account'],lastMessage:'',lastSenderUid:'',updatedAt:serverTimestamp()};
+    if(data.buyerUid===uid)patch.buyerUid='deleted-account';
+    if(data.sellerUid===uid){patch.sellerUid='deleted-account';patch.listingTitle='Deleted listing';}
+    await row.ref.update(patch);
+  }));
+  await step('orphanMessages',()=>drain(ownMessages,async row=>{
+    if(!/^chatThreads\/[A-Za-z0-9_-]{1,512}\/messages\/[^/]+$/.test(row.ref.path))throw Error('Unexpected message path; manual review required.');
+    await row.ref.delete();
+  }));
+  await step('ownedDocuments',async()=>{for(const item of scopedQueries(uid).filter(item=>item.collection!=='listings'))await drain(queryFor(item),row=>db.recursiveDelete(row.ref));
+  for(const root of roots)await db.recursiveDelete(db.doc(`${root}/${uid}`));
+  for(const action of ['startChat','sendMessage','readChat','reportChat','alertCount'])await db.doc(`limbaLimits/${stableId(action,uid)}`).delete();});
+  await step('storage',()=>bucket.deleteFiles({prefix:`listings/${uid}/`,force:true}));
+  // Recheck direct ownership after completed stages. In-flight tasks can finish late.
+  // A restart invalidates only affected checkpoints; never declare completion with leftovers.
+  const retry=new Set();
+  for(const item of scopedQueries(uid))if((await queryFor(item).limit(1).get()).docs.length)retry.add(item.collection==='listings'?'listings':'ownedDocuments');
+  if((await threads.limit(1).get()).docs.length)retry.add('threads');
+  if((await ownMessages.limit(1).get()).docs.length)retry.add('orphanMessages');
+  for(const root of roots){const ref=db.doc(`${root}/${uid}`);if((await ref.get()).exists||(await ref.listCollections()).length)retry.add('ownedDocuments');}
+  for(const action of ['startChat','sendMessage','readChat','reportChat','alertCount'])if((await db.doc(`limbaLimits/${stableId(action,uid)}`).get()).exists)retry.add('ownedDocuments');
+  const [remainingFiles]=await bucket.getFiles({prefix:`listings/${uid}/`,autoPaginate:false,maxResults:1});
+  if(remainingFiles.length)retry.add('storage');
+  if(retry.size){for(const name of retry)completed.delete(name);await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});throw Error('Late owned data detected; rerun deletion before completing.');}
+  // Auth is removed last; interrupted runs can be retried with the same request.
+  await step('deleteAuth',()=>ignoreMissingAuth(()=>auth.deleteUser(uid)));
+  await request.update({status:'completed',completedAt:serverTimestamp(),updatedAt:serverTimestamp(),demo:true});
+  return {demo:true,status:'completed'};
+}
+async function main(){
+  const project=validateEnvironment(process.env);
+  const [uid,flag,...rest]=process.argv.slice(2);
+  if (!uid||rest.length||(flag&&flag!=='--execute-demo'))throw new Error('Usage: node functions/ops/account-deletion.cjs UID [--execute-demo]');
+  // Explicitly bind every SDK to the demo project. No production credentials needed.
+  process.env.STORAGE_EMULATOR_HOST=`http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}`;
+  const {initializeApp}=require('firebase-admin/app');
+  const {getFirestore,FieldValue}=require('firebase-admin/firestore');
+  const {getAuth}=require('firebase-admin/auth');
+  const {getStorage}=require('firebase-admin/storage');
+  const app=initializeApp({projectId:project,storageBucket:`${project}.appspot.com`});
+  const result=await processDemoDeletion({db:getFirestore(app),auth:getAuth(app),bucket:getStorage(app).bucket(),uid,execute:flag==='--execute-demo',serverTimestamp:()=>FieldValue.serverTimestamp()});
+  console.log(JSON.stringify(result,null,2));
+}
+if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});
+module.exports={validateEnvironment,validateRequest,processDemoDeletion};

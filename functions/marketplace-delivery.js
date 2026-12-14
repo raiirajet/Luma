@@ -1,4 +1,5 @@
 const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { activeDealerPackage } = require('./dealer-packages');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, inputId, inputObject, stableId, verifiedUid } = require('./model');
 
@@ -35,7 +36,7 @@ function photoForShare(listing, listingId) {
           url.username || url.password || url.hash || url.searchParams.get('alt') !== 'media') continue;
       const object = decodeURIComponent(url.pathname.slice(STORAGE_PREFIX.length)).split('/');
       if (object.length === 4 && object[0] === 'listings' && object[1] === listing.uid &&
-          object[2] === listingId && /^(?:clean-)?[0-5]\.(?:jpg|png|webp)$/.test(object[3])) {
+          object[2] === listingId && /^(?:(?:clean-)?[0-5]\.(?:jpg|png|webp)|replace-[a-f0-9-]{36}\.jpg)$/.test(object[3])) {
         return url.href;
       }
     } catch (error) {
@@ -157,6 +158,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
   }
 
   async function pushAccountEligible(uid) {
+    if ((await db.collection('accountRestrictions').doc(uid).get()).get('active') === true) return false;
     if (!auth) return true;
     try {
       const account = await auth.getUser(uid);
@@ -186,10 +188,19 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
       else transaction.delete(receipt);
     });
     try {
+      // Recheck opt-in and token immediately before dispatch, after acquiring the lease.
+      const optIn = kind === 'message' ? 'messagesSince' : 'searchMatchesSince';
+      const current = installations(await pushAccounts.doc(uid).get(), clock()).find(candidate =>
+        candidate.installationId === device.installationId && candidate.token === device.token &&
+        candidate[optIn] && millis(candidate[optIn]) <= createdAt);
+      if (!current || !(await pushAccountEligible(uid)) || !isRecent(createdAt, clock(), PUSH_LIFETIME)) {
+        await finish(true);
+        return;
+      }
       await messaging.send({
         token: device.token,
         data: { eventId, kind, uid, ...target },
-        android: { priority: 'high', ttl: createdAt + PUSH_LIFETIME - now },
+        android: { priority: 'high', ttl: Math.max(1, createdAt + PUSH_LIFETIME - clock()) },
       });
     } catch (error) {
       if (!invalidTokens.has(error.code)) {
@@ -222,6 +233,8 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     if (!thread || thread.blockedBy?.length || !thread.participants?.includes(message.senderUid)) return;
     const uid = message.senderUid === thread.buyerUid ? thread.sellerUid : thread.buyerUid;
     if (uid === message.senderUid || !thread.participants.includes(uid)) return;
+    const read = uid === thread.buyerUid ? thread.buyerReadSequence : thread.sellerReadSequence;
+    if (Number.isSafeInteger(message.sequence) && Number.isSafeInteger(read) && read >= message.sequence) return;
     const listing = (await listings.doc(thread.listingId).get()).data();
     if (!activeVehicle(listing) || listing.uid !== thread.sellerUid) return;
     return deliverAndroidPush({ uid, kind: 'message', target: { threadId },
@@ -231,7 +244,8 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
   async function deliverSearchMatchPush(event) {
     const { uid, notificationId } = event.params;
     const match = (await db.doc(`users/${uid}/notifications/${notificationId}`).get()).data();
-    if (!match || match.read !== false || typeof match.listingId !== 'string') return;
+    // Price alerts are in-app only; search-match push consent is not price-alert consent.
+    if (!match || match.kind === 'priceDrop' || match.read !== false || typeof match.listingId !== 'string') return;
     const listing = (await listings.doc(match.listingId).get()).data();
     if (!activeVehicle(listing) || listing.uid === uid) return;
     return deliverAndroidPush({ uid, kind: 'searchMatch', target: { listingId: match.listingId },
@@ -302,12 +316,14 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
 
   async function getDealerStatistics(request) {
     const uid = verifiedUid(request);
-    const { days } = inputObject(request.data);
-    if (days !== 7 && days !== 30) throw new HttpsError('invalid-argument', 'Choose 7 or 30 days.');
+    const { days, includeDaily } = inputObject(request.data);
+    if (!Number.isInteger(days) || days < 1 || days > 30) throw new HttpsError('invalid-argument', 'Choose 1–30 days.');
     if ((await approvals.doc(uid).get()).get('status') !== 'approved') {
       throw new HttpsError('permission-denied', 'Dealer approval is required.');
     }
     const now = clock();
+    if ((await db.collection('accountRestrictions').doc(uid).get()).get('active') === true) throw new HttpsError('permission-denied','Account restricted.');
+    if (days!==7 && days!==30 && !(await activeDealerPackage(db,uid,now))) throw new HttpsError('permission-denied','Active dealer package required for custom period.');
     const daily = dealerStats.doc(uid).collection('dealerAnalyticsDays');
     const daysToRead = Array.from({ length: days }, (_, index) => daily.doc(utcDay(now - index * DAY)));
     const snapshots = await db.getAll(...daysToRead);
@@ -315,6 +331,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
       views: snapshots.reduce((total, snapshot) => total + (snapshot.get('views') ?? 0), 0),
       inquiries: snapshots.reduce((total, snapshot) => total + (snapshot.get('inquiries') ?? 0), 0),
       days,
+      ...(includeDaily === true ? { daily: snapshots.map((snapshot, index) => ({ date: utcDay(now - index * DAY), views: snapshot.get('views') ?? 0, inquiries: snapshot.get('inquiries') ?? 0 })).reverse() } : {}),
     };
   }
 

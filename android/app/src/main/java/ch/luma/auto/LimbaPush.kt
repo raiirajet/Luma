@@ -63,8 +63,15 @@ object LimbaPush {
         context: Context, firebase: LimbaFirebase, messages: Boolean, searchMatches: Boolean, locale: String
     ) {
         val uid = firebase.auth?.currentUser?.takeIf { it.isEmailVerified }?.uid ?: return
+        val previous = preferences(context, uid)
+        if ((previous.messages && !messages) || (previous.searchMatches && !searchMatches)) context.getSystemService(NotificationManager::class.java).cancelAll()
         storage(context).edit().putBoolean("$uid.messages", messages)
             .putBoolean("$uid.searchMatches", searchMatches).apply()
+        sync(context, firebase, locale)
+    }
+
+    fun retrySync(context: Context, firebase: LimbaFirebase, locale: String) {
+        syncedRegistration = null
         sync(context, firebase, locale)
     }
 

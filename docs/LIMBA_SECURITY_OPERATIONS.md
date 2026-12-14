@@ -83,3 +83,6 @@ node functions/ops/marketplace.cjs release-hold LISTING_ID
 ```
 
 `hold` pausiert das Inserat und verhindert eine Reaktivierung durch den Verkäufer. Nach `release-hold` kann der Verkäufer es wieder aktivieren. Das CLI-Werkzeug mit einem Konto mit Firestore-IAM-Berechtigung ausführen und meldungsbezogene Daten vertraulich behandeln.
+
+## Phase 2 (noch nicht produktiv)
+Die neuen Funktionen, Testgrenzen, Rollen, Lösch-/Aufbewahrungsvorschläge, Storage-Token-Migration und Freigabeblocker sind in [PHASE2_QA.md](PHASE2_QA.md) dokumentiert. Vor jedem künftigen Deploy müssen die offenen QA-Punkte behoben werden; der manuelle Produktionsworkflow setzt npm `--engine-strict`.

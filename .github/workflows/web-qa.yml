@@ -2,38 +2,68 @@ name: Limba web QA
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - '*.js'
       - '*.py'
+      - 'requirements-qa.txt'
       - '*.html'
       - 'styles.css'
       - 'firebase.json'
       - 'tests/web_security.py'
+      - 'tests/web_storage_smoke.py'
+      - 'tests/web_privacy_smoke.py'
+      - 'tests/web_photo_order_smoke.py'
+      - 'tests/web_release199_smoke.py'
+      - 'tests/web_design_smoke.py'
+      - 'tests/web_phase5_smoke.py'
+      - 'functions/chat.js'
+      - 'tests/web_pwa.py'
+      - 'manifest.webmanifest'
+      - 'offline.css'
+      - 'pwa-icon-192.png'
+      - 'functions/listing-badges.mjs'
       - 'assets/**'
       - 'shared/borderless/**'
       - 'android/app/src/main/assets/release-i18n.json'
-      - 'scripts/stage_web.py'
+      - 'scripts/**'
+      - 'android/app/src/main/java/ch/luma/auto/LimbaClientState.kt'
+      - 'functions/search.js'
       - '.github/workflows/web-qa.yml'
-      - 'tests/web_mvp.py'
+      - 'tests/web_*.py'
       - 'tests/*.test.mjs'
+      - 'tests/*.test.cjs'
       - 'android/app/src/main/assets/brands.json'
   push:
-    branches: [main]
     paths:
       - '*.js'
       - '*.py'
+      - 'requirements-qa.txt'
       - '*.html'
       - 'styles.css'
       - 'firebase.json'
       - 'tests/web_security.py'
+      - 'tests/web_storage_smoke.py'
+      - 'tests/web_privacy_smoke.py'
+      - 'tests/web_photo_order_smoke.py'
+      - 'tests/web_release199_smoke.py'
+      - 'tests/web_design_smoke.py'
+      - 'tests/web_phase5_smoke.py'
+      - 'functions/chat.js'
+      - 'tests/web_pwa.py'
+      - 'manifest.webmanifest'
+      - 'offline.css'
+      - 'pwa-icon-192.png'
+      - 'functions/listing-badges.mjs'
       - 'assets/**'
       - 'shared/borderless/**'
       - 'android/app/src/main/assets/release-i18n.json'
-      - 'scripts/stage_web.py'
+      - 'scripts/**'
+      - 'android/app/src/main/java/ch/luma/auto/LimbaClientState.kt'
+      - 'functions/search.js'
       - '.github/workflows/web-qa.yml'
-      - 'tests/web_mvp.py'
+      - 'tests/web_*.py'
       - 'tests/*.test.mjs'
+      - 'tests/*.test.cjs'
       - 'android/app/src/main/assets/brands.json'
   workflow_call:
   workflow_dispatch:
@@ -52,25 +82,40 @@ jobs:
       - name: Stage web files and validate JavaScript syntax
         run: |
           python3 scripts/stage_web.py
-          for path in dist/web/*.js; do
+          find dist/web -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' path; do
             node --input-type=module --check < "$path"
           done
+          python3 scripts/check_phase1.py
       - name: Check catalogue, search and vehicle experiences
         run: |
           node --experimental-default-type=module tests/model_catalog.test.mjs
           node --experimental-default-type=module tests/lux_experiences.test.mjs
           node --experimental-default-type=module tests/search_filters.test.mjs
+          node --experimental-default-type=module tests/client_state.test.mjs
+          node --experimental-default-type=module tests/marketplace_search_client.test.mjs
+          node --experimental-default-type=module tests/phase5_borderless.test.mjs
+          node --experimental-default-type=module tests/phase6_i18n.test.mjs
+          node --test tests/phase2_privacy.test.cjs tests/phase3_marketplace.test.cjs tests/phase4_pwa.test.cjs tests/phase5_communication.test.cjs tests/phase6_price_alerts.test.cjs tests/release_stabilization.test.cjs tests/release199.test.cjs
+          node --experimental-default-type=module tests/rule_photos.test.mjs
       - name: Validate Python source and create preview
         run: |
-          python3 -m py_compile build_preview.py scripts/stage_web.py qa_regression.py test_swipe_pointer.py tests/web_mvp.py
+          python3 -m py_compile build_preview.py scripts/stage_web.py qa_browser.py qa_regression.py test_swipe_pointer.py tests/web_mvp.py tests/web_security.py
           cp dist/web/preview.html preview.html
       - name: Install Playwright and Chromium
         run: |
-          python3 -m pip install --disable-pip-version-check playwright
+          python3 -m pip install --disable-pip-version-check -r requirements-qa.txt
           python3 -m playwright install --with-deps chromium
       - name: Run desktop and mobile web regression
         run: |
           python3 qa_regression.py
           python3 test_swipe_pointer.py
+          python3 tests/web_storage_smoke.py
+          python3 tests/web_privacy_smoke.py
+          python3 tests/web_photo_order_smoke.py
+          python3 tests/web_release199_smoke.py
+          python3 tests/web_release201_smoke.py
+          python3 tests/web_design_smoke.py
+          python3 tests/web_phase5_smoke.py
+          python3 tests/web_pwa.py
           python3 tests/web_mvp.py
           python3 tests/web_security.py

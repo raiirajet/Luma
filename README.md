@@ -1,6 +1,28 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
-## Limba 1.4.1 · gemeinsames Firebase-MVP für Website und Android
+## Limba 2.0.2 · Native Administration und Händlerpakete (Android-Buildnummer 27)
+
+Unveröffentlichter Entwicklungsstand. Native Admin-Konsole (rollenbasierte Kontoliste, UID-Suche, Sperren, Meldungen, Löschanträge, Händler, Audit, Paketverwaltung). Händlerwiderruf erfordert zwei verschiedene aktuell berechtigte Händleradministratoren, einen expliziten Vorschlagsbezug und eine Begründung; pausiert atomar bis zu 100 aktive Händler-Inserate, entfernt die Paketzuordnung und verbirgt Firmenprofil/Medien über die vorhandenen Regeln. Grössere Bestände müssen separat geprüft werden. Händlerpakete: manuell angelegter Katalog, befristete Zuordnung (1–365 Tage), Entfernung und Stilllegung; ein konkreter Zusatznutzen ist der individuell wählbare Statistikzeitraum 1–30 Tage (7/30 bleiben ohne Paket). Keine vorgegebenen Preise, automatische Zahlungen oder Abos. Demo-Löschung prüft zusätzlich eigene verwaiste Chatnachrichten und Root-Unterkollektionen; Demo-Fotomigration hat reparierte CLI-Pagination. Produktive Löschung/Migration weiterhin nicht freigegeben. Siehe [Release-Bericht](docs/RELEASE_202.md) und [Abnahmecheckliste](docs/RELEASE_CHECKLIST.md).
+
+## Limba 2.0.1 · Administration und Medien (Android-Buildnummer 26)
+
+Unveröffentlichter Entwicklungsstand. Web-Fotoverwaltung umfasst Ersetzen, Hinzufügen und Entfernen. Erstupload-Sitzungen fixieren die freigabegesteuerte tokenfreie Abrufart. Administration: paginierte Benutzerliste, Konto-ID-Suche, Sperrübersicht, Händlerentscheidung mit Begründung und rollengetrenntes Auditprotokoll. Alte Direktfreigaben bleiben bis zum gesonderten Schalter `auditedDealerReviewsEnabled` möglich. Lokale Demo-Migration `functions/ops/migrate-demo-photo-urls.cjs` schreibt gültige Inseratreferenzen vor Tokenwiderruf um; Dry-run standardmässig, nur Loopback-Demo-Projekte, Clients/Worker stoppen. Demo-Kontolöschung prüft direkte Datenreste vor Auth-Löschung. Kein produktiver Zugriff. Siehe [Release-Bericht](docs/RELEASE_201.md) und [Abnahmecheckliste](docs/RELEASE_CHECKLIST.md).
+
+### Vorheriger Stand: Limba 2.0.0 · Medienintegration (Android-Buildnummer 25)
+
+Siehe [Release-Bericht 2.0.0](docs/RELEASE_200.md). Nicht zur Veröffentlichung freigegeben.
+
+Basis: 1.9.8/23. Web-Fotoersetzung mit separater Freigabe, unveränderliche Objekte und Bereinigungsjobs; Händlerlogo und zwei Firmenfotos im Web, serverseitig begrenzt und ohne Storage-Downloadtoken; erweiterte Web-Inseratvorschau; Demo-Tokenwiderruf und wiederaufnehmbare Demo-Löschung. Siehe [Prüfbericht](docs/RELEASE_199.md) und [Abnahmecheckliste](docs/RELEASE_CHECKLIST.md). **Keine Release-Freigabe.**
+
+### Vorheriger Stand: Limba 1.9.8 · Release-Stabilisierung (Android-Buildnummer 23)
+
+Basis: 1.9.7/22. Siehe [Release-Stabilisierung](docs/RELEASE_STABILIZATION.md). **Keine Release-Freigabe.** Siehe [Phase-6-Prüfbericht](docs/PHASE6_QA.md) und [Abnahmecheckliste](docs/RELEASE_CHECKLIST.md).
+
+Phase 6 ergänzt eine freiwillige Preisalarm-Einstellung im Postfach (Web/Android), eine standardmässig deaktivierte serverseitige Verarbeitung, zusätzliche Suchalarm- und Fotoschutzprüfungen sowie 23 explizite Übersetzungen je Sprache. Preisalarme werden nur bei aktiver globaler Freigabe und vorherigem persönlichem Opt-in erstellt; keine FCM-Preisalarme. `python3 scripts/release_preflight.py` zeigt lokale Buildblocker ohne Installation oder Deployment.
+
+Phase 5 erweitert die Händler-Tagesstatistiken, verhindert Eigenfreigaben, ergänzt serverseitige Chat-Lesebestätigungen und das Nachladen älterer Nachrichten (Web/Android), stabilisiert Push-Einstellungen und bringt den manuellen Borderless-Rechner zurück. Showroom, Garage und Drive wurden gezielt erweitert. Alle neuen Backendfunktionen sind lokal entwickelt, nicht ausgerollt. Siehe [Phase-5-Prüfbericht](docs/PHASE5_QA.md) für Prüfungen und verbleibende Abnahmeblocker.
+
+Phase 4 erweitert das native und webbasierte Designsystem, die Barrierefreiheit und die installierbare PWA. Offline wird ausschliesslich eine generische Seite angeboten; keine Kontodaten, Chats, Inserate oder Firebase-Antworten werden im Service-Worker-Cache gespeichert. Siehe [Phase-4-Prüfbericht](docs/PHASE4_QA.md).
 
 **Produktionsprojekt:** Website und Android sind mit Firebase `limba-auto` verbunden. Authentication, Firestore und Cloud Storage sind eingerichtet; die Website wird unter [limba-auto.web.app](https://limba-auto.web.app) veröffentlicht. Der genaue Betriebsstand steht in [FIREBASE_LIMBA_SETUP.md](FIREBASE_LIMBA_SETUP.md).
 
@@ -12,7 +34,7 @@
 - **GitHub Actions:** Die öffentlichen Firebase-Clientwerte sind reproduzierbar im Quellcode enthalten. Eine Release-APK wird nur mit den vier privaten Keystore-Secrets veröffentlicht; ohne sie entsteht ausschließlich ein Debug-Testartefakt.
 - **Sprachen & Marken:** 14 Sprachversionen und die bestehende Markenliste bleiben erhalten.
 
-**Wichtige Betriebsgrenzen:** Der Blaze-Tarif und Cloud Storage in Zürich sind aktiv; Eigentümer-Upload, öffentliches Lesen, Fremdzugriffsschutz und Löschung wurden live mit zwei temporären Konten geprüft. Vor öffentlicher Veröffentlichung bleiben ein realer Website-/Android-Gerätetest, Datenschutz-/Rechtsprüfung und Anti-Spam-Maßnahmen erforderlich. Die aktuelle Firestore-Suche lädt maximal 300 aktive Inserate; serverseitige Pagination und ein Moderator-Dashboard sind weiterhin geplant.
+**Wichtige Betriebsgrenzen (historisch dokumentierter Produktionsstand; nicht in Phase 1 neu verifiziert):** Der Blaze-Tarif und Cloud Storage in Zürich sind aktiv; Eigentümer-Upload, öffentliches Lesen, Fremdzugriffsschutz und Löschung wurden live mit zwei temporären Konten geprüft. Vor öffentlicher Veröffentlichung bleiben ein realer Website-/Android-Gerätetest, Datenschutz-/Rechtsprüfung und Anti-Spam-Maßnahmen erforderlich. Die alte Firestore-Client-Suche lädt maximal 300 aktive Inserate. Phase 3 ergänzt eine optionale serverseitige Firestore-Suche mit Cursor-Pagination ohne diese Gesamtgrenze; Elasticsearch bleibt als alternative Suchinfrastruktur erhalten. Aktivierung, Indizes und Skalierung sind separat abzunehmen. Ein vollständiges Moderator-Dashboard bleibt geplant.
 
 
 Luma wurde von einem allgemeinen Kleinanzeigenmarkt in einen **reinen Personenwagen-Marktplatz** umgestaltet. Das Design ist eigenständig und orientiert sich bei den Suchabläufen an gängigen Fahrzeugbörsen, ohne Branding oder Gestaltung eines konkreten Wettbewerbers zu kopieren.
@@ -45,7 +67,18 @@ Unter **Konto → Freigabe Händler** können Administratoren offene Anträge fr
 4. **Wichtig:** Firestore-Regeln schränken neue Anzeigen auf Kategorie `vehicles` und Fahrzeugdaten ein. Bestehende Nicht-Auto-Anzeigen aus älteren Luma-Versionen werden in der neuen Oberfläche ausgefiltert. Daten werden nicht gelöscht.
 5. Erst nach Moderation, Rechts- und Datenschutzprüfung sowie Schutz gegen Betrug öffentlich zum Handel freigeben.
 
-Der [Limba-Betriebsleitfaden](docs/LIMBA_SECURITY_OPERATIONS.md) beschreibt Regelvergleich, App Check und die Reihenfolge für Firebase-Deployments. Die separate GitHub-Pages-Veröffentlichung wird durch einen Push nach `main` ausgelöst.
+Der [Limba-Betriebsleitfaden](docs/LIMBA_SECURITY_OPERATIONS.md) beschreibt Regelvergleich, App Check und die Reihenfolge für Firebase-Deployments. Die separate GitHub-Pages-Veröffentlichung ist ausschliesslich manuell auf `main` möglich. Die APK-Erstellung ist ebenfalls manuell; reguläre QA-Workflows erzeugen keine APK.
+
+## Phase 1 – Entwicklung und Freigabe
+
+Der Quellstand basiert auf `44507087f1ad025523a3faf5afbaf4dc4dd5bf29` (1.9.1/16). Version 1.9.8/23 baut auf 1.9.7/22 und 1.9.6/21 sowie Phase 4 (1.9.5/20), Phase 3 (1.9.4/19), Phase 2 (1.9.3/18) und Phase 1 (1.9.2/17) auf und ist ein **unveröffentlichter Entwicklungsstand**, keine abgenommene APK. Backend-Paketversion und Firebase-Release-Flags sind eigenständige Verträge und unverändert.
+
+- [CHANGELOG](CHANGELOG.md) und [Phase-1-Prüfbericht](docs/PHASE1_QA.md) dokumentieren Änderungen, Testergebnisse und Blocker.
+- `bash scripts/test_phase1.sh` führt die lokale statische und Offline-QA aus. Mit `LIMBA_RUN_BROWSER_QA=1` werden alle Browserprüfungen zusätzlich ausgeführt; optional `LIMBA_CHROMIUM_EXECUTABLE=/pfad/zu/chromium` setzen.
+- Android: Java 17, Gradle 8.9, SDK 35. `gradle --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug` im Verzeichnis `android` prüft ohne APK-Erzeugung. Der offizielle Wrapper ist im Ausgangsarchiv nicht enthalten; `scripts/generate_gradle_wrapper.sh` erzeugt ihn in einer vorbereiteten Umgebung mit offiziell veröffentlichtem Distributions- und Wrapper-JAR-Checksum. Bis dahin benutzt CI fest Gradle 8.9.
+- Backend: `npm ci --prefix functions` nutzt die bestehende Lockdatei. Achtung: Die Lockdatei enthält zwei transitive Firebase-Pakete mit Node-24.12-Mindestversion, obwohl Functions Node 22 konfiguriert. Vor einer Backend-Freigabe müssen kompatible Abhängigkeiten mit neu erzeugter Lockdatei und Emulator-Tests bestätigt werden.
+- Der manuelle Workflow **Limba release recovery (no APK, no deploy)** erzeugt getrennte Kandidaten für Node 22 und den verifizierten Gradle-Wrapper. Kandidaten werden nicht automatisch eingecheckt. Der Workflow ist noch nicht in GitHub ausgeführt.
+- Die Firebase-QA verwendet ausschliesslich `demo-limba`-Emulatoren. Ein produktiver Deploy, App-Check-Umschaltung und APK-Build bedürfen einer separaten Freigabe.
 
 ## Lokal starten
 
@@ -102,3 +135,14 @@ Das Markendesign verwendet die 18 vom Betreiber gelieferten transparenten 3D-PNG
 - Das Formular zeigt einen strukturierten Fahrzeug-Steckbrief mit Unfallfahrzeug (Ja/Nein/Keine Angabe), kurzer Zustandsnotiz, freier Beschreibung und technischen Daten.
 - Das vorgeschlagene Backend-Schema `firestore.rules` wurde um `accidentStatus` und `conditionNote` erweitert, die Regeln müssen **gesondert getestet und deployed** werden. Neue Datensätze nach diesen Regeln müssen beide Felder liefern; bisherige veröffentlichte Fahrzeuge bleiben lesbar.
 - Alle neuen UI-Texte sind über `feature-i18n.js` in sämtlichen 14 UI-Sprachen hinterlegt. Die Android-Version enthält dieselben übersetzten Strings in `android/app/src/main/assets/i18n.json`.
+
+## Phase 2: Sicherheit und Datenschutz (Entwicklungsstand)
+
+Die neue Kontoseite bietet einen paginierten JSON-Datenexport, Löschanträge mit Status und Vier-Augen-Freigabe sowie getrennte Moderations- und Datenschutzrollen. Eine ausschliesslich auf lokale Demo-Emulatoren begrenzte Löschkaskade mit standardmässigem Dry Run ist enthalten. Android kann Anträge einreichen und abfragen; Export und Administration erfolgen im Web. Keine automatische endgültige Löschung, kein produktiver Deploy. Rollen werden nur serverseitig durch den Betreiber vergeben; keine Selbstvergabe. Details, Datenumfang, Aufbewahrungsvorschlag, App-Check-/Storage-Rollout und offene Abnahme: [Phase 2](docs/PHASE2_QA.md).
+
+## Phase 3 – Marktplatz und Suche
+
+- Neue optionale Firestore-Suche mit Cursor-Pagination (24 Treffer pro Seite, maximal 96 gelesene Kandidaten pro Aufruf); `marketplaceRelease/v1_9.firestoreSearchEnabled` erst nach Staging-Abnahme aktivieren. Elasticsearch hat Vorrang, wenn `searchEnabled` aktiv ist.
+- Fotosortierung und Titelbild über eigentümergeprüften Server-Endpunkt, ohne neue URLs oder Änderungen an Bilddateien.
+- Serverabruf für Detailansicht und Favoriten beim erneuten Öffnen; leere Zwischenseiten in der paginierten Suche können weitergeladen werden.
+- [Phase-3-Prüfbericht](docs/PHASE3_QA.md). Keine APK, kein Deploy, keine Änderung produktiver Flags.

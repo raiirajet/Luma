@@ -16,9 +16,18 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / "dist" / "web"
 PUBLIC_FILES = (
     "index.html",
+    "manifest.webmanifest",
+    "limba-pwa.js",
+    "service-worker.js",
+    "offline.html",
+    "offline.css",
+    "pwa-icon-192.png",
     "styles.css",
     "config.js",
     "app.js",
+    "limba-client-state.js",
+    "limba-rule-photos.js",
+    "limba-privacy-ui.js",
     "car-brands.js",
     "cars-i18n.js",
     "feature-i18n.js",

@@ -2,6 +2,9 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from qa_browser import launch_chromium
 import base64
 import functools
 import threading
@@ -12,7 +15,7 @@ server=ThreadingHTTPServer(('127.0.0.1',0),handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
  with sync_playwright() as playwright:
-  browser=playwright.chromium.launch(headless=True,args=['--no-sandbox'])
+  browser=launch_chromium(playwright,headless=True,args=['--no-sandbox'])
   for width,height in ((1440,900),(390,844)):
    ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500)
    page=ctx.new_page()

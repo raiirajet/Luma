@@ -2,7 +2,6 @@ name: Limba Firebase rules validation
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - 'firebase.json'
       - 'firestore.rules'
@@ -12,7 +11,6 @@ on:
       - '.github/workflows/firebase-rules.yml'
       - 'tests/firebase_rules.test.mjs'
   push:
-    branches: [main]
     paths:
       - 'firebase.json'
       - 'firestore.rules'
@@ -44,7 +42,7 @@ jobs:
           node-version: '22'
       - name: Install Firebase rules and Cloud Functions test dependencies
         run: |
-          npm ci --prefix functions
+          npm ci --prefix functions --engine-strict
           npm install --no-save firebase@12.6.0 @firebase/rules-unit-testing@5.0.0
       - name: Start emulators and verify access-control rules and Cloud Functions
         run: npx -y firebase-tools@15.37.0 emulators:exec --project demo-limba --only firestore,storage "node tests/firebase_rules.test.mjs && npm test --prefix functions"

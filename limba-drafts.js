@@ -83,7 +83,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   let timer;
   let destroyed = false;
   let step = 0;
-  let photoUrl = '';
+  let photoUrls = [];
   let localSaved = true;
 
   const isBusy = () => discarding || preparing || publishing;
@@ -336,17 +336,17 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
 
   function renderPreview() {
     summary.replaceChildren();
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = '';
+    photoUrls.forEach(url=>URL.revokeObjectURL(url));
+    photoUrls=[];
     const fields = draftFields(form);
-    const file = photoInput.files[0];
-    if (file) {
-      photoUrl = URL.createObjectURL(file);
-      const image = element('img');
-      image.alt = [fields.make, fields.model].filter(Boolean).join(' ');
-      image.src = photoUrl;
-      summary.append(image);
+    const gallery=element('div','draft-preview-gallery');
+    for(const [index,file] of [...photoInput.files].slice(0,6).entries()){
+      const url=URL.createObjectURL(file);photoUrls.push(url);
+      const figure=element('figure');const image=element('img');image.alt=`${L('photoNumber')} ${index+1}`;image.src=url;figure.append(image);
+      const detail=form.elements.namedItem(`photoNote${index}`)?.value.trim();
+      figure.append(element('figcaption','',`${L('photoNumber')} ${index+1}${detail?' · '+detail:''}`));gallery.append(figure);
     }
+    summary.append(gallery);
     const title = [fields.make, fields.model, fields.modelExtension].filter(Boolean).join(' ');
     summary.append(element('h4', '', title));
     if (fields.price) {
@@ -355,7 +355,11 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
       });
       summary.append(element('strong', '', currency.format(Number(fields.price))));
     }
-    summary.append(element('p', '', [fields.year, fields.fuel && T(fields.fuel), fields.city].filter(Boolean).join(' · ')));
+    const specs=element('dl','draft-preview-specs');
+    for(const [label,value] of [['firstReg',fields.year],['mileage',fields.mileage?`${fields.mileage} km`:''],['fuel',fields.fuel&&T(fields.fuel)],['transmission',fields.transmission&&T(fields.transmission)],['body',fields.body&&T(fields.body)],['power',fields.power?`${fields.power} ${T('powerUnit')}`:''],['location',[fields.city,fields.country].filter(Boolean).join(', ')]]){
+      if(value){specs.append(element('dt','',T(label)),element('dd','',value));}
+    }
+    summary.append(specs);
     summary.append(element('p', '', fields.description));
   }
 
@@ -496,7 +500,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
       clearTimeout(timer);
       unsubscribe?.();
       destroyed = true;
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls=[];
       form.noValidate = restoreValidation;
       form.removeEventListener('submit', onSubmit, true);
       form.removeEventListener('input', onEdit);

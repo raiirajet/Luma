@@ -55,6 +55,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     stopApplication = undefined;
     application = undefined;
     canReview = false;
+    if (reviewingUid !== (user?.uid ?? null)) dealerViews.clear();
     reviewingUid = user?.uid ?? null;
     if (!state.fb || !user || user.isPreview) return;
     const { modules } = state.fb;
@@ -89,6 +90,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     pending: 'dealerPending',
     approved: 'dealerApproved',
     rejected: 'dealerRejected',
+    revoked: 'dealerRevoked',
   };
 
   function renderAccount() {
@@ -124,6 +126,19 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     }
   }
 
+  const mediaSlots=['logo','photo1','photo2'];
+  const mediaLabel=slot=>slot==='logo'?L('dealerLogo'):`${L('dealerPhoto')} ${slot.slice(-1)}`;
+  function mediaImage(data,slot){const value=data?.[slot];return typeof value==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,214000}$/.test(value)?`<img class="photo-order-thumb" width="160" height="120" alt="${h(mediaLabel(slot))}" src="${h(value)}">`:'';}
+  async function mountMediaEditor(uid,anchor){
+    if(!anchor||!state.dealerMediaEnabled||state.user?.uid!==uid)return;
+    const {db,modules:m}=state.fb;
+    try{
+      const data=(await m.getDocFromServer(m.doc(db,'dealerMedia',uid))).data()||{};
+      if(!anchor.isConnected||state.user?.uid!==uid)return;
+      anchor.innerHTML=mediaSlots.map(slot=>`<fieldset><legend>${h(mediaLabel(slot))}</legend>${mediaImage(data,slot)}<label>${h(mediaLabel(slot))}<input type="file" accept="image/jpeg,image/png,image/webp" data-media-file="${slot}"></label><button type="button" class="outline-btn" data-media-save="${slot}">${h(L('saveChanges'))}</button><button type="button" class="outline-btn" data-media-remove="${slot}">${h(L('removeCompanyPhoto'))}</button></fieldset>`).join('')+'<p role="status"></p>';
+      anchor.onclick=async event=>{const b=event.target.closest('[data-media-save],[data-media-remove]');if(!b||state.user?.uid!==uid)return;const slot=b.dataset.mediaSave||b.dataset.mediaRemove,remove=!!b.dataset.mediaRemove,file=anchor.querySelector(`[data-media-file="${slot}"]`).files[0],note=anchor.querySelector('[role=status]');if(!remove&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}anchor.querySelectorAll('button').forEach(x=>x.disabled=true);try{let payload={slot,remove};if(!remove){const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});payload={...payload,mimeType:file.type,base64};}if(!anchor.isConnected||state.user?.uid!==uid)return;await callSecureMarketplace('setDealerMedia',payload);await mountMediaEditor(uid,anchor);}catch{note.textContent=L('dealerProfileSaveError');}finally{anchor.querySelectorAll('button').forEach(x=>x.disabled=false);}};
+    }catch{if(anchor.isConnected)anchor.textContent=L('dealerProfileUnavailable');}
+  }
   async function editProfile() {
     const uid = state.user?.uid;
     const companyName = application?.companyName;
@@ -146,7 +161,8 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
          <button type="submit" class="primary-btn">${h(L('saveChanges'))}</button>
          <button type="button" class="outline-btn" id="dealerSettingsBack">${h(L('accountNav'))}</button>
          <p class="helper" role="status"></p>
-        </form>`);
+        </form><div id="dealerMediaEditor"></div>`);
+      if(snapshot.exists())void mountMediaEditor(uid,el('dealerMediaEditor'));
       const form = el('dealerProfileForm');
       const status = form.querySelector('[role=status]');
       el('dealerSettingsBack').addEventListener('click', openAuth);
@@ -167,6 +183,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
             published: form.elements.published.checked, updatedAt: modules.serverTimestamp(),
           });
           status.textContent = L('dealerProfileSaved');
+          void mountMediaEditor(uid,el('dealerMediaEditor'));
         } catch {
           status.textContent = L('dealerProfileSaveError');
         } finally {
@@ -185,7 +202,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       <p class="muted-copy">${h(L('dealerStatisticsNote'))}</p>
       <label for="dealerPeriod">${h(L('dealerStatisticsWindow'))}</label>
       <select id="dealerPeriod" class="settings-language-select"><option value="7">7 ${h(L('days'))}</option><option value="30" selected>30 ${h(L('days'))}</option></select>
-      <div id="dealerStatisticsResult" role="status"></div>`);
+      <p id="dealerPackageSummary"></p><div id="dealerStatisticsResult" role="status"></div>`);
     const windowSelect = el('dealerPeriod');
     const result = el('dealerStatisticsResult');
     let generation = 0;
@@ -193,16 +210,25 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       const request = ++generation;
       result.textContent = L('loading');
       try {
-        const data = await callSecureMarketplace('getDealerStatistics', { days: Number(windowSelect.value) });
+        const data = await callSecureMarketplace('getDealerStatistics', { days: Number(windowSelect.value), includeDaily: true });
         if (!result.isConnected || request !== generation || state.user?.uid !== uid) return;
         result.innerHTML = `<dl class="dealer-stats"><div><dt>${h(L('dealerListingViews'))}</dt><dd>${h(number(data.views))}</dd></div>
-          <div><dt>${h(L('dealerInquiries'))}</dt><dd>${h(number(data.inquiries))}</dd></div></dl>`;
+          <div><dt>${h(L('dealerInquiries'))}</dt><dd>${h(number(data.inquiries))}</dd></div></dl>${Array.isArray(data.daily) ? `<details><summary>${h(L('dealerDaily'))}</summary><table class="dealer-daily"><thead><tr><th scope="col">UTC</th><th scope="col">${h(L('dealerListingViews'))}</th><th scope="col">${h(L('dealerInquiries'))}</th></tr></thead><tbody>${data.daily.map(day=>`<tr><th scope="row">${h(day.date)}</th><td>${h(number(day.views))}</td><td>${h(number(day.inquiries))}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
       } catch {
         if (request === generation && result.isConnected) result.textContent = L('featureUnavailable');
       }
     }
     windowSelect.addEventListener('change', load);
     void load();
+    try {
+      const current=await callSecureMarketplace('getDealerPackage',{});
+      if(!windowSelect.isConnected||state.user?.uid!==uid)return;
+      const plan=current?.package;
+      if(plan?.customStatisticsWindow===true&&Number.isSafeInteger(plan.expiresAt)&&plan.expiresAt>Date.now()){
+        el('dealerPackageSummary').textContent=`${L('dealerPackages')}: ${plan.name} · ${new Date(plan.expiresAt).toLocaleDateString()}`;
+        for(let days=1;days<=30;days++)if(days!==7&&days!==30){const option=document.createElement('option');option.value=String(days);option.textContent=`${days} ${L('days')}`;windowSelect.append(option);}
+      }
+    }catch{/* Older backend: standard 7/30-day statistics stay available. */}
   }
 
   async function openPublic(uid, fromAd = null) {
@@ -226,8 +252,10 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
        ${website ? `<a class="outline-btn" href="${h(website)}" target="_blank" rel="noopener noreferrer">${h(L('dealerWebsite'))}</a>` : ''}
        <button type="button" class="outline-btn" id="dealerShare">${h(T('shareCar'))}</button>
       </div>
-      <h3>${h(L('dealerStock'))}</h3><div id="dealerStockGrid" class="car-grid dealer-stock-grid"></div>
+      <div id="dealerPublicMedia" class="detail-actions"></div><h3>${h(L('dealerStock'))}</h3><div id="dealerStockGrid" class="car-grid dealer-stock-grid"></div>
       <p id="dealerStockStatus" role="status"></p><button type="button" id="dealerStockMore" class="outline-btn hidden">${h(L('loadMore'))}</button>`);
+    const mediaAnchor=el('dealerPublicMedia');
+    if(state.dealerMediaEnabled)void m.getDocFromServer(m.doc(db,'dealerMedia',uid)).then(s=>{if(mediaAnchor?.isConnected)mediaAnchor.innerHTML=mediaSlots.map(slot=>mediaImage(s.data(),slot)).join('');}).catch(()=>{});
     el('dealerBackToListing')?.addEventListener('click', () => openListing(fromAd, { fromHistory: true }));
     el('dealerShare').addEventListener('click', async () => {
       const url = `${location.origin}${location.pathname}#dealer=${encodeURIComponent(uid)}`;
@@ -268,6 +296,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     const uid = state.user?.uid;
     const viewKey = `${new Date().toISOString().slice(0, 10)}:${uid}:${listing.id}`;
     if (uid && state.user.emailVerified && !state.user.isPreview && listing.uid !== uid && !dealerViews.has(viewKey)) {
+      if (dealerViews.size >= 1000) dealerViews.clear();
       dealerViews.add(viewKey);
       void callSecureMarketplace('recordDealerListingView', { listingId: listing.id }).catch(() => dealerViews.delete(viewKey));
     }
@@ -334,14 +363,13 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
           section.innerHTML = `<strong>${h(companyName)}</strong><p>${h(email)}</p><div class="detail-actions">
             <button type="button" class="primary-btn" data-dealer-decision="approved">${h(L('dealerApprove'))}</button>
             <button type="button" class="outline-btn" data-dealer-decision="rejected">${h(L('dealerReject'))}</button></div>`;
+          if (row.id === uid) { section.querySelector('.detail-actions').textContent = L('dealerNoOwnReview'); return section; }
           section.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
             section.querySelectorAll('button').forEach(action => action.disabled = true);
             try {
-              await modules.updateDoc(row.ref, {
-                status: button.dataset.dealerDecision,
-                reviewerUid: uid,
-                updatedAt: modules.serverTimestamp(),
-              });
+              const reason=window.prompt(L('adminDecisionReason'))?.trim();
+              if (!reason || state.user?.uid!==uid || !panel.isConnected) { section.querySelectorAll('button').forEach(action => action.disabled=false); return; }
+              await callSecureMarketplace('reviewDealer',{uid:row.id,decision:button.dataset.dealerDecision,reason});
               if (panel.isConnected) await loadQueue();
             } catch {
               toast(L('dealerSaveError'));

@@ -57,9 +57,16 @@ test('server reservations, photos and report quotas are scoped and retry-safe', 
   const request = (uid, data, verified = true) => ({ auth: { uid, token: { email_verified: verified } }, data });
   await assert.rejects(market.reserveListingUpload(request('seller', { count: 2 }, false)), { code: 'permission-denied' });
 
+  await db.doc('accountRestrictions/locked').set({active:true});
+  await assert.rejects(market.reserveListingUpload(request('locked', { count: 1 })), {code:'permission-denied'});
+  await assert.rejects(market.submitListingReport(request('locked', {listingId:'car',reason:'fraud'})), {code:'permission-denied'});
+  await db.doc('accountRestrictions/locked').delete();
   const { listingId } = await market.reserveListingUpload(request('seller', { count: 2 }));
   const data = { listingId, slot: 0, mimeType: 'image/png', base64: (await input).toString('base64') };
   await assert.rejects(market.uploadListingPhoto(request('other', data)), { code: 'failed-precondition' });
+  await db.doc('accountRestrictions/seller').set({active:true});
+  await assert.rejects(market.uploadListingPhoto(request('seller',data)), {code:'permission-denied'});
+  await db.doc('accountRestrictions/seller').delete();
   assert.deepEqual(await market.uploadListingPhoto(request('seller', data)), { images: null });
   assert.deepEqual(await market.uploadListingPhoto(request('seller', data)), { images: null });
   await assert.rejects(market.uploadListingPhoto(request('seller', { ...data, slot: 2 })), { code: 'invalid-argument' });

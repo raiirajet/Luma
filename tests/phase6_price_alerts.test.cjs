@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+const load = Module._load;
+const now = 1797240000000;
+const stamp = n => ({toMillis:()=>n});
+Module._load = function(name, ...args) {
+  if (name === 'firebase-admin/firestore') return {FieldPath:{documentId:()=> '__name__'}, FieldValue:{serverTimestamp:()=>stamp(now)}};
+  if (name === 'firebase-functions/v2/https') return {HttpsError:class extends Error{}};
+  return load.call(this,name,...args);
+};
+let handlers;
+try { handlers = require('../functions/price-alerts'); } finally { Module._load=load; }
+const {eligiblePriceDrop,currentDrop,favoriteOwner,enqueuePriceAlert,notifyFavorite,processPriceAlertsHandler}=handlers;
+const before = {category:'vehicles',status:'active',uid:'seller',price:20000,title:'Car'};
+const after = {...before,price:18000};
+function mock(initial={}) {
+  const rows=new Map(Object.entries(initial));
+  const ref=path=>({path,id:path.split('/').at(-1),get:async()=>snap(path),create:async data=>{if(rows.has(path))throw Object.assign(new Error('exists'),{code:6});rows.set(path,data);}});
+  const snap=path=>({id:ref(path).id,ref:ref(path),exists:rows.has(path),data:()=>rows.get(path),get:k=>rows.get(path)?.[k]});
+  function query(paths,max=Infinity){return {orderBy:()=>query(paths,max),limit:n=>query(paths,n),startAfter:r=>query(paths.filter(p=>p>r.path),max),get:async()=>{const page=paths.slice(0,max);return {docs:page.map(snap),size:page.length};}};}
+  const db={doc:ref,collection:name=>({doc:id=>ref(`${name}/${id}`),orderBy:()=>query([...rows.keys()].filter(p=>p.startsWith(`${name}/`)&&rows.get(p).queuedAt).sort())}),collectionGroup:name=>query([...rows.keys()].filter(p=>p.split('/').at(-2)===name).sort()),getAll:async(...refs)=>refs.map(r=>snap(r.path)),runTransaction:async f=>f({get:async r=>snap(r.path),getAll:async(...refs)=>refs.map(r=>snap(r.path)),create:(r,d)=>{assert(!rows.has(r.path));rows.set(r.path,d);},update:(r,d)=>rows.set(r.path,{...rows.get(r.path),...d}),set:(r,d)=>rows.set(r.path,d)})};
+  return {db,rows,ref,snap};
+}
+const flag='marketplaceRelease/v1_9';
+const jobData={listingId:'car',sellerUid:'seller',price:18000,previousPrice:20000,changedAt:stamp(now-1000),queuedAt:stamp(now-1000)};
+const base={'listings/car':after,[flag]:{priceAlertsEnabled:true},'priceAlertJobs/job':jobData,'users/buyer/favorites/car':{createdAt:stamp(now-2000)},'users/buyer/data/priceAlerts':{enabled:true,updatedAt:stamp(now-3000)}};
+test('only positive active same-owner price reductions qualify',()=>{
+ assert(eligiblePriceDrop(before,after)); assert(!eligiblePriceDrop(after,before)); assert(!eligiblePriceDrop(before,{...after,status:'paused'})); assert(!eligiblePriceDrop(before,{...after,uid:'intruder'}));assert(!eligiblePriceDrop(before,{...after,price:0}));
+ assert(currentDrop(jobData,after));assert(!currentDrop(jobData,before));assert.equal(favoriteOwner({path:'other/buyer/favorites/car'},'car'),null);
+});
+test('flag default off and event replay produces only one queued job',async()=>{
+ const m=mock();const s=(row)=>({exists:true,id:'car',data:()=>row,get:k=>row[k],updateTime:stamp(now-1000)});const e={id:'event',data:{before:s(before),after:s(after)}};
+ await enqueuePriceAlert(m.db,e,()=>now);assert.equal(m.rows.size,0);m.rows.set(flag,{priceAlertsEnabled:true});await enqueuePriceAlert(m.db,e,()=>now);await enqueuePriceAlert(m.db,e,()=>now);assert.equal([...m.rows.keys()].filter(p=>p.startsWith('priceAlertJobs/')).length,1);
+});
+test('notification is idempotent and rechecks favorite, moderation, account, flag and current price',async()=>{
+ for (const change of [null,'removed','hold','restricted','late','stale','disabled','owner','optout','lateOptin']) {
+  const m=mock(base);let ref=m.ref('users/buyer/favorites/car');
+  if(change==='removed')m.rows.delete(ref.path);
+  if(change==='hold')m.rows.set('listingModeration/car',{});
+  if(change==='restricted')m.rows.set('accountRestrictions/buyer',{active:true});
+  if(change==='late')m.rows.set(ref.path,{createdAt:stamp(now)});
+  if(change==='stale')m.rows.set('listings/car',before);
+  if(change==='disabled')m.rows.set(flag,{priceAlertsEnabled:false});
+  if(change==='optout')m.rows.set('users/buyer/data/priceAlerts',{enabled:false,updatedAt:stamp(now-3000)});
+  if(change==='lateOptin')m.rows.set('users/buyer/data/priceAlerts',{enabled:true,updatedAt:stamp(now)});
+  if(change==='owner')ref=m.ref('users/seller/favorites/car');
+  await notifyFavorite(m.db,m.snap('priceAlertJobs/job'),ref);await notifyFavorite(m.db,m.snap('priceAlertJobs/job'),ref);
+  const notices=[...m.rows.keys()].filter(p=>p.includes('/notifications/'));assert.equal(notices.length,change?0:1,change);
+  if(!change)assert.equal(m.rows.get(notices[0]).kind,'priceDrop');
+ }
+});
+test('scheduler delivers only matching favorites and marks completed jobs',async()=>{
+ const m=mock({...base,'users/unrelated/favorites/other':{createdAt:stamp(now-2000)}});const run=processPriceAlertsHandler(m.db,()=>now);await run();await run();assert(m.rows.get('users/buyer/notifications/job'));assert(!m.rows.has('users/unrelated/notifications/job'));assert(!m.rows.get('priceAlertJobs/job').queuedAt);
+});
+
+test('sparse favorite results across pages are not truncated or duplicated',async()=>{
+ const other=Object.fromEntries(Array.from({length:105},(_,i)=>[`users/a${String(i).padStart(3,'0')}/favorites/other`,{createdAt:stamp(now-2000)}]));
+ const m=mock({...base,...other});const run=processPriceAlertsHandler(m.db,()=>now);await run();assert(!m.rows.has('users/buyer/notifications/job'));assert(m.rows.get('priceAlertJobs/job').cursor);await run();await run();assert(m.rows.has('users/buyer/notifications/job'));assert.equal([...m.rows.keys()].filter(p=>p.includes('/notifications/')).length,1);
+});

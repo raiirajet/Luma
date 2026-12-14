@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {releaseText, RELEASE_TRANSLATIONS, PHASE6_TRANSLATIONS, RELEASE199, RELEASE200, RELEASE201, RELEASE202} from '../release-i18n.js';
+const native = JSON.parse(fs.readFileSync(new URL('../android/app/src/main/assets/release-i18n.json',import.meta.url)));
+const keys='chatOlder chatUnread chatRead chatSent dealerDaily dealerRate dealerNoOwnReview showroomNext performanceClaimNote borderTransport borderCustoms borderTax borderRegistration borderCalculate borderTotal borderDisclaimer borderInvalid privacyTitle privacyExport privacyRequest privacyStatus privacyWeb priceDrop'.split(' ');
+assert.equal(Object.keys(native).length,14);
+for(const locale of Object.keys(RELEASE_TRANSLATIONS)) for(const key of keys){
+ assert.ok(native[locale][key]?.trim(),`${locale}:${key}`);
+ assert.equal(releaseText(locale,key),native[locale][key],`${locale}:${key}`);
+ assert.equal(PHASE6_TRANSLATIONS[locale][key],native[locale][key],`${locale}:${key} missing explicit translation`);
+}
+console.log(`PASS ${keys.length} translated labels x 14 locales with native/web parity`);
+
+for(const locale of Object.keys(native)) for(const key of Object.keys(RELEASE199.en)){assert.ok(RELEASE199[locale][key]);assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log("PASS 6 new labels x 14 locales");
+
+for(const locale of Object.keys(native)) for(const key of Object.keys(RELEASE200.en)){assert.ok(RELEASE200[locale][key]);assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log("PASS 3 new labels x 14 locales");
+
+for(const locale of Object.keys(native)) for(const key of Object.keys(RELEASE201.en)){assert.ok(RELEASE201[locale][key]);assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log("PASS 11 new admin labels x 14 locales");
+
+for(const locale of Object.keys(native)) for(const key of Object.keys(RELEASE202.en)){assert.ok(RELEASE202[locale][key]);assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log("PASS 27 new admin and package labels x 14 locales");

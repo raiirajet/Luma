@@ -2,10 +2,19 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    function publicListing(userId, listingId, fileName) {
+      let listing = firestore.get(/databases/(default)/documents/listings/$(listingId));
+      let canonical = 'https://firebasestorage.googleapis.com/v0/b/' + bucket + '/o/listings%2F' + userId + '%2F' + listingId + '%2F' + fileName + '?alt=media';
+      return listing.data.uid == userId && listing.data.status == 'active'
+        && (!('limbaRulePhoto' in resource.metadata) || (listing.data.images is list && listing.data.images.hasAny([canonical])))
+        && !firestore.exists(/databases/(default)/documents/listingModeration/$(listingId));
+    }
     match /listings/{userId}/{listingId}/{fileName} {
       // Only the runtime service account can write new listing photos.
-      // Keep previously published JPEG, PNG and WebP images readable.
-      allow get: if fileName.matches('(clean-)?[0-5]\\.(jpg|png|webp)');
+      // Rules-controlled reads only. Legacy download-token URLs need separate revocation.
+      allow get: if fileName.matches('((clean-)?[0-5]\\.(jpg|png|webp)|replace-[a-f0-9-]{36}\\.jpg)')
+        && (request.auth != null && request.auth.uid == userId
+          || publicListing(userId, listingId, fileName));
     }
 
     match /{allPaths=**} {

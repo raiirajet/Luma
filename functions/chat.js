@@ -23,6 +23,11 @@ function requireParticipant(snapshot, uid) {
 
 function chatHandlers(db) {
   const threads = db.collection('chatThreads');
+  async function checkRestriction(transaction, uid) {
+    if ((await transaction.get(db.collection('accountRestrictions').doc(uid))).get('active') === true) {
+      throw new HttpsError('permission-denied', 'Account actions are restricted.');
+    }
+  }
 
   async function startListingChat(request) {
     const buyerUid = verifiedUid(request);
@@ -30,6 +35,7 @@ function chatHandlers(db) {
     const listingRef = db.collection('listings').doc(listingId);
 
     return db.runTransaction(async transaction => {
+      await checkRestriction(transaction, buyerUid);
       const listing = (await transaction.get(listingRef)).data();
       if (!activeVehicle(listing) || typeof listing.uid !== 'string') {
         throw new HttpsError('not-found', 'This listing is unavailable.');
@@ -71,6 +77,7 @@ function chatHandlers(db) {
     const messageRef = ref.collection('messages').doc(messageId);
 
     return db.runTransaction(async transaction => {
+      await checkRestriction(transaction, uid);
       const thread = requireParticipant(await transaction.get(ref), uid);
       const previous = await transaction.get(messageRef);
       if (previous.exists) {
@@ -87,8 +94,10 @@ function chatHandlers(db) {
         throw new HttpsError('failed-precondition', 'This listing is unavailable.');
       }
 
-      const message = { text: body, senderUid: uid, createdAt: FieldValue.serverTimestamp() };
-      const threadUpdate = { lastMessage: body, updatedAt: FieldValue.serverTimestamp() };
+      const sequence = (Number.isSafeInteger(thread.messageSequence) ? thread.messageSequence : 0) + 1;
+      if (!Number.isSafeInteger(sequence)) throw new HttpsError('failed-precondition', 'Conversation limit reached.');
+      const message = { text: body, senderUid: uid, sequence, createdAt: FieldValue.serverTimestamp() };
+      const threadUpdate = { lastMessage: body, lastSenderUid: uid, messageSequence: sequence, updatedAt: FieldValue.serverTimestamp() };
       if (uid === thread.buyerUid && listing.sellerType === 'dealer' && !thread.firstBuyerMessageId) {
         const history = ref.collection('messages').where('senderUid', '==', uid).limit(1);
         const prior = thread.lastMessage ? (await transaction.get(history)).docs[0] : undefined;
@@ -105,6 +114,30 @@ function chatHandlers(db) {
     });
   }
 
+  // Acknowledges only an existing, received message in the caller's own thread.
+  // Legacy messages have no sequence and intentionally do not imply a receipt.
+  async function markListingChatRead(request) {
+    const uid = verifiedUid(request);
+    const data = inputObject(request.data);
+    const ref = threads.doc(inputId(data.threadId, 'conversation'));
+    const messageRef = ref.collection('messages').doc(inputId(data.messageId, 'message ID'));
+    return db.runTransaction(async transaction => {
+      await checkRestriction(transaction, uid);
+      const thread = requireParticipant(await transaction.get(ref), uid);
+      const message = (await transaction.get(messageRef)).data();
+      if (!message || message.senderUid === uid || !thread.participants.includes(message.senderUid) ||
+          !Number.isSafeInteger(message.sequence) || message.sequence < 1 || message.sequence > thread.messageSequence) {
+        throw new HttpsError('failed-precondition', 'No readable message.');
+      }
+      const key = uid === thread.buyerUid ? 'buyerReadSequence' : 'sellerReadSequence';
+      const previous = Number.isSafeInteger(thread[key]) ? thread[key] : 0;
+      if (message.sequence <= previous) return { sequence: previous };
+      await applyRateLimit(db, transaction, uid, 'readChat', 60);
+      transaction.update(ref, { [key]: message.sequence });
+      return { sequence: message.sequence };
+    });
+  }
+
   async function setListingChatBlocked(request) {
     const uid = verifiedUid(request);
     const data = inputObject(request.data);
@@ -115,6 +148,7 @@ function chatHandlers(db) {
     const ref = threads.doc(threadId);
 
     return db.runTransaction(async transaction => {
+      await checkRestriction(transaction, uid);
       requireParticipant(await transaction.get(ref), uid);
       transaction.update(ref, {
         blockedBy: data.blocked ? FieldValue.arrayUnion(uid) : FieldValue.arrayRemove(uid),
@@ -132,6 +166,7 @@ function chatHandlers(db) {
     const reportRef = db.collection('chatReports').doc(stableId(threadId, uid));
 
     return db.runTransaction(async transaction => {
+      await checkRestriction(transaction, uid);
       const thread = requireParticipant(await transaction.get(ref), uid);
       if ((await transaction.get(reportRef)).exists) return { reported: true };
 
@@ -147,7 +182,7 @@ function chatHandlers(db) {
     });
   }
 
-  return { startListingChat, sendListingMessage, setListingChatBlocked, reportListingChat };
+  return { startListingChat, sendListingMessage, markListingChatRead, setListingChatBlocked, reportListingChat };
 }
 
 module.exports = { chatHandlers };

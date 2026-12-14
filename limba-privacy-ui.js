@@ -1,0 +1,106 @@
+// Account-only UI. All permissions are enforced by Cloud Functions, not by this menu.
+export function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
+  const text = (de,en) => state.locale === 'de' ? de : en;
+  const label = (key,de,en) => L?.(key) || text(de,en);
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const scopes = ['account','preferences','favorites','drafts','alerts','notifications','listings','listingReports','chatReports','threads'];
+  const statusLabel = status => ({none:text('Kein Antrag','No request'),pending:text('Eingegangen','Submitted'),in_review:text('In Bearbeitung','Under review'),approved:text('Freigegeben – Ausführung ausstehend','Approved – execution pending'),processing:text('Wird bearbeitet','Processing'),completed:text('Abgeschlossen (Demo)','Completed (demo)')})[status] || text('Unbekannt','Unknown');
+  const errorText = error => error?.details?.reason === 'recent-login-required'
+    ? text('Bitte abmelden und erneut anmelden.','Please sign out and sign in again.')
+    : text('Aktion fehlgeschlagen. Keine erfolgreiche Ausführung bestätigt.','Action failed. Success has not been confirmed.');
+  function attach() {
+    const button = el('privacyOpen');
+    if (button) { button.textContent=text('Datenschutz und Moderation','Privacy and moderation'); button.onclick=open; }
+  }
+  function open() {
+    const uid=state.user?.uid;
+    if (!uid || state.user?.isPreview) return;
+    modal(`<h2 id="modalTitle">${safe(text('Datenschutz und Moderation','Privacy and moderation'))}</h2>
+      <p>${safe(text('Der Export umfasst Kontodaten, eigene Inserate, Einstellungen, Favoriten, Entwürfe, Suchalarme, Meldungen und selbst verfasste Chatnachrichten. Fotos werden als vorhandene Referenzen ausgegeben.','Export includes account data, own listings, preferences, favorites, drafts, search alerts, reports and your own chat messages. Photos are included as existing references.'))}</p>
+      <p>${safe(text('Löschanträge werden geprüft; ein Antrag löscht das Konto noch nicht.','Deletion requests are reviewed; submitting one does not delete the account.'))}</p>
+      <div class="detail-actions"><button id="privacyExport" class="primary-btn">${safe(label('privacyExport','Daten als JSON exportieren','Export data as JSON'))}</button>
+      <button id="privacyDelete" class="outline-btn">${safe(label('privacyRequest','Kontolöschung beantragen','Request account deletion'))}</button></div>
+      <p id="privacyStatus" role="status" aria-live="polite"></p><div id="privacyAdminPanel"></div>
+      <button id="privacyBack" class="outline-btn">${safe(text('Zurück zum Konto','Back to account'))}</button>`);
+    const status=el('privacyStatus'), exportButton=el('privacyExport'), deleteButton=el('privacyDelete');
+    const current=()=>state.user?.uid===uid && status.isConnected;
+    const ensure=()=>{if (!current()) throw new Error('Account changed or panel closed');};
+    const say=message=>{if(current())status.textContent=message;};
+    async function guardedCall(name,data={}){ensure();const result=await call(name,data);ensure();return result;}
+    let exportBytes=0,exportRequests=0;
+    async function collect(scope,entityId){
+      const rows=[];let cursor=null;const seen=new Set();
+      do {
+        if(++exportRequests>10000)throw new Error('Export request limit reached');
+        const result=await guardedCall('exportPersonalData',{scope,cursor,...(entityId?{[scope==='listingHistory'?'listingId':'threadId']:entityId}:{})});
+        if(!Array.isArray(result?.items))throw new Error('Invalid export response');
+        exportBytes+=new Blob([JSON.stringify(result.items)]).size;
+        if(exportBytes>25*1024*1024)throw new Error('Export exceeds client memory limit');
+        rows.push(...result.items);cursor=result.next;
+        if(cursor!==null && (typeof cursor!=='string'||!cursor||seen.has(cursor)||seen.size>=1000))throw new Error('Export pagination incomplete');
+        if(cursor)seen.add(cursor);
+      }while(cursor);
+      return rows;
+    }
+    exportButton.onclick=async()=>{
+      exportButton.disabled=true;deleteButton.disabled=true;
+      try {
+        say(text('Export wird erstellt …','Preparing export …'));
+        exportBytes=0;exportRequests=0;const data={};for(const scope of scopes)data[scope]=await collect(scope);
+        data.priceHistory=[];for(const listing of data.listings)data.priceHistory.push({listingId:listing.id,items:await collect('listingHistory',listing.id)});
+        data.messages=[];for(const thread of data.threads)data.messages.push({threadId:thread.id,items:await collect('messages',thread.id)});
+        ensure();
+        const blob=new Blob([JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});
+        if(blob.size>25*1024*1024)throw new Error('Export exceeds client memory limit');
+        const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='limba-personal-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        say(text('Export erstellt. Datei sicher aufbewahren.','Export created. Keep the file safe.'));
+      }catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
+    };
+    deleteButton.onclick=async()=>{
+      if(!window.confirm(text('Möchtest du einen Löschantrag einreichen? Das Konto wird dadurch noch nicht gelöscht.','Submit an account deletion request? This does not delete your account yet.')))return;
+      exportButton.disabled=true;deleteButton.disabled=true;
+      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});say(statusLabel(result.status));}
+      catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
+    };
+    el('privacyBack').onclick=openAuth;
+    void guardedCall('getDeletionStatus').then(result=>say(statusLabel(result.status))).catch(error=>say(errorText(error)));
+    void guardedCall('getPrivacyRoles').then(roles=>{if(current())adminPanel(roles,uid,guardedCall,say);}).catch(()=>{});
+  }
+  function adminPanel(roles,uid,call,say){
+    if(!roles?.moderator&&!roles?.privacyAdmin&&!roles?.dealerAdmin)return;
+    const panel=el('privacyAdminPanel');
+    panel.innerHTML=`<h3>${safe(label('adminConsole','Administration','Administration'))}</h3><div class="detail-actions">${roles.privacyAdmin?`<button class="outline-btn" data-queue="deletion">${safe(text('Löschanträge','Deletion requests'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="listingReports">${safe(label('adminListingReports','Inseratmeldungen','Listing reports'))}</button><button class="outline-btn" data-queue="chatReports">${safe(label('adminChatReports','Chatmeldungen','Chat reports'))}</button>`:''}${roles.dealerAdmin?`<button class="outline-btn" data-queue="dealers">${safe(label('dealerReview','Händlerverwaltung','Dealer review'))}</button><button class="outline-btn" data-queue="packages">${safe(L('dealerPackages'))}</button><button class="outline-btn" data-queue="packageAssignments">${safe(L('dealerPackageAssignments'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="accounts">${safe(label('adminAccounts','Benutzerkonten','User accounts'))}</button><button class="outline-btn" data-queue="restrictions">${safe(label('adminRestrictions','Kontosperren','Account restrictions'))}</button>`:''}<button class="outline-btn" data-queue="audit">${safe(label('adminAudit','Auditprotokoll','Audit log'))}</button></div>${roles.moderator?`<form id="privacyLookup" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><button class="outline-btn">${safe(label('adminAccountLookup','Konto suchen','Look up account'))}</button><p role="status"></p></form>`:''}<div id="privacyCases"></div>${roles.moderator?`<form id="privacyRestriction" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><label>${safe(text('Aktion','Action'))}<select name="active"><option value="true">${safe(label('adminRestrict','Schreibsperre','Restrict writes'))}</option><option value="false">${safe(label('adminLift','Sperre aufheben','Lift restriction'))}</option></select></label><label>${safe(text('Begründung','Reason'))}<input name="reason" required maxlength="500"></label><button class="outline-btn">${safe(text('Vorschlagen / zweitprüfen','Propose / second approval'))}</button></form>`:''}`;
+    let generation=0;
+    async function load(queue,cursor=null){
+      const mine=++generation, list=el('privacyCases');list.replaceChildren();
+      try{
+        const result=await call('listAdminCases',{queue,cursor});if(mine!==generation||!list.isConnected)return;
+        if(!result.items.length)list.textContent=label('adminEmpty','Keine Einträge','No entries');
+        for(const item of result.items){
+          const row=document.createElement('section');row.className='form-stack';const caption=document.createElement('p');
+          const data=item.data;
+          const yesNo=(v)=>v?'✓':'–';
+          caption.textContent=queue==='audit'?[data.actor,data.action,data.target,data.reason,data.createdAt?.seconds!=null?new Date(data.createdAt.seconds*1000).toLocaleString():null].filter(Boolean).join(' · '):queue==='accounts'?[item.id,...[['adminAccountVerified',data.emailVerified],['adminAccountDisabled',data.disabled],['adminAccountRestricted',data.restricted],['adminDeletionLock',data.deletion]].map(([key,value])=>`${L?.(key)||key}: ${yesNo(value)}`),`${L?.('adminDealerStatus')||text('Händlerstatus','Dealer status')}: ${data.dealerStatus??'–'}`].join(' · '):queue==='restrictions'?[item.id,`${L?.('adminAccountRestricted')||text('Schreibsperre','Write restriction')}: ${yesNo(data.active)}`,`${L?.('adminDeletionLock')||text('Löschsperre','Deletion lock')}: ${yesNo(data.deletion)}`,data.proposal?L?.('adminPendingDecision')||text('Freigabe ausstehend','Approval pending'):null].filter(Boolean).join(' · '):[item.id,data.companyName,data.name,data.packageId,data.expiresAt?new Date(data.expiresAt).toLocaleDateString():null,queue==='packages'?(data.active?'✓':'–'):null,data.revocationProposalId?L?.('adminPendingDecision'):null,data.status==='revoked'?L?.('dealerRevoked'):data.status||data.reviewStatus||text('Offen','Open'),data.listingId,data.threadId,data.reporterUid,data.reason].filter(Boolean).join(' · ');row.append(caption);
+          const actions=queue==='packages'?(data.active?['retirePackage']:[]):queue==='packageAssignments'?['removePackage']:queue==='audit'||queue==='restrictions'||queue==='accounts'?[]:queue==='dealers'?(item.id===uid?[]:data.status==='pending'?['dealerApprove','dealerReject']:data.status==='approved'?['dealerRevoke']:[]):queue==='deletion'?(item.data.status==='pending'?['review']:item.data.status==='in_review'?['approve']:[]):(!item.data.reviewStatus?(queue==='listingReports'?['hold','dismiss']:['dismiss']):(queue==='listingReports'&&item.data.reviewStatus==='held'?['release']:[]));
+          for(const action of actions){
+            const button=document.createElement('button');button.className='outline-btn';button.type='button';button.textContent=({review:label('adminReview','Prüfung beginnen','Start review'),approve:label('adminSecondApproval','Zweite Freigabe','Second approval'),hold:label('adminHold','Inserat sperren','Hold listing'),dismiss:label('adminDismiss','Meldung abweisen','Dismiss report'),release:label('adminRelease','Inseratsperre aufheben','Release listing hold'),dealerApprove:L?.('dealerApprove')||text('Händler freigeben','Approve dealer'),dealerReject:L?.('dealerReject')||text('Händler ablehnen','Reject dealer'),retirePackage:L('dealerPackageRetire'),removePackage:L('dealerPackageRemove'),dealerRevoke:data.revocationProposalId?label('adminSecondApproval','Zweite Freigabe','Second approval'):label('dealerRevoke','Händlerfreigabe widerrufen','Revoke dealer approval')})[action];
+            button.onclick=async()=>{let reason='';if(action==='approve'&&!window.confirm(text('Löschantrag zweitprüfen? Die Ausführung erfolgt separat.','Approve deletion request? Execution is separate.')))return;if(!['review','approve'].includes(action)){reason=window.prompt(L?.('adminDecisionReason')||text('Begründung der Entscheidung','Reason for decision'))||'';if(!reason.trim())return;}button.disabled=true;try{const outcome=await (action==='retirePackage'?call('saveDealerPackage',{packageId:item.id,active:false,reason}):action==='removePackage'?call('assignDealerPackage',{uid:item.id,remove:true,reason}):action==='dealerRevoke'?call('revokeDealer',{uid:item.id,reason,...(data.revocationProposalId?{proposalId:data.revocationProposalId}:{})}):action==='dealerApprove'||action==='dealerReject'?call('reviewDealer',{uid:item.id,decision:action==='dealerApprove'?'approved':'rejected',reason}):action==='review'?call('reviewDeletion',{uid:item.id}):action==='approve'?call('approveDeletion',{uid:item.id}):action==='release'?call('releaseListingHold',{listingId:item.data.listingId,reason}):call('reviewReport',{queue,id:item.id,action,reason}));if(action==='dealerRevoke')say(outcome.pendingApproval?(L?.('adminPendingDecision')||'Approval pending'):(L?.('dealerRevoked')||'Dealer approval revoked'));if(mine===generation)await load(queue,cursor);}catch(error){say(errorText(error));button.disabled=false;}};row.append(button);
+          }list.append(row);
+        }
+        if(queue==='packages'||queue==='packageAssignments'){
+          const form=document.createElement('form');form.className='form-stack';
+          const fields=queue==='packages'?[['packageId','dealerPackageId',128],['name','dealerPackageName',80]]:[['uid','adminAccountId',128],['packageId','dealerPackageId',128],['durationDays','dealerPackageDuration',3]];
+          fields.push(['reason','adminDecisionReason',500]);
+          for(const [name,key,max] of fields){const lab=document.createElement('label');lab.textContent=L(key)||key;const input=document.createElement('input');input.name=name;input.required=true;input.maxLength=max;if(name==='durationDays'){input.type='number';input.min='1';input.max='365';input.step='1';}lab.append(input);form.append(lab);}
+          const submit=document.createElement('button');submit.className='outline-btn';submit.textContent=L(queue==='packages'?'dealerPackageCreate':'dealerPackageAssign');form.append(submit);
+          form.onsubmit=async e=>{e.preventDefault();if(mine!==generation)return;const data=Object.fromEntries(new FormData(form));submit.disabled=true;try{if(queue==='packages')await call('saveDealerPackage',{...data,active:true});else await call('assignDealerPackage',{...data,durationDays:Number(data.durationDays)});if(mine===generation){say(L('adminUpdated'));await load(queue,cursor);}}catch(err){say(errorText(err));submit.disabled=false;}};list.append(form);
+        }
+        if(result.next){const more=document.createElement('button');more.type='button';more.className='outline-btn';more.textContent=label('adminMore','Weitere Fälle','More cases');more.onclick=()=>void load(queue,result.next);list.append(more);}
+      }catch(error){say(errorText(error));}
+    }
+    panel.querySelectorAll('[data-queue]').forEach(button=>button.onclick=()=>void load(button.dataset.queue));
+    const lookup=el('privacyLookup');if(lookup)lookup.onsubmit=async event=>{event.preventDefault();const button=lookup.querySelector('button'),output=lookup.querySelector('[role=status]');button.disabled=true;output.textContent='';try{const data=await call('lookupAdminAccount',{uid:String(new FormData(lookup).get('uid')).trim()});if(!lookup.isConnected)return;output.textContent=[data.uid,...[['adminAccountVerified',data.emailVerified],['adminAccountDisabled',data.disabled],['adminAccountRestricted',data.restricted],['adminDeletionLock',data.deletion]].map(([key,value])=>`${L?.(key)||key}: ${value?'✓':'–'}`),`${L?.('adminDealerStatus')||text('Händlerstatus','Dealer status')}: ${data.dealerStatus??'–'}`].join(' · ');}catch(error){if(lookup.isConnected)say(errorText(error));}finally{button.disabled=false;}};
+    const form=el('privacyRestriction');if(form)form.onsubmit=async event=>{event.preventDefault();const values=new FormData(form);const button=form.querySelector('button');button.disabled=true;try{const result=await call('restrictAccount',{uid:String(values.get('uid')).trim(),active:values.get('active')==='true',reason:String(values.get('reason'))});say(result.pendingApproval?text('Zweite unabhängige Freigabe erforderlich','Second independent approval required'):text('Schreibsperre aktualisiert','Write restriction updated'));form.reset();}catch(error){say(errorText(error));}finally{button.disabled=false;}};
+  }
+  return {attach,open};
+}

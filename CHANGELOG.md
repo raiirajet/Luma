@@ -1,0 +1,106 @@
+## 2.0.2 – Build 27 (Entwicklung, nicht freigegeben)
+
+- Native Admin-Konsole mit rollenbasierten Listen, Kontosuche, Sperrentscheidungen, Meldungen, Löschanträgen, Händlerentscheidungen und Audit; Konto-/Dialogwechsel abgesichert.
+- Händlerwiderruf mit zwei unabhängigen Händleradministratoren, expliziter Vorschlags-ID, 24h Gültigkeit, separatem nicht öffentlich lesbarem Vorschlag, Audit und atomarem Pausieren von maximal 100 aktiven Händler-Inseraten; Paketzuordnung wird entfernt. Kein automatisches Wiederfreigeben.
+- Manuelle Händlerpakete: Katalog anlegen/stilllegen, befristet zuordnen/entfernen, aktive Berechtigung für individuelle Statistikzeiträume, Web/Android-Integration, Export und Demo-Löschung. Keine Preise oder Zahlungen.
+- Demo-Kontolöschung: passende Bucket-ID, zusätzliche eigene Nachrichten über Collection-Group und Root-Unterkollektionen prüfen, Checkpoints erneut ausführen. Demo-Fotomigration: CLI-Argumente repariert; `--after` und `--max-pages` validiert.
+- 27 neue Beschriftungen je 14 Sprachen, zusätzliche Backend-Doubles, Browser- und vorbereitete Emulatorprüfungen. Keine APK, kein Deploy; Build- und Produktionsabnahme offen.
+
+## 2.0.1 – Build 26 (Entwicklung, nicht freigegeben)
+
+- Web: Foto hinzufügen, ersetzen und entfernen mit Eingabevalidierung, 1–6-Grenzen, Konfliktschutz und Kontowechselprüfung.
+- Erstupload: Tokenmodus wird im Uploadgrant fixiert; tokenfreier Schreibmodus mit kanonischem Pfad und privatem No-store-Header, Legacy bleibt möglich.
+- Demo-Migration: vollständige Referenzprüfung, Umstellung vor Tokenwiderruf, Generation/Metageneration, Dry-run, Wiederaufnahme und Pagination; nicht referenzierte Fotos werden in der Demo-Inventur erkannt.
+- Administration: paginierte Benutzerliste, UID-Suche, Sperrübersicht, Händlerliste, live geprüfte Händlerentscheidungen mit Audit, rollengetrennte Auditaktionen. Native und Web-Händlerentscheidungen über Callable; optionaler Schalter für Sperre alter Direktzugriffe.
+- Demo-Kontolöschung: Restdatenprüfung und Wiederaufnahme vor Auth-Löschung.
+- Elf neue Beschriftungen in 14 Sprachen; Regressionstests und CI erweitert; manuelle Backend-Allowlist vervollständigt und statisch geprüft. Keine APK, kein Deploy; keine produktive Migration.
+
+## 2.0.0 – Build 25 (Entwicklung, nicht freigegeben)
+
+- Native Fotoverwaltung (Ersetzen, Hinzufügen, Entfernen), Firmenmedien-Editor und Darstellung von Firmenbildern.
+- Serverseitige Fotooperationen mit 1–6 Bildern, Reindexierung und transaktionaler Konfliktprüfung.
+- Tokenfreie SDK-Abrufe als Vorbereitung der Migration; separater, standardmässig deaktivierter Schalter für neue bearbeitete Bilder.
+- Sperren mit Lösch-Tombstone dürfen nicht durch normale Moderation aufgehoben werden.
+- Drei neue Sprachschlüssel je 14 Sprachen, Tests und Abnahmecheckliste.
+- Keine APK, kein Deployment, keine produktiven Migrationen.
+
+# Limba Auto – Changelog
+
+## 1.9.9 (Build 24) – 2026-12-14 – Funktionsstabilisierung, unveröffentlicht
+
+- Web: Fotoaustausch mit unveränderlichen Dateipfaden, Eigentümer-, Sperr-, Freigabe- und Versionsprüfung; transaktionale Aktualisierung und nachgelagerte Bereinigung.
+- Web: Firmenlogo und zwei Firmenfotos über serverseitig validierte, begrenzte JPEGs; mit Datenexport und Demo-Löschung integriert.
+- Demo-Tokenwiderruf mit Dry-run und Metageneration; keine produktive URL-Migration. Demo-Löschung mit Schritt-Checkpoints.
+- Inseratvorschau mit allen gewählten Fotos und technischen Daten. Sechs neue Texte je Sprache.
+- Neue Regressionstests; Buildblocker und Vollabnahme offen. Keine APK, kein Deploy.
+
+## 1.9.8 (Build 23) – 2026-12-14 – Release-Stabilisierung, unveröffentlicht
+
+- Transaktionale Schreibsperren bei Uploadreservierung, Fotoabschluss und Meldungen.
+- Lesende Demo-Tokeninventur ohne Ausgabe von Downloadtokens.
+- Verifizierte Gradle-8.9-Prüfsummen und manuelle, isolierte Build-Reparaturkette; Lockdatei und produktive Runtime bleiben bis erfolgreicher Prüfung unverändert.
+- CSP-Test mit echten Hosting-Headern; zusätzliche Regressionstests. Keine APK, kein Deploy.
+
+## 1.9.7 (Build 22) – 2026-12-14 – Phase 6, unveröffentlicht
+
+- Optionaler, begrenzter Preisalarm für gespeicherte Fahrzeuge im Limba-Postfach (kein FCM; global standardmässig deaktiviert, zusätzlich persönlicher Opt-in vor Preisänderung).
+- Transaktionale Prüfungen für Suchalarme und zusätzliche Moderationsprüfung beim regelkontrollierten Fotoabruf.
+- 23 explizite UI-Übersetzungen in allen 14 Sprachen und ein Web/Android-Paritätstest.
+- Lokale Build-Preflight-Diagnose, neue Tests und Abnahmecheckliste. Vollabnahme bleibt offen; keine APK, kein Deployment.
+
+## 1.9.6 (Build 21) – 2026-12-14 – Phase 5, unveröffentlicht
+
+- Chat: serverseitige Nachrichtenfolgen und monotone Lesebestätigungen, Teilnehmer- und transaktionale Sperrprüfung; Web und Android laden ältere Nachrichten in Seiten.
+- Händler: eigene Freigabe ausgeschlossen, optionale UTC-Tagesstatistik über bestehenden Endpunkt.
+- Push: Prüfung auf eingeschränkte Empfänger, bereits bestätigte Nachrichten und aktuelle Geräte-Registrierung vor Versand; manuelles Synchronisieren und Entfernen bestehender Gerätemeldungen beim Abwählen eines Kanals. Keine Web-Push-Implementierung.
+- Showroom: bis zu acht geladene Fahrzeuge durchblättern, Garage-Vergleich um Motor und Dokumentangaben ergänzt; Performance-Disclaimer und natives Weiterblättern nach Suchpagination.
+- Borderless: manueller EUR-Schätzrechner ohne voreingestellte Steuersätze auf beiden Plattformen. Native Eingabefeld-Kompilierfehler aus Phase 4 korrigiert.
+- Neue Offline- und vorbereitete Emulatorprüfungen. Kein produktiver Deploy, keine APK. Details und offene Punkte: `docs/PHASE5_QA.md`.
+
+## 1.9.5 (Build 20) – 2026-12-14 – Phase 4, unveröffentlicht
+
+- Gemeinsame semantische Farbpalette, Karten, Detailkacheln, adaptive Android-Suche und Tablet-Karten, Ripple-Feedback, Accessibility-Rollen und Fokusisolation im Web.
+- PWA-Manifest mit 192/512-Icons und Service Worker für eine generische Offline-Seite; kein Cache privater Daten.
+- Datenschutzexport: native JSON-Exportpipeline mit Android Storage Access Framework, UID-Schutz, explizitem Speicherort und 25-MiB-Grenze; Web mit strikterer Cursor- und finaler Grössenprüfung.
+- Keine APK, kein Deploy, keine produktiven Änderungen. Offene Abnahme: `docs/PHASE4_QA.md`.
+
+## 1.9.4 (Build 19) – 2026-12-14 – Phase 3, unveröffentlicht
+
+- Optionale Firestore-Serversuche mit begrenzter Scan-Arbeit und Cursor-Pagination, gemeinsame bestehende Filter und öffentliche Fahrzeugprojektion. Elasticsearch bleibt erhalten; Legacy-Suche bleibt begrenzt, bis eine Serversuche aktiv ist.
+- Fotosortierung und Titelbild in Web/Android, inklusive positionsgetreuer Fotometadaten und transaktionaler Eigentümer-, Sperr- und Konfliktprüfung.
+- Frische Serverabrufe für Detailansicht, Favoriten und Preisverlauf (50 Einträge, Preisänderungsbetrag); Web-Favoritenlistener und Pagination in Android Performance und Swipe sowie Web Swipe.
+- Zusätzliche transaktionale Sperrprüfung für Moderations- und Datenschutzaktionen.
+- Neue Offline-Regressionstests. Offene Punkte und Freigabegrenzen: `docs/PHASE3_QA.md`. Keine APK, kein Deploy.
+
+## 1.9.3 (Build 18) – 2026-12-14 – Phase 2, unveröffentlicht
+
+- Serverseitige Datenschutz-Endpunkte mit aktueller Anmeldung, fest begrenzten Exportbereichen und Pagination; keine fremden Chattexte oder privilegierten Auth-Daten.
+- Löschanträge mit Status, Vier-Augen-Prüfung und Audit-Protokoll; Demo-Emulator-Löschkaskade mit Dry Run, keine produktive endgültige Löschung.
+- Separate Moderations-/Datenschutzrollen, Meldungsbearbeitung, Inserat-Hold mit unabhängiger Freigabe, Zwei-Personen-Schreibsperre.
+- Firestore-Schreibschutz für gesperrte Konten, Callable-Guards und Schutz vor Selbstmeldungen; Storage-SDK-Lesezugriffe nach Inseratstatus (Token-URLs bleiben ein separater Migrationsblocker).
+- Web-Kontoseite, native Android-Antragsfunktion; Deutsch/Englisch, übrige Sprachen vorläufig mit englischem Fallback.
+- Offline-/Emulator-Prüfungen ergänzt. Noch offene SDK-, Node-, Emulator- und Freigabeblocker siehe `docs/PHASE2_QA.md`. Keine APK, kein Deploy.
+
+## 1.9.2 (Build 17) – 2026-12-14 – Phase 1, unveröffentlicht
+
+### Geändert
+- Web-Persistenz und Suchzustand in `limba-client-state.js` ausgelagert; fehlerhafte lokale Datentypen, unzulässige Radien, überlange Filter und fehlerhafte gespeicherte Suchen robust behandelt.
+- Abgleich der 18 Filterfelder und Grenzlängen zwischen Web, Android und Backend durch Regressionstest.
+- Android-Datenklassen in `LimbaModels.kt` und reine Katalog-/Suchhilfen in `LimbaClientState.kt` ausgelagert.
+- Android-Listener bei Authentifizierungswechseln bereinigt, private Kontodaten und Navigation bei Kontowechsel zurückgesetzt, veraltete Rückrufe abgesichert. Leseprobleme bei eigenen Inseraten/Favoriten werden gemeldet, statt als leere Bestände interpretiert.
+- Android-JSON-Deserialisierung toleranter gegenüber fehlerhaften Feldtypen; Fahrzeugkategorie analog zur Website überprüft.
+- Android-Navigation und Suchzustand bei Activity-Neuerstellung abgesichert; bestehende Details ohne wiederherstellbaren Fahrzeugkontext werden nicht als echte Fahrzeugdetails wiederhergestellt.
+- Web entfernt alte kontobezogene Inserate aus dem UI vor asynchronen Kontoprofilabfragen. Lokale Vorschaukonten verwenden sichere eigene Objekteigenschaften bei Namensprüfung.
+- QA auf Entwicklungsbranches, eigener Android-Compile-/Unit-Test-/Lint-Workflow ohne APK; APK und GitHub Pages nur manuell. Firebase-Produktionsworkflow bleibt manuell.
+- Reproduzierbare Web-QA-Abhängigkeit, zentraler Offline-Testbefehl, JVM-Smoke-Test, Android-JUnit-Tests und Versions-/Release-Guard-Prüfung ergänzt.
+- Dokumentation auf gemeinsamen Android-Entwicklungsstand 1.9.2/17 aktualisiert, Preview neu erzeugt. Produktions-ID `ch.luma.auto` sowie Backend-Version, Regeln, Release-Flags und vorhandene Funktionen unverändert.
+
+### Offen / keine Freigabe
+- Vollständige Gradle-Wrapper-Dateien fehlen weiterhin (kein Gradle-Download möglich); Generierungsskript und gepinnte CI vorhanden.
+- Android-SDK/Gradle-Build, vollständige Android-Geräte- und Firebase-Emulatortests nicht durchgeführt. Node-22-Kompatibilitätskonflikt im ursprünglichen Lockfile und Browser-HTTP-Sandboxblocker dokumentiert.
+- Tiefergehende Modularisierung der Activity und App-UI nach erfolgreicher Android-/Web-Regression fortsetzen.
+- Keine APK, kein Deploy, keine Produktionsdatenänderung. Details: [Phase-1-Prüfbericht](docs/PHASE1_QA.md).
+
+## 1.9.1 (Build 16) – Ausgangsstand
+
+Aus dem Benutzerarchiv `44507087f1ad025523a3faf5afbaf4dc4dd5bf29`, datiert 2026-11-21. Bestehende Funktionen und Design-Assets übernommen; ältere Release-Historie bleibt in der ursprünglichen Dokumentation erhalten.

@@ -110,6 +110,8 @@ try {
   await assertFails(updateDoc(dealerDoc(dbDealerAdmin), { status: 'approved', reviewerUid: 'moderator', updatedAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(dealerDoc(dbDealer), { status: 'pending', updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(dealerDoc(dbDealer), { status: 'approved', reviewerUid: 'applicant', updatedAt: serverTimestamp() }));
+  const selfAdmin = env.authenticatedContext('applicant', { email: 'applicant@example.test', email_verified: true, limbaAdmin: true }).firestore();
+  await assertFails(updateDoc(dealerDoc(selfAdmin), { status: 'approved', reviewerUid: 'applicant', updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(dealerDoc(dbDealerAdmin), {
     status: 'approved', companyName: 'Other Company', reviewerUid: 'moderator', updatedAt: serverTimestamp()
   }));
@@ -119,6 +121,9 @@ try {
   await assertSucceeds(updateDoc(dealerDoc(dbDealer), {
     status: 'pending', companyName: 'Auto Example AG', reviewerUid: '', updatedAt: serverTimestamp()
   }));
+  await env.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),'marketplaceRelease','v1_9'),{auditedDealerReviewsEnabled:true},{merge:true}));
+  await assertFails(updateDoc(dealerDoc(dbDealerAdmin), { status: 'approved', reviewerUid: 'moderator', updatedAt: serverTimestamp() }));
+  await env.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),'marketplaceRelease','v1_9'),{auditedDealerReviewsEnabled:false},{merge:true}));
   await assertSucceeds(updateDoc(dealerDoc(dbDealerAdmin), { status: 'approved', reviewerUid: 'moderator', updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(dealerDoc(dbDealer), { status: 'pending', reviewerUid: '', updatedAt: serverTimestamp() }));
   await assertSucceeds(getDoc(dealerDoc(dbDealer)));
@@ -138,6 +143,28 @@ try {
   await assertSucceeds(updateDoc(dealerListing, { price: 29999 }));
   await assertFails(updateDoc(doc(dbDealer, 'listings', 'dealer-car'), { uid: 'alice' }));
   await assertFails(setDoc(doc(dbA, 'listings', 'unapproved-dealer'), { ...car('unapproved-dealer'), sellerType: 'dealer' }));
+
+  // A revoked approval cannot be restored by the seller; internal package/review documents never readable directly.
+  await env.withSecurityRulesDisabled(async context=>{
+    const adminDb=context.firestore();
+    await updateDoc(dealerDoc(adminDb),{status:'revoked'});
+    await updateDoc(doc(adminDb,dealerListing.path),{status:'paused'});
+    await updateDoc(dealerProfile(adminDb),{published:true});
+    await setDoc(doc(adminDb,'dealerMedia','applicant'),{logo:'fixture'});
+    await setDoc(doc(adminDb,'dealerRevocationProposals','applicant'),{reason:'private'});
+    await setDoc(doc(adminDb,'dealerPackageCatalog','fixture'),{name:'Fixture',active:true});
+    await setDoc(doc(adminDb,'dealerPackageAssignments','applicant'),{packageId:'fixture',expiresAt:Date.now()+10000});
+  });
+  await assertFails(getDoc(dealerProfile(dbGuest)));
+  await assertFails(getDoc(doc(dbGuest,'dealerMedia','applicant')));
+  await assertFails(getDoc(doc(dbGuest,dealerListing.path)));
+  await assertFails(updateDoc(dealerListing,{status:'active'}));
+  await assertFails(updateDoc(dealerDoc(dbDealer),{status:'pending',reviewerUid:'',updatedAt:serverTimestamp()}));
+  for(const database of [dbDealer,dbDealerAdmin,dbGuest]) for(const [collection,id] of [['dealerRevocationProposals','applicant'],['dealerPackageCatalog','fixture'],['dealerPackageAssignments','applicant']]){
+    await assertFails(getDoc(doc(database,collection,id)));await assertFails(setDoc(doc(database,collection,id),{active:true}));
+  }
+  // Restore the earlier fixture for unrelated later regression cases.
+  await env.withSecurityRulesDisabled(async context=>{const adminDb=context.firestore();await updateDoc(dealerDoc(adminDb),{status:'approved'});await updateDoc(doc(adminDb,dealerListing.path),{status:'active'});await updateDoc(dealerProfile(adminDb),{published:false});});
 
   // Positive marketplace path.
   await assertSucceeds(setDoc(listed, car('car1')));
@@ -259,6 +286,7 @@ try {
   await assertSucceeds(getDocs(collection(dbB, 'chatThreads', 'thread1', 'messages')));
   await assertFails(getDocs(collection(dbC, 'chatThreads', 'thread1', 'messages')));
   await assertFails(updateDoc(doc(dbB, 'chatThreads', 'thread1'), { blockedBy: ['bob'] }));
+  await assertFails(updateDoc(doc(dbB, 'chatThreads', 'thread1'), { sellerReadSequence: 100 }));
   await assertFails(setDoc(doc(dbB, 'chatThreads', 'thread1', 'messages', 'message2'), {
     text: 'Yes', senderUid: 'bob', createdAt: serverTimestamp()
   }));
@@ -284,6 +312,12 @@ try {
   await assertSucceeds(updateDoc(notification(dbB), { read: true }));
   await assertFails(updateDoc(notification(dbB), { read: false }));
 
+  const pricePref = database => doc(database, 'users', 'bob', 'data', 'priceAlerts');
+  await assertSucceeds(setDoc(pricePref(dbB), {enabled:true,updatedAt:serverTimestamp()}));
+  await assertFails(getDoc(pricePref(dbA)));
+  await assertFails(setDoc(pricePref(dbA), {enabled:false,updatedAt:serverTimestamp()}));
+  await assertFails(setDoc(pricePref(dbB), {enabled:'true',updatedAt:serverTimestamp()}));
+  await assertSucceeds(setDoc(pricePref(dbB), {enabled:false,updatedAt:serverTimestamp()}));
   const favorite = doc(dbA, 'users', 'alice', 'favorites', 'car1');
   await assertSucceeds(setDoc(favorite, { createdAt: serverTimestamp() }));
   await assertFails(setDoc(doc(dbB, 'users', 'alice', 'favorites', 'car1'), { createdAt: serverTimestamp() }));
@@ -309,13 +343,14 @@ try {
   await assertFails(setDoc(preferences, { countries: ['AL'], extra: true }));
 
   // Deterministic report IDs prevent replay/spam for the same user/listing pair.
-  const report = doc(dbA, 'reports', 'alice_car1');
+  const report = doc(dbB, 'reports', 'bob_car1');
   const reportData = {
-    listingId: 'car1', reporterUid: 'alice', reason: 'fraud', createdAt: serverTimestamp()
+    listingId: 'car1', reporterUid: 'bob', reason: 'fraud', createdAt: serverTimestamp()
   };
+  await assertFails(setDoc(doc(dbA, 'reports', 'alice_car1'), {...reportData, reporterUid:'alice'}));
   await assertSucceeds(setDoc(report, reportData));
   await assertFails(setDoc(report, reportData));
-  await assertFails(setDoc(doc(dbA, 'reports', 'random'), reportData));
+  await assertFails(setDoc(doc(dbB, 'reports', 'random'), reportData));
   await assertFails(getDoc(report));
   await assertFails(setDoc(doc(dbU, 'reports', 'unverified_car1'), {
     listingId: 'car1', reporterUid: 'unverified', reason: 'fraud', createdAt: serverTimestamp()
@@ -334,6 +369,55 @@ try {
   });
   await assertSucceeds(getBytes(ref(storeGuest, 'listings/alice/car1/0.jpg')));
   await assertSucceeds(getBytes(ref(storeGuest, 'listings/alice/car1/clean-1.jpg')));
+  // New token-free objects are not public until the listing actually references them.
+  const ruleFile='replace-11111111-1111-4111-8111-111111111111.jpg';
+  const rulePath=`listings/alice/car1/${ruleFile}`;
+  const canonical=`https://firebasestorage.googleapis.com/v0/b/limba-auto.firebasestorage.app/o/${encodeURIComponent(rulePath)}?alt=media`;
+  let previousPhotos;
+  await env.withSecurityRulesDisabled(async context=>{
+    const storage=context.storage('gs://limba-auto.firebasestorage.app');
+    await uploadBytes(ref(storage,rulePath),bytes,{contentType:'image/jpeg',customMetadata:{limbaRulePhoto:'true'}});
+    const row=doc(context.firestore(),'listings','car1');previousPhotos=(await getDoc(row)).data();
+  });
+  await assertFails(getBytes(ref(storeGuest,rulePath)));
+  await assertSucceeds(getBytes(ref(storeAlice,rulePath)));
+  await env.withSecurityRulesDisabled(async context=>{
+    await updateDoc(doc(context.firestore(),'listings','car1'),{images:[canonical],image:canonical});
+  });
+  await assertSucceeds(getBytes(ref(storeGuest,rulePath)));
+  await env.withSecurityRulesDisabled(async context=>{
+    await updateDoc(doc(context.firestore(),'listings','car1'),{images:previousPhotos.images,image:previousPhotos.image});
+  });
+  await assertFails(getBytes(ref(storeGuest,rulePath)));
+
+  await assertSucceeds(updateDoc(listed, {status:'paused'}));
+  await assertFails(getBytes(ref(storeGuest, 'listings/alice/car1/0.jpg')));
+  await assertFails(getBytes(ref(storeBob, 'listings/alice/car1/clean-1.jpg')));
+  await assertSucceeds(getBytes(ref(storeAlice, 'listings/alice/car1/0.jpg')));
+  await assertSucceeds(updateDoc(listed, {status:'active'}));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(),'listingModeration','car1'), {state:'hold'});
+  });
+  await assertFails(getBytes(ref(storeGuest, 'listings/alice/car1/0.jpg')));
+  await assertFails(getBytes(ref(storeBob, 'listings/alice/car1/clean-1.jpg')));
+  await assertSucceeds(getBytes(ref(storeAlice, 'listings/alice/car1/0.jpg')));
+  await env.withSecurityRulesDisabled(async context => {
+    await deleteDoc(doc(context.firestore(),'listingModeration','car1'));
+  });
+  await assertSucceeds(getBytes(ref(storeGuest, 'listings/alice/car1/0.jpg')));
+  await assertFails(getDoc(doc(dbA,'privacyDeletionRequests','alice')));
+  await assertFails(setDoc(doc(dbA,'privacyDeletionRequests','alice'), {status:'pending'}));
+  await assertFails(setDoc(doc(dbA,'accountRestrictions','alice'), {active:false}));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(),'accountRestrictions','alice'), {active:true});
+  });
+  await assertFails(updateDoc(listed, {status:'paused'}));
+  await assertFails(setDoc(preferences, {countries:['AL']}));
+  await assertSucceeds(getDoc(preferences));
+  await env.withSecurityRulesDisabled(async context => {
+    await deleteDoc(doc(context.firestore(),'accountRestrictions','alice'));
+  });
+
   await assertFails(uploadBytes(ref(storeAlice, 'listings/alice/car1/0.jpg'), bytes, { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(storeBob, 'listings/alice/car1/1.jpg'), bytes, { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(storeU, 'listings/unverified/car1/1.jpg'), bytes, { contentType: 'image/jpeg' }));

@@ -1,0 +1,35 @@
+name: Limba Android QA (no APK)
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android-qa.yml', 'scripts/check_phase1.py', 'README.md', 'CHANGELOG.md']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android-qa.yml', 'scripts/check_phase1.py', 'README.md', 'CHANGELOG.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK 35
+        run: |
+          set -euo pipefail
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)
+          test -n "$sdkmanager"
+          "$sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile, unit-test and lint without packaging
+        working-directory: android
+        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug
+      - name: Validate version and release guards
+        run: python3 scripts/check_phase1.py

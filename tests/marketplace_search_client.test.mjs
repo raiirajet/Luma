@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { createWebMarketplaceSearch } from '../limba-web-search.js';
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const requests=[];
+let filter='BMW';
+const search=createWebMarketplaceSearch({criteria:()=>({filters:{make:filter}}),update:()=>{},request:(_,data)=>new Promise((resolve,reject)=>requests.push({data,resolve,reject}))});
+const item=id=>({id,status:'active',category:'vehicles'});
+search.setEnabled(true);
+assert(search.pending);requests[0].resolve({items:[],nextCursor:'c1'});await flush();
+assert.equal(search.items.length,0);assert(search.hasMore);assert(!search.failed);
+search.more();assert.equal(requests[1].data.cursor,'c1');requests[1].resolve({items:[item('1')],nextCursor:'c2'});await flush();
+search.more();requests[2].resolve({items:[item('1'),item('2'),{...item('x'),status:'paused'}],nextCursor:'c3'});await flush();assert.deepEqual(search.items.map(x=>x.id),['1','2']);
+search.more();requests[3].resolve({items:[],nextCursor:'c3'});await flush();assert(search.failed);assert(!search.pending);
+search.more();const stale=requests[4];filter='Audi';search.refresh({immediate:true});requests[5].resolve({items:[item('new')],nextCursor:null});await flush();stale.resolve({items:[item('stale')],nextCursor:null});await flush();assert.deepEqual(search.items.map(x=>x.id),['new']);assert(!search.hasMore);
+search.setEnabled(false);assert.equal(search.items.length,0);
+console.log('PASS web search: sparse pages, deduplication, invalid cursor, stale responses');

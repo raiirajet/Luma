@@ -68,9 +68,14 @@ async function sanitizePhoto(bytes, mimeType) {
   }
 }
 
-function marketHandlers(db, bucket) {
+function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
   const grants = db.collection('listingUploads');
   const listings = db.collection('listings');
+
+  function assertWritable(restriction) {
+    if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
+  }
+  const restrictionFor = uid => db.doc(`accountRestrictions/${uid}`);
 
   async function reserveListingUpload(request) {
     const uid = verifiedUid(request);
@@ -81,10 +86,11 @@ function marketHandlers(db, bucket) {
     const grant = grants.doc();
     const now = Date.now();
     const signal = await db.runTransaction(async transaction => {
-      const snapshot = await transaction.get(quota(db, uid, 'listingUpload'));
+      const [snapshot, restriction, release] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'));
+      assertWritable(restriction);
       const result = consumeQuota(transaction, snapshot, now, 'listingUpload', 6, 20);
       transaction.create(grant, {
-        uid, count, used: false,
+        uid, count, used: false, rulePhotoMode: release.get('rulePhotoWritesEnabled') === true,
         expiresAt: Timestamp.fromMillis(now + GRANT_DURATION),
         cleanupAt: Timestamp.fromMillis(now + GRANT_DURATION + CLEANUP_DELAY),
       });
@@ -94,7 +100,7 @@ function marketHandlers(db, bucket) {
     return { listingId: grant.id };
   }
 
-  async function storePhoto(uid, listingId, slot, clean) {
+  async function storePhoto(uid, listingId, slot, clean, ruleMode) {
     const path = `listings/${uid}/${listingId}/clean-${slot}.jpg`;
     const target = bucket.file(path);
     const token = randomUUID();
@@ -104,20 +110,22 @@ function marketHandlers(db, bucket) {
         preconditionOpts: { ifGenerationMatch: 0 },
         metadata: {
           contentType: 'image/jpeg',
-          cacheControl: 'public,max-age=3600',
-          metadata: { firebaseStorageDownloadTokens: token },
+          cacheControl: ruleMode ? 'private,no-store' : 'public,max-age=3600',
+          metadata: ruleMode ? { limbaRulePhoto: 'true' } : { firebaseStorageDownloadTokens: token },
         },
       });
     } catch (error) {
       if (Number(error.code) !== 412) throw error;
       const [metadata] = await target.getMetadata();
-      return photoUrl(path, metadata.metadata.firebaseStorageDownloadTokens);
+      const existing = metadata.metadata || {};
+      if (ruleMode ? existing.limbaRulePhoto !== 'true' || !!existing.firebaseStorageDownloadTokens : existing.limbaRulePhoto === 'true' || typeof existing.firebaseStorageDownloadTokens !== 'string' || !existing.firebaseStorageDownloadTokens) throw new HttpsError('failed-precondition', 'Existing photo delivery mode conflicts. Restart upload.');
+      return photoUrl(path, ruleMode ? null : existing.firebaseStorageDownloadTokens);
     }
-    return photoUrl(path, token);
+    return photoUrl(path, ruleMode ? null : token);
   }
 
   function photoUrl(path, token) {
-    return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
+    return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media${token ? `&token=${encodeURIComponent(token)}` : ''}`;
   }
 
   function checkGrant(snapshot, uid) {
@@ -140,21 +148,25 @@ function marketHandlers(db, bucket) {
     const ref = grants.doc(listingId);
     const now = Date.now();
     const reservation = await db.runTransaction(async transaction => {
-      const [snapshot, limit] = await transaction.getAll(ref, quota(db, uid, 'photo'));
+      const [snapshot, limit, restriction] = await transaction.getAll(ref, quota(db, uid, 'photo'), restrictionFor(uid));
+      assertWritable(restriction);
       const grant = checkGrant(snapshot, uid);
       if (slot >= grant.count) throw new HttpsError('invalid-argument', 'Invalid photo position.');
       if (grant.photos?.[slot]) return { done: true, images: grant.images ?? null };
       if (grant.used) throw new HttpsError('failed-precondition', 'Upload already completed.');
-      return { signal: consumeQuota(transaction, limit, now, 'photo', 48, 140) };
+      return { signal: consumeQuota(transaction, limit, now, 'photo', 48, 140), ruleMode: grant.rulePhotoMode === true };
     });
     if (reservation.done) return { images: reservation.images };
     if (reservation.signal) logger.warn('Marketplace rate threshold reached', { action: reservation.signal });
 
-    const clean = await sanitizePhoto(Buffer.from(base64, 'base64'), mimeType);
-    const url = await storePhoto(uid, listingId, slot, clean);
+    const clean = await sanitize(Buffer.from(base64, 'base64'), mimeType);
+    const url = await storePhoto(uid, listingId, slot, clean, reservation.ruleMode);
     return db.runTransaction(async transaction => {
-      const grant = checkGrant(await transaction.get(ref), uid);
+      const [snapshot, restriction] = await transaction.getAll(ref, restrictionFor(uid));
+      assertWritable(restriction);
+      const grant = checkGrant(snapshot, uid);
       if (grant.photos?.[slot]) return { images: grant.images ?? null };
+      if ((grant.rulePhotoMode === true) !== reservation.ruleMode) throw new HttpsError('aborted', 'Photo delivery mode changed.');
       const photos = { ...grant.photos, [slot]: url };
       const images = Object.keys(photos).length === grant.count
         ? Array.from({ length: grant.count }, (_, index) => photos[index])
@@ -173,8 +185,10 @@ function marketHandlers(db, bucket) {
     const report = db.collection('reports').doc(`${uid}_${listingId}`);
     const now = Date.now();
     const signal = await db.runTransaction(async transaction => {
-      const [existing, listing, limit] = await transaction.getAll(report, listings.doc(listingId), quota(db, uid, 'report'));
+      const [existing, listing, limit, restriction] = await transaction.getAll(report, listings.doc(listingId), quota(db, uid, 'report'), restrictionFor(uid));
+      assertWritable(restriction);
       if (existing.exists) return null;
+      if (listing.get('uid') === uid) throw new HttpsError('failed-precondition', 'You cannot report your own listing.');
       if (listing.get('status') !== 'active') throw new HttpsError('not-found', 'Listing unavailable.');
       const result = consumeQuota(transaction, limit, now, 'report', 8, 25);
       transaction.create(report, { listingId, reporterUid: uid, reason, createdAt: FieldValue.serverTimestamp() });
@@ -255,4 +269,4 @@ function marketHandlers(db, bucket) {
   return { reserveListingUpload, uploadListingPhoto, submitListingReport, cleanupUploads, cleanupDeletedListing };
 }
 
-module.exports = { marketHandlers, sanitizePhoto };
+module.exports = { marketHandlers, sanitizePhoto, quota, consumeQuota };

@@ -1,3 +1,5 @@
+import {installRulePhotoReader} from './limba-rule-photos.js';
+import {createPrivacyUI} from './limba-privacy-ui.js';
 import {createDealerAccountUI} from './limba-dealer-ui.js';
 import {releaseText} from './release-i18n.js';
 import {createLimbaMarketplace,listingPhotoDetail,listingPhotoDetailsFromForm,listingBatteryFromForm,savedSearchKey} from './limba-market-ui.js';
@@ -11,6 +13,7 @@ import {searchLabel} from './search-filters-i18n.js';
 import {CAR_MAKES,normalizeMake,resolveCarMake,validCarMake,modelSuggestions} from './car-brands.js';
 import {createWebMarketplaceSearch} from './limba-web-search.js';
 import {mountListingWizard} from './limba-drafts.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches} from './limba-client-state.js';
 import {listingBadges} from './functions/listing-badges.mjs';
 
 const $=id=>document.getElementById(id);
@@ -29,12 +32,10 @@ const DEMO=offlinePreview?[{
  sellerType:'privateSeller',condition:'used',accidentStatus:'unknown',conditionNote:'',color:'black',image:GTR_PHOTO,images:[GTR_PHOTO],
  description:'',uid:null,contactEmail:'',createdAt:Date.now(),isDemo:true
 }]:[];
-const key=k=>`luma_auto_${k}`;
-function restore(name,fallback){try{const raw=localStorage.getItem(key(name));if(raw!==null)return JSON.parse(raw)??fallback;const legacy={language:'locale',countries:'preferredCountries',favorites:'favorites',searches:'searches',swipeSeen:'swipeTutorialSeen'}[name];if(legacy){const previous=localStorage.getItem('luma_'+legacy);if(previous!==null)return JSON.parse(previous)??fallback}return fallback}catch{return fallback}}
-function persist(name,val){try{localStorage.setItem(key(name),JSON.stringify(val))}catch{}}
-const blankFilters={keyword:'',make:'',model:'',priceTo:'',yearFrom:'',mileageTo:'',fuel:'',transmission:'',body:'',sellerType:'',priceFrom:'',yearTo:'',mileageFrom:'',powerFrom:'',powerTo:'',engineTerm:'',capacityFrom:'',capacityTo:''};
+function restore(name,fallback){try{return restoreClientValue(window.localStorage,name,fallback)}catch{return fallback}}
+function persist(name,val){try{persistClientValue(window.localStorage,name,val)}catch{}}
 const state={locale:restore('language','de'),view:'home',filters:{...blankFilters},sort:'latest',radius:null,radiusName:'',countries:restore('countries',[]),favorites:restore('favorites',[]).filter(id=>!String(id).startsWith('demo-')||(offlinePreview&&id==='demo-nissan-gtr')),searches:restore('searches',[]),listings:[...(offlinePreview?restore('previewCars',[]).filter(x=>x?.isPreview&&x?.id):[]),...DEMO],swipeIndex:0,user:null,firebaseReady:false,fb:null,photoIndex:0,swipeSeen:restore('swipeSeen',false)};
-const previewSession=offlinePreview?restore('previewSession',null):null;if(previewSession?.username&&previewSession.username!=='limba'){const username=previewSession.username;state.user={uid:'preview-'+username,email:username,isPreview:true,emailVerified:true};state.favorites=restore('user:'+state.user.uid+':favorites',[]);state.searches=restore('user:'+state.user.uid+':searches',[]);state.countries=restore('user:'+state.user.uid+':countries',[])}
+const previewSession=offlinePreview?restore('previewSession',null):null;if(typeof previewSession?.username==='string'&&/^[a-z0-9._-]{3,32}$/.test(previewSession.username)&&previewSession.username!=='limba'){const username=previewSession.username;state.user={uid:'preview-'+username,email:username,isPreview:true,emailVerified:true};state.favorites=restore('user:'+state.user.uid+':favorites',[]);state.searches=restore('user:'+state.user.uid+':searches',[]);state.countries=restore('user:'+state.user.uid+':countries',[])}
 if(!LANGS.some(([c])=>c===state.locale))state.locale='de';
 const T=k=>tr(k,state.locale);
 const F=k=>ft(k,state.locale);
@@ -42,19 +43,14 @@ const W=k=>mvpText(k,state.locale);
 const X=k=>lux(k,state.locale);
 const S=k=>searchLabel(k,state.locale);
 const L=k=>releaseText(state.locale,k);
+let photoReplacementEnabled=false;
 function persistAccount(name,value){
  const uid=state.user?.uid;
  persist(uid?'user:'+uid+':'+name:name,value);
 }
-function validRadius(value){
- return /^gn-\d{1,10}$/.test(value?.placeId||'')&&[25,50,100,250].includes(value?.km);
-}
 function loadSearchState(uid){
  const stored=restore((uid?'user:'+uid+':':'')+'currentSearch',{});
- state.filters=Object.fromEntries(Object.keys(blankFilters).map(field=>[field,typeof stored?.filters?.[field]==='string'?stored.filters[field]:'']));
- state.sort=['priceLow','priceHigh'].includes(stored.sort)?stored.sort:'latest';
- state.radius=validRadius(stored.radius)?stored.radius:null;
- state.radiusName=state.radius&&typeof stored.radiusName==='string'?stored.radiusName:'';
+ Object.assign(state,normalizeStoredSearch(stored));
 }
 loadSearchState(state.user?.uid);
 function searchChanged(){
@@ -64,7 +60,7 @@ function searchChanged(){
 }
 function switchAccount(user){
  const previousUid=state.user?.uid;
- if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')))closeModal();
+ if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')||(previousUid&&($('detailBack')||$('sellForm')))))closeModal();
  state.user=user;
  if(previousUid!==user?.uid){
   loadSearchState(user?.uid);
@@ -80,7 +76,8 @@ function switchAccount(user){
  state.searches=restore(suffix+'searches',[]);
  state.countries=restore(suffix+'countries',[]);
 }
-let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,accountLoad=0;
+let legacyAtLimit=false;
+let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
 const favoriteCars=new Map();
 let listingLoad = offlinePreview ? 'ready' : 'loading';
 let legacyRetry;
@@ -107,7 +104,8 @@ async function retryListingLoad() {
   renderAll();
  }
 }
-const marketplaceSearch=createWebMarketplaceSearch({request:callSecureMarketplace,
+let listingSearchEndpoint = null;
+const marketplaceSearch=createWebMarketplaceSearch({request:(_, data)=>callSecureMarketplace(listingSearchEndpoint, data),
  criteria:()=>({filters:state.filters,countries:state.countries,sort:state.sort==='latest'?'recent':state.sort,
   ...(state.radius?{radius:state.radius}:{})}),update:mergeListings});
 function mergeListings(){
@@ -187,6 +185,7 @@ const isDemo=x=>Boolean(x?.isDemo||x?.isPreview||String(x?.id||'').startsWith('d
 const toast=(msg)=>{$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3200)};
 const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),carCard,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast});
 const marketUI=createLimbaMarketplace({el:$,state,h,price,number,L,T,F,W,X,modal,toast,openAuth,openListing,renderSavedSearches,queueContact});
+const privacyUI=createPrivacyUI({state,el:$,modal,toast,call:callSecureMarketplace,openAuth,L});
 const dealerUI=createDealerAccountUI({el:$,state,h,L,T,modal,toast,openAuth,carCard,openListing,countryLabel,COUNTRIES,number,callSecureMarketplace});
 let searchAnchor, restoreAnchorPending=false, lastResultMarkup;
 let pendingContact;
@@ -346,10 +345,11 @@ function renderAll(){
   if(focusedGrid)$('carGrid').querySelector(`[data-open="${CSS.escape(focusedGrid)}"]${focusControl}`)?.focus({preventScroll:true});
  }
  $('emptyResults').classList.toggle('hidden',arr.length!==0||pending||failed||marketplaceSearch.hasMore);
- const resultTotal=searching&&marketplaceSearch.hasMore?L('loadedResults'):T('searchResultCount');
+ const limitedLegacy=!searching&&!offlinePreview&&legacyAtLimit;
+ const resultTotal=(searching&&marketplaceSearch.hasMore)||limitedLegacy?L('loadedResults'):T('searchResultCount');
  $('resultCount').textContent=arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
- $('searchProgress').textContent=failed?L('searchLoadError'):pending?L('loading'):'';
- $('searchProgress').classList.toggle('hidden',!pending&&!failed);
+ $('searchProgress').textContent=failed?L('searchLoadError'):pending?L('loading'):limitedLegacy?(state.locale==='de'?'Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.':'Limited legacy search – more vehicles may exist.'):'';
+ $('searchProgress').classList.toggle('hidden',!pending&&!failed&&!limitedLegacy);
  $('loadMoreSearch').classList.toggle('hidden',!searching||(!marketplaceSearch.hasMore&&!failed));
  $('loadMoreSearch').disabled=pending;
  $('loadMoreSearch').textContent=L(failed?'retry':'loadMore');
@@ -357,12 +357,13 @@ function renderAll(){
  document.querySelectorAll('[data-seller-segment]').forEach(button=>
   button.setAttribute('aria-pressed',String(button.dataset.sellerSegment===state.filters.sellerType)));
  renderActiveFilters();
- const fav=state.listings.filter(x=>state.favorites.includes(x.id)&&x.category==='vehicles');$('favoritesGrid').innerHTML=luxUI.garageCards(fav);
+ const garagePool=offlinePreview?state.listings:[...favoriteCars.values()];
+ const fav=garagePool.filter(x=>state.favorites.includes(x.id)&&x.category==='vehicles'&&x.status==='active');$('favoritesGrid').innerHTML=luxUI.garageCards(fav);
  const mine=state.listings.filter(x=>state.user&&x.uid===state.user.uid&&x.category==='vehicles');
  $('mineGrid').innerHTML=mine.length?mine.map(x=>{
   const status=x.status||'active';
   const actions=['active','paused','sold'].filter(v=>v!==status).map(v=>'<button class="outline-btn" data-status="'+h(v)+'" data-status-id="'+h(x.id)+'">'+h(W('status'+v[0].toUpperCase()+v.slice(1)))+'</button>').join('');
-  return '<div class="my-car-item">'+carCard(x)+'<div class="mine-actions"><span class="status-pill">'+h(W('statusLabel'))+': '+h(W('status'+status[0].toUpperCase()+status.slice(1)))+'</span><button class="outline-btn" data-edit="'+h(x.id)+'">'+h(W('editAd'))+'</button>'+actions+'<button class="outline-btn" data-delete="'+h(x.id)+'">'+h(T('removeAd'))+'</button></div></div>';
+  return '<div class="my-car-item">'+carCard(x)+'<div class="mine-actions"><span class="status-pill">'+h(W('statusLabel'))+': '+h(W('status'+status[0].toUpperCase()+status.slice(1)))+'</span><button class="outline-btn" data-edit="'+h(x.id)+'">'+h(W('editAd'))+'</button>'+(!x.isPreview&&state.firebaseReady&&x.images?.length>1?'<button class="outline-btn" data-reorder="'+h(x.id)+'">'+h(state.locale==='de'?'Fotos sortieren':'Reorder photos')+'</button>':'')+(!x.isPreview&&photoReplacementEnabled&&state.firebaseReady&&x.images?.length?'<button class="outline-btn" data-replace-photo="'+h(x.id)+'">'+h(W('listingPhotos'))+'</button>':'')+actions+'<button class="outline-btn" data-delete="'+h(x.id)+'">'+h(T('removeAd'))+'</button></div></div>';
  }).join(''):`<div class="empty-panel"><h3>${h(T('noOwnCars'))}</h3></div>`;
  renderSearchCountries();renderSavedSearches();
  luxUI.render();
@@ -478,6 +479,7 @@ function showView(view,{fromHistory=false}={}){
  if(view!=='swipe')hideTutorial();
  if(changed&&view!=='home')window.scrollTo({top:0,behavior:'instant'});
  if(changed&&view==='swipe') tutorialOffered=false;
+ if(changed&&view==='favorites'&&state.fb){favoriteCars.clear();void hydrateFavorites(accountLoad,{refresh:true});}
  renderAll();
 }
 let tutorialOffered = false;
@@ -507,7 +509,8 @@ function renderSwipe(pending = marketplaceSearch.pending) {
  $('swipeHelp').disabled = !cars.length;
  if (!cars.length) {
   hideTutorial();
-  $('swipeCard').innerHTML = `<div class="swipe-status">${h(pending ? L('loading') : T('emptyCars'))}</div>`;
+  $('swipeCard').innerHTML = `<div class="swipe-status">${h(pending ? L('loading') : marketplaceSearch.failed?L('searchLoadError'):marketplaceSearch.hasMore?L('loadedResults'):T('emptyCars'))}${!pending&&(marketplaceSearch.hasMore||marketplaceSearch.failed)?`<button type="button" id="swipeLoadMore" class="primary-btn">${h(L(marketplaceSearch.failed?'retry':'loadMore'))}</button>`:''}</div>`;
+  $('swipeLoadMore')?.addEventListener('click',event=>{event.stopPropagation();marketplaceSearch.more()});
   return;
  }
  if (advanceSwipeAfterPage && !pending) {
@@ -548,12 +551,15 @@ function swipeAction(dir){
  renderSwipe()
 }
 let modalReturnFocus=null,detailModalOpening=false,listingWizard=null;
+function setModalBackgroundInert(value){
+ document.querySelectorAll('#siteHeader,main,.site-footer,.mobile-nav,#skipToMain').forEach(node=>node.inert=value);
+}
 function modal(content){
  const wasClosed=$('modal').classList.contains('hidden');
  marketUI.stopPanel();$('modal').querySelector('.modal-panel').classList.remove('market-detail');
  listingWizard?.destroy();listingWizard=null;
  if(wasClosed)modalReturnFocus=document.activeElement;
- $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modalClose').focus();
+ $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modalClose').focus();setModalBackgroundInert(true);
  if(wasClosed&&!detailModalOpening)history.pushState({lumaView:state.view,lumaModal:true},'',location.pathname+location.search);
 }
 function closeModal({fromHistory=false,replaceHistory=false}={}){
@@ -561,8 +567,8 @@ function closeModal({fromHistory=false,replaceHistory=false}={}){
  const wasOpen=!$('modal').classList.contains('hidden');
  if(wasOpen&&pendingContact)clearContact();
  listingWizard?.destroy();listingWizard=null;
- $('modal').classList.add('hidden');$('modalContent').innerHTML='';sellCatalogChooser?.destroy();sellCatalogChooser=null;
- if(wasOpen){const target=modalReturnFocus?.isConnected?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):null);try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
+ $('modal').classList.add('hidden');setModalBackgroundInert(false);$('modalContent').innerHTML='';sellCatalogChooser?.destroy();sellCatalogChooser=null;
+ if(wasOpen){const target=modalReturnFocus?.isConnected?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):$('mainContent'));try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
  if(wasOpen&&!fromHistory&&(history.state?.lumaDetail||history.state?.lumaModal)){
   if(replaceHistory)history.replaceState({lumaView:state.view},'',location.pathname+location.search);
   else history.back();
@@ -582,8 +588,9 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  ${images.length>1?`<div class="detail-thumbnails">${images.map((image,index)=>`<button type="button" data-photo-index="${index}" aria-current="${index===0}" aria-label="${h(L('photoNumber')+' '+(index+1))}">
   <img loading="lazy" src="${h(image.src)}" alt="">${image.detail?`<span>${h(marketUI.photoSummary(image.detail))}</span>`:''}</button>`).join('')}</div>`:''}</figure>`;
  detailModalOpening=true;
- modal(`<button type="button" class="detail-back outline-btn" id="detailBack">${icon('arrow_left')} ${h(D(returnTo==='swipe'?'backToSwipe':'backToListing'))}</button><div class="detail-head"><div><span class="overline">${h(T('vehicleDetails'))}</span><h2 id="modalTitle">${h(x.title)}</h2><p>${flag(x.country)} ${h(x.city)}, ${h(countryLabel(x.country))}</p></div><div class="detail-price">${h(displayPrice(x.price))}</div></div>${gallery}<div class="detail-actions" id="photoControls"><button class="outline-btn" id="photoPrev" aria-label="${h(T('photoPrevious'))}">${icon('arrow_left')}</button><button class="outline-btn" id="photoNext" aria-label="${h(T('photoNext'))}">${icon('arrow_right')}</button><button class="outline-btn" id="detailLike">${icon('heart')} ${h(T('saved'))}</button></div><h3 id="specsHeading">${h(T('technicalData'))}</h3><div class="spec-table">${detailPair('make',x.make)}${detailPair('model',x.model)}${x.modelExtension?detailPair('modelExtension',x.modelExtension):''}${detailPair('firstReg',String(x.year))}${detailPair('mileage',`${number(x.mileage)} ${T('kmUnit')}`)}${detailPair('fuel',T(x.fuel))}${detailPair('transmission',T(x.transmission))}${detailPair('body',T(x.body))}${detailPair('power',`${number(x.power)} ${T('powerUnit')}`)}${x.engineName?detailPair('engineName',x.engineName):''}${x.engineCapacity!==undefined&&x.engineCapacity!==null?detailPair('engineCapacity',String(x.engineCapacity)+' cm³'):''}${detailPair('sellerType',T(x.sellerType))}<div><span>${h(L('customsInListingCountry'))}</span><strong>${h(customsLabel(x))}</strong></div>${detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed'))}${detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))}${x.conditionNote?detailPair('conditionShort',x.conditionNote):''}${isSample(x)?`${detailPair('color',D('black'))}${detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')}${detailPair('drive',D('awd'))}${detailPair('seats',D('fourSeats'))}`:''}</div>${luxUI.passport(x)}${marketUI.batteryReport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div></section>`}<h3>${h(T('vehicleDescription'))}</h3><p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||'—'))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}${contactBar}`);
+ modal(`<button type="button" class="detail-back outline-btn" id="detailBack">${icon('arrow_left')} ${h(D(returnTo==='swipe'?'backToSwipe':'backToListing'))}</button><div class="detail-head"><div><span class="overline">${h(T('vehicleDetails'))}</span><h2 id="modalTitle">${h(x.title)}</h2><p>${flag(x.country)} ${h(x.city)}, ${h(countryLabel(x.country))}</p></div><div class="detail-price">${h(displayPrice(x.price))}</div></div>${gallery}<div class="detail-actions" id="photoControls"><button class="outline-btn" id="photoPrev" aria-label="${h(T('photoPrevious'))}">${icon('arrow_left')}</button><button class="outline-btn" id="photoNext" aria-label="${h(T('photoNext'))}">${icon('arrow_right')}</button><button class="outline-btn" id="detailLike">${icon('heart')} ${h(T('saved'))}</button></div><h3 id="specsHeading">${h(T('technicalData'))}</h3><div class="spec-table">${detailPair('make',x.make)}${detailPair('model',x.model)}${x.modelExtension?detailPair('modelExtension',x.modelExtension):''}${detailPair('firstReg',String(x.year))}${detailPair('mileage',`${number(x.mileage)} ${T('kmUnit')}`)}${detailPair('fuel',T(x.fuel))}${detailPair('transmission',T(x.transmission))}${detailPair('body',T(x.body))}${detailPair('power',`${number(x.power)} ${T('powerUnit')}`)}${x.engineName?detailPair('engineName',x.engineName):''}${x.engineCapacity!==undefined&&x.engineCapacity!==null?detailPair('engineCapacity',String(x.engineCapacity)+' cm³'):''}${detailPair('sellerType',T(x.sellerType))}<div><span>${h(L('customsInListingCountry'))}</span><strong>${h(customsLabel(x))}</strong></div>${detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed'))}${detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))}${x.conditionNote?detailPair('conditionShort',x.conditionNote):''}${isSample(x)?`${detailPair('color',D('black'))}${detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')}${detailPair('drive',D('awd'))}${detailPair('seats',D('fourSeats'))}`:''}</div>${luxUI.passport(x)}${luxUI.borderless(x)}${marketUI.batteryReport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div></section>`}<h3>${h(T('vehicleDescription'))}</h3><p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||'—'))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}${contactBar}`);
  detailModalOpening=false;
+ luxUI.attachBorderless(x);
  $('modal').querySelector('.modal-panel').classList.add('market-detail');
  marketUI.loadPrices(x);
  if(x.sellerType==='dealer'&&!isDemo(x)&&x.status==='active'){
@@ -657,18 +664,18 @@ async function fetchListing(id,{fresh=false}={}){
 }
 async function openListing(id,{guard=()=>true,fromHistory=false,focusSpecs=false,fresh=false}={}){
  try{
-  const listing=await fetchListing(id,{fresh});
+  const listing=await fetchListing(id,{fresh:fresh||!offlinePreview});
   if(!guard())return;
   if(!listing)throw Error('Listing unavailable');
   showDetails(id,{fromHistory,listing,focusSpecs});
  }catch{if(guard())toast(L('listingUnavailable'))}
 }
-async function hydrateFavorites(generation){
- const ids=state.favorites.filter(id=>!favoriteCars.has(id));
+async function hydrateFavorites(generation,{refresh=false}={}){
+ const ids=state.favorites.filter(id=>!favoriteCars.has(id)||refresh);
  for(let offset=0;offset<ids.length&&generation===accountLoad;offset+=8){
-  const cars=await Promise.allSettled(ids.slice(offset,offset+8).map(id=>fetchListing(id)));
+  const cars=await Promise.allSettled(ids.slice(offset,offset+8).map(id=>fetchListing(id,{fresh:!offlinePreview})));
   if(generation!==accountLoad)return;
-  for(const result of cars)if(result.status==='fulfilled'&&result.value&&state.favorites.includes(result.value.id))favoriteCars.set(result.value.id,result.value);
+  for(const [index,result] of cars.entries()){const id=ids[offset+index];if(result.status==='fulfilled'&&result.value?.status==='active'&&state.favorites.includes(id))favoriteCars.set(id,result.value);else favoriteCars.delete(id);}
  }
  if(generation===accountLoad)mergeListings();
 }
@@ -677,7 +684,7 @@ async function toggleFavorite(id){
  state.favorites=add?[...state.favorites,id]:state.favorites.filter(x=>x!==id);
  if(add){
   const car=state.listings.find(item=>item.id===id);
-  if(car?.uid||isDemo(car))favoriteCars.set(id,car);
+  if(offlinePreview&&(car?.uid||isDemo(car)))favoriteCars.set(id,car);
   else void hydrateFavorites(accountLoad);
  }
  else{favoriteCars.delete(id);luxUI.clearSelection(id)}
@@ -822,17 +829,23 @@ function wireRadius(){
   searchChanged();
  });
 }
+function updateThemeColor(){
+ const preference=document.documentElement.dataset.theme;
+ const dark=preference==='dark'||(!preference&&matchMedia('(prefers-color-scheme: dark)').matches);
+ document.querySelector('meta[name=theme-color]').content=dark?'#08151f':'#0c2838';
+}
 function setTheme(value){
  if(value==='system')delete document.documentElement.dataset.theme;
  else document.documentElement.dataset.theme=value;
  $('settingsTheme').value=value;
  persist('theme',value);
+ updateThemeColor();
 }
 async function hashPreviewPassword(password,salt){const encoded=new TextEncoder();const key=await crypto.subtle.importKey('raw',encoded.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoded.encode(salt),iterations:120000,hash:'SHA-256'},key,256);return Array.from(new Uint8Array(bits)).map(v=>v.toString(16).padStart(2,'0')).join('')}
 function loginPreview(username){const label=username.trim().toLowerCase();switchAccount({uid:'preview-'+label,email:label,isPreview:true,emailVerified:true});persist('previewSession',{username:label});closeModal();applyTranslations();toast(F('welcomePreview'))}
 function openAuth(){
- if(state.user){const preview=Boolean(state.user.isPreview);modal(`<h2 id="modalTitle">${icon('user')} ${h(state.user.email||'')}</h2>${preview?`<div class="sample-note">${h(F('previewMode'))} · ${h(F('previewNotSynced'))}</div>`:`<p>${h(T(state.user.emailVerified?'verifiedBadge':'notVerified'))}</p>`}<div class="detail-actions"><button id="logout" class="outline-btn">${h(F('signOut'))}</button>${!preview&&!state.user.emailVerified?`<button id="verification" class="primary-btn">${h(T('sendVerification'))}</button><button id="verificationRefresh" class="outline-btn">${h(D('refreshVerification'))}</button>`:''}</div>${preview?'':`<section id="dealerAccountPanel"></section>`}`);
-  if(!preview){dealerUI.renderAccount();void dealerUI.refreshReviewer()}
+ if(state.user){const preview=Boolean(state.user.isPreview);modal(`<h2 id="modalTitle">${icon('user')} ${h(state.user.email||'')}</h2>${preview?`<div class="sample-note">${h(F('previewMode'))} · ${h(F('previewNotSynced'))}</div>`:`<p>${h(T(state.user.emailVerified?'verifiedBadge':'notVerified'))}</p>`}<div class="detail-actions"><button id="logout" class="outline-btn">${h(F('signOut'))}</button>${!preview&&!state.user.emailVerified?`<button id="verification" class="primary-btn">${h(T('sendVerification'))}</button><button id="verificationRefresh" class="outline-btn">${h(D('refreshVerification'))}</button>`:''}</div>${preview?'':`<section id="dealerAccountPanel"></section><button type="button" id="privacyOpen" class="outline-btn"></button>`}`);
+  if(!preview){dealerUI.renderAccount();void dealerUI.refreshReviewer();privacyUI.attach()}
   $('logout').addEventListener('click',async()=>{if(preview){switchAccount(null);persist('previewSession',null);closeModal();applyTranslations()}else if(state.fb){await state.fb.modules.signOut(state.fb.auth);closeModal()}});
   if(!preview&&!state.user.emailVerified){$('verification').addEventListener('click',async()=>{try{await state.fb.modules.sendEmailVerification(state.user);toast(T('checkEmail'))}catch{toast(T('authFailure'))}});$('verificationRefresh').addEventListener('click',async()=>{try{await state.user.reload();await state.user.getIdToken(true);await dealerUI.submitVerified(state.user);applyTranslations();if(pendingContact&&state.user.emailVerified)void resumeContact();else openAuth()}catch{toast(T('authFailure'))}})}return;
  }
@@ -937,11 +950,11 @@ function openPreviewAuth(){
    if(register.checked){
     if(password.length<6){note.textContent=F('minPassword');return}
     if(password!==$('authConfirm').value){note.textContent=F('passwordsMismatch');return}
-    if(accounts[username]){note.textContent=F('accountExists');return}
+    if(Object.hasOwn(accounts,username)){note.textContent=F('accountExists');return}
     const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
-    accounts[username]={salt,hash:await hashPreviewPassword(password,salt)};
+    Object.defineProperty(accounts,username,{value:{salt,hash:await hashPreviewPassword(password,salt)},enumerable:true,configurable:true,writable:true});
     persist('previewAccounts',accounts);
-   }else if(!accounts[username]||await hashPreviewPassword(password,accounts[username].salt)!==accounts[username].hash){
+   }else if(!Object.hasOwn(accounts,username)||await hashPreviewPassword(password,accounts[username].salt)!==accounts[username].hash){
     note.textContent=F('loginInvalid');return;
    }
    loginPreview(username);
@@ -950,6 +963,34 @@ function openPreviewAuth(){
 }
 
 let sellCatalogChooser=null;
+async function openPhotoReplacement(id){
+ const uid=state.user?.uid;
+ try {
+  const listing=await fetchListing(id,{fresh:true});
+  if(!photoReplacementEnabled||!uid||state.user?.uid!==uid||state.view!=='mine'||listing?.uid!==uid||!listing.images?.length)return;
+  const expected=[...listing.images];
+  modal(`<h2 id="modalTitle">${h(L('photoDetails'))}</h2><form id="replacePhotoForm" class="form-stack"><label>${h(L('photoDetails'))}<select name="operation"><option value="replace">${h(L('replacePhoto'))}</option>${expected.length<6?`<option value="add">${h(L('addListingPhoto'))}</option>`:''}${expected.length>1?`<option value="remove">${h(L('removeCompanyPhoto'))}</option>`:''}</select></label><label>${h(L('photoNumber'))}<select name="slot">${expected.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('')}</select></label><img id="replacePhotoThumb" class="photo-order-thumb" width="160" height="120" alt="${h(L('photoNumber'))}" src="${h(safeURL(expected[0]))}"><label>${h(L('replacePhoto'))}<input name="file" type="file" required accept="image/jpeg,image/png,image/webp"></label><p>${h(L('replacePhotoNote'))}</p><button class="primary-btn" type="submit">${h(L('saveChanges'))}</button><p role="status"></p></form>`);
+  const form=$('replacePhotoForm'),note=form.querySelector('[role=status]'),button=form.querySelector('button'),slotInput=form.querySelector('[name=slot]'),fileInput=form.querySelector('[name=file]'),opInput=form.querySelector('[name=operation]'),thumb=$('replacePhotoThumb');
+  const current=()=>state.user?.uid===uid&&form.isConnected;
+  function sync(){const op=opInput.value;slotInput.disabled=op==='add';fileInput.disabled=op==='remove';fileInput.required=op!=='remove';thumb.hidden=op==='add';if(op!=='add')thumb.src=safeURL(expected[Number(slotInput.value)]);}
+  slotInput.addEventListener('change',sync);opInput.addEventListener('change',sync);
+  form.addEventListener('submit',async event=>{event.preventDefault();if(!current()||button.disabled)return;const operation=opInput.value,slot=operation==='add'?expected.length:Number(slotInput.value),file=fileInput.files[0];if(operation==='remove'&&!window.confirm(L('confirmPhotoRemoval')))return;if(operation!=='remove'&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}button.disabled=true;slotInput.disabled=true;opInput.disabled=true;fileInput.disabled=true;note.textContent=L('loading');try{let payload={listingId:id,expected,slot,operation};if(operation!=='remove'){const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});payload={...payload,mimeType:file.type,base64};}if(!current())return;await callSecureMarketplace('replaceListingPhoto',payload);if(current()){closeModal({replaceHistory:true});marketplaceSearch.refresh({force:true});toast(L('saveChanges'));}}catch{if(current())note.textContent=L('replacePhotoFailed');}finally{if(current()){button.disabled=false;opInput.disabled=false;sync();}}});
+ }catch{toast(L('listingUnavailable'));}
+}
+async function openPhotoOrder(id){
+ const uid=state.user?.uid;
+ try{
+  const listing=await fetchListing(id,{fresh:true});
+  if(!uid||state.view!=='mine'||state.user?.uid!==uid||listing?.uid!==uid||!Array.isArray(listing.images)||listing.images.length<2)return;
+  const expected=[...listing.images],order=expected.map((_,i)=>i);
+  const de=state.locale==='de';
+  modal(`<h2 id="modalTitle">${de?'Fotos sortieren':'Reorder photos'}</h2><p>${de?'Das erste Foto ist das Titelbild.':'The first photo is the cover.'}</p><div id="photoOrderRows"></div><p id="photoOrderNote" role="status"></p><button class="primary-btn" id="photoOrderSave">${de?'Speichern':'Save'}</button>`);
+  const rows=$('photoOrderRows'),save=$('photoOrderSave'),note=$('photoOrderNote');
+  function draw(){rows.innerHTML=order.map((index,slot)=>`<div class="market-listing-section"><img width="100" height="75" class="photo-order-thumb" src="${h(safeURL(expected[index]))}" alt="${h(de?'Foto':'Photo')} ${index+1}"><span> ${slot===0?(de?'Titelbild':'Cover'):slot+1} </span><button type="button" class="outline-btn" data-move="${slot}" data-step="-1" aria-label="${de?'Nach oben':'Move up'}" ${slot===0?'disabled':''}>↑</button><button type="button" class="outline-btn" data-move="${slot}" data-step="1" aria-label="${de?'Nach unten':'Move down'}" ${slot===order.length-1?'disabled':''}>↓</button></div>`).join('');}
+  rows.addEventListener('click',event=>{const b=event.target.closest('[data-move]');if(!b||save.disabled)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.step);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];draw()});
+  save.addEventListener('click',async()=>{if(state.user?.uid!==uid)return;save.disabled=true;try{await callSecureMarketplace('reorderListingPhotos',{listingId:id,expected,order});if(save.isConnected&&state.user?.uid===uid){closeModal({replaceHistory:true});toast(de?'Fotos gespeichert':'Photos saved');marketplaceSearch.refresh({force:true});}}catch{if(note.isConnected){note.textContent=de?'Nicht gespeichert. Bitte Inserat neu laden und erneut versuchen.':'Not saved. Reload the listing and try again.';save.disabled=false;}}});draw();
+ }catch{toast(L('listingUnavailable'))}
+}
 function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?state.listings.find(x=>x.id===id&&x.uid===state.user?.uid):null;const editing=!!existing;if(id&&!editing)return;
  const dealerApproved=dealerUI.approved();
  if(!state.user){openAuth();return}if(!state.user.isPreview&&!state.firebaseReady){openAuth();return}if(!state.user.emailVerified){toast(T('verifiedRequired'));openAuth();return}
@@ -1156,14 +1197,20 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  state.fb={auth:auth.getAuth(init),db:db.getFirestore(init),storage:storage.getStorage(init),
   functions:functions?.getFunctions(init,'europe-west1')||null,
   secureFunctions:functions?.getFunctions(init,'europe-west6')||null,modules};
+ const rulePhotoReader=installRulePhotoReader(()=>state.fb);
  state.firebaseReady=true;
  auth.onAuthStateChanged(state.fb.auth,async user=>{
   if(!user&&state.user?.isPreview)return;
   const generation=++accountLoad;
   unsubscribeOwned?.();unsubscribeOwned=null;serverOwned=[];
   unsubscribeSearches?.();unsubscribeSearches=null;
+  unsubscribeFavorites?.();unsubscribeFavorites=null;
   const guestCountries=!state.user?[...state.countries]:[];
+  if(state.user?.uid!==user?.uid && $('privacyStatus'))closeModal();
+  if(state.user?.uid!==user?.uid)rulePhotoReader.reset();
   switchAccount(user);
+  // Remove previous-account private listings before any asynchronous profile read.
+  mergeListings();
   marketplaceSearch.refresh();
   if(user){
    try{await user.reload()}catch{}
@@ -1178,7 +1225,7 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
     if(generation!==accountLoad||state.user?.uid!==user.uid)return;
     state.favorites=favoriteSnap.docs.map(d=>d.id);
     if(prefs.exists()){
-     state.countries=(prefs.data().countries||[]).filter(x=>COUNTRIES.some(c=>c[0]===x));
+     state.countries=(Array.isArray(prefs.data().countries)?prefs.data().countries:[]).filter(x=>COUNTRIES.some(c=>c[0]===x));
     }else{
      // Transfer guest selection only when no server-side preference exists.
      const initial=state.countries.length?state.countries:guestCountries;
@@ -1188,9 +1235,15 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
    }catch(err){console.warn('account load',err)}
    if(generation!==accountLoad||state.user?.uid!==user.uid)return;
    persistAccount('favorites',state.favorites);persistAccount('countries',state.countries);
+   unsubscribeFavorites=db.onSnapshot(db.collection(state.fb.db,'users',user.uid,'favorites'),snapshot=>{
+    if(generation!==accountLoad||state.user?.uid!==user.uid||snapshot.metadata.fromCache)return;
+    state.favorites=snapshot.docs.map(d=>d.id);
+    for(const id of favoriteCars.keys())if(!state.favorites.includes(id))favoriteCars.delete(id);
+    persistAccount('favorites',state.favorites);mergeListings();void hydrateFavorites(generation);
+   },err=>console.warn('favorites listener',err));
    unsubscribeSearches=db.onSnapshot(db.doc(state.fb.db,'users',user.uid,'data','searches'),snapshot=>{
     if(generation!==accountLoad||state.user?.uid!==user.uid||!snapshot.exists()||snapshot.metadata.hasPendingWrites)return;
-    state.searches=snapshot.data().items||[];
+    state.searches=normalizeSavedSearches(snapshot.data().items);
     persistAccount('searches',state.searches);
     renderSavedSearches();
    },err=>console.warn('saved searches',err));
@@ -1209,16 +1262,20 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
   beginListingLoad();applySearchRelease(false);renderAll();
  };
  let stopLegacySearch;
- function applySearchRelease(enabled){
-  if(enabled){
+ function applySearchRelease(endpoint){
+  const changed = listingSearchEndpoint !== (endpoint || null);
+  listingSearchEndpoint = endpoint || null;
+  if(endpoint){
    stopLegacySearch?.();stopLegacySearch=null;serverActive=[];
-   marketplaceSearch.setEnabled(true);
+   if (marketplaceSearch.enabled && changed) marketplaceSearch.refresh({immediate:true,force:true});
+   else marketplaceSearch.setEnabled(true);
    return;
   }
   marketplaceSearch.setEnabled(false);
   if(stopLegacySearch)return;
   const query=db.query(collection,db.where('status','==','active'),db.limit(300));
   stopLegacySearch=db.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
+   legacyAtLimit=snapshot.size>=300;
    serverActive=snapshot.docs.map(doc=>({id:doc.id,...doc.data(),createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.make&&x.model);
    if(snapshot.metadata.fromCache&&!serverActive.length)return;
    clearTimeout(legacyDeadline);listingLoad='ready';
@@ -1227,8 +1284,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache)applySearchRelease(snapshot.data()?.searchEnabled===true&&Boolean(state.fb.secureFunctions));
- },()=>applySearchRelease(false));
+  if(!snapshot.metadata.fromCache){photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){
@@ -1289,6 +1346,8 @@ function wireMarketplace(){
   else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0].focus()}
  });
  $('settingsTheme').addEventListener('change',event=>setTheme(event.target.value));
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',updateThemeColor);
+ $('skipToMain').addEventListener('click',event=>{event.preventDefault();$('mainContent').focus();$('mainContent').scrollIntoView({block:'start'});});
  const theme=restore('theme','system');
  setTheme(['light','dark'].includes(theme)?theme:'system');
  $('settingsNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
@@ -1346,9 +1405,9 @@ wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('languag
  $('advancedToggle').focus({preventScroll:true});
  $('advancedToggle').scrollIntoView({behavior:'smooth',block:'center'});
 });$('clearAll').addEventListener('click',resetFilters);$('sort').addEventListener('change',e=>{state.sort=e.target.value;searchChanged()});Object.keys(state.filters).forEach(id=>$(id)?.addEventListener(['keyword','priceTo','priceFrom','mileageFrom','mileageTo','powerFrom','powerTo','engineTerm','capacityFrom','capacityTo','make','model'].includes(id)?'input':'change',e=>setFilter(id,e.target.value)));
- document.addEventListener('click',e=>{const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);
+ document.addEventListener('click',e=>{const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);const replacement=e.target.closest('[data-replace-photo]');if(replacement)return void openPhotoReplacement(replacement.dataset.replacePhoto);const reorder=e.target.closest('[data-reorder]');if(reorder)return void openPhotoOrder(reorder.dataset.reorder);
  const status=e.target.closest('[data-status-id]');if(status)return updateListingStatus(status.dataset.statusId,status.dataset.status);
- const del=e.target.closest('[data-delete]');if(del)return removeListing(del.dataset.delete);const apply=e.target.closest('[data-apply]');if(apply){const item=state.searches[Number(apply.dataset.apply)];if(item){state.filters={...blankFilters,...item.filters};state.countries=item.countries||[];state.radius=validRadius(item.radius)?item.radius:null;state.radiusName='';void saveCountries({notify:false});renderInputs();renderRadius();showView('home');restoreAnchorPending=false;$('resultsSection').scrollIntoView({behavior:'smooth'})}return}const drop=e.target.closest('[data-drop]');if(drop){drop.disabled=true;void dropSearch(Number(drop.dataset.drop))}});
+ const del=e.target.closest('[data-delete]');if(del)return removeListing(del.dataset.delete);const apply=e.target.closest('[data-apply]');if(apply){const item=state.searches[Number(apply.dataset.apply)];if(item){const restored=normalizeStoredSearch(item);state.filters=restored.filters;state.countries=Array.isArray(item.countries)?item.countries.filter(code=>COUNTRIES.some(([valid])=>valid===code)):[];state.radius=restored.radius;state.radiusName='';void saveCountries({notify:false});renderInputs();renderRadius();showView('home');restoreAnchorPending=false;$('resultsSection').scrollIntoView({behavior:'smooth'})}return}const drop=e.target.closest('[data-drop]');if(drop){drop.disabled=true;void dropSearch(Number(drop.dataset.drop))}});
  document.addEventListener('keydown',e=>{const card=e.target.closest?.('[data-open]');if(card&&(e.key==='Enter'||e.key===' ')&&!e.target.closest('button,a,input,select,textarea')){e.preventDefault();void openListing(card.dataset.open,{guard:()=>card.isConnected})}});
  $('swipeHome').addEventListener('click',()=>showView('home'));$('swipeFavorite').addEventListener('click',()=>{const arr=filtered();if(arr.length)toggleFavorite(arr[state.swipeIndex].id)});$('swipeHelp').addEventListener('click',showTutorial);$('swipeDone').addEventListener('click',dismissTutorial);$('swipeTutorialBack').addEventListener('click',hideTutorial);
  let pointer=null;const swipe=$('swipeCard');swipe.addEventListener('pointerdown',e=>{if(!$('swipeTutorial').classList.contains('hidden'))return;e.preventDefault();pointer={x:e.clientX,y:e.clientY};swipe.setPointerCapture(e.pointerId)});swipe.addEventListener('pointerup',e=>{if(!pointer)return;e.preventDefault();const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;if(Math.max(Math.abs(dx),Math.abs(dy))<48)return;swipeAction(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down')});

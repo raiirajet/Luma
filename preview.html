@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e2330">
+<meta name="theme-color" content="#0c2838">
+
+
 <meta name="description" content="Limba Auto – Autos suchen, vergleichen und verkaufen in Südosteuropa. Fahrzeugmarkt mit Europreisen.">
 <meta property="og:title" content="Limba Auto – Dein nächstes Auto wartet.">
 <meta property="og:description" content="Autos entdecken und verkaufen in Südosteuropa.">
@@ -924,11 +926,70 @@ body { overflow-x:clip; }
   .swipe-similar, .swipe-similar:hover {background: #a16d21}
 }
 
+/* Phase 3: photo order modal (external stylesheet for strict CSP). */
+#photoOrderRows .market-listing-section { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-block:8px; }
+.photo-order-thumb { width:100px; height:75px; object-fit:contain; }
+#photoOrderRows button { min-width:44px; min-height:44px; }
+
+/* Phase 4: shared Limba visual tokens, resilient cards and accessible interaction. */
+:root { --ink:#102b3a; --paper:#ffffff; --soft:#f3f7f8; --muted:#526976; --border:#dae6ea;
+  --accent:#0965d5; --accent-ink:#0965d5; --on-accent:#ffffff; --radius:18px; --focus:#0965d5;
+  --navy:#0c2838; --selection:#e8f1fa; --raised:#ffffff; --input-surface:#f7fafc; }
+:root[data-theme="dark"] { --ink:#eff5fa; --paper:#182632; --soft:#0f1a24; --muted:#b1c2d0; --border:#425668;
+  --accent:#0965d5; --accent-ink:#7ab9ff; --on-accent:#ffffff; --focus:#7ab9ff; --navy:#08151f; }
+@media(prefers-color-scheme:dark) { :root:not([data-theme]) { --ink:#eff5fa; --paper:#182632; --soft:#0f1a24; --muted:#b1c2d0; --border:#425668;
+  --accent:#0965d5; --accent-ink:#7ab9ff; --on-accent:#ffffff; --focus:#7ab9ff; --navy:#08151f; } }
+.skip-link { position:fixed; top:8px; left:8px; z-index:9999; transform:translateY(-160%); padding:14px 18px; border-radius:10px; background:var(--paper); color:var(--ink); }
+.skip-link:focus { transform:none; }
+#mainContent { scroll-margin-top:80px; }
+.car-card { border-radius:var(--radius); border:1px solid var(--border); background:var(--paper); transition:border-color .18s ease,box-shadow .18s ease; }
+.car-card .car-body { padding:16px; min-width:0; }
+.car-card .car-img { aspect-ratio:16/10; height:auto; background:var(--input-surface); }
+.car-card .car-img img { width:100%;height:100%;object-fit:cover; }
+.car-price-row .car-price { color:var(--accent-ink);font-size:clamp(1.4rem,2.2vw,1.75rem);letter-spacing:-.035em;font-variant-numeric:tabular-nums; }
+.car-card .car-title { overflow-wrap:anywhere; font-size:1.12rem; line-height:1.35; }
+.car-card .car-specs { gap:6px; margin-block:8px; }
+.car-card .car-specs span { padding:5px 8px; background:var(--input-surface); border:1px solid var(--border);border-radius:8px;color:var(--ink); }
+.car-card .car-specs span+span::before { display:none; }
+.car-card .car-location,.car-card .customs-badge { color:var(--muted); }
+#performanceView .car-card .car-specs span { background:#223745;color:#eff5fa;border-color:#456276; }
+#performanceView .car-card :is(.car-location,.customs-badge) { color:#c6d4dd; }
+.car-card .card-details { border-radius:10px; margin-top:12px; }
+.car-card:focus-within { border-color:var(--accent-ink); }
+@media(hover:hover) { .car-card:hover { border-color:var(--accent-ink); box-shadow:0 6px 18px #08151f18; } }
+.market-detail .detail-head { gap:12px; overflow-wrap:anywhere; }
+.market-detail .detail-gallery .details-image { border-radius:14px; background:var(--input-surface); }
+.market-detail .spec-table { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.market-detail .spec-table>div { min-width:0; border:1px solid var(--border);border-radius:12px; padding:12px;overflow-wrap:anywhere; }
+.market-detail .spec-table strong { font-size:1rem; }
+.modal-panel { scrollbar-gutter:stable; }
+.modal-close { min-width:44px;min-height:44px; }
+:is(.detail-actions,.search-form-actions,.account-actions) button { min-height:44px; white-space:normal;overflow-wrap:anywhere; }
+@media(max-width:760px) { .site-header { height:auto; min-height:60px; } .head-row { min-height:60px; }
+  .mobile-nav button { min-height:60px;min-width:0; } .mobile-nav small { font-size:.68rem;overflow-wrap:anywhere; }
+  .mobile-nav button[aria-current="page"] { color:var(--accent-ink);background:var(--selection); }
+  .car-card .car-img { height:auto;aspect-ratio:16/10; }
+  .car-card .car-body { padding:14px; }
+  .market-detail .detail-contact-bar { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+}
+@media(min-width:761px) and (max-width:1050px) { :is(#carGrid,#performanceGrid,#favoritesGrid,#mineGrid) {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:360px) { #searchForm .search-grid,.advanced,.market-detail .spec-table {grid-template-columns:minmax(0,1fr);} }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after {animation-duration:.01ms!important; animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;} }
+
+/* Phase 5: daily dealer dashboard, accessible history and calculator. */
+.dealer-daily{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.85rem}
+.dealer-daily th,.dealer-daily td{padding:.5rem;text-align:start;border-bottom:1px solid var(--line,#82919b55)}
+#borderlessResult{display:block;white-space:normal;font-weight:700}
+#marketOlder{margin-bottom:.5rem}
+
+.draft-preview-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}.draft-preview-gallery figure{margin:0;min-width:0}.draft-preview-gallery img{width:100%;height:100px;object-fit:cover;border-radius:8px}.draft-preview-gallery figcaption{font-size:.85rem;overflow-wrap:anywhere}.draft-preview-specs{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.draft-preview-specs dd{margin:0;overflow-wrap:anywhere}
+
 </style>
 <script>window.LIMBA_OFFLINE_PREVIEW=true;window.LIMBA_FIREBASE_CONFIG=null;window.LUMA_FIREBASE_CONFIG=null;</script>
 
 </head>
 <body>
+<a class="skip-link" id="skipToMain" href="#mainContent">Zum Inhalt / Skip to content</a>
 <svg class="luma-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="luma-icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3,10.5 L12,3 L21,10.5"/><path d="M5,9.5 V20 H19 V9.5"/><path d="M9,20 V14 H15 V20"/></symbol><symbol id="luma-icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5,20.5 L16,16"/><path d="M18,10.5 A7.5,7.5 0,1 1,3 10.5 A7.5,7.5 0,1 1,18 10.5"/></symbol><symbol id="luma-icon-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84,4.61 A5.5,5.5 0,0 0,13.06 4.61 L12,5.67 L10.94,4.61 A5.5,5.5 0,0 0,3.16 12.39 L12,21 L20.84,12.39 A5.5,5.5 0,0 0,20.84 4.61 Z"/></symbol><symbol id="luma-icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,8 A4,4 0,1 0,12 16 A4,4 0,1 0,12 8"/><path d="M19.4,15 A1.7,1.7 0,0 0,19.74 16.87 L19.67,16.94 L17.44,19.17 A1.7,1.7 0,0 0,15.57 19.51 L15.35,19.42 A1.7,1.7 0,0 0,13.75 20.5 V20.7 A1.7,1.7 0,0 0,12.05 22.4 H11.95 A1.7,1.7 0,0 0,10.25 20.7 V20.5 A1.7,1.7 0,0 0,8.65 19.42 L8.43,19.51 A1.7,1.7 0,0 0,6.56 19.17 L4.33,16.94 A1.7,1.7 0,0 0,4 15.07 L4.09,14.85 A1.7,1.7 0,0 0,3.01 13.25 H2.8 A1.7,1.7 0,0 0,1.1 11.55 V11.45 A1.7,1.7 0,0 0,2.8 9.75 H3.01 A1.7,1.7 0,0 0,4.09 8.15 L4,7.93 A1.7,1.7 0,0 0,4.33 6.06 L6.56,3.83 A1.7,1.7 0,0 0,8.43 3.49 L8.65,3.58 A1.7,1.7 0,0 0,10.25 2.5 V2.3 A1.7,1.7 0,0 0,11.95 .6 H12.05 A1.7,1.7 0,0 0,13.75 2.3 V2.5 A1.7,1.7 0,0 0,15.35 3.58 L15.57,3.49 A1.7,1.7 0,0 0,17.44 3.83 L19.67,6.06 A1.7,1.7 0,0 0,20.01 7.93 L19.92,8.15 A1.7,1.7 0,0 0,21 9.75 H21.2 A1.7,1.7 0,0 0,22.9 11.45 V11.55 A1.7,1.7 0,0 0,21.2 13.25 H21 A1.7,1.7 0,0 0,19.92 14.85 Z"/></symbol><symbol id="luma-icon-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L21,8 L12,13 L3,8 Z"/><path d="M3,12 L12,17 L21,12"/><path d="M3,16 L12,21 L21,16"/></symbol><symbol id="luma-icon-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5,17 H4 A2,2 0,0 1,2 15 V11 A2,2 0,0 1,4 9 H20 A2,2 0,0 1,22 11 V15 A2,2 0,0 1,20 17 H19"/><path d="M5,17 H19"/><path d="M5,17 V19 A1,1 0,0 0,7 19 V17"/><path d="M17,17 V19 A1,1 0,0 0,19 19 V17"/><path d="M5,9 L7,4 H17 L19,9"/><path d="M6,13 H7"/><path d="M17,13 H18"/></symbol><symbol id="luma-icon-arrow_left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20,12 H4"/><path d="M11,19 L4,12 L11,5"/></symbol><symbol id="luma-icon-arrow_right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4,12 H20"/><path d="M13,5 L20,12 L13,19"/></symbol><symbol id="luma-icon-arrow_up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,20 V4"/><path d="M5,11 L12,4 L19,11"/></symbol><symbol id="luma-icon-arrow_down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,4 V20"/><path d="M19,13 L12,20 L5,13"/></symbol><symbol id="luma-icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 A9,9 0,1 0,12 21 A9,9 0,1 0,12 3"/><path d="M12,11 V16"/><path d="M12,8 V8.1"/></symbol><symbol id="luma-icon-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7,11 L17,6"/><path d="M7,13 L17,18"/><path d="M19,3 A3,3 0,1 0,19 9 A3,3 0,1 0,19 3"/><path d="M5,9 A3,3 0,1 0,5 15 A3,3 0,1 0,5 9"/><path d="M19,15 A3,3 0,1 0,19 21 A3,3 0,1 0,19 15"/></symbol><symbol id="luma-icon-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4,7 H20"/><path d="M4,17 H20"/><path d="M9,4 V10"/><path d="M15,14 V20"/></symbol><symbol id="luma-icon-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5,3 H19 V21 L12,16 L5,21 Z"/></symbol><symbol id="luma-icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,5 V19"/><path d="M5,12 H19"/><path d="M12,2 A10,10 0,1 0,12 22 A10,10 0,1 0,12 2"/></symbol><symbol id="luma-icon-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,2 A10,10 0,1 0,12 22 A10,10 0,1 0,12 2"/><path d="M2,12 H22"/><path d="M12,2 C7,6 7,18 12,22"/><path d="M12,2 C17,6 17,18 12,22"/></symbol><symbol id="luma-icon-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12,4 A4,4 0,1 0,12 12 A4,4 0,1 0,12 4"/><path d="M4,21 V19 C4,12 20,12 20,19 V21"/></symbol><symbol id="luma-icon-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5,4 H19 A2,2 0,0 1,21 6 V20 H3 V6 A2,2 0,0 1,5 4 Z"/><path d="M7,2 V7"/><path d="M17,2 V7"/><path d="M3,10 H21"/></symbol><symbol id="luma-icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9,6 H20"/><path d="M9,12 H20"/><path d="M9,18 H20"/><path d="M4,6 V6.1"/><path d="M4,12 V12.1"/><path d="M4,18 V18.1"/></symbol><symbol id="luma-icon-suv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3,17 V12 L5,8 H19 L21,12 V17 Z"/><path d="M5,8 L7,5 H17 L19,8"/><path d="M7,17 V19"/><path d="M17,17 V19"/><path d="M6,13 H7"/><path d="M17,13 H18"/></symbol><symbol id="luma-icon-coupe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3,16 L4,12 L7,11 L10,6 H17 L20,11 L21,12 L21,16 Z"/><path d="M6,17 V19"/><path d="M18,17 V19"/><path d="M7,11 H19"/><path d="M5,15 H6"/><path d="M18,15 H19"/></symbol><symbol id="luma-icon-wagon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3,16 V10 L5,6 H19 L21,10 V16 Z"/><path d="M6,17 V19"/><path d="M18,17 V19"/><path d="M8,6 V10"/><path d="M16,6 V10"/><path d="M5,14 H6"/><path d="M18,14 H19"/></symbol><symbol id="luma-icon-hatchback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3,16 V11 L6,7 H16 L21,11 V16 Z"/><path d="M6,17 V19"/><path d="M18,17 V19"/><path d="M8,7 V11"/><path d="M6,13 H7"/><path d="M18,13 H19"/></symbol><symbol id="luma-icon-sedan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3,16 V11 L5,10 L8,6 H16 L19,10 L21,11 V16 Z"/><path d="M6,17 V19"/><path d="M18,17 V19"/><path d="M5,13 H7"/><path d="M17,13 H19"/><path d="M5,10 H19"/></symbol><symbol id="luma-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5,5 L19,19"/><path d="M19,5 L5,19"/></symbol><symbol id="luma-icon-chevron_down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6,9 L12,15 L18,9"/></symbol></defs></svg>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <header class="site-header" id="siteHeader"><div class="wrap head-row">
@@ -941,7 +1002,7 @@ body { overflow-x:clip; }
 <div class="header-right"><button class="primary-btn marketplace-sell" id="headerSell" type="button"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/add_car.png" alt="" aria-hidden="true" draggable="false"> <span data-release="sellNav">Inserieren</span></button><div class="account-area" id="accountArea"><button id="loginBtn" type="button" class="signin-btn account-toggle" aria-haspopup="menu" aria-controls="accountMenu" aria-expanded="false" aria-label="Benutzerkonto"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/profile.png" alt="" aria-hidden="true"><span id="loginText" data-i18n="login">Anmelden</span></button><div id="accountMenu" class="account-menu hidden" role="menu" aria-label="Benutzerkonto"><button id="accountOpenBtn" type="button" role="menuitem"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/profile.png" alt="" aria-hidden="true"><span data-i18n="login">Mein Konto</span></button><button type="button" data-view="favorites" role="menuitem"><span data-lux="garage">Meine Garage</span></button><button id="menuSavedSearches" type="button" role="menuitem"><span data-i18n="savedSearches">Gespeicherte Suchen</span></button><button id="accountPreferencesBtn" type="button" role="menuitem"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/settings.png" alt="" aria-hidden="true"><span data-i18n="settings">Einstellungen</span></button><button id="inboxBtn" type="button" class="market-inbox-button" role="menuitem" aria-label="Nachrichten"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/notifications.png" alt="" aria-hidden="true"><span data-release="messages">Nachrichten</span><span id="inboxCount" class="market-inbox-count hidden"></span></button><button type="button" data-view="mine" role="menuitem"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/vehicle_cards.png" alt="" aria-hidden="true"><span data-i18n="myAds">Meine Inserate</span></button></div></div><label for="language" class="sr-only" data-i18n="language">Sprache</label><select id="language" class="sr-only" aria-label="Sprache"></select></div>
 <button class="icon-btn header-drive" id="headerDrive" type="button" data-view="swipe" aria-label="Limba Drive"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/vehicle_cards.png" alt="" aria-hidden="true" draggable="false"></button>
 </div></header>
-<main>
+<main id="mainContent" tabindex="-1">
 <section id="homeView">
 <section class="market-hero" aria-labelledby="marketHeroTitle">
  <div class="wrap market-hero-heading">
@@ -2085,12 +2146,29 @@ const lux=(key,language='de')=>LUX[language]?.[key]||LUX.en[key]||key;
 
 
 /* limba-lux-ui.js */
+// Simplified, manually entered scenario; not a jurisdiction-specific tax quote.
+function borderlessEstimate(price, transport, customsRate, taxRate, registration) {
+ if (![price,transport,registration].every(v=>Number.isFinite(v)&&v>=0&&v<=100000000) || price<=0 || ![customsRate,taxRate].every(v=>Number.isFinite(v)&&v>=0&&v<=100)) return null;
+ const customs=(price+transport)*customsRate/100, tax=(price+transport+customs)*taxRate/100;
+ return {customs,tax,total:price+transport+customs+tax+registration};
+}
 const createLimbaExperiences=function createLimbaExperiences(api){
  const {el,state,filtered,carCard,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails,modal,toast} = api;
  const selected=new Set();
+ let spotlightId=null;
  function passport(car){
   const detail=key=>h(car[key]||X('noInfo'));
   return `<section class="limba-passport"><div class="lux-heading"><span class="lux-symbol">✦</span><div><h3>${h(X('vehiclePass'))}</h3><small>${h(X('sellerClaims'))}</small></div></div><div class="passport-facts"><div><strong>${h(X('serviceHistory'))}</strong><p>${detail('serviceHistory')}</p></div><div><strong>${h(X('tuningDetails'))}</strong><p>${detail('modificationNotes')}</p></div><div><strong>${h(X('documentNotes'))}</strong><p>${detail('documentNotes')}</p></div></div><p class="lux-disclaimer">${h(X('notVerified'))}</p></section>`;
+ }
+ function borderless(car){
+  const keys=['borderTransport','borderCustoms','borderTax','borderRegistration'];
+  return `<details class="market-listing-section"><summary>${h(L('borderTitle'))}</summary><p>${h(L('borderDisclaimer'))}</p>
+    <form class="form-stack" id="borderlessForm">${keys.map((key,i)=>`<label>${h(L(key))}<input name="${key}" type="number" min="0" max="${i===1||i===2?100:100000000}" step="any" placeholder="0"></label>`).join('')}
+    <button class="outline-btn" type="submit">${h(L('borderCalculate'))}</button><output id="borderlessResult" aria-live="polite"></output></form></details>`;
+ }
+ function attachBorderless(car){
+  const form=el('borderlessForm'); if(!form)return;
+  form.addEventListener('submit',event=>{event.preventDefault();const values=['borderTransport','borderCustoms','borderTax','borderRegistration'].map(key=>Number(form.elements[key].value||0));const estimate=borderlessEstimate(Number(car.price),...values);const out=el('borderlessResult');out.textContent=estimate?[`${L('borderCustoms')}: ${price(estimate.customs)}`,`${L('borderTax')}: ${price(estimate.tax)}`,`${L('borderTotal')}: ${price(estimate.total)}`].join(' · '):L('borderInvalid');});
  }
  function garageCards(cars){
   for(const id of [...selected])if(!cars.some(car=>car.id===id))selected.delete(id);
@@ -2098,27 +2176,30 @@ const createLimbaExperiences=function createLimbaExperiences(api){
   return cars.map(car=>`<div class="garage-item">${carCard(car)}<label class="garage-pick"><input type="checkbox" data-garage-pick="${h(car.id)}" ${selected.has(car.id)?'checked':''}><span>${h(X('compare'))}</span></label></div>`).join('');
  }
  function compare(){
-  const pair=[...selected].map(id=>state.listings.find(car=>car.id===id)).filter(Boolean);
+  const pair=[...selected].map(id=>state.listings.find(car=>car.id===id&&car.status==='active'&&state.favorites.includes(id))).filter(Boolean);
   if(pair.length!==2){toast(X('selectTwo'));return;}
   const data=[
    ['make',car=>car.make],['model',car=>[car.model,car.modelExtension].filter(Boolean).join(' ')],
    ['firstReg',car=>car.year],['mileage',car=>`${number(car.mileage)} ${T('kmUnit')}`],
    ['power',car=>`${number(car.power)} ${T('powerUnit')}`],['fuel',car=>T(car.fuel)],
-   ['transmission',car=>T(car.transmission)],['serviceHistory',car=>car.serviceHistory||X('noInfo')],
-   ['tuningDetails',car=>car.modificationNotes||X('noInfo')]];
+   ['transmission',car=>T(car.transmission)],['engineName',car=>car.engineName||X('noInfo')],['engineCapacity',car=>car.engineCapacity?`${number(car.engineCapacity)} cm³`:X('noInfo')],['serviceHistory',car=>car.serviceHistory||X('noInfo')],
+   ['tuningDetails',car=>car.modificationNotes||X('noInfo')],['documentNotes',car=>car.documentNotes||X('noInfo')]];
   modal(`<h2 id="modalTitle">${h(X('compare'))}</h2><div class="compare-table" role="table"><div class="compare-row compare-names"><span></span>${pair.map(car=>`<strong>${h(car.title)}<br>${price(car.price)}</strong>`).join('')}</div>${data.map(([k,fn])=>`<div class="compare-row"><span>${h(X(k)!==k?X(k):T(k))}</span>${pair.map(car=>`<strong>${h(fn(car))}</strong>`).join('')}</div>`).join('')}</div><p class="lux-disclaimer">${h(X('sellerClaims'))}</p>`);
  }
  function render(){
   const arr=filtered(),spot=el('showroomSpotlight');
   if(spot){
-   const car=arr.find(x=>!isDemo(x))||arr[0];
+   const live=arr.filter(x=>!isDemo(x)), candidates=(live.length?live:arr).slice(0,8);
+   const car=candidates.find(x=>x.id===spotlightId)||candidates[0];
+   spotlightId=car?.id??null;
    spot.classList.toggle('hidden',!car);
-   if(car)spot.innerHTML=`<div class="showroom-picture"><img loading="lazy" src="${h(safeURL(car.image))}" alt="${h(car.title)}"><span class="showroom-label">${h(X('showroomBadge'))}</span></div><div class="showroom-copy"><p class="showroom-eyebrow">LIMBA SHOWROOM</p><h2>${h(car.title)}</h2><p>${flag(car.country)} ${h(car.city)} · ${number(car.mileage)} ${h(T('kmUnit'))}</p><strong>${price(car.price)}</strong><p>${h(X('showroomDesc'))}</p>${isDemo(car)?`<small>${h(F('previewOnly'))}</small>`:''}<button type="button" class="white-btn" data-open="${h(car.id)}">${h(X('openShowroom'))}</button></div>`;
+   if(car)spot.innerHTML=`<div class="showroom-picture"><img loading="lazy" src="${h(safeURL(car.image))}" alt="${h(car.title)}"><span class="showroom-label">${h(X('showroomBadge'))}</span></div><div class="showroom-copy"><p class="showroom-eyebrow">LIMBA SHOWROOM</p><h2>${h(car.title)}</h2><p>${flag(car.country)} ${h(car.city)} · ${number(car.mileage)} ${h(T('kmUnit'))}</p><strong>${price(car.price)}</strong><p>${h(X('showroomDesc'))}</p>${isDemo(car)?`<small>${h(F('previewOnly'))}</small>`:''}<button type="button" class="white-btn" data-open="${h(car.id)}">${h(X('openShowroom'))}</button>${candidates.length>1?`<button type="button" class="outline-btn" id="showroomNext">${h(L('showroomNext'))} · ${candidates.indexOf(car)+1}/${candidates.length}</button>`:''}</div>`;
+   el('showroomNext')?.addEventListener('click',()=>{spotlightId=candidates[(candidates.indexOf(car)+1)%candidates.length].id;render();el('showroomNext')?.focus({preventScroll:true});});
   }
   const performance=el('performanceGrid');
   if(performance){
    const cars=arr.filter(car=>car.performance===true||String(car.modelExtension||'').trim()||String(car.modificationNotes||'').trim());
-   performance.innerHTML=cars.length?cars.map(car=>carCard(car,{performance:true})).join(''):`<div class="empty-panel"><h3>${h(X('noPerformance'))}</h3><p>${h(X('performanceDesc'))}</p></div>`;
+   performance.innerHTML=cars.length?`<p class="lux-disclaimer full-span">${h(L('performanceClaimNote'))}</p>`+cars.map(car=>carCard(car,{performance:true})).join(''):`<div class="empty-panel"><h3>${h(X('noPerformance'))}</h3><p>${h(X('performanceDesc'))}</p></div>`;
   }
   const summary=el('garageComparison');
   if(summary)summary.innerHTML=`<div class="garage-toolbar"><p>${h(X('garageDesc'))}</p><div><button type="button" class="outline-btn" data-compare-clear>${h(X('clearCompare'))}</button><button type="button" class="primary-btn" data-compare-open ${selected.size===2?'':'disabled'}>${h(X('compare'))} (${selected.size}/2)</button></div></div>`;
@@ -2134,7 +2215,7 @@ const createLimbaExperiences=function createLimbaExperiences(api){
   if(event.target.closest?.('[data-compare-clear]')){selected.clear();render();}
   if(event.target.closest?.('[data-compare-open]'))compare();
  });
- return {passport,garageCards,render,clearSelection:id=>{selected.delete(id)}};
+ return {passport,borderless,attachBorderless,garageCards,render,clearSelection:id=>{selected.delete(id)}};
 };
 
 
@@ -2483,8 +2564,1146 @@ const RELEASE_TRANSLATIONS = Object.fromEntries(
   ])
 );
 
+const borderlessText = {"de": {"borderTitle": "Limba Borderless", "borderTransport": "Transport (€)", "borderCustoms": "Zollsatz (%)", "borderTax": "Steuer / MWST (%)", "borderRegistration": "Zulassung und Gebühren (€)", "borderCalculate": "Kosten berechnen", "borderTotal": "Geschätzte Gesamtkosten", "borderDisclaimer": "Nur vereinfachte Rechenhilfe in EUR. Alle Sätze und Kosten selbst eingeben und amtlich prüfen. Leere Felder zählen als 0. Zollbasis: Preis + Transport; Steuerbasis: Preis + Transport + Zoll. Keine verbindliche Steuer- oder Zulassungsauskunft.", "borderInvalid": "Bitte gültige Beträge und Prozentsätze (0–100) eingeben."}, "en": {"borderTitle": "Limba Borderless", "borderTransport": "Transport (€)", "borderCustoms": "Customs rate (%)", "borderTax": "Tax / VAT (%)", "borderRegistration": "Registration and fees (€)", "borderCalculate": "Calculate costs", "borderTotal": "Estimated total cost", "borderDisclaimer": "Simplified EUR estimate only. Enter and independently verify all rates and fees; blank fields count as zero. Customs basis: price + transport; tax basis: price + transport + customs. Not an official tax or registration quote.", "borderInvalid": "Enter valid amounts and percentages (0–100)."}};
+const experience5Text = {"de": {"showroomNext": "Nächstes Fahrzeug", "performanceClaimNote": "Auswahl nach Verkäuferangaben und Modellzusätzen; keine Echtheits- oder Tuning-Zertifizierung."}, "en": {"showroomNext": "Next vehicle", "performanceClaimNote": "Selection based on seller claims and model suffixes; not an authenticity or tuning certification."}};
+const phase5Text = {
+ de: {chatOlder:'Ältere Nachrichten laden',chatUnread:'Ungelesen',chatRead:'Gelesen',chatSent:'Gesendet',dealerDaily:'Tagesübersicht',dealerRate:'Anfragen je 100 Aufrufe',dealerNoOwnReview:'Eigener Antrag – unabhängige Prüfung erforderlich'},
+ en: {chatOlder:'Load older messages',chatUnread:'Unread',chatRead:'Read',chatSent:'Sent',dealerDaily:'Daily overview',dealerRate:'Inquiries per 100 views',dealerNoOwnReview:'Own application – independent review required'}
+};
+// Phase 6: shared user-facing labels, reviewed for structural parity.
+const PHASE6_TRANSLATIONS = {
+  "de": {
+    "chatOlder": "Ältere Nachrichten laden",
+    "chatUnread": "Ungelesen",
+    "chatRead": "Gelesen",
+    "chatSent": "Gesendet",
+    "dealerDaily": "Tagesübersicht",
+    "dealerRate": "Anfragen je 100 Aufrufe",
+    "dealerNoOwnReview": "Eigener Antrag – unabhängige Prüfung erforderlich",
+    "showroomNext": "Nächstes Fahrzeug",
+    "performanceClaimNote": "Auswahl nach Verkäuferangaben und Modellzusätzen; keine Echtheits- oder Tuning-Zertifizierung.",
+    "borderTransport": "Transport (€)",
+    "borderCustoms": "Zollsatz (%)",
+    "borderTax": "Steuer / MWST (%)",
+    "borderRegistration": "Zulassung und Gebühren (€)",
+    "borderCalculate": "Kosten berechnen",
+    "borderTotal": "Geschätzte Gesamtkosten",
+    "borderDisclaimer": "Nur vereinfachte Rechenhilfe in EUR. Alle Sätze und Kosten selbst eingeben und amtlich prüfen. Leere Felder zählen als 0. Zollbasis: Preis + Transport; Steuerbasis: Preis + Transport + Zoll. Keine verbindliche Steuer- oder Zulassungsauskunft.",
+    "borderInvalid": "Bitte gültige Beträge und Prozentsätze (0–100) eingeben.",
+    "privacyTitle": "Datenschutz",
+    "privacyExport": "Meine Daten als JSON exportieren",
+    "privacyRequest": "Löschantrag einreichen",
+    "privacyStatus": "Antragsstatus prüfen",
+    "privacyWeb": "Administration im Web",
+    "priceDrop": "Preissenkung"
+  },
+  "en": {
+    "chatOlder": "Load older messages",
+    "chatUnread": "Unread",
+    "chatRead": "Read",
+    "chatSent": "Sent",
+    "dealerDaily": "Daily overview",
+    "dealerRate": "Inquiries per 100 views",
+    "dealerNoOwnReview": "Own application – independent review required",
+    "showroomNext": "Next vehicle",
+    "performanceClaimNote": "Selection based on seller claims and model suffixes; not an authenticity or tuning certification.",
+    "borderTransport": "Transport (€)",
+    "borderCustoms": "Customs rate (%)",
+    "borderTax": "Tax / VAT (%)",
+    "borderRegistration": "Registration and fees (€)",
+    "borderCalculate": "Calculate costs",
+    "borderTotal": "Estimated total cost",
+    "borderDisclaimer": "Simplified EUR estimate only. Enter and independently verify all rates and fees; blank fields count as zero. Customs basis: price + transport; tax basis: price + transport + customs. Not an official tax or registration quote.",
+    "borderInvalid": "Enter valid amounts and percentages (0–100).",
+    "privacyTitle": "Privacy",
+    "privacyExport": "Export my data as JSON",
+    "privacyRequest": "Submit deletion request",
+    "privacyStatus": "Check request status",
+    "privacyWeb": "Administration on the web",
+    "priceDrop": "Price reduction"
+  },
+  "sq": {
+    "chatOlder": "Ngarko mesazhet e mëparshme",
+    "chatUnread": "Të palexuara",
+    "chatRead": "Lexuar",
+    "chatSent": "Dërguar",
+    "dealerDaily": "Pasqyra ditore",
+    "dealerRate": "Kërkesa për 100 shikime",
+    "dealerNoOwnReview": "Aplikimi yt – kërkohet shqyrtim i pavarur",
+    "showroomNext": "Automjeti tjetër",
+    "performanceClaimNote": "Përzgjedhja bazohet në deklaratat e shitësit dhe variantet e modelit; nuk është certifikim i origjinalitetit apo modifikimeve.",
+    "borderTransport": "Transporti (€)",
+    "borderCustoms": "Norma doganore (%)",
+    "borderTax": "Tatimi / TVSH (%)",
+    "borderRegistration": "Regjistrimi dhe tarifat (€)",
+    "borderCalculate": "Llogarit kostot",
+    "borderTotal": "Kostoja totale e vlerësuar",
+    "borderDisclaimer": "Vetëm përllogaritje e thjeshtuar në EUR. Vendos dhe verifiko zyrtarisht të gjitha normat dhe tarifat; fushat bosh llogariten si zero. Baza doganore: çmimi + transporti; baza tatimore: çmimi + transporti + dogana. Nuk është ofertë zyrtare tatimore apo regjistrimi.",
+    "borderInvalid": "Vendos shuma dhe përqindje të vlefshme (0–100).",
+    "privacyTitle": "Privatësia",
+    "privacyExport": "Eksporto të dhënat e mia si JSON",
+    "privacyRequest": "Paraqit kërkesë për fshirje",
+    "privacyStatus": "Kontrollo statusin e kërkesës",
+    "privacyWeb": "Administrimi në web",
+    "priceDrop": "Ulje çmimi"
+  },
+  "tr": {
+    "chatOlder": "Eski mesajları yükle",
+    "chatUnread": "Okunmadı",
+    "chatRead": "Okundu",
+    "chatSent": "Gönderildi",
+    "dealerDaily": "Günlük özet",
+    "dealerRate": "100 görüntüleme başına talep",
+    "dealerNoOwnReview": "Kendi başvurunuz – bağımsız inceleme gerekli",
+    "showroomNext": "Sonraki araç",
+    "performanceClaimNote": "Seçim satıcının beyanlarına ve model eklerine dayanır; özgünlük veya modifikasyon sertifikası değildir.",
+    "borderTransport": "Nakliye (€)",
+    "borderCustoms": "Gümrük oranı (%)",
+    "borderTax": "Vergi / KDV (%)",
+    "borderRegistration": "Tescil ve ücretler (€)",
+    "borderCalculate": "Maliyetleri hesapla",
+    "borderTotal": "Tahmini toplam maliyet",
+    "borderDisclaimer": "Yalnızca EUR cinsinden basitleştirilmiş tahmin. Tüm oranları ve ücretleri girin ve resmî olarak doğrulayın; boş alanlar sıfır sayılır. Gümrük matrahı: fiyat + nakliye; vergi matrahı: fiyat + nakliye + gümrük. Resmî vergi veya tescil teklifi değildir.",
+    "borderInvalid": "Geçerli tutar ve yüzdeler (0–100) girin.",
+    "privacyTitle": "Gizlilik",
+    "privacyExport": "Verilerimi JSON olarak dışa aktar",
+    "privacyRequest": "Silme talebi gönder",
+    "privacyStatus": "Talep durumunu kontrol et",
+    "privacyWeb": "Web yönetimi",
+    "priceDrop": "Fiyat düşüşü"
+  },
+  "el": {
+    "chatOlder": "Φόρτωση παλαιότερων μηνυμάτων",
+    "chatUnread": "Μη αναγνωσμένα",
+    "chatRead": "Διαβάστηκε",
+    "chatSent": "Απεστάλη",
+    "dealerDaily": "Ημερήσια επισκόπηση",
+    "dealerRate": "Αιτήματα ανά 100 προβολές",
+    "dealerNoOwnReview": "Δική σας αίτηση – απαιτείται ανεξάρτητος έλεγχος",
+    "showroomNext": "Επόμενο όχημα",
+    "performanceClaimNote": "Η επιλογή βασίζεται σε δηλώσεις του πωλητή και εκδόσεις μοντέλων· δεν αποτελεί πιστοποίηση γνησιότητας ή μετατροπών.",
+    "borderTransport": "Μεταφορά (€)",
+    "borderCustoms": "Δασμολογικός συντελεστής (%)",
+    "borderTax": "Φόρος / ΦΠΑ (%)",
+    "borderRegistration": "Ταξινόμηση και τέλη (€)",
+    "borderCalculate": "Υπολογισμός κόστους",
+    "borderTotal": "Εκτιμώμενο συνολικό κόστος",
+    "borderDisclaimer": "Μόνο απλουστευμένη εκτίμηση σε EUR. Εισαγάγετε και επαληθεύστε επίσημα όλους τους συντελεστές και τα τέλη· τα κενά πεδία ισούνται με μηδέν. Βάση δασμού: τιμή + μεταφορά· φορολογική βάση: τιμή + μεταφορά + δασμός. Δεν αποτελεί επίσημη φορολογική ή ταξινομητική προσφορά.",
+    "borderInvalid": "Εισαγάγετε έγκυρα ποσά και ποσοστά (0–100).",
+    "privacyTitle": "Απόρρητο",
+    "privacyExport": "Εξαγωγή των δεδομένων μου σε JSON",
+    "privacyRequest": "Υποβολή αιτήματος διαγραφής",
+    "privacyStatus": "Έλεγχος κατάστασης αιτήματος",
+    "privacyWeb": "Διαχείριση μέσω web",
+    "priceDrop": "Μείωση τιμής"
+  },
+  "sr-Latn": {
+    "chatOlder": "Učitaj starije poruke",
+    "chatUnread": "Nepročitano",
+    "chatRead": "Pročitano",
+    "chatSent": "Poslato",
+    "dealerDaily": "Dnevni pregled",
+    "dealerRate": "Upiti na 100 pregleda",
+    "dealerNoOwnReview": "Sopstveni zahtev – potrebna nezavisna provera",
+    "showroomNext": "Sledeće vozilo",
+    "performanceClaimNote": "Izbor se zasniva na tvrdnjama prodavca i oznakama modela; nije potvrda autentičnosti ili tjuninga.",
+    "borderTransport": "Prevoz (€)",
+    "borderCustoms": "Carinska stopa (%)",
+    "borderTax": "Porez / PDV (%)",
+    "borderRegistration": "Registracija i naknade (€)",
+    "borderCalculate": "Izračunaj troškove",
+    "borderTotal": "Procenjeni ukupni troškovi",
+    "borderDisclaimer": "Samo pojednostavljena procena u EUR. Unesi i zvanično proveri sve stope i naknade; prazna polja računaju se kao nula. Carinska osnovica: cena + prevoz; poreska osnovica: cena + prevoz + carina. Nije zvanična ponuda za porez ili registraciju.",
+    "borderInvalid": "Unesi važeće iznose i procente (0–100).",
+    "privacyTitle": "Privatnost",
+    "privacyExport": "Izvezi moje podatke kao JSON",
+    "privacyRequest": "Podnesi zahtev za brisanje",
+    "privacyStatus": "Proveri status zahteva",
+    "privacyWeb": "Administracija na vebu",
+    "priceDrop": "Sniženje cene"
+  },
+  "sr-Cyrl": {
+    "chatOlder": "Учитај старије поруке",
+    "chatUnread": "Непрочитано",
+    "chatRead": "Прочитано",
+    "chatSent": "Послато",
+    "dealerDaily": "Дневни преглед",
+    "dealerRate": "Упити на 100 прегледа",
+    "dealerNoOwnReview": "Сопствени захтев – потребна независна провера",
+    "showroomNext": "Следеће возило",
+    "performanceClaimNote": "Избор се заснива на тврдњама продавца и ознакама модела; није потврда аутентичности или тјунинга.",
+    "borderTransport": "Превоз (€)",
+    "borderCustoms": "Царинска стопа (%)",
+    "borderTax": "Порез / ПДВ (%)",
+    "borderRegistration": "Регистрација и накнаде (€)",
+    "borderCalculate": "Израчунај трошкове",
+    "borderTotal": "Процењени укупни трошкови",
+    "borderDisclaimer": "Само поједностављена процена у EUR. Унеси и званично провери све стопе и накнаде; празна поља рачунају се као нула. Царинска основица: цена + превоз; пореска основица: цена + превоз + царина. Није званична понуда за порез или регистрацију.",
+    "borderInvalid": "Унеси важеће износе и проценте (0–100).",
+    "privacyTitle": "Приватност",
+    "privacyExport": "Извези моје податке као JSON",
+    "privacyRequest": "Поднеси захтев за брисање",
+    "privacyStatus": "Провери статус захтева",
+    "privacyWeb": "Администрација на вебу",
+    "priceDrop": "Снижење цене"
+  },
+  "sl": {
+    "chatOlder": "Naloži starejša sporočila",
+    "chatUnread": "Neprebrano",
+    "chatRead": "Prebrano",
+    "chatSent": "Poslano",
+    "dealerDaily": "Dnevni pregled",
+    "dealerRate": "Povpraševanja na 100 ogledov",
+    "dealerNoOwnReview": "Lastna vloga – potreben je neodvisen pregled",
+    "showroomNext": "Naslednje vozilo",
+    "performanceClaimNote": "Izbor temelji na navedbah prodajalca in oznakah modelov; ni potrdilo o pristnosti ali predelavah.",
+    "borderTransport": "Prevoz (€)",
+    "borderCustoms": "Carinska stopnja (%)",
+    "borderTax": "Davek / DDV (%)",
+    "borderRegistration": "Registracija in pristojbine (€)",
+    "borderCalculate": "Izračunaj stroške",
+    "borderTotal": "Ocenjeni skupni stroški",
+    "borderDisclaimer": "Samo poenostavljena ocena v EUR. Vnesi in uradno preveri vse stopnje in pristojbine; prazna polja štejejo kot nič. Carinska osnova: cena + prevoz; davčna osnova: cena + prevoz + carina. To ni uradna davčna ali registracijska ponudba.",
+    "borderInvalid": "Vnesi veljavne zneske in odstotke (0–100).",
+    "privacyTitle": "Zasebnost",
+    "privacyExport": "Izvozi moje podatke kot JSON",
+    "privacyRequest": "Oddaj zahtevo za izbris",
+    "privacyStatus": "Preveri stanje zahteve",
+    "privacyWeb": "Upravljanje prek spleta",
+    "priceDrop": "Znižanje cene"
+  },
+  "hr": {
+    "chatOlder": "Učitaj starije poruke",
+    "chatUnread": "Nepročitano",
+    "chatRead": "Pročitano",
+    "chatSent": "Poslano",
+    "dealerDaily": "Dnevni pregled",
+    "dealerRate": "Upiti na 100 pregleda",
+    "dealerNoOwnReview": "Vlastiti zahtjev – potrebna neovisna provjera",
+    "showroomNext": "Sljedeće vozilo",
+    "performanceClaimNote": "Odabir se temelji na navodima prodavatelja i oznakama modela; nije potvrda autentičnosti ili preinaka.",
+    "borderTransport": "Prijevoz (€)",
+    "borderCustoms": "Carinska stopa (%)",
+    "borderTax": "Porez / PDV (%)",
+    "borderRegistration": "Registracija i naknade (€)",
+    "borderCalculate": "Izračunaj troškove",
+    "borderTotal": "Procijenjeni ukupni troškovi",
+    "borderDisclaimer": "Samo pojednostavljena procjena u EUR. Unesi i službeno provjeri sve stope i naknade; prazna polja računaju se kao nula. Carinska osnovica: cijena + prijevoz; porezna osnovica: cijena + prijevoz + carina. Nije službena ponuda za porez ili registraciju.",
+    "borderInvalid": "Unesi valjane iznose i postotke (0–100).",
+    "privacyTitle": "Privatnost",
+    "privacyExport": "Izvezi moje podatke kao JSON",
+    "privacyRequest": "Podnesi zahtjev za brisanje",
+    "privacyStatus": "Provjeri status zahtjeva",
+    "privacyWeb": "Administracija na webu",
+    "priceDrop": "Sniženje cijene"
+  },
+  "mk": {
+    "chatOlder": "Вчитај постари пораки",
+    "chatUnread": "Непрочитано",
+    "chatRead": "Прочитано",
+    "chatSent": "Испратено",
+    "dealerDaily": "Дневен преглед",
+    "dealerRate": "Прашања на 100 прегледи",
+    "dealerNoOwnReview": "Сопствено барање – потребна е независна проверка",
+    "showroomNext": "Следно возило",
+    "performanceClaimNote": "Изборот се заснова на изјавите на продавачот и ознаките на моделите; не е потврда за автентичност или модификации.",
+    "borderTransport": "Превоз (€)",
+    "borderCustoms": "Царинска стапка (%)",
+    "borderTax": "Данок / ДДВ (%)",
+    "borderRegistration": "Регистрација и надоместоци (€)",
+    "borderCalculate": "Пресметај трошоци",
+    "borderTotal": "Проценети вкупни трошоци",
+    "borderDisclaimer": "Само поедноставена проценка во EUR. Внесете и официјално проверете ги сите стапки и надоместоци; празните полиња се сметаат за нула. Царинска основа: цена + превоз; даночна основа: цена + превоз + царина. Не е официјална понуда за данок или регистрација.",
+    "borderInvalid": "Внесете валидни износи и проценти (0–100).",
+    "privacyTitle": "Приватност",
+    "privacyExport": "Извези ги моите податоци како JSON",
+    "privacyRequest": "Поднеси барање за бришење",
+    "privacyStatus": "Провери статус на барањето",
+    "privacyWeb": "Администрација на веб",
+    "priceDrop": "Намалување на цената"
+  },
+  "bs": {
+    "chatOlder": "Učitaj starije poruke",
+    "chatUnread": "Nepročitano",
+    "chatRead": "Pročitano",
+    "chatSent": "Poslano",
+    "dealerDaily": "Dnevni pregled",
+    "dealerRate": "Upiti na 100 pregleda",
+    "dealerNoOwnReview": "Vlastiti zahtjev – potrebna nezavisna provjera",
+    "showroomNext": "Sljedeće vozilo",
+    "performanceClaimNote": "Izbor se zasniva na navodima prodavača i oznakama modela; nije potvrda autentičnosti ili modifikacija.",
+    "borderTransport": "Prijevoz (€)",
+    "borderCustoms": "Carinska stopa (%)",
+    "borderTax": "Porez / PDV (%)",
+    "borderRegistration": "Registracija i naknade (€)",
+    "borderCalculate": "Izračunaj troškove",
+    "borderTotal": "Procijenjeni ukupni troškovi",
+    "borderDisclaimer": "Samo pojednostavljena procjena u EUR. Unesi i službeno provjeri sve stope i naknade; prazna polja računaju se kao nula. Carinska osnovica: cijena + prijevoz; porezna osnovica: cijena + prijevoz + carina. Nije službena ponuda za porez ili registraciju.",
+    "borderInvalid": "Unesi važeće iznose i procente (0–100).",
+    "privacyTitle": "Privatnost",
+    "privacyExport": "Izvezi moje podatke kao JSON",
+    "privacyRequest": "Podnesi zahtjev za brisanje",
+    "privacyStatus": "Provjeri status zahtjeva",
+    "privacyWeb": "Administracija na webu",
+    "priceDrop": "Sniženje cijene"
+  },
+  "cnr": {
+    "chatOlder": "Učitaj starije poruke",
+    "chatUnread": "Nepročitano",
+    "chatRead": "Pročitano",
+    "chatSent": "Poslato",
+    "dealerDaily": "Dnevni pregled",
+    "dealerRate": "Upiti na 100 pregleda",
+    "dealerNoOwnReview": "Sopstveni zahtjev – potrebna nezavisna provjera",
+    "showroomNext": "Sljedeće vozilo",
+    "performanceClaimNote": "Izbor se zasniva na navodima prodavca i oznakama modela; nije potvrda autentičnosti ili modifikacija.",
+    "borderTransport": "Prevoz (€)",
+    "borderCustoms": "Carinska stopa (%)",
+    "borderTax": "Porez / PDV (%)",
+    "borderRegistration": "Registracija i naknade (€)",
+    "borderCalculate": "Izračunaj troškove",
+    "borderTotal": "Procijenjeni ukupni troškovi",
+    "borderDisclaimer": "Samo pojednostavljena procjena u EUR. Unesi i zvanično provjeri sve stope i naknade; prazna polja računaju se kao nula. Carinska osnovica: cijena + prevoz; poreska osnovica: cijena + prevoz + carina. Nije zvanična ponuda za porez ili registraciju.",
+    "borderInvalid": "Unesi važeće iznose i procente (0–100).",
+    "privacyTitle": "Privatnost",
+    "privacyExport": "Izvezi moje podatke kao JSON",
+    "privacyRequest": "Podnesi zahtjev za brisanje",
+    "privacyStatus": "Provjeri status zahtjeva",
+    "privacyWeb": "Administracija na vebu",
+    "priceDrop": "Sniženje cijene"
+  },
+  "bg": {
+    "chatOlder": "Зареди по-стари съобщения",
+    "chatUnread": "Непрочетено",
+    "chatRead": "Прочетено",
+    "chatSent": "Изпратено",
+    "dealerDaily": "Дневен преглед",
+    "dealerRate": "Запитвания на 100 преглеждания",
+    "dealerNoOwnReview": "Собствена заявка – необходима е независима проверка",
+    "showroomNext": "Следващ автомобил",
+    "performanceClaimNote": "Подборът се основава на твърденията на продавача и означенията на моделите; не е удостоверение за автентичност или тунинг.",
+    "borderTransport": "Транспорт (€)",
+    "borderCustoms": "Митническа ставка (%)",
+    "borderTax": "Данък / ДДС (%)",
+    "borderRegistration": "Регистрация и такси (€)",
+    "borderCalculate": "Изчисли разходите",
+    "borderTotal": "Приблизителни общи разходи",
+    "borderDisclaimer": "Само опростена оценка в EUR. Въведете и проверете официално всички ставки и такси; празните полета се считат за нула. Митническа основа: цена + транспорт; данъчна основа: цена + транспорт + мито. Не е официална оферта за данък или регистрация.",
+    "borderInvalid": "Въведете валидни суми и проценти (0–100).",
+    "privacyTitle": "Поверителност",
+    "privacyExport": "Експортирай данните ми като JSON",
+    "privacyRequest": "Подай заявка за изтриване",
+    "privacyStatus": "Провери статуса на заявката",
+    "privacyWeb": "Администриране през уеб",
+    "priceDrop": "Намаление на цената"
+  },
+  "ro": {
+    "chatOlder": "Încarcă mesaje mai vechi",
+    "chatUnread": "Necitit",
+    "chatRead": "Citit",
+    "chatSent": "Trimis",
+    "dealerDaily": "Prezentare zilnică",
+    "dealerRate": "Solicitări la 100 de vizualizări",
+    "dealerNoOwnReview": "Cerere proprie – este necesară o verificare independentă",
+    "showroomNext": "Următorul vehicul",
+    "performanceClaimNote": "Selecția se bazează pe declarațiile vânzătorului și pe variantele modelului; nu certifică autenticitatea sau modificările.",
+    "borderTransport": "Transport (€)",
+    "borderCustoms": "Cotă vamală (%)",
+    "borderTax": "Impozit / TVA (%)",
+    "borderRegistration": "Înmatriculare și taxe (€)",
+    "borderCalculate": "Calculează costurile",
+    "borderTotal": "Cost total estimat",
+    "borderDisclaimer": "Doar o estimare simplificată în EUR. Introdu și verifică oficial toate cotele și taxele; câmpurile goale se consideră zero. Baza vamală: preț + transport; baza fiscală: preț + transport + vamă. Nu este o ofertă oficială fiscală sau de înmatriculare.",
+    "borderInvalid": "Introdu sume și procente valide (0–100).",
+    "privacyTitle": "Confidențialitate",
+    "privacyExport": "Exportă datele mele ca JSON",
+    "privacyRequest": "Trimite cerere de ștergere",
+    "privacyStatus": "Verifică starea cererii",
+    "privacyWeb": "Administrare pe web",
+    "priceDrop": "Reducere de preț"
+  }
+};
+const RELEASE199 = {
+  "de": {
+    "replacePhoto": "Foto ersetzen",
+    "replacePhotoNote": "Die Bildbeschreibung des alten Fotos wird entfernt.",
+    "replacePhotoFailed": "Nicht gespeichert. Bitte Inserat neu laden.",
+    "dealerLogo": "Firmenlogo",
+    "dealerPhoto": "Firmenfoto",
+    "removeCompanyPhoto": "Foto entfernen"
+  },
+  "en": {
+    "replacePhoto": "Replace photo",
+    "replacePhotoNote": "The old photo description will be removed.",
+    "replacePhotoFailed": "Not saved. Reload the listing.",
+    "dealerLogo": "Company logo",
+    "dealerPhoto": "Company photo",
+    "removeCompanyPhoto": "Remove photo"
+  },
+  "sq": {
+    "replacePhoto": "Zëvendëso foton",
+    "replacePhotoNote": "Përshkrimi i fotos së vjetër do të hiqet.",
+    "replacePhotoFailed": "Nuk u ruajt. Rifresko shpalljen.",
+    "dealerLogo": "Logoja e kompanisë",
+    "dealerPhoto": "Foto e kompanisë",
+    "removeCompanyPhoto": "Hiq foton"
+  },
+  "tr": {
+    "replacePhoto": "Fotoğrafı değiştir",
+    "replacePhotoNote": "Eski fotoğrafın açıklaması kaldırılacak.",
+    "replacePhotoFailed": "Kaydedilmedi. İlanı yeniden yükleyin.",
+    "dealerLogo": "Şirket logosu",
+    "dealerPhoto": "Şirket fotoğrafı",
+    "removeCompanyPhoto": "Fotoğrafı kaldır"
+  },
+  "el": {
+    "replacePhoto": "Αντικατάσταση φωτογραφίας",
+    "replacePhotoNote": "Η περιγραφή της παλιάς φωτογραφίας θα αφαιρεθεί.",
+    "replacePhotoFailed": "Δεν αποθηκεύτηκε. Φορτώστε ξανά την αγγελία.",
+    "dealerLogo": "Λογότυπο εταιρείας",
+    "dealerPhoto": "Φωτογραφία εταιρείας",
+    "removeCompanyPhoto": "Αφαίρεση φωτογραφίας"
+  },
+  "sr-Latn": {
+    "replacePhoto": "Zameni fotografiju",
+    "replacePhotoNote": "Opis stare fotografije biće uklonjen.",
+    "replacePhotoFailed": "Nije sačuvano. Ponovo učitaj oglas.",
+    "dealerLogo": "Logo firme",
+    "dealerPhoto": "Fotografija firme",
+    "removeCompanyPhoto": "Ukloni fotografiju"
+  },
+  "sr-Cyrl": {
+    "replacePhoto": "Замени фотографију",
+    "replacePhotoNote": "Опис старе фотографије биће уклоњен.",
+    "replacePhotoFailed": "Није сачувано. Поново учитај оглас.",
+    "dealerLogo": "Лого фирме",
+    "dealerPhoto": "Фотографија фирме",
+    "removeCompanyPhoto": "Уклони фотографију"
+  },
+  "sl": {
+    "replacePhoto": "Zamenjaj fotografijo",
+    "replacePhotoNote": "Opis stare fotografije bo odstranjen.",
+    "replacePhotoFailed": "Ni shranjeno. Znova naloži oglas.",
+    "dealerLogo": "Logotip podjetja",
+    "dealerPhoto": "Fotografija podjetja",
+    "removeCompanyPhoto": "Odstrani fotografijo"
+  },
+  "hr": {
+    "replacePhoto": "Zamijeni fotografiju",
+    "replacePhotoNote": "Opis stare fotografije bit će uklonjen.",
+    "replacePhotoFailed": "Nije spremljeno. Ponovno učitaj oglas.",
+    "dealerLogo": "Logotip tvrtke",
+    "dealerPhoto": "Fotografija tvrtke",
+    "removeCompanyPhoto": "Ukloni fotografiju"
+  },
+  "mk": {
+    "replacePhoto": "Замени фотографија",
+    "replacePhotoNote": "Описот на старата фотографија ќе се отстрани.",
+    "replacePhotoFailed": "Не е зачувано. Повторно вчитај го огласот.",
+    "dealerLogo": "Лого на компанијата",
+    "dealerPhoto": "Фотографија на компанијата",
+    "removeCompanyPhoto": "Отстрани фотографија"
+  },
+  "bs": {
+    "replacePhoto": "Zamijeni fotografiju",
+    "replacePhotoNote": "Opis stare fotografije bit će uklonjen.",
+    "replacePhotoFailed": "Nije sačuvano. Ponovo učitaj oglas.",
+    "dealerLogo": "Logo firme",
+    "dealerPhoto": "Fotografija firme",
+    "removeCompanyPhoto": "Ukloni fotografiju"
+  },
+  "cnr": {
+    "replacePhoto": "Zamijeni fotografiju",
+    "replacePhotoNote": "Opis stare fotografije biće uklonjen.",
+    "replacePhotoFailed": "Nije sačuvano. Ponovo učitaj oglas.",
+    "dealerLogo": "Logo firme",
+    "dealerPhoto": "Fotografija firme",
+    "removeCompanyPhoto": "Ukloni fotografiju"
+  },
+  "bg": {
+    "replacePhoto": "Замени снимката",
+    "replacePhotoNote": "Описанието на старата снимка ще бъде премахнато.",
+    "replacePhotoFailed": "Не е запазено. Заредете обявата отново.",
+    "dealerLogo": "Фирмено лого",
+    "dealerPhoto": "Фирмена снимка",
+    "removeCompanyPhoto": "Премахни снимката"
+  },
+  "ro": {
+    "replacePhoto": "Înlocuiește fotografia",
+    "replacePhotoNote": "Descrierea fotografiei vechi va fi eliminată.",
+    "replacePhotoFailed": "Nu s-a salvat. Reîncarcă anunțul.",
+    "dealerLogo": "Sigla companiei",
+    "dealerPhoto": "Fotografie a companiei",
+    "removeCompanyPhoto": "Elimină fotografia"
+  }
+};
+const RELEASE200 = {
+  "de": {
+    "addListingPhoto": "Foto hinzufügen",
+    "confirmPhotoRemoval": "Dieses Foto wirklich entfernen?",
+    "dealerMediaTitle": "Firmenbilder"
+  },
+  "en": {
+    "addListingPhoto": "Add photo",
+    "confirmPhotoRemoval": "Remove this photo?",
+    "dealerMediaTitle": "Company images"
+  },
+  "sq": {
+    "addListingPhoto": "Shto foto",
+    "confirmPhotoRemoval": "Ta heqësh këtë foto?",
+    "dealerMediaTitle": "Fotot e kompanisë"
+  },
+  "tr": {
+    "addListingPhoto": "Fotoğraf ekle",
+    "confirmPhotoRemoval": "Bu fotoğraf kaldırılsın mı?",
+    "dealerMediaTitle": "Şirket görselleri"
+  },
+  "el": {
+    "addListingPhoto": "Προσθήκη φωτογραφίας",
+    "confirmPhotoRemoval": "Να αφαιρεθεί αυτή η φωτογραφία;",
+    "dealerMediaTitle": "Εικόνες εταιρείας"
+  },
+  "sr-Latn": {
+    "addListingPhoto": "Dodaj fotografiju",
+    "confirmPhotoRemoval": "Ukloniti ovu fotografiju?",
+    "dealerMediaTitle": "Fotografije kompanije"
+  },
+  "sr-Cyrl": {
+    "addListingPhoto": "Додај фотографију",
+    "confirmPhotoRemoval": "Уклонити ову фотографију?",
+    "dealerMediaTitle": "Фотографије компаније"
+  },
+  "sl": {
+    "addListingPhoto": "Dodaj fotografijo",
+    "confirmPhotoRemoval": "Odstranim to fotografijo?",
+    "dealerMediaTitle": "Fotografije podjetja"
+  },
+  "hr": {
+    "addListingPhoto": "Dodaj fotografiju",
+    "confirmPhotoRemoval": "Ukloniti ovu fotografiju?",
+    "dealerMediaTitle": "Fotografije tvrtke"
+  },
+  "mk": {
+    "addListingPhoto": "Додај фотографија",
+    "confirmPhotoRemoval": "Да се отстрани оваа фотографија?",
+    "dealerMediaTitle": "Фотографии на компанијата"
+  },
+  "bs": {
+    "addListingPhoto": "Dodaj fotografiju",
+    "confirmPhotoRemoval": "Ukloniti ovu fotografiju?",
+    "dealerMediaTitle": "Fotografije kompanije"
+  },
+  "cnr": {
+    "addListingPhoto": "Dodaj fotografiju",
+    "confirmPhotoRemoval": "Ukloniti ovu fotografiju?",
+    "dealerMediaTitle": "Fotografije kompanije"
+  },
+  "bg": {
+    "addListingPhoto": "Добави снимка",
+    "confirmPhotoRemoval": "Да се премахне ли тази снимка?",
+    "dealerMediaTitle": "Фирмени снимки"
+  },
+  "ro": {
+    "addListingPhoto": "Adaugă fotografie",
+    "confirmPhotoRemoval": "Elimini această fotografie?",
+    "dealerMediaTitle": "Imagini ale companiei"
+  }
+};
+const RELEASE201 = {
+  "de": {
+    "adminAccountLookup": "Konto suchen",
+    "adminRestrictions": "Kontosperren",
+    "adminAudit": "Auditprotokoll",
+    "adminDecisionReason": "Begründung der Entscheidung",
+    "adminAccountVerified": "E-Mail bestätigt",
+    "adminAccountDisabled": "Anmeldung deaktiviert",
+    "adminAccountRestricted": "Schreibsperre",
+    "adminDeletionLock": "Löschsperre",
+    "adminDealerStatus": "Händlerstatus",
+    "adminPendingDecision": "Freigabe ausstehend",
+    "adminAccounts": "Benutzerkonten"
+  },
+  "en": {
+    "adminAccountLookup": "Look up account",
+    "adminRestrictions": "Account restrictions",
+    "adminAudit": "Audit log",
+    "adminDecisionReason": "Reason for decision",
+    "adminAccountVerified": "Email verified",
+    "adminAccountDisabled": "Sign-in disabled",
+    "adminAccountRestricted": "Write restriction",
+    "adminDeletionLock": "Deletion lock",
+    "adminDealerStatus": "Dealer status",
+    "adminPendingDecision": "Approval pending",
+    "adminAccounts": "User accounts"
+  },
+  "sq": {
+    "adminAccountLookup": "Kërko llogarinë",
+    "adminRestrictions": "Kufizimet e llogarisë",
+    "adminAudit": "Regjistri i auditimit",
+    "adminDecisionReason": "Arsyeja e vendimit",
+    "adminAccountVerified": "Email i verifikuar",
+    "adminAccountDisabled": "Hyrja e çaktivizuar",
+    "adminAccountRestricted": "Kufizim shkrimi",
+    "adminDeletionLock": "Bllokim për fshirje",
+    "adminDealerStatus": "Statusi i tregtarit",
+    "adminPendingDecision": "Miratimi në pritje",
+    "adminAccounts": "Llogaritë e përdoruesve"
+  },
+  "tr": {
+    "adminAccountLookup": "Hesap ara",
+    "adminRestrictions": "Hesap kısıtlamaları",
+    "adminAudit": "Denetim kaydı",
+    "adminDecisionReason": "Karar gerekçesi",
+    "adminAccountVerified": "E-posta doğrulandı",
+    "adminAccountDisabled": "Oturum açma devre dışı",
+    "adminAccountRestricted": "Yazma kısıtlaması",
+    "adminDeletionLock": "Silme kilidi",
+    "adminDealerStatus": "Bayi durumu",
+    "adminPendingDecision": "Onay bekleniyor",
+    "adminAccounts": "Kullanıcı hesapları"
+  },
+  "el": {
+    "adminAccountLookup": "Αναζήτηση λογαριασμού",
+    "adminRestrictions": "Περιορισμοί λογαριασμών",
+    "adminAudit": "Αρχείο ελέγχου",
+    "adminDecisionReason": "Αιτιολογία απόφασης",
+    "adminAccountVerified": "Επαληθευμένο email",
+    "adminAccountDisabled": "Απενεργοποιημένη σύνδεση",
+    "adminAccountRestricted": "Περιορισμός εγγραφής",
+    "adminDeletionLock": "Κλείδωμα διαγραφής",
+    "adminDealerStatus": "Κατάσταση εμπόρου",
+    "adminPendingDecision": "Εκκρεμεί έγκριση",
+    "adminAccounts": "Λογαριασμοί χρηστών"
+  },
+  "sr-Latn": {
+    "adminAccountLookup": "Pronađi nalog",
+    "adminRestrictions": "Ograničenja naloga",
+    "adminAudit": "Revizorski dnevnik",
+    "adminDecisionReason": "Obrazloženje odluke",
+    "adminAccountVerified": "Imejl potvrđen",
+    "adminAccountDisabled": "Prijava onemogućena",
+    "adminAccountRestricted": "Zabrana upisa",
+    "adminDeletionLock": "Blokada zbog brisanja",
+    "adminDealerStatus": "Status trgovca",
+    "adminPendingDecision": "Čeka odobrenje",
+    "adminAccounts": "Korisnički nalozi"
+  },
+  "sr-Cyrl": {
+    "adminAccountLookup": "Пронађи налог",
+    "adminRestrictions": "Ограничења налога",
+    "adminAudit": "Ревизорски дневник",
+    "adminDecisionReason": "Образложење одлуке",
+    "adminAccountVerified": "Имејл потврђен",
+    "adminAccountDisabled": "Пријава онемогућена",
+    "adminAccountRestricted": "Забрана уписа",
+    "adminDeletionLock": "Блокада због брисања",
+    "adminDealerStatus": "Статус трговца",
+    "adminPendingDecision": "Чека одобрење",
+    "adminAccounts": "Кориснички налози"
+  },
+  "sl": {
+    "adminAccountLookup": "Poišči račun",
+    "adminRestrictions": "Omejitve računov",
+    "adminAudit": "Revizijski dnevnik",
+    "adminDecisionReason": "Utemeljitev odločitve",
+    "adminAccountVerified": "E-pošta potrjena",
+    "adminAccountDisabled": "Prijava onemogočena",
+    "adminAccountRestricted": "Omejitev pisanja",
+    "adminDeletionLock": "Zaklep zaradi izbrisa",
+    "adminDealerStatus": "Status trgovca",
+    "adminPendingDecision": "Čaka na odobritev",
+    "adminAccounts": "Uporabniški računi"
+  },
+  "hr": {
+    "adminAccountLookup": "Pronađi račun",
+    "adminRestrictions": "Ograničenja računa",
+    "adminAudit": "Revizijski zapisnik",
+    "adminDecisionReason": "Obrazloženje odluke",
+    "adminAccountVerified": "E-pošta potvrđena",
+    "adminAccountDisabled": "Prijava onemogućena",
+    "adminAccountRestricted": "Zabrana upisa",
+    "adminDeletionLock": "Blokada zbog brisanja",
+    "adminDealerStatus": "Status trgovca",
+    "adminPendingDecision": "Čeka odobrenje",
+    "adminAccounts": "Korisnički računi"
+  },
+  "mk": {
+    "adminAccountLookup": "Пронајди сметка",
+    "adminRestrictions": "Ограничувања на сметки",
+    "adminAudit": "Дневник на ревизија",
+    "adminDecisionReason": "Образложение на одлуката",
+    "adminAccountVerified": "Потврдена е-пошта",
+    "adminAccountDisabled": "Оневозможена најава",
+    "adminAccountRestricted": "Ограничување на запишување",
+    "adminDeletionLock": "Заклучување за бришење",
+    "adminDealerStatus": "Статус на трговецот",
+    "adminPendingDecision": "Се чека одобрение",
+    "adminAccounts": "Кориснички сметки"
+  },
+  "bs": {
+    "adminAccountLookup": "Pronađi račun",
+    "adminRestrictions": "Ograničenja računa",
+    "adminAudit": "Revizijski dnevnik",
+    "adminDecisionReason": "Obrazloženje odluke",
+    "adminAccountVerified": "E-pošta potvrđena",
+    "adminAccountDisabled": "Prijava onemogućena",
+    "adminAccountRestricted": "Zabrana upisa",
+    "adminDeletionLock": "Blokada zbog brisanja",
+    "adminDealerStatus": "Status trgovca",
+    "adminPendingDecision": "Čeka odobrenje",
+    "adminAccounts": "Korisnički računi"
+  },
+  "cnr": {
+    "adminAccountLookup": "Pronađi nalog",
+    "adminRestrictions": "Ograničenja naloga",
+    "adminAudit": "Revizorski dnevnik",
+    "adminDecisionReason": "Obrazloženje odluke",
+    "adminAccountVerified": "E-pošta potvrđena",
+    "adminAccountDisabled": "Prijava onemogućena",
+    "adminAccountRestricted": "Zabrana upisa",
+    "adminDeletionLock": "Blokada zbog brisanja",
+    "adminDealerStatus": "Status trgovca",
+    "adminPendingDecision": "Čeka odobrenje",
+    "adminAccounts": "Korisnički nalozi"
+  },
+  "bg": {
+    "adminAccountLookup": "Търси профил",
+    "adminRestrictions": "Ограничения на профили",
+    "adminAudit": "Одитен журнал",
+    "adminDecisionReason": "Основание за решението",
+    "adminAccountVerified": "Потвърден имейл",
+    "adminAccountDisabled": "Входът е деактивиран",
+    "adminAccountRestricted": "Ограничение за запис",
+    "adminDeletionLock": "Заключване за изтриване",
+    "adminDealerStatus": "Статус на търговеца",
+    "adminPendingDecision": "Очаква одобрение",
+    "adminAccounts": "Потребителски профили"
+  },
+  "ro": {
+    "adminAccountLookup": "Caută cont",
+    "adminRestrictions": "Restricții de cont",
+    "adminAudit": "Jurnal de audit",
+    "adminDecisionReason": "Motivul deciziei",
+    "adminAccountVerified": "E-mail verificat",
+    "adminAccountDisabled": "Autentificare dezactivată",
+    "adminAccountRestricted": "Restricție de scriere",
+    "adminDeletionLock": "Blocare pentru ștergere",
+    "adminDealerStatus": "Statutul comerciantului",
+    "adminPendingDecision": "Aprobare în așteptare",
+    "adminAccounts": "Conturi de utilizator"
+  }
+};
+const RELEASE202 = {
+  "de": {
+    "adminConsole": "Administration",
+    "adminAccountId": "Konto-ID",
+    "adminListingReports": "Inseratmeldungen",
+    "adminChatReports": "Chatmeldungen",
+    "adminReview": "Prüfung beginnen",
+    "adminSecondApproval": "Zweite Freigabe",
+    "adminHold": "Inserat sperren",
+    "adminDismiss": "Meldung abweisen",
+    "adminRelease": "Inseratsperre aufheben",
+    "adminRestrict": "Schreibsperre",
+    "adminLift": "Schreibsperre aufheben",
+    "adminMore": "Weitere Fälle",
+    "adminEmpty": "Keine Einträge",
+    "dealerRevoke": "Händlerfreigabe widerrufen",
+    "dealerRevoked": "Händlerfreigabe wurde widerrufen",
+    "adminConfirm": "Aktion bestätigen",
+    "adminUpdated": "Entscheidung gespeichert",
+    "dealerPackages": "Händlerpakete",
+    "dealerPackageAssignments": "Paketzuordnungen",
+    "dealerPackageRetire": "Paket ausser Betrieb nehmen",
+    "dealerPackageRemove": "Paketzuordnung entfernen",
+    "dealerPackageId": "Paket-ID",
+    "dealerPackageName": "Paketname",
+    "dealerPackageDuration": "Laufzeit in Tagen (1–365)",
+    "dealerPackageCreate": "Paket anlegen",
+    "dealerPackageAssign": "Paket zuordnen",
+    "dealerCustomStatistics": "Individueller Statistikzeitraum"
+  },
+  "en": {
+    "adminConsole": "Administration",
+    "adminAccountId": "Account ID",
+    "adminListingReports": "Listing reports",
+    "adminChatReports": "Chat reports",
+    "adminReview": "Start review",
+    "adminSecondApproval": "Second approval",
+    "adminHold": "Hold listing",
+    "adminDismiss": "Dismiss report",
+    "adminRelease": "Release listing hold",
+    "adminRestrict": "Restrict writes",
+    "adminLift": "Lift write restriction",
+    "adminMore": "More cases",
+    "adminEmpty": "No entries",
+    "dealerRevoke": "Revoke dealer approval",
+    "dealerRevoked": "Dealer approval revoked",
+    "adminConfirm": "Confirm action",
+    "adminUpdated": "Decision saved",
+    "dealerPackages": "Dealer packages",
+    "dealerPackageAssignments": "Package assignments",
+    "dealerPackageRetire": "Retire package",
+    "dealerPackageRemove": "Remove package assignment",
+    "dealerPackageId": "Package ID",
+    "dealerPackageName": "Package name",
+    "dealerPackageDuration": "Duration in days (1–365)",
+    "dealerPackageCreate": "Create package",
+    "dealerPackageAssign": "Assign package",
+    "dealerCustomStatistics": "Custom statistics period"
+  },
+  "sq": {
+    "adminConsole": "Administrimi",
+    "adminAccountId": "ID e llogarisë",
+    "adminListingReports": "Raportimet e shpalljeve",
+    "adminChatReports": "Raportimet e bisedave",
+    "adminReview": "Fillo shqyrtimin",
+    "adminSecondApproval": "Miratimi i dytë",
+    "adminHold": "Blloko shpalljen",
+    "adminDismiss": "Hidh poshtë raportimin",
+    "adminRelease": "Hiq bllokimin e shpalljes",
+    "adminRestrict": "Kufizo shkrimin",
+    "adminLift": "Hiq kufizimin e shkrimit",
+    "adminMore": "Raste të tjera",
+    "adminEmpty": "Asnjë hyrje",
+    "dealerRevoke": "Revoko miratimin e tregtarit",
+    "dealerRevoked": "Miratimi i tregtarit u revokua",
+    "adminConfirm": "Konfirmo veprimin",
+    "adminUpdated": "Vendimi u ruajt",
+    "dealerPackages": "Paketat e tregtarëve",
+    "dealerPackageAssignments": "Caktimet e paketave",
+    "dealerPackageRetire": "Çaktivizo paketën",
+    "dealerPackageRemove": "Hiq caktimin e paketës",
+    "dealerPackageId": "ID e paketës",
+    "dealerPackageName": "Emri i paketës",
+    "dealerPackageDuration": "Kohëzgjatja në ditë (1–365)",
+    "dealerPackageCreate": "Krijo paketë",
+    "dealerPackageAssign": "Cakto paketë",
+    "dealerCustomStatistics": "Periudhë statistikore e personalizuar"
+  },
+  "tr": {
+    "adminConsole": "Yönetim",
+    "adminAccountId": "Hesap kimliği",
+    "adminListingReports": "İlan bildirimleri",
+    "adminChatReports": "Sohbet bildirimleri",
+    "adminReview": "İncelemeyi başlat",
+    "adminSecondApproval": "İkinci onay",
+    "adminHold": "İlanı askıya al",
+    "adminDismiss": "Bildirimi reddet",
+    "adminRelease": "İlan askısını kaldır",
+    "adminRestrict": "Yazmayı kısıtla",
+    "adminLift": "Yazma kısıtlamasını kaldır",
+    "adminMore": "Diğer vakalar",
+    "adminEmpty": "Kayıt yok",
+    "dealerRevoke": "Bayi onayını iptal et",
+    "dealerRevoked": "Bayi onayı iptal edildi",
+    "adminConfirm": "İşlemi onayla",
+    "adminUpdated": "Karar kaydedildi",
+    "dealerPackages": "Bayi paketleri",
+    "dealerPackageAssignments": "Paket atamaları",
+    "dealerPackageRetire": "Paketi kullanımdan kaldır",
+    "dealerPackageRemove": "Paket atamasını kaldır",
+    "dealerPackageId": "Paket kimliği",
+    "dealerPackageName": "Paket adı",
+    "dealerPackageDuration": "Gün olarak süre (1–365)",
+    "dealerPackageCreate": "Paket oluştur",
+    "dealerPackageAssign": "Paket ata",
+    "dealerCustomStatistics": "Özel istatistik dönemi"
+  },
+  "el": {
+    "adminConsole": "Διαχείριση",
+    "adminAccountId": "Αναγνωριστικό λογαριασμού",
+    "adminListingReports": "Αναφορές αγγελιών",
+    "adminChatReports": "Αναφορές συνομιλιών",
+    "adminReview": "Έναρξη ελέγχου",
+    "adminSecondApproval": "Δεύτερη έγκριση",
+    "adminHold": "Δέσμευση αγγελίας",
+    "adminDismiss": "Απόρριψη αναφοράς",
+    "adminRelease": "Άρση δέσμευσης αγγελίας",
+    "adminRestrict": "Περιορισμός εγγραφής",
+    "adminLift": "Άρση περιορισμού εγγραφής",
+    "adminMore": "Περισσότερες υποθέσεις",
+    "adminEmpty": "Δεν υπάρχουν εγγραφές",
+    "dealerRevoke": "Ανάκληση έγκρισης εμπόρου",
+    "dealerRevoked": "Η έγκριση εμπόρου ανακλήθηκε",
+    "adminConfirm": "Επιβεβαίωση ενέργειας",
+    "adminUpdated": "Η απόφαση αποθηκεύτηκε",
+    "dealerPackages": "Πακέτα εμπόρων",
+    "dealerPackageAssignments": "Αναθέσεις πακέτων",
+    "dealerPackageRetire": "Κατάργηση πακέτου",
+    "dealerPackageRemove": "Αφαίρεση ανάθεσης πακέτου",
+    "dealerPackageId": "Αναγνωριστικό πακέτου",
+    "dealerPackageName": "Όνομα πακέτου",
+    "dealerPackageDuration": "Διάρκεια σε ημέρες (1–365)",
+    "dealerPackageCreate": "Δημιουργία πακέτου",
+    "dealerPackageAssign": "Ανάθεση πακέτου",
+    "dealerCustomStatistics": "Προσαρμοσμένη περίοδος στατιστικών"
+  },
+  "sr-Latn": {
+    "adminConsole": "Administracija",
+    "adminAccountId": "ID naloga",
+    "adminListingReports": "Prijave oglasa",
+    "adminChatReports": "Prijave razgovora",
+    "adminReview": "Započni pregled",
+    "adminSecondApproval": "Drugo odobrenje",
+    "adminHold": "Blokiraj oglas",
+    "adminDismiss": "Odbaci prijavu",
+    "adminRelease": "Ukloni blokadu oglasa",
+    "adminRestrict": "Ograniči pisanje",
+    "adminLift": "Ukloni ograničenje pisanja",
+    "adminMore": "Još slučajeva",
+    "adminEmpty": "Nema unosa",
+    "dealerRevoke": "Opozovi odobrenje trgovca",
+    "dealerRevoked": "Odobrenje trgovca je opozvano",
+    "adminConfirm": "Potvrdi radnju",
+    "adminUpdated": "Odluka je sačuvana",
+    "dealerPackages": "Paketi trgovaca",
+    "dealerPackageAssignments": "Dodele paketa",
+    "dealerPackageRetire": "Povuci paket",
+    "dealerPackageRemove": "Ukloni dodelu paketa",
+    "dealerPackageId": "ID paketa",
+    "dealerPackageName": "Naziv paketa",
+    "dealerPackageDuration": "Trajanje u danima (1–365)",
+    "dealerPackageCreate": "Kreiraj paket",
+    "dealerPackageAssign": "Dodeli paket",
+    "dealerCustomStatistics": "Prilagođeni period statistike"
+  },
+  "sr-Cyrl": {
+    "adminConsole": "Администрација",
+    "adminAccountId": "ИД налога",
+    "adminListingReports": "Пријаве огласа",
+    "adminChatReports": "Пријаве разговора",
+    "adminReview": "Започни преглед",
+    "adminSecondApproval": "Друго одобрење",
+    "adminHold": "Блокирај оглас",
+    "adminDismiss": "Одбаци пријаву",
+    "adminRelease": "Уклони блокаду огласа",
+    "adminRestrict": "Ограничи писање",
+    "adminLift": "Уклони ограничење писања",
+    "adminMore": "Још случајева",
+    "adminEmpty": "Нема уноса",
+    "dealerRevoke": "Опозови одобрење трговца",
+    "dealerRevoked": "Одобрење трговца је опозвано",
+    "adminConfirm": "Потврди радњу",
+    "adminUpdated": "Одлука је сачувана",
+    "dealerPackages": "Пакети трговаца",
+    "dealerPackageAssignments": "Доделе пакета",
+    "dealerPackageRetire": "Повуци пакет",
+    "dealerPackageRemove": "Уклони доделу пакета",
+    "dealerPackageId": "ИД пакета",
+    "dealerPackageName": "Назив пакета",
+    "dealerPackageDuration": "Трајање у данима (1–365)",
+    "dealerPackageCreate": "Креирај пакет",
+    "dealerPackageAssign": "Додели пакет",
+    "dealerCustomStatistics": "Прилагођени период статистике"
+  },
+  "sl": {
+    "adminConsole": "Administracija",
+    "adminAccountId": "ID računa",
+    "adminListingReports": "Prijave oglasov",
+    "adminChatReports": "Prijave klepetov",
+    "adminReview": "Začni pregled",
+    "adminSecondApproval": "Druga odobritev",
+    "adminHold": "Blokiraj oglas",
+    "adminDismiss": "Zavrni prijavo",
+    "adminRelease": "Odstrani blokado oglasa",
+    "adminRestrict": "Omeji pisanje",
+    "adminLift": "Odstrani omejitev pisanja",
+    "adminMore": "Več primerov",
+    "adminEmpty": "Ni vnosov",
+    "dealerRevoke": "Prekliči odobritev trgovca",
+    "dealerRevoked": "Odobritev trgovca je preklicana",
+    "adminConfirm": "Potrdi dejanje",
+    "adminUpdated": "Odločitev je shranjena",
+    "dealerPackages": "Paketi trgovcev",
+    "dealerPackageAssignments": "Dodelitve paketov",
+    "dealerPackageRetire": "Umakni paket",
+    "dealerPackageRemove": "Odstrani dodelitev paketa",
+    "dealerPackageId": "ID paketa",
+    "dealerPackageName": "Ime paketa",
+    "dealerPackageDuration": "Trajanje v dneh (1–365)",
+    "dealerPackageCreate": "Ustvari paket",
+    "dealerPackageAssign": "Dodeli paket",
+    "dealerCustomStatistics": "Prilagojeno obdobje statistike"
+  },
+  "hr": {
+    "adminConsole": "Administracija",
+    "adminAccountId": "ID računa",
+    "adminListingReports": "Prijave oglasa",
+    "adminChatReports": "Prijave razgovora",
+    "adminReview": "Započni pregled",
+    "adminSecondApproval": "Drugo odobrenje",
+    "adminHold": "Blokiraj oglas",
+    "adminDismiss": "Odbaci prijavu",
+    "adminRelease": "Ukloni blokadu oglasa",
+    "adminRestrict": "Ograniči pisanje",
+    "adminLift": "Ukloni ograničenje pisanja",
+    "adminMore": "Više slučajeva",
+    "adminEmpty": "Nema unosa",
+    "dealerRevoke": "Opozovi odobrenje trgovca",
+    "dealerRevoked": "Odobrenje trgovca je opozvano",
+    "adminConfirm": "Potvrdi radnju",
+    "adminUpdated": "Odluka je spremljena",
+    "dealerPackages": "Paketi trgovaca",
+    "dealerPackageAssignments": "Dodjele paketa",
+    "dealerPackageRetire": "Povuci paket",
+    "dealerPackageRemove": "Ukloni dodjelu paketa",
+    "dealerPackageId": "ID paketa",
+    "dealerPackageName": "Naziv paketa",
+    "dealerPackageDuration": "Trajanje u danima (1–365)",
+    "dealerPackageCreate": "Izradi paket",
+    "dealerPackageAssign": "Dodijeli paket",
+    "dealerCustomStatistics": "Prilagođeno razdoblje statistike"
+  },
+  "mk": {
+    "adminConsole": "Администрација",
+    "adminAccountId": "ИД на сметка",
+    "adminListingReports": "Пријави на огласи",
+    "adminChatReports": "Пријави на разговори",
+    "adminReview": "Започни проверка",
+    "adminSecondApproval": "Второ одобрување",
+    "adminHold": "Блокирај оглас",
+    "adminDismiss": "Отфрли пријава",
+    "adminRelease": "Отстрани блокада на оглас",
+    "adminRestrict": "Ограничи запишување",
+    "adminLift": "Отстрани ограничување за запишување",
+    "adminMore": "Повеќе случаи",
+    "adminEmpty": "Нема записи",
+    "dealerRevoke": "Отповикај одобрување на трговец",
+    "dealerRevoked": "Одобрувањето на трговецот е отповикано",
+    "adminConfirm": "Потврди дејство",
+    "adminUpdated": "Одлуката е зачувана",
+    "dealerPackages": "Пакети за трговци",
+    "dealerPackageAssignments": "Доделени пакети",
+    "dealerPackageRetire": "Повлечи пакет",
+    "dealerPackageRemove": "Отстрани доделен пакет",
+    "dealerPackageId": "ИД на пакетот",
+    "dealerPackageName": "Име на пакетот",
+    "dealerPackageDuration": "Траење во денови (1–365)",
+    "dealerPackageCreate": "Креирај пакет",
+    "dealerPackageAssign": "Додели пакет",
+    "dealerCustomStatistics": "Прилагоден период за статистика"
+  },
+  "bs": {
+    "adminConsole": "Administracija",
+    "adminAccountId": "ID računa",
+    "adminListingReports": "Prijave oglasa",
+    "adminChatReports": "Prijave razgovora",
+    "adminReview": "Započni pregled",
+    "adminSecondApproval": "Drugo odobrenje",
+    "adminHold": "Blokiraj oglas",
+    "adminDismiss": "Odbaci prijavu",
+    "adminRelease": "Ukloni blokadu oglasa",
+    "adminRestrict": "Ograniči pisanje",
+    "adminLift": "Ukloni ograničenje pisanja",
+    "adminMore": "Još slučajeva",
+    "adminEmpty": "Nema unosa",
+    "dealerRevoke": "Opozovi odobrenje trgovca",
+    "dealerRevoked": "Odobrenje trgovca je opozvano",
+    "adminConfirm": "Potvrdi radnju",
+    "adminUpdated": "Odluka je sačuvana",
+    "dealerPackages": "Paketi trgovaca",
+    "dealerPackageAssignments": "Dodjele paketa",
+    "dealerPackageRetire": "Povuci paket",
+    "dealerPackageRemove": "Ukloni dodjelu paketa",
+    "dealerPackageId": "ID paketa",
+    "dealerPackageName": "Naziv paketa",
+    "dealerPackageDuration": "Trajanje u danima (1–365)",
+    "dealerPackageCreate": "Kreiraj paket",
+    "dealerPackageAssign": "Dodijeli paket",
+    "dealerCustomStatistics": "Prilagođeni period statistike"
+  },
+  "cnr": {
+    "adminConsole": "Administracija",
+    "adminAccountId": "ID naloga",
+    "adminListingReports": "Prijave oglasa",
+    "adminChatReports": "Prijave razgovora",
+    "adminReview": "Započni pregled",
+    "adminSecondApproval": "Drugo odobrenje",
+    "adminHold": "Blokiraj oglas",
+    "adminDismiss": "Odbaci prijavu",
+    "adminRelease": "Ukloni blokadu oglasa",
+    "adminRestrict": "Ograniči pisanje",
+    "adminLift": "Ukloni ograničenje pisanja",
+    "adminMore": "Još slučajeva",
+    "adminEmpty": "Nema unosa",
+    "dealerRevoke": "Opozovi odobrenje trgovca",
+    "dealerRevoked": "Odobrenje trgovca je opozvano",
+    "adminConfirm": "Potvrdi radnju",
+    "adminUpdated": "Odluka je sačuvana",
+    "dealerPackages": "Paketi trgovaca",
+    "dealerPackageAssignments": "Dodjele paketa",
+    "dealerPackageRetire": "Povuci paket",
+    "dealerPackageRemove": "Ukloni dodjelu paketa",
+    "dealerPackageId": "ID paketa",
+    "dealerPackageName": "Naziv paketa",
+    "dealerPackageDuration": "Trajanje u danima (1–365)",
+    "dealerPackageCreate": "Kreiraj paket",
+    "dealerPackageAssign": "Dodijeli paket",
+    "dealerCustomStatistics": "Prilagođeni period statistike"
+  },
+  "bg": {
+    "adminConsole": "Администрация",
+    "adminAccountId": "ID на профила",
+    "adminListingReports": "Сигнали за обяви",
+    "adminChatReports": "Сигнали за чатове",
+    "adminReview": "Започни проверка",
+    "adminSecondApproval": "Второ одобрение",
+    "adminHold": "Блокирай обявата",
+    "adminDismiss": "Отхвърли сигнала",
+    "adminRelease": "Премахни блокирането на обявата",
+    "adminRestrict": "Ограничи записването",
+    "adminLift": "Премахни ограничението за записване",
+    "adminMore": "Още случаи",
+    "adminEmpty": "Няма записи",
+    "dealerRevoke": "Отмени одобрението на търговеца",
+    "dealerRevoked": "Одобрението на търговеца е отменено",
+    "adminConfirm": "Потвърди действието",
+    "adminUpdated": "Решението е запазено",
+    "dealerPackages": "Пакети за търговци",
+    "dealerPackageAssignments": "Назначени пакети",
+    "dealerPackageRetire": "Извади пакета от употреба",
+    "dealerPackageRemove": "Премахни назначения пакет",
+    "dealerPackageId": "ID на пакета",
+    "dealerPackageName": "Име на пакета",
+    "dealerPackageDuration": "Продължителност в дни (1–365)",
+    "dealerPackageCreate": "Създай пакет",
+    "dealerPackageAssign": "Назначи пакет",
+    "dealerCustomStatistics": "Персонализиран статистически период"
+  },
+  "ro": {
+    "adminConsole": "Administrare",
+    "adminAccountId": "ID cont",
+    "adminListingReports": "Raportări de anunțuri",
+    "adminChatReports": "Raportări de conversații",
+    "adminReview": "Începe verificarea",
+    "adminSecondApproval": "A doua aprobare",
+    "adminHold": "Blochează anunțul",
+    "adminDismiss": "Respinge raportarea",
+    "adminRelease": "Ridică blocarea anunțului",
+    "adminRestrict": "Restricționează scrierea",
+    "adminLift": "Ridică restricția de scriere",
+    "adminMore": "Mai multe cazuri",
+    "adminEmpty": "Nicio înregistrare",
+    "dealerRevoke": "Revocă aprobarea comerciantului",
+    "dealerRevoked": "Aprobarea comerciantului a fost revocată",
+    "adminConfirm": "Confirmă acțiunea",
+    "adminUpdated": "Decizia a fost salvată",
+    "dealerPackages": "Pachete pentru comercianți",
+    "dealerPackageAssignments": "Atribuiri de pachete",
+    "dealerPackageRetire": "Retrage pachetul",
+    "dealerPackageRemove": "Elimină atribuirea pachetului",
+    "dealerPackageId": "ID pachet",
+    "dealerPackageName": "Nume pachet",
+    "dealerPackageDuration": "Durată în zile (1–365)",
+    "dealerPackageCreate": "Creează pachet",
+    "dealerPackageAssign": "Atribuie pachet",
+    "dealerCustomStatistics": "Perioadă statistică personalizată"
+  }
+};
+
 const releaseText = (locale, key) =>
-  RELEASE_TRANSLATIONS[locale]?.[key] ?? RELEASE_TRANSLATIONS.en[key];
+  RELEASE202[locale]?.[key] ?? RELEASE201[locale]?.[key] ?? RELEASE200[locale]?.[key] ?? RELEASE199[locale]?.[key] ?? PHASE6_TRANSLATIONS[locale]?.[key] ?? experience5Text[locale]?.[key] ?? phase5Text[locale]?.[key] ?? borderlessText[locale]?.[key] ?? RELEASE_TRANSLATIONS[locale]?.[key] ?? experience5Text.en[key] ?? phase5Text.en[key] ?? borderlessText.en[key] ?? RELEASE_TRANSLATIONS.en[key];
 
 
 /* limba-market-ui.js */
@@ -2682,10 +3901,12 @@ function createLimbaMarketplace(api) {
     <button type="button" class="${tab === 'messages' ? 'primary-btn' : 'outline-btn'}" id="marketChatTab">${h(L('messages'))}</button>
     <button type="button" class="${tab === 'notifications' ? 'primary-btn' : 'outline-btn'}" id="marketNotificationsTab">${h(L('notifications'))}</button>
    </div>
+   ${tab === 'notifications' ? `<label class="market-listing-section"><input type="checkbox" id="priceAlertPreference" disabled> ${h(L('priceDrop'))} · ${h(L('notifications'))} <small id="priceAlertAvailability" role="status"></small></label>` : ''}
    <div class="market-list" id="${tab === 'messages' ? 'marketThreads' : 'marketNotifications'}" aria-live="polite"><p>${h(L('loading'))}</p></div>`);
   el('marketChatTab').addEventListener('click', () => openInbox('messages'));
   el('marketNotificationsTab').addEventListener('click', () => openInbox('notifications'));
   if (tab === 'notifications') {
+   void connectPriceAlertPreference();
    renderNotifications();
    return;
   }
@@ -2698,7 +3919,7 @@ function createLimbaMarketplace(api) {
    target.innerHTML = snapshot.empty ? `<p>${h(L('chatEmpty'))}</p>` : snapshot.docs.map(doc => {
     const thread = doc.data();
     return `<button type="button" class="market-list-row" data-thread="${h(doc.id)}">
-     <strong>${h(thread.listingTitle)}</strong><span>${h(thread.lastMessage || '')}</span>
+     <strong>${h(thread.listingTitle)}${thread.lastSenderUid && thread.lastSenderUid !== state.user.uid && Number(thread.messageSequence) > Number((state.user.uid === thread.buyerUid ? thread.buyerReadSequence : thread.sellerReadSequence) || 0) ? ` · ${h(L('chatUnread'))}` : ''}</strong><span>${h(thread.lastMessage || '')}</span>
      <small>${h(dateText(thread.updatedAt))}</small></button>`;
    }).join('');
   }, () => { if (target.isConnected) target.textContent = L('featureUnavailable'); }));
@@ -2708,6 +3929,28 @@ function createLimbaMarketplace(api) {
   });
  }
 
+ async function connectPriceAlertPreference() {
+  const control = el('priceAlertPreference'), uid = state.user?.uid;
+  if (!control || !uid || state.user?.emailVerified !== true) return;
+  const m = state.fb.modules, ref = documentRef('users', uid, 'data', 'priceAlerts');
+  const current = () => control.isConnected && state.user?.uid === uid;
+  try {
+   const [snapshot, release] = await Promise.all([m.getDocFromServer(ref), m.getDocFromServer(documentRef('marketplaceRelease', 'v1_9'))]);
+   if (!current()) return;
+   let enabled = snapshot.data()?.enabled === true;
+   const available = release.data()?.priceAlertsEnabled === true;
+   el('priceAlertAvailability').textContent = available ? '' : L('featureUnavailable');
+   control.checked = enabled; control.disabled = !available && !enabled;
+   control.onchange = async () => {
+    if (!current()) return;
+    const requested = control.checked; control.disabled = true;
+    try { await m.setDoc(ref, {enabled:requested, updatedAt:m.serverTimestamp()}); enabled = requested; }
+    catch { if (current()) toast(L('featureUnavailable')); }
+    finally { if (current()) { control.checked = enabled; control.disabled = !available && !enabled; } }
+   };
+  } catch { if (current()) toast(L('featureUnavailable')); }
+ }
+
  function renderNotifications() {
   const target = el('marketNotifications');
   if (!target) return;
@@ -2715,7 +3958,7 @@ function createLimbaMarketplace(api) {
   if (!notifications) return;
   target.innerHTML = notifications.length ? notifications.map(item =>
    `<button type="button" class="market-list-row ${item.read ? '' : 'market-unread'}" data-notice="${h(item.id)}">
-    <strong>${h(item.listingTitle)}</strong><span>${h(item.searchName)}</span>
+    <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.searchName)}</span>
     <small>${h(dateText(item.createdAt))}</small></button>`).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
   target.onclick = async event => {
    const row = event.target.closest('[data-notice]');
@@ -2760,6 +4003,7 @@ function createLimbaMarketplace(api) {
   const verified = state.user.emailVerified;
   modal(`<button type="button" class="detail-back outline-btn" id="marketChatBack">${h(L(listingId ? 'backToAd' : 'chatBack'))}</button>
    <h2 id="modalTitle">${h(L('messages'))}</h2>
+   <button type="button" class="outline-btn hidden" id="marketOlder">${h(L('chatOlder'))}</button>
    <div id="marketMessageList" class="market-messages" role="log" aria-label="${h(L('messages'))}"><p>${h(L('loading'))}</p></div>
    <p id="marketChatStatus" role="status"></p>
    <form id="marketChatForm" class="market-compose">
@@ -2805,27 +4049,76 @@ function createLimbaMarketplace(api) {
   }
   refreshThreadControls();
   let messagesStarted = false;
+  const older = el('marketOlder');
+  const history = new Map();
+  let cursor = null, loadingOlder = false, exhausted = false, requestedRead = 0;
+  const isCurrent = () => target.isConnected && state.user?.uid === uid;
+  const ordered = () => [...history.values()].sort((a,b) => {
+   const x=a.data().createdAt, y=b.data().createdAt;
+   return ((x?.seconds ?? 0)-(y?.seconds ?? 0)) || ((x?.nanoseconds ?? 0)-(y?.nanoseconds ?? 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
+  function renderMessages(preserve = false) {
+   if (!isCurrent()) return;
+   const height = target.scrollHeight, top = target.scrollTop;
+   const nearBottom = height - top - target.clientHeight < 45;
+   const read = Number((uid === thread?.buyerUid ? thread?.sellerReadSequence : thread?.buyerReadSequence) || 0);
+   const rows = ordered();
+   target.innerHTML = rows.length ? rows.map(doc => {
+    const message = doc.data(), own = message.senderUid === uid;
+    const receipt = own && Number.isSafeInteger(message.sequence) ? ` · ${h(L(read >= message.sequence ? 'chatRead' : 'chatSent'))}` : '';
+    return `<div class="market-message ${own ? 'mine' : ''}"><p>${h(message.text)}</p><small>${h(dateText(message.createdAt))}${receipt}</small></div>`;
+   }).join('') : `<p>${h(L('chatEmpty'))}</p>`;
+   if (preserve) target.scrollTop = top + target.scrollHeight - height;
+   else if (nearBottom) target.scrollTop = target.scrollHeight;
+   older.classList.toggle('hidden', !cursor || exhausted || history.size >= 1000);
+   older.disabled = loadingOlder;
+  }
+  function acknowledge() {
+   if (!isCurrent() || !thread || !verified || document.visibilityState !== 'visible' || !document.hasFocus() || target.scrollHeight-target.scrollTop-target.clientHeight >= 45) return;
+   const row = ordered().reverse().find(doc => doc.metadata?.fromCache === false && doc.data().senderUid !== uid && Number.isSafeInteger(doc.data().sequence));
+   if (!row) return;
+   const seq = row.data().sequence;
+   const read = Number((uid === thread.buyerUid ? thread.buyerReadSequence : thread.sellerReadSequence) || 0);
+   if (seq <= Math.max(read, requestedRead)) return;
+   requestedRead = seq;
+   void call('markListingChatRead', {threadId,messageId:row.id}).catch(() => {if(requestedRead === seq) requestedRead = 0;});
+  }
+  target.addEventListener('scroll', acknowledge, {passive:true});
+  window.addEventListener('focus', acknowledge);
+  panelStops.push(() => window.removeEventListener('focus', acknowledge));
+  const baseQuery = () => [collection('chatThreads', threadId, 'messages'), m.orderBy('createdAt', 'desc'), m.orderBy(m.documentId(), 'desc')];
+  older.addEventListener('click', async () => {
+   if (!isCurrent() || !cursor || loadingOlder || exhausted) return;
+   loadingOlder = true; older.disabled = true;
+   try {
+    const page = await m.getDocsFromServer(m.query(...baseQuery(), m.startAfter(cursor), m.limit(50)));
+    if (!isCurrent()) return;
+    for (const doc of page.docs) history.set(doc.id, doc);
+    if (page.docs.length) cursor = page.docs.at(-1);
+    exhausted = page.size < 50;
+    renderMessages(true);
+   } catch { if (isCurrent()) toast(L('featureUnavailable')); }
+   finally { loadingOlder = false; older.disabled = false; }
+  });
   function subscribeMessages() {
-   const query = m.query(collection('chatThreads', threadId, 'messages'), m.orderBy('createdAt', 'desc'), m.limit(50));
-   panelStops.push(m.onSnapshot(query, snapshot => {
-    if (!target.isConnected) return;
-    const nearBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 45;
-    target.innerHTML = snapshot.empty ? `<p>${h(L('chatEmpty'))}</p>` : snapshot.docs.slice().reverse().map(doc => {
-     const message = doc.data();
-     return `<div class="market-message ${message.senderUid === uid ? 'mine' : ''}">
-      <p>${h(message.text)}</p><small>${h(dateText(message.createdAt))}</small></div>`;
-    }).join('');
-    if (nearBottom) target.scrollTop = target.scrollHeight;
-   }, () => { if (target.isConnected) target.textContent = L('featureUnavailable'); }));
+   panelStops.push(m.onSnapshot(m.query(...baseQuery(), m.limit(50)), {includeMetadataChanges:true}, snapshot => {
+    if (!isCurrent()) return;
+    // Keep previous live windows so incoming messages cannot evict already loaded history.
+    for (const doc of snapshot.docs) history.set(doc.id, doc);
+    if (!cursor && !snapshot.metadata.fromCache && snapshot.docs.length) {cursor = snapshot.docs.at(-1); exhausted = snapshot.size < 50;}
+    if (history.size > 1050) {const rows = ordered(); for (const doc of rows.slice(0,rows.length-1000)) history.delete(doc.id); cursor=ordered()[0]; exhausted=false;}
+    renderMessages(); acknowledge();
+   }, () => { if (isCurrent()) {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');} }));
   }
   panelStops.push(m.onSnapshot(documentRef('chatThreads', threadId), snapshot => {
-   if (!target.isConnected) return;
+   if (!isCurrent()) return;
    thread = snapshot.exists() ? snapshot.data() : null;
    if (thread) el('modalTitle').textContent = thread.listingTitle;
-   else target.textContent = L('featureUnavailable');
+   else {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');}
    refreshThreadControls();
    if (thread && !messagesStarted) { messagesStarted = true; subscribeMessages(); }
-  }, () => { if (target.isConnected) target.textContent = L('featureUnavailable'); }));
+   else if (thread && history.size) {renderMessages(); acknowledge();}
+  }, () => { if (isCurrent()) {thread=null; history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden'); refreshThreadControls();} }));
 
   el('marketChatBack').addEventListener('click', () => {
    if (listingId) {
@@ -2901,15 +4194,17 @@ function createLimbaMarketplace(api) {
   if (!target || !state.fb || car.isDemo || car.isPreview) return;
   const m = state.fb.modules;
   try {
-   const results = await m.getDocs(m.query(collection('listings', car.id, 'priceHistory'),
-    m.orderBy('changedAt', 'desc'), m.limit(30)));
+   const results = await m.getDocsFromServer(m.query(collection('listings', car.id, 'priceHistory'),
+    m.orderBy('changedAt', 'desc'), m.limit(50)));
    if (!target.isConnected) return;
    target.innerHTML = results.empty ? `<p>${h(L('priceHistoryEmpty'))}</p>` :
     `<ol class="price-history-list">${results.docs.map(doc => {
      const entry = doc.data();
+     const delta=Number.isFinite(entry.price)&&Number.isFinite(entry.previousPrice)?entry.price-entry.previousPrice:0;
+     const change=delta?` · ${delta>0?'+':'−'}${price(Math.abs(delta))}`:'';
      return `<li><time>${h(dateText(entry.changedAt))}</time>
       <span>${h(L('pricePrevious'))} ${h(price(entry.previousPrice))}</span>
-      <strong>${h(price(entry.price))}</strong></li>`;
+      <strong>${h(price(entry.price)+change)}</strong></li>`;
     }).join('')}</ol>`;
   } catch {
    if (target.isConnected) target.textContent = L('featureUnavailable');
@@ -3020,6 +4315,7 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
     stopApplication = undefined;
     application = undefined;
     canReview = false;
+    if (reviewingUid !== (user?.uid ?? null)) dealerViews.clear();
     reviewingUid = user?.uid ?? null;
     if (!state.fb || !user || user.isPreview) return;
     const { modules } = state.fb;
@@ -3054,6 +4350,7 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
     pending: 'dealerPending',
     approved: 'dealerApproved',
     rejected: 'dealerRejected',
+    revoked: 'dealerRevoked',
   };
 
   function renderAccount() {
@@ -3089,6 +4386,19 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
     }
   }
 
+  const mediaSlots=['logo','photo1','photo2'];
+  const mediaLabel=slot=>slot==='logo'?L('dealerLogo'):`${L('dealerPhoto')} ${slot.slice(-1)}`;
+  function mediaImage(data,slot){const value=data?.[slot];return typeof value==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,214000}$/.test(value)?`<img class="photo-order-thumb" width="160" height="120" alt="${h(mediaLabel(slot))}" src="${h(value)}">`:'';}
+  async function mountMediaEditor(uid,anchor){
+    if(!anchor||!state.dealerMediaEnabled||state.user?.uid!==uid)return;
+    const {db,modules:m}=state.fb;
+    try{
+      const data=(await m.getDocFromServer(m.doc(db,'dealerMedia',uid))).data()||{};
+      if(!anchor.isConnected||state.user?.uid!==uid)return;
+      anchor.innerHTML=mediaSlots.map(slot=>`<fieldset><legend>${h(mediaLabel(slot))}</legend>${mediaImage(data,slot)}<label>${h(mediaLabel(slot))}<input type="file" accept="image/jpeg,image/png,image/webp" data-media-file="${slot}"></label><button type="button" class="outline-btn" data-media-save="${slot}">${h(L('saveChanges'))}</button><button type="button" class="outline-btn" data-media-remove="${slot}">${h(L('removeCompanyPhoto'))}</button></fieldset>`).join('')+'<p role="status"></p>';
+      anchor.onclick=async event=>{const b=event.target.closest('[data-media-save],[data-media-remove]');if(!b||state.user?.uid!==uid)return;const slot=b.dataset.mediaSave||b.dataset.mediaRemove,remove=!!b.dataset.mediaRemove,file=anchor.querySelector(`[data-media-file="${slot}"]`).files[0],note=anchor.querySelector('[role=status]');if(!remove&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}anchor.querySelectorAll('button').forEach(x=>x.disabled=true);try{let payload={slot,remove};if(!remove){const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});payload={...payload,mimeType:file.type,base64};}if(!anchor.isConnected||state.user?.uid!==uid)return;await callSecureMarketplace('setDealerMedia',payload);await mountMediaEditor(uid,anchor);}catch{note.textContent=L('dealerProfileSaveError');}finally{anchor.querySelectorAll('button').forEach(x=>x.disabled=false);}};
+    }catch{if(anchor.isConnected)anchor.textContent=L('dealerProfileUnavailable');}
+  }
   async function editProfile() {
     const uid = state.user?.uid;
     const companyName = application?.companyName;
@@ -3111,7 +4421,8 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
          <button type="submit" class="primary-btn">${h(L('saveChanges'))}</button>
          <button type="button" class="outline-btn" id="dealerSettingsBack">${h(L('accountNav'))}</button>
          <p class="helper" role="status"></p>
-        </form>`);
+        </form><div id="dealerMediaEditor"></div>`);
+      if(snapshot.exists())void mountMediaEditor(uid,el('dealerMediaEditor'));
       const form = el('dealerProfileForm');
       const status = form.querySelector('[role=status]');
       el('dealerSettingsBack').addEventListener('click', openAuth);
@@ -3132,6 +4443,7 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
             published: form.elements.published.checked, updatedAt: modules.serverTimestamp(),
           });
           status.textContent = L('dealerProfileSaved');
+          void mountMediaEditor(uid,el('dealerMediaEditor'));
         } catch {
           status.textContent = L('dealerProfileSaveError');
         } finally {
@@ -3150,7 +4462,7 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
       <p class="muted-copy">${h(L('dealerStatisticsNote'))}</p>
       <label for="dealerPeriod">${h(L('dealerStatisticsWindow'))}</label>
       <select id="dealerPeriod" class="settings-language-select"><option value="7">7 ${h(L('days'))}</option><option value="30" selected>30 ${h(L('days'))}</option></select>
-      <div id="dealerStatisticsResult" role="status"></div>`);
+      <p id="dealerPackageSummary"></p><div id="dealerStatisticsResult" role="status"></div>`);
     const windowSelect = el('dealerPeriod');
     const result = el('dealerStatisticsResult');
     let generation = 0;
@@ -3158,16 +4470,25 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
       const request = ++generation;
       result.textContent = L('loading');
       try {
-        const data = await callSecureMarketplace('getDealerStatistics', { days: Number(windowSelect.value) });
+        const data = await callSecureMarketplace('getDealerStatistics', { days: Number(windowSelect.value), includeDaily: true });
         if (!result.isConnected || request !== generation || state.user?.uid !== uid) return;
         result.innerHTML = `<dl class="dealer-stats"><div><dt>${h(L('dealerListingViews'))}</dt><dd>${h(number(data.views))}</dd></div>
-          <div><dt>${h(L('dealerInquiries'))}</dt><dd>${h(number(data.inquiries))}</dd></div></dl>`;
+          <div><dt>${h(L('dealerInquiries'))}</dt><dd>${h(number(data.inquiries))}</dd></div></dl>${Array.isArray(data.daily) ? `<details><summary>${h(L('dealerDaily'))}</summary><table class="dealer-daily"><thead><tr><th scope="col">UTC</th><th scope="col">${h(L('dealerListingViews'))}</th><th scope="col">${h(L('dealerInquiries'))}</th></tr></thead><tbody>${data.daily.map(day=>`<tr><th scope="row">${h(day.date)}</th><td>${h(number(day.views))}</td><td>${h(number(day.inquiries))}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
       } catch {
         if (request === generation && result.isConnected) result.textContent = L('featureUnavailable');
       }
     }
     windowSelect.addEventListener('change', load);
     void load();
+    try {
+      const current=await callSecureMarketplace('getDealerPackage',{});
+      if(!windowSelect.isConnected||state.user?.uid!==uid)return;
+      const plan=current?.package;
+      if(plan?.customStatisticsWindow===true&&Number.isSafeInteger(plan.expiresAt)&&plan.expiresAt>Date.now()){
+        el('dealerPackageSummary').textContent=`${L('dealerPackages')}: ${plan.name} · ${new Date(plan.expiresAt).toLocaleDateString()}`;
+        for(let days=1;days<=30;days++)if(days!==7&&days!==30){const option=document.createElement('option');option.value=String(days);option.textContent=`${days} ${L('days')}`;windowSelect.append(option);}
+      }
+    }catch{/* Older backend: standard 7/30-day statistics stay available. */}
   }
 
   async function openPublic(uid, fromAd = null) {
@@ -3191,8 +4512,10 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
        ${website ? `<a class="outline-btn" href="${h(website)}" target="_blank" rel="noopener noreferrer">${h(L('dealerWebsite'))}</a>` : ''}
        <button type="button" class="outline-btn" id="dealerShare">${h(T('shareCar'))}</button>
       </div>
-      <h3>${h(L('dealerStock'))}</h3><div id="dealerStockGrid" class="car-grid dealer-stock-grid"></div>
+      <div id="dealerPublicMedia" class="detail-actions"></div><h3>${h(L('dealerStock'))}</h3><div id="dealerStockGrid" class="car-grid dealer-stock-grid"></div>
       <p id="dealerStockStatus" role="status"></p><button type="button" id="dealerStockMore" class="outline-btn hidden">${h(L('loadMore'))}</button>`);
+    const mediaAnchor=el('dealerPublicMedia');
+    if(state.dealerMediaEnabled)void m.getDocFromServer(m.doc(db,'dealerMedia',uid)).then(s=>{if(mediaAnchor?.isConnected)mediaAnchor.innerHTML=mediaSlots.map(slot=>mediaImage(s.data(),slot)).join('');}).catch(()=>{});
     el('dealerBackToListing')?.addEventListener('click', () => openListing(fromAd, { fromHistory: true }));
     el('dealerShare').addEventListener('click', async () => {
       const url = `${location.origin}${location.pathname}#dealer=${encodeURIComponent(uid)}`;
@@ -3233,6 +4556,7 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
     const uid = state.user?.uid;
     const viewKey = `${new Date().toISOString().slice(0, 10)}:${uid}:${listing.id}`;
     if (uid && state.user.emailVerified && !state.user.isPreview && listing.uid !== uid && !dealerViews.has(viewKey)) {
+      if (dealerViews.size >= 1000) dealerViews.clear();
       dealerViews.add(viewKey);
       void callSecureMarketplace('recordDealerListingView', { listingId: listing.id }).catch(() => dealerViews.delete(viewKey));
     }
@@ -3299,14 +4623,13 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
           section.innerHTML = `<strong>${h(companyName)}</strong><p>${h(email)}</p><div class="detail-actions">
             <button type="button" class="primary-btn" data-dealer-decision="approved">${h(L('dealerApprove'))}</button>
             <button type="button" class="outline-btn" data-dealer-decision="rejected">${h(L('dealerReject'))}</button></div>`;
+          if (row.id === uid) { section.querySelector('.detail-actions').textContent = L('dealerNoOwnReview'); return section; }
           section.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
             section.querySelectorAll('button').forEach(action => action.disabled = true);
             try {
-              await modules.updateDoc(row.ref, {
-                status: button.dataset.dealerDecision,
-                reviewerUid: uid,
-                updatedAt: modules.serverTimestamp(),
-              });
+              const reason=window.prompt(L('adminDecisionReason'))?.trim();
+              if (!reason || state.user?.uid!==uid || !panel.isConnected) { section.querySelectorAll('button').forEach(action => action.disabled=false); return; }
+              await callSecureMarketplace('reviewDealer',{uid:row.id,decision:button.dataset.dealerDecision,reason});
               if (panel.isConnected) await loadQueue();
             } catch {
               toast(L('dealerSaveError'));
@@ -3416,7 +4739,7 @@ function mountListingWizard(form, { state, L, T, preview = false, onRestored = (
   let timer;
   let destroyed = false;
   let step = 0;
-  let photoUrl = '';
+  let photoUrls = [];
   let localSaved = true;
 
   const isBusy = () => discarding || preparing || publishing;
@@ -3669,17 +4992,17 @@ function mountListingWizard(form, { state, L, T, preview = false, onRestored = (
 
   function renderPreview() {
     summary.replaceChildren();
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = '';
+    photoUrls.forEach(url=>URL.revokeObjectURL(url));
+    photoUrls=[];
     const fields = draftFields(form);
-    const file = photoInput.files[0];
-    if (file) {
-      photoUrl = URL.createObjectURL(file);
-      const image = element('img');
-      image.alt = [fields.make, fields.model].filter(Boolean).join(' ');
-      image.src = photoUrl;
-      summary.append(image);
+    const gallery=element('div','draft-preview-gallery');
+    for(const [index,file] of [...photoInput.files].slice(0,6).entries()){
+      const url=URL.createObjectURL(file);photoUrls.push(url);
+      const figure=element('figure');const image=element('img');image.alt=`${L('photoNumber')} ${index+1}`;image.src=url;figure.append(image);
+      const detail=form.elements.namedItem(`photoNote${index}`)?.value.trim();
+      figure.append(element('figcaption','',`${L('photoNumber')} ${index+1}${detail?' · '+detail:''}`));gallery.append(figure);
     }
+    summary.append(gallery);
     const title = [fields.make, fields.model, fields.modelExtension].filter(Boolean).join(' ');
     summary.append(element('h4', '', title));
     if (fields.price) {
@@ -3688,7 +5011,11 @@ function mountListingWizard(form, { state, L, T, preview = false, onRestored = (
       });
       summary.append(element('strong', '', currency.format(Number(fields.price))));
     }
-    summary.append(element('p', '', [fields.year, fields.fuel && T(fields.fuel), fields.city].filter(Boolean).join(' · ')));
+    const specs=element('dl','draft-preview-specs');
+    for(const [label,value] of [['firstReg',fields.year],['mileage',fields.mileage?`${fields.mileage} km`:''],['fuel',fields.fuel&&T(fields.fuel)],['transmission',fields.transmission&&T(fields.transmission)],['body',fields.body&&T(fields.body)],['power',fields.power?`${fields.power} ${T('powerUnit')}`:''],['location',[fields.city,fields.country].filter(Boolean).join(', ')]]){
+      if(value){specs.append(element('dt','',T(label)),element('dd','',value));}
+    }
+    summary.append(specs);
     summary.append(element('p', '', fields.description));
   }
 
@@ -3829,7 +5156,7 @@ function mountListingWizard(form, { state, L, T, preview = false, onRestored = (
       clearTimeout(timer);
       unsubscribe?.();
       destroyed = true;
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls=[];
       form.noValidate = restoreValidation;
       form.removeEventListener('submit', onSubmit, true);
       form.removeEventListener('input', onEdit);
@@ -3873,7 +5200,7 @@ function createWebMarketplaceSearch({request, criteria, update}) {
     try {
       const page = await request('searchListings', pageCursor ? {...input, cursor: pageCursor} : input);
       if (!enabled || version !== generation) return;
-      if (!Array.isArray(page?.items)) throw new Error('Invalid search response');
+      if (!Array.isArray(page?.items) || (page.nextCursor != null && (typeof page.nextCursor !== 'string' || !page.nextCursor || page.nextCursor === pageCursor))) throw new Error('Invalid search response');
       const unique = new Map(items.map(item => [item.id, item]));
       for (const item of page.items) {
         if (item?.id && item.status === 'active' && item.category === 'vehicles') unique.set(item.id, item);
@@ -3882,7 +5209,7 @@ function createWebMarketplaceSearch({request, criteria, update}) {
       cursor = page.nextCursor || undefined;
     } catch (error) {
       if (!enabled || version !== generation) return;
-      if (pageCursor && (error.details?.reason === 'cursor-expired' || error.details?.reason === 'cursor-invalid')) cursor = undefined;
+      if (pageCursor && (error?.details?.reason === 'cursor-expired' || error?.details?.reason === 'cursor-invalid')) cursor = undefined;
       failed = true;
     }
     if (!enabled || version !== generation) return;
@@ -3940,6 +5267,208 @@ function listingBadges(listing) {
 }
 
 
+/* limba-client-state.js */
+// Shared web-client persistence and search contract. No browser dependency in the helpers.
+const LEGACY_KEYS = Object.freeze({language:'locale', countries:'preferredCountries', favorites:'favorites', searches:'searches', swipeSeen:'swipeTutorialSeen'});
+const SEARCH_FILTER_LENGTHS = Object.freeze({
+ keyword:120, make:35, model:65, priceTo:12, yearFrom:4, mileageTo:12,
+ fuel:16, transmission:16, body:16, sellerType:20, priceFrom:12, yearTo:4,
+ mileageFrom:12, powerFrom:10, powerTo:10, engineTerm:80, capacityFrom:10, capacityTo:10
+});
+const blankFilters = Object.freeze(Object.fromEntries(Object.keys(SEARCH_FILTER_LENGTHS).map(key=>[key,''])));
+function isRecord(value){return value !== null && typeof value==='object' && !Array.isArray(value)}
+function restoreClientValue(storage, name, fallback){
+ try {
+  const current=storage.getItem(`luma_auto_${name}`);
+  const legacy=Object.hasOwn(LEGACY_KEYS,name)?storage.getItem(`luma_${LEGACY_KEYS[name]}`):null;
+  const raw=current??legacy;
+  if(raw===null)return fallback;
+  const value=JSON.parse(raw);
+  if(value===null)return fallback;
+  if(Array.isArray(fallback)){
+   if(!Array.isArray(value))return fallback;
+   const field=name.split(':').at(-1);
+   if(['favorites','countries'].includes(field))return value.filter(item=>typeof item==='string'&&item.length>0);
+   if(field==='searches')return normalizeSavedSearches(value);
+   if(field==='previewCars')return value.filter(isRecord);
+   return value;
+  }
+  if(fallback!==null&&typeof fallback==='object')return isRecord(value)?value:fallback;
+  if(fallback===null)return isRecord(value)?value:fallback;
+  return typeof value===typeof fallback?value:fallback;
+ } catch { return fallback; }
+}
+function persistClientValue(storage,name,value){
+ try {storage.setItem(`luma_auto_${name}`,JSON.stringify(value));return true} catch {return false}
+}
+function validRadius(value){
+ return typeof value?.placeId==='string'&&/^gn-\d{1,10}$/.test(value.placeId)&&[25,50,100,250].includes(value.km);
+}
+function normalizeStoredSearch(stored){
+ const radius=validRadius(stored?.radius)?{placeId:stored.radius.placeId,km:stored.radius.km}:null;
+ return {
+  filters:Object.fromEntries(Object.entries(SEARCH_FILTER_LENGTHS).map(([field,limit])=>[field,typeof stored?.filters?.[field]==='string'?stored.filters[field].trim().slice(0,limit):''])),
+  sort:['priceLow','priceHigh'].includes(stored?.sort)?stored.sort:'latest',
+  radius,radiusName:radius&&typeof stored.radiusName==='string'?stored.radiusName:''
+ };
+}
+
+function normalizeSavedSearches(value){
+ if(!Array.isArray(value))return [];
+ return value.filter(isRecord).map(item=>{
+  const {filters,radius}=normalizeStoredSearch(item);
+  const result={name:typeof item.name==='string'?item.name.slice(0,120):'',filters,
+   countries:Array.isArray(item.countries)?item.countries.filter(code=>typeof code==='string'):[]};
+  if(radius)result.radius=radius;
+  return result;
+ });
+}
+
+
+/* limba-privacy-ui.js */
+// Account-only UI. All permissions are enforced by Cloud Functions, not by this menu.
+function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
+  const text = (de,en) => state.locale === 'de' ? de : en;
+  const label = (key,de,en) => L?.(key) || text(de,en);
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const scopes = ['account','preferences','favorites','drafts','alerts','notifications','listings','listingReports','chatReports','threads'];
+  const statusLabel = status => ({none:text('Kein Antrag','No request'),pending:text('Eingegangen','Submitted'),in_review:text('In Bearbeitung','Under review'),approved:text('Freigegeben – Ausführung ausstehend','Approved – execution pending'),processing:text('Wird bearbeitet','Processing'),completed:text('Abgeschlossen (Demo)','Completed (demo)')})[status] || text('Unbekannt','Unknown');
+  const errorText = error => error?.details?.reason === 'recent-login-required'
+    ? text('Bitte abmelden und erneut anmelden.','Please sign out and sign in again.')
+    : text('Aktion fehlgeschlagen. Keine erfolgreiche Ausführung bestätigt.','Action failed. Success has not been confirmed.');
+  function attach() {
+    const button = el('privacyOpen');
+    if (button) { button.textContent=text('Datenschutz und Moderation','Privacy and moderation'); button.onclick=open; }
+  }
+  function open() {
+    const uid=state.user?.uid;
+    if (!uid || state.user?.isPreview) return;
+    modal(`<h2 id="modalTitle">${safe(text('Datenschutz und Moderation','Privacy and moderation'))}</h2>
+      <p>${safe(text('Der Export umfasst Kontodaten, eigene Inserate, Einstellungen, Favoriten, Entwürfe, Suchalarme, Meldungen und selbst verfasste Chatnachrichten. Fotos werden als vorhandene Referenzen ausgegeben.','Export includes account data, own listings, preferences, favorites, drafts, search alerts, reports and your own chat messages. Photos are included as existing references.'))}</p>
+      <p>${safe(text('Löschanträge werden geprüft; ein Antrag löscht das Konto noch nicht.','Deletion requests are reviewed; submitting one does not delete the account.'))}</p>
+      <div class="detail-actions"><button id="privacyExport" class="primary-btn">${safe(label('privacyExport','Daten als JSON exportieren','Export data as JSON'))}</button>
+      <button id="privacyDelete" class="outline-btn">${safe(label('privacyRequest','Kontolöschung beantragen','Request account deletion'))}</button></div>
+      <p id="privacyStatus" role="status" aria-live="polite"></p><div id="privacyAdminPanel"></div>
+      <button id="privacyBack" class="outline-btn">${safe(text('Zurück zum Konto','Back to account'))}</button>`);
+    const status=el('privacyStatus'), exportButton=el('privacyExport'), deleteButton=el('privacyDelete');
+    const current=()=>state.user?.uid===uid && status.isConnected;
+    const ensure=()=>{if (!current()) throw new Error('Account changed or panel closed');};
+    const say=message=>{if(current())status.textContent=message;};
+    async function guardedCall(name,data={}){ensure();const result=await call(name,data);ensure();return result;}
+    let exportBytes=0,exportRequests=0;
+    async function collect(scope,entityId){
+      const rows=[];let cursor=null;const seen=new Set();
+      do {
+        if(++exportRequests>10000)throw new Error('Export request limit reached');
+        const result=await guardedCall('exportPersonalData',{scope,cursor,...(entityId?{[scope==='listingHistory'?'listingId':'threadId']:entityId}:{})});
+        if(!Array.isArray(result?.items))throw new Error('Invalid export response');
+        exportBytes+=new Blob([JSON.stringify(result.items)]).size;
+        if(exportBytes>25*1024*1024)throw new Error('Export exceeds client memory limit');
+        rows.push(...result.items);cursor=result.next;
+        if(cursor!==null && (typeof cursor!=='string'||!cursor||seen.has(cursor)||seen.size>=1000))throw new Error('Export pagination incomplete');
+        if(cursor)seen.add(cursor);
+      }while(cursor);
+      return rows;
+    }
+    exportButton.onclick=async()=>{
+      exportButton.disabled=true;deleteButton.disabled=true;
+      try {
+        say(text('Export wird erstellt …','Preparing export …'));
+        exportBytes=0;exportRequests=0;const data={};for(const scope of scopes)data[scope]=await collect(scope);
+        data.priceHistory=[];for(const listing of data.listings)data.priceHistory.push({listingId:listing.id,items:await collect('listingHistory',listing.id)});
+        data.messages=[];for(const thread of data.threads)data.messages.push({threadId:thread.id,items:await collect('messages',thread.id)});
+        ensure();
+        const blob=new Blob([JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});
+        if(blob.size>25*1024*1024)throw new Error('Export exceeds client memory limit');
+        const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='limba-personal-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        say(text('Export erstellt. Datei sicher aufbewahren.','Export created. Keep the file safe.'));
+      }catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
+    };
+    deleteButton.onclick=async()=>{
+      if(!window.confirm(text('Möchtest du einen Löschantrag einreichen? Das Konto wird dadurch noch nicht gelöscht.','Submit an account deletion request? This does not delete your account yet.')))return;
+      exportButton.disabled=true;deleteButton.disabled=true;
+      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});say(statusLabel(result.status));}
+      catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
+    };
+    el('privacyBack').onclick=openAuth;
+    void guardedCall('getDeletionStatus').then(result=>say(statusLabel(result.status))).catch(error=>say(errorText(error)));
+    void guardedCall('getPrivacyRoles').then(roles=>{if(current())adminPanel(roles,uid,guardedCall,say);}).catch(()=>{});
+  }
+  function adminPanel(roles,uid,call,say){
+    if(!roles?.moderator&&!roles?.privacyAdmin&&!roles?.dealerAdmin)return;
+    const panel=el('privacyAdminPanel');
+    panel.innerHTML=`<h3>${safe(label('adminConsole','Administration','Administration'))}</h3><div class="detail-actions">${roles.privacyAdmin?`<button class="outline-btn" data-queue="deletion">${safe(text('Löschanträge','Deletion requests'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="listingReports">${safe(label('adminListingReports','Inseratmeldungen','Listing reports'))}</button><button class="outline-btn" data-queue="chatReports">${safe(label('adminChatReports','Chatmeldungen','Chat reports'))}</button>`:''}${roles.dealerAdmin?`<button class="outline-btn" data-queue="dealers">${safe(label('dealerReview','Händlerverwaltung','Dealer review'))}</button><button class="outline-btn" data-queue="packages">${safe(L('dealerPackages'))}</button><button class="outline-btn" data-queue="packageAssignments">${safe(L('dealerPackageAssignments'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="accounts">${safe(label('adminAccounts','Benutzerkonten','User accounts'))}</button><button class="outline-btn" data-queue="restrictions">${safe(label('adminRestrictions','Kontosperren','Account restrictions'))}</button>`:''}<button class="outline-btn" data-queue="audit">${safe(label('adminAudit','Auditprotokoll','Audit log'))}</button></div>${roles.moderator?`<form id="privacyLookup" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><button class="outline-btn">${safe(label('adminAccountLookup','Konto suchen','Look up account'))}</button><p role="status"></p></form>`:''}<div id="privacyCases"></div>${roles.moderator?`<form id="privacyRestriction" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><label>${safe(text('Aktion','Action'))}<select name="active"><option value="true">${safe(label('adminRestrict','Schreibsperre','Restrict writes'))}</option><option value="false">${safe(label('adminLift','Sperre aufheben','Lift restriction'))}</option></select></label><label>${safe(text('Begründung','Reason'))}<input name="reason" required maxlength="500"></label><button class="outline-btn">${safe(text('Vorschlagen / zweitprüfen','Propose / second approval'))}</button></form>`:''}`;
+    let generation=0;
+    async function load(queue,cursor=null){
+      const mine=++generation, list=el('privacyCases');list.replaceChildren();
+      try{
+        const result=await call('listAdminCases',{queue,cursor});if(mine!==generation||!list.isConnected)return;
+        if(!result.items.length)list.textContent=label('adminEmpty','Keine Einträge','No entries');
+        for(const item of result.items){
+          const row=document.createElement('section');row.className='form-stack';const caption=document.createElement('p');
+          const data=item.data;
+          const yesNo=(v)=>v?'✓':'–';
+          caption.textContent=queue==='audit'?[data.actor,data.action,data.target,data.reason,data.createdAt?.seconds!=null?new Date(data.createdAt.seconds*1000).toLocaleString():null].filter(Boolean).join(' · '):queue==='accounts'?[item.id,...[['adminAccountVerified',data.emailVerified],['adminAccountDisabled',data.disabled],['adminAccountRestricted',data.restricted],['adminDeletionLock',data.deletion]].map(([key,value])=>`${L?.(key)||key}: ${yesNo(value)}`),`${L?.('adminDealerStatus')||text('Händlerstatus','Dealer status')}: ${data.dealerStatus??'–'}`].join(' · '):queue==='restrictions'?[item.id,`${L?.('adminAccountRestricted')||text('Schreibsperre','Write restriction')}: ${yesNo(data.active)}`,`${L?.('adminDeletionLock')||text('Löschsperre','Deletion lock')}: ${yesNo(data.deletion)}`,data.proposal?L?.('adminPendingDecision')||text('Freigabe ausstehend','Approval pending'):null].filter(Boolean).join(' · '):[item.id,data.companyName,data.name,data.packageId,data.expiresAt?new Date(data.expiresAt).toLocaleDateString():null,queue==='packages'?(data.active?'✓':'–'):null,data.revocationProposalId?L?.('adminPendingDecision'):null,data.status==='revoked'?L?.('dealerRevoked'):data.status||data.reviewStatus||text('Offen','Open'),data.listingId,data.threadId,data.reporterUid,data.reason].filter(Boolean).join(' · ');row.append(caption);
+          const actions=queue==='packages'?(data.active?['retirePackage']:[]):queue==='packageAssignments'?['removePackage']:queue==='audit'||queue==='restrictions'||queue==='accounts'?[]:queue==='dealers'?(item.id===uid?[]:data.status==='pending'?['dealerApprove','dealerReject']:data.status==='approved'?['dealerRevoke']:[]):queue==='deletion'?(item.data.status==='pending'?['review']:item.data.status==='in_review'?['approve']:[]):(!item.data.reviewStatus?(queue==='listingReports'?['hold','dismiss']:['dismiss']):(queue==='listingReports'&&item.data.reviewStatus==='held'?['release']:[]));
+          for(const action of actions){
+            const button=document.createElement('button');button.className='outline-btn';button.type='button';button.textContent=({review:label('adminReview','Prüfung beginnen','Start review'),approve:label('adminSecondApproval','Zweite Freigabe','Second approval'),hold:label('adminHold','Inserat sperren','Hold listing'),dismiss:label('adminDismiss','Meldung abweisen','Dismiss report'),release:label('adminRelease','Inseratsperre aufheben','Release listing hold'),dealerApprove:L?.('dealerApprove')||text('Händler freigeben','Approve dealer'),dealerReject:L?.('dealerReject')||text('Händler ablehnen','Reject dealer'),retirePackage:L('dealerPackageRetire'),removePackage:L('dealerPackageRemove'),dealerRevoke:data.revocationProposalId?label('adminSecondApproval','Zweite Freigabe','Second approval'):label('dealerRevoke','Händlerfreigabe widerrufen','Revoke dealer approval')})[action];
+            button.onclick=async()=>{let reason='';if(action==='approve'&&!window.confirm(text('Löschantrag zweitprüfen? Die Ausführung erfolgt separat.','Approve deletion request? Execution is separate.')))return;if(!['review','approve'].includes(action)){reason=window.prompt(L?.('adminDecisionReason')||text('Begründung der Entscheidung','Reason for decision'))||'';if(!reason.trim())return;}button.disabled=true;try{const outcome=await (action==='retirePackage'?call('saveDealerPackage',{packageId:item.id,active:false,reason}):action==='removePackage'?call('assignDealerPackage',{uid:item.id,remove:true,reason}):action==='dealerRevoke'?call('revokeDealer',{uid:item.id,reason,...(data.revocationProposalId?{proposalId:data.revocationProposalId}:{})}):action==='dealerApprove'||action==='dealerReject'?call('reviewDealer',{uid:item.id,decision:action==='dealerApprove'?'approved':'rejected',reason}):action==='review'?call('reviewDeletion',{uid:item.id}):action==='approve'?call('approveDeletion',{uid:item.id}):action==='release'?call('releaseListingHold',{listingId:item.data.listingId,reason}):call('reviewReport',{queue,id:item.id,action,reason}));if(action==='dealerRevoke')say(outcome.pendingApproval?(L?.('adminPendingDecision')||'Approval pending'):(L?.('dealerRevoked')||'Dealer approval revoked'));if(mine===generation)await load(queue,cursor);}catch(error){say(errorText(error));button.disabled=false;}};row.append(button);
+          }list.append(row);
+        }
+        if(queue==='packages'||queue==='packageAssignments'){
+          const form=document.createElement('form');form.className='form-stack';
+          const fields=queue==='packages'?[['packageId','dealerPackageId',128],['name','dealerPackageName',80]]:[['uid','adminAccountId',128],['packageId','dealerPackageId',128],['durationDays','dealerPackageDuration',3]];
+          fields.push(['reason','adminDecisionReason',500]);
+          for(const [name,key,max] of fields){const lab=document.createElement('label');lab.textContent=L(key)||key;const input=document.createElement('input');input.name=name;input.required=true;input.maxLength=max;if(name==='durationDays'){input.type='number';input.min='1';input.max='365';input.step='1';}lab.append(input);form.append(lab);}
+          const submit=document.createElement('button');submit.className='outline-btn';submit.textContent=L(queue==='packages'?'dealerPackageCreate':'dealerPackageAssign');form.append(submit);
+          form.onsubmit=async e=>{e.preventDefault();if(mine!==generation)return;const data=Object.fromEntries(new FormData(form));submit.disabled=true;try{if(queue==='packages')await call('saveDealerPackage',{...data,active:true});else await call('assignDealerPackage',{...data,durationDays:Number(data.durationDays)});if(mine===generation){say(L('adminUpdated'));await load(queue,cursor);}}catch(err){say(errorText(err));submit.disabled=false;}};list.append(form);
+        }
+        if(result.next){const more=document.createElement('button');more.type='button';more.className='outline-btn';more.textContent=label('adminMore','Weitere Fälle','More cases');more.onclick=()=>void load(queue,result.next);list.append(more);}
+      }catch(error){say(errorText(error));}
+    }
+    panel.querySelectorAll('[data-queue]').forEach(button=>button.onclick=()=>void load(button.dataset.queue));
+    const lookup=el('privacyLookup');if(lookup)lookup.onsubmit=async event=>{event.preventDefault();const button=lookup.querySelector('button'),output=lookup.querySelector('[role=status]');button.disabled=true;output.textContent='';try{const data=await call('lookupAdminAccount',{uid:String(new FormData(lookup).get('uid')).trim()});if(!lookup.isConnected)return;output.textContent=[data.uid,...[['adminAccountVerified',data.emailVerified],['adminAccountDisabled',data.disabled],['adminAccountRestricted',data.restricted],['adminDeletionLock',data.deletion]].map(([key,value])=>`${L?.(key)||key}: ${value?'✓':'–'}`),`${L?.('adminDealerStatus')||text('Händlerstatus','Dealer status')}: ${data.dealerStatus??'–'}`].join(' · ');}catch(error){if(lookup.isConnected)say(errorText(error));}finally{button.disabled=false;}};
+    const form=el('privacyRestriction');if(form)form.onsubmit=async event=>{event.preventDefault();const values=new FormData(form);const button=form.querySelector('button');button.disabled=true;try{const result=await call('restrictAccount',{uid:String(values.get('uid')).trim(),active:values.get('active')==='true',reason:String(values.get('reason'))});say(result.pendingApproval?text('Zweite unabhängige Freigabe erforderlich','Second independent approval required'):text('Schreibsperre aktualisiert','Write restriction updated'));form.reset();}catch(error){say(errorText(error));}finally{button.disabled=false;}};
+  }
+  return {attach,open};
+}
+
+
+/* limba-rule-photos.js */
+// Only canonical token-free listing URLs on this project's Storage bucket.
+function rulePhotoPath(url, bucket) {
+  try {
+    const parsed=new URL(url), prefix=`/v0/b/${bucket}/o/`;
+    if(!bucket || parsed.origin!=='https://firebasestorage.googleapis.com' || parsed.username || parsed.password || parsed.hash || parsed.search!=='?alt=media' || !parsed.pathname.startsWith(prefix))return null;
+    const path=decodeURIComponent(parsed.pathname.slice(prefix.length));
+    return /^listings\/[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{1,128}\/(?:(?:clean-)?[0-5]\.(?:jpg|png|webp)|replace-[a-f0-9-]{36}\.jpg)$/.test(path)?path:null;
+  }catch{return null;}
+}
+// No persistent cache; invalidate on account change and revoke detached images.
+function installRulePhotoReader(context) {
+  let generation=0;const entries=new Map();
+  function release(img,row){if(row.blob)URL.revokeObjectURL(row.blob);entries.delete(img);}
+  function reset(){generation++;for(const [img,row] of entries){if(img.getAttribute('src')===row.blob || img.getAttribute('src')===row.source)img.removeAttribute('src');release(img,row);}}
+  function scan(){
+    for(const [img,row] of entries){const src=img.getAttribute('src');if(!img.isConnected || (src!==row.source&&src!==row.blob))release(img,row);}
+    const fb=context();if(!fb?.modules?.getBytes)return;
+    for(const img of document.querySelectorAll('img[src]')){
+      if(entries.has(img))continue;
+      const source=img.getAttribute('src'),path=rulePhotoPath(source,fb.storage?.app?.options?.storageBucket);
+      if(!path)continue;
+      const row={source,blob:null};entries.set(img,row);const epoch=generation,uid=fb.auth?.currentUser?.uid;
+      fb.modules.getBytes(fb.modules.ref(fb.storage,path),5*1024*1024).then(bytes=>{
+        if(epoch!==generation || uid!==context()?.auth?.currentUser?.uid || !img.isConnected || entries.get(img)!==row || img.getAttribute('src')!==source)return;
+        const ext=path.split('.').pop(),mime=ext==='jpg'?'image/jpeg':`image/${ext}`;
+        row.blob=URL.createObjectURL(new Blob([bytes],{type:mime}));img.src=row.blob;
+      }).catch(()=>{if(entries.get(img)===row && img.getAttribute('src')===source)img.removeAttribute('src');});
+    }
+  }
+  const observer=new MutationObserver(scan);observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});scan();
+  return {reset,scan};
+}
+
+
 /* app.js */
 
 const $=id=>document.getElementById(id);
@@ -3958,12 +5487,10 @@ const DEMO=offlinePreview?[{
  sellerType:'privateSeller',condition:'used',accidentStatus:'unknown',conditionNote:'',color:'black',image:GTR_PHOTO,images:[GTR_PHOTO],
  description:'',uid:null,contactEmail:'',createdAt:Date.now(),isDemo:true
 }]:[];
-const key=k=>`luma_auto_${k}`;
-function restore(name,fallback){try{const raw=localStorage.getItem(key(name));if(raw!==null)return JSON.parse(raw)??fallback;const legacy={language:'locale',countries:'preferredCountries',favorites:'favorites',searches:'searches',swipeSeen:'swipeTutorialSeen'}[name];if(legacy){const previous=localStorage.getItem('luma_'+legacy);if(previous!==null)return JSON.parse(previous)??fallback}return fallback}catch{return fallback}}
-function persist(name,val){try{localStorage.setItem(key(name),JSON.stringify(val))}catch{}}
-const blankFilters={keyword:'',make:'',model:'',priceTo:'',yearFrom:'',mileageTo:'',fuel:'',transmission:'',body:'',sellerType:'',priceFrom:'',yearTo:'',mileageFrom:'',powerFrom:'',powerTo:'',engineTerm:'',capacityFrom:'',capacityTo:''};
+function restore(name,fallback){try{return restoreClientValue(window.localStorage,name,fallback)}catch{return fallback}}
+function persist(name,val){try{persistClientValue(window.localStorage,name,val)}catch{}}
 const state={locale:restore('language','de'),view:'home',filters:{...blankFilters},sort:'latest',radius:null,radiusName:'',countries:restore('countries',[]),favorites:restore('favorites',[]).filter(id=>!String(id).startsWith('demo-')||(offlinePreview&&id==='demo-nissan-gtr')),searches:restore('searches',[]),listings:[...(offlinePreview?restore('previewCars',[]).filter(x=>x?.isPreview&&x?.id):[]),...DEMO],swipeIndex:0,user:null,firebaseReady:false,fb:null,photoIndex:0,swipeSeen:restore('swipeSeen',false)};
-const previewSession=offlinePreview?restore('previewSession',null):null;if(previewSession?.username&&previewSession.username!=='limba'){const username=previewSession.username;state.user={uid:'preview-'+username,email:username,isPreview:true,emailVerified:true};state.favorites=restore('user:'+state.user.uid+':favorites',[]);state.searches=restore('user:'+state.user.uid+':searches',[]);state.countries=restore('user:'+state.user.uid+':countries',[])}
+const previewSession=offlinePreview?restore('previewSession',null):null;if(typeof previewSession?.username==='string'&&/^[a-z0-9._-]{3,32}$/.test(previewSession.username)&&previewSession.username!=='limba'){const username=previewSession.username;state.user={uid:'preview-'+username,email:username,isPreview:true,emailVerified:true};state.favorites=restore('user:'+state.user.uid+':favorites',[]);state.searches=restore('user:'+state.user.uid+':searches',[]);state.countries=restore('user:'+state.user.uid+':countries',[])}
 if(!LANGS.some(([c])=>c===state.locale))state.locale='de';
 const T=k=>tr(k,state.locale);
 const F=k=>ft(k,state.locale);
@@ -3971,19 +5498,14 @@ const W=k=>mvpText(k,state.locale);
 const X=k=>lux(k,state.locale);
 const S=k=>searchLabel(k,state.locale);
 const L=k=>releaseText(state.locale,k);
+let photoReplacementEnabled=false;
 function persistAccount(name,value){
  const uid=state.user?.uid;
  persist(uid?'user:'+uid+':'+name:name,value);
 }
-function validRadius(value){
- return /^gn-\d{1,10}$/.test(value?.placeId||'')&&[25,50,100,250].includes(value?.km);
-}
 function loadSearchState(uid){
  const stored=restore((uid?'user:'+uid+':':'')+'currentSearch',{});
- state.filters=Object.fromEntries(Object.keys(blankFilters).map(field=>[field,typeof stored?.filters?.[field]==='string'?stored.filters[field]:'']));
- state.sort=['priceLow','priceHigh'].includes(stored.sort)?stored.sort:'latest';
- state.radius=validRadius(stored.radius)?stored.radius:null;
- state.radiusName=state.radius&&typeof stored.radiusName==='string'?stored.radiusName:'';
+ Object.assign(state,normalizeStoredSearch(stored));
 }
 loadSearchState(state.user?.uid);
 function searchChanged(){
@@ -3993,7 +5515,7 @@ function searchChanged(){
 }
 function switchAccount(user){
  const previousUid=state.user?.uid;
- if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')))closeModal();
+ if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')||(previousUid&&($('detailBack')||$('sellForm')))))closeModal();
  state.user=user;
  if(previousUid!==user?.uid){
   loadSearchState(user?.uid);
@@ -4009,7 +5531,8 @@ function switchAccount(user){
  state.searches=restore(suffix+'searches',[]);
  state.countries=restore(suffix+'countries',[]);
 }
-let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,accountLoad=0;
+let legacyAtLimit=false;
+let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
 const favoriteCars=new Map();
 let listingLoad = offlinePreview ? 'ready' : 'loading';
 let legacyRetry;
@@ -4036,7 +5559,8 @@ async function retryListingLoad() {
   renderAll();
  }
 }
-const marketplaceSearch=createWebMarketplaceSearch({request:callSecureMarketplace,
+let listingSearchEndpoint = null;
+const marketplaceSearch=createWebMarketplaceSearch({request:(_, data)=>callSecureMarketplace(listingSearchEndpoint, data),
  criteria:()=>({filters:state.filters,countries:state.countries,sort:state.sort==='latest'?'recent':state.sort,
   ...(state.radius?{radius:state.radius}:{})}),update:mergeListings});
 function mergeListings(){
@@ -4116,6 +5640,7 @@ const isDemo=x=>Boolean(x?.isDemo||x?.isPreview||String(x?.id||'').startsWith('d
 const toast=(msg)=>{$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3200)};
 const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),carCard,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast});
 const marketUI=createLimbaMarketplace({el:$,state,h,price,number,L,T,F,W,X,modal,toast,openAuth,openListing,renderSavedSearches,queueContact});
+const privacyUI=createPrivacyUI({state,el:$,modal,toast,call:callSecureMarketplace,openAuth,L});
 const dealerUI=createDealerAccountUI({el:$,state,h,L,T,modal,toast,openAuth,carCard,openListing,countryLabel,COUNTRIES,number,callSecureMarketplace});
 let searchAnchor, restoreAnchorPending=false, lastResultMarkup;
 let pendingContact;
@@ -4275,10 +5800,11 @@ function renderAll(){
   if(focusedGrid)$('carGrid').querySelector(`[data-open="${CSS.escape(focusedGrid)}"]${focusControl}`)?.focus({preventScroll:true});
  }
  $('emptyResults').classList.toggle('hidden',arr.length!==0||pending||failed||marketplaceSearch.hasMore);
- const resultTotal=searching&&marketplaceSearch.hasMore?L('loadedResults'):T('searchResultCount');
+ const limitedLegacy=!searching&&!offlinePreview&&legacyAtLimit;
+ const resultTotal=(searching&&marketplaceSearch.hasMore)||limitedLegacy?L('loadedResults'):T('searchResultCount');
  $('resultCount').textContent=arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
- $('searchProgress').textContent=failed?L('searchLoadError'):pending?L('loading'):'';
- $('searchProgress').classList.toggle('hidden',!pending&&!failed);
+ $('searchProgress').textContent=failed?L('searchLoadError'):pending?L('loading'):limitedLegacy?(state.locale==='de'?'Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.':'Limited legacy search – more vehicles may exist.'):'';
+ $('searchProgress').classList.toggle('hidden',!pending&&!failed&&!limitedLegacy);
  $('loadMoreSearch').classList.toggle('hidden',!searching||(!marketplaceSearch.hasMore&&!failed));
  $('loadMoreSearch').disabled=pending;
  $('loadMoreSearch').textContent=L(failed?'retry':'loadMore');
@@ -4286,12 +5812,13 @@ function renderAll(){
  document.querySelectorAll('[data-seller-segment]').forEach(button=>
   button.setAttribute('aria-pressed',String(button.dataset.sellerSegment===state.filters.sellerType)));
  renderActiveFilters();
- const fav=state.listings.filter(x=>state.favorites.includes(x.id)&&x.category==='vehicles');$('favoritesGrid').innerHTML=luxUI.garageCards(fav);
+ const garagePool=offlinePreview?state.listings:[...favoriteCars.values()];
+ const fav=garagePool.filter(x=>state.favorites.includes(x.id)&&x.category==='vehicles'&&x.status==='active');$('favoritesGrid').innerHTML=luxUI.garageCards(fav);
  const mine=state.listings.filter(x=>state.user&&x.uid===state.user.uid&&x.category==='vehicles');
  $('mineGrid').innerHTML=mine.length?mine.map(x=>{
   const status=x.status||'active';
   const actions=['active','paused','sold'].filter(v=>v!==status).map(v=>'<button class="outline-btn" data-status="'+h(v)+'" data-status-id="'+h(x.id)+'">'+h(W('status'+v[0].toUpperCase()+v.slice(1)))+'</button>').join('');
-  return '<div class="my-car-item">'+carCard(x)+'<div class="mine-actions"><span class="status-pill">'+h(W('statusLabel'))+': '+h(W('status'+status[0].toUpperCase()+status.slice(1)))+'</span><button class="outline-btn" data-edit="'+h(x.id)+'">'+h(W('editAd'))+'</button>'+actions+'<button class="outline-btn" data-delete="'+h(x.id)+'">'+h(T('removeAd'))+'</button></div></div>';
+  return '<div class="my-car-item">'+carCard(x)+'<div class="mine-actions"><span class="status-pill">'+h(W('statusLabel'))+': '+h(W('status'+status[0].toUpperCase()+status.slice(1)))+'</span><button class="outline-btn" data-edit="'+h(x.id)+'">'+h(W('editAd'))+'</button>'+(!x.isPreview&&state.firebaseReady&&x.images?.length>1?'<button class="outline-btn" data-reorder="'+h(x.id)+'">'+h(state.locale==='de'?'Fotos sortieren':'Reorder photos')+'</button>':'')+(!x.isPreview&&photoReplacementEnabled&&state.firebaseReady&&x.images?.length?'<button class="outline-btn" data-replace-photo="'+h(x.id)+'">'+h(W('listingPhotos'))+'</button>':'')+actions+'<button class="outline-btn" data-delete="'+h(x.id)+'">'+h(T('removeAd'))+'</button></div></div>';
  }).join(''):`<div class="empty-panel"><h3>${h(T('noOwnCars'))}</h3></div>`;
  renderSearchCountries();renderSavedSearches();
  luxUI.render();
@@ -4407,6 +5934,7 @@ function showView(view,{fromHistory=false}={}){
  if(view!=='swipe')hideTutorial();
  if(changed&&view!=='home')window.scrollTo({top:0,behavior:'instant'});
  if(changed&&view==='swipe') tutorialOffered=false;
+ if(changed&&view==='favorites'&&state.fb){favoriteCars.clear();void hydrateFavorites(accountLoad,{refresh:true});}
  renderAll();
 }
 let tutorialOffered = false;
@@ -4436,7 +5964,8 @@ function renderSwipe(pending = marketplaceSearch.pending) {
  $('swipeHelp').disabled = !cars.length;
  if (!cars.length) {
   hideTutorial();
-  $('swipeCard').innerHTML = `<div class="swipe-status">${h(pending ? L('loading') : T('emptyCars'))}</div>`;
+  $('swipeCard').innerHTML = `<div class="swipe-status">${h(pending ? L('loading') : marketplaceSearch.failed?L('searchLoadError'):marketplaceSearch.hasMore?L('loadedResults'):T('emptyCars'))}${!pending&&(marketplaceSearch.hasMore||marketplaceSearch.failed)?`<button type="button" id="swipeLoadMore" class="primary-btn">${h(L(marketplaceSearch.failed?'retry':'loadMore'))}</button>`:''}</div>`;
+  $('swipeLoadMore')?.addEventListener('click',event=>{event.stopPropagation();marketplaceSearch.more()});
   return;
  }
  if (advanceSwipeAfterPage && !pending) {
@@ -4477,12 +6006,15 @@ function swipeAction(dir){
  renderSwipe()
 }
 let modalReturnFocus=null,detailModalOpening=false,listingWizard=null;
+function setModalBackgroundInert(value){
+ document.querySelectorAll('#siteHeader,main,.site-footer,.mobile-nav,#skipToMain').forEach(node=>node.inert=value);
+}
 function modal(content){
  const wasClosed=$('modal').classList.contains('hidden');
  marketUI.stopPanel();$('modal').querySelector('.modal-panel').classList.remove('market-detail');
  listingWizard?.destroy();listingWizard=null;
  if(wasClosed)modalReturnFocus=document.activeElement;
- $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modalClose').focus();
+ $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modalClose').focus();setModalBackgroundInert(true);
  if(wasClosed&&!detailModalOpening)history.pushState({lumaView:state.view,lumaModal:true},'',location.pathname+location.search);
 }
 function closeModal({fromHistory=false,replaceHistory=false}={}){
@@ -4490,8 +6022,8 @@ function closeModal({fromHistory=false,replaceHistory=false}={}){
  const wasOpen=!$('modal').classList.contains('hidden');
  if(wasOpen&&pendingContact)clearContact();
  listingWizard?.destroy();listingWizard=null;
- $('modal').classList.add('hidden');$('modalContent').innerHTML='';sellCatalogChooser?.destroy();sellCatalogChooser=null;
- if(wasOpen){const target=modalReturnFocus?.isConnected?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):null);try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
+ $('modal').classList.add('hidden');setModalBackgroundInert(false);$('modalContent').innerHTML='';sellCatalogChooser?.destroy();sellCatalogChooser=null;
+ if(wasOpen){const target=modalReturnFocus?.isConnected?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):$('mainContent'));try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
  if(wasOpen&&!fromHistory&&(history.state?.lumaDetail||history.state?.lumaModal)){
   if(replaceHistory)history.replaceState({lumaView:state.view},'',location.pathname+location.search);
   else history.back();
@@ -4511,8 +6043,9 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  ${images.length>1?`<div class="detail-thumbnails">${images.map((image,index)=>`<button type="button" data-photo-index="${index}" aria-current="${index===0}" aria-label="${h(L('photoNumber')+' '+(index+1))}">
   <img loading="lazy" src="${h(image.src)}" alt="">${image.detail?`<span>${h(marketUI.photoSummary(image.detail))}</span>`:''}</button>`).join('')}</div>`:''}</figure>`;
  detailModalOpening=true;
- modal(`<button type="button" class="detail-back outline-btn" id="detailBack">${icon('arrow_left')} ${h(D(returnTo==='swipe'?'backToSwipe':'backToListing'))}</button><div class="detail-head"><div><span class="overline">${h(T('vehicleDetails'))}</span><h2 id="modalTitle">${h(x.title)}</h2><p>${flag(x.country)} ${h(x.city)}, ${h(countryLabel(x.country))}</p></div><div class="detail-price">${h(displayPrice(x.price))}</div></div>${gallery}<div class="detail-actions" id="photoControls"><button class="outline-btn" id="photoPrev" aria-label="${h(T('photoPrevious'))}">${icon('arrow_left')}</button><button class="outline-btn" id="photoNext" aria-label="${h(T('photoNext'))}">${icon('arrow_right')}</button><button class="outline-btn" id="detailLike">${icon('heart')} ${h(T('saved'))}</button></div><h3 id="specsHeading">${h(T('technicalData'))}</h3><div class="spec-table">${detailPair('make',x.make)}${detailPair('model',x.model)}${x.modelExtension?detailPair('modelExtension',x.modelExtension):''}${detailPair('firstReg',String(x.year))}${detailPair('mileage',`${number(x.mileage)} ${T('kmUnit')}`)}${detailPair('fuel',T(x.fuel))}${detailPair('transmission',T(x.transmission))}${detailPair('body',T(x.body))}${detailPair('power',`${number(x.power)} ${T('powerUnit')}`)}${x.engineName?detailPair('engineName',x.engineName):''}${x.engineCapacity!==undefined&&x.engineCapacity!==null?detailPair('engineCapacity',String(x.engineCapacity)+' cm³'):''}${detailPair('sellerType',T(x.sellerType))}<div><span>${h(L('customsInListingCountry'))}</span><strong>${h(customsLabel(x))}</strong></div>${detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed'))}${detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))}${x.conditionNote?detailPair('conditionShort',x.conditionNote):''}${isSample(x)?`${detailPair('color',D('black'))}${detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')}${detailPair('drive',D('awd'))}${detailPair('seats',D('fourSeats'))}`:''}</div>${luxUI.passport(x)}${marketUI.batteryReport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div></section>`}<h3>${h(T('vehicleDescription'))}</h3><p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||'—'))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}${contactBar}`);
+ modal(`<button type="button" class="detail-back outline-btn" id="detailBack">${icon('arrow_left')} ${h(D(returnTo==='swipe'?'backToSwipe':'backToListing'))}</button><div class="detail-head"><div><span class="overline">${h(T('vehicleDetails'))}</span><h2 id="modalTitle">${h(x.title)}</h2><p>${flag(x.country)} ${h(x.city)}, ${h(countryLabel(x.country))}</p></div><div class="detail-price">${h(displayPrice(x.price))}</div></div>${gallery}<div class="detail-actions" id="photoControls"><button class="outline-btn" id="photoPrev" aria-label="${h(T('photoPrevious'))}">${icon('arrow_left')}</button><button class="outline-btn" id="photoNext" aria-label="${h(T('photoNext'))}">${icon('arrow_right')}</button><button class="outline-btn" id="detailLike">${icon('heart')} ${h(T('saved'))}</button></div><h3 id="specsHeading">${h(T('technicalData'))}</h3><div class="spec-table">${detailPair('make',x.make)}${detailPair('model',x.model)}${x.modelExtension?detailPair('modelExtension',x.modelExtension):''}${detailPair('firstReg',String(x.year))}${detailPair('mileage',`${number(x.mileage)} ${T('kmUnit')}`)}${detailPair('fuel',T(x.fuel))}${detailPair('transmission',T(x.transmission))}${detailPair('body',T(x.body))}${detailPair('power',`${number(x.power)} ${T('powerUnit')}`)}${x.engineName?detailPair('engineName',x.engineName):''}${x.engineCapacity!==undefined&&x.engineCapacity!==null?detailPair('engineCapacity',String(x.engineCapacity)+' cm³'):''}${detailPair('sellerType',T(x.sellerType))}<div><span>${h(L('customsInListingCountry'))}</span><strong>${h(customsLabel(x))}</strong></div>${detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed'))}${detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))}${x.conditionNote?detailPair('conditionShort',x.conditionNote):''}${isSample(x)?`${detailPair('color',D('black'))}${detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')}${detailPair('drive',D('awd'))}${detailPair('seats',D('fourSeats'))}`:''}</div>${luxUI.passport(x)}${luxUI.borderless(x)}${marketUI.batteryReport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div></section>`}<h3>${h(T('vehicleDescription'))}</h3><p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||'—'))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}${contactBar}`);
  detailModalOpening=false;
+ luxUI.attachBorderless(x);
  $('modal').querySelector('.modal-panel').classList.add('market-detail');
  marketUI.loadPrices(x);
  if(x.sellerType==='dealer'&&!isDemo(x)&&x.status==='active'){
@@ -4586,18 +6119,18 @@ async function fetchListing(id,{fresh=false}={}){
 }
 async function openListing(id,{guard=()=>true,fromHistory=false,focusSpecs=false,fresh=false}={}){
  try{
-  const listing=await fetchListing(id,{fresh});
+  const listing=await fetchListing(id,{fresh:fresh||!offlinePreview});
   if(!guard())return;
   if(!listing)throw Error('Listing unavailable');
   showDetails(id,{fromHistory,listing,focusSpecs});
  }catch{if(guard())toast(L('listingUnavailable'))}
 }
-async function hydrateFavorites(generation){
- const ids=state.favorites.filter(id=>!favoriteCars.has(id));
+async function hydrateFavorites(generation,{refresh=false}={}){
+ const ids=state.favorites.filter(id=>!favoriteCars.has(id)||refresh);
  for(let offset=0;offset<ids.length&&generation===accountLoad;offset+=8){
-  const cars=await Promise.allSettled(ids.slice(offset,offset+8).map(id=>fetchListing(id)));
+  const cars=await Promise.allSettled(ids.slice(offset,offset+8).map(id=>fetchListing(id,{fresh:!offlinePreview})));
   if(generation!==accountLoad)return;
-  for(const result of cars)if(result.status==='fulfilled'&&result.value&&state.favorites.includes(result.value.id))favoriteCars.set(result.value.id,result.value);
+  for(const [index,result] of cars.entries()){const id=ids[offset+index];if(result.status==='fulfilled'&&result.value?.status==='active'&&state.favorites.includes(id))favoriteCars.set(id,result.value);else favoriteCars.delete(id);}
  }
  if(generation===accountLoad)mergeListings();
 }
@@ -4606,7 +6139,7 @@ async function toggleFavorite(id){
  state.favorites=add?[...state.favorites,id]:state.favorites.filter(x=>x!==id);
  if(add){
   const car=state.listings.find(item=>item.id===id);
-  if(car?.uid||isDemo(car))favoriteCars.set(id,car);
+  if(offlinePreview&&(car?.uid||isDemo(car)))favoriteCars.set(id,car);
   else void hydrateFavorites(accountLoad);
  }
  else{favoriteCars.delete(id);luxUI.clearSelection(id)}
@@ -4751,17 +6284,23 @@ function wireRadius(){
   searchChanged();
  });
 }
+function updateThemeColor(){
+ const preference=document.documentElement.dataset.theme;
+ const dark=preference==='dark'||(!preference&&matchMedia('(prefers-color-scheme: dark)').matches);
+ document.querySelector('meta[name=theme-color]').content=dark?'#08151f':'#0c2838';
+}
 function setTheme(value){
  if(value==='system')delete document.documentElement.dataset.theme;
  else document.documentElement.dataset.theme=value;
  $('settingsTheme').value=value;
  persist('theme',value);
+ updateThemeColor();
 }
 async function hashPreviewPassword(password,salt){const encoded=new TextEncoder();const key=await crypto.subtle.importKey('raw',encoded.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoded.encode(salt),iterations:120000,hash:'SHA-256'},key,256);return Array.from(new Uint8Array(bits)).map(v=>v.toString(16).padStart(2,'0')).join('')}
 function loginPreview(username){const label=username.trim().toLowerCase();switchAccount({uid:'preview-'+label,email:label,isPreview:true,emailVerified:true});persist('previewSession',{username:label});closeModal();applyTranslations();toast(F('welcomePreview'))}
 function openAuth(){
- if(state.user){const preview=Boolean(state.user.isPreview);modal(`<h2 id="modalTitle">${icon('user')} ${h(state.user.email||'')}</h2>${preview?`<div class="sample-note">${h(F('previewMode'))} · ${h(F('previewNotSynced'))}</div>`:`<p>${h(T(state.user.emailVerified?'verifiedBadge':'notVerified'))}</p>`}<div class="detail-actions"><button id="logout" class="outline-btn">${h(F('signOut'))}</button>${!preview&&!state.user.emailVerified?`<button id="verification" class="primary-btn">${h(T('sendVerification'))}</button><button id="verificationRefresh" class="outline-btn">${h(D('refreshVerification'))}</button>`:''}</div>${preview?'':`<section id="dealerAccountPanel"></section>`}`);
-  if(!preview){dealerUI.renderAccount();void dealerUI.refreshReviewer()}
+ if(state.user){const preview=Boolean(state.user.isPreview);modal(`<h2 id="modalTitle">${icon('user')} ${h(state.user.email||'')}</h2>${preview?`<div class="sample-note">${h(F('previewMode'))} · ${h(F('previewNotSynced'))}</div>`:`<p>${h(T(state.user.emailVerified?'verifiedBadge':'notVerified'))}</p>`}<div class="detail-actions"><button id="logout" class="outline-btn">${h(F('signOut'))}</button>${!preview&&!state.user.emailVerified?`<button id="verification" class="primary-btn">${h(T('sendVerification'))}</button><button id="verificationRefresh" class="outline-btn">${h(D('refreshVerification'))}</button>`:''}</div>${preview?'':`<section id="dealerAccountPanel"></section><button type="button" id="privacyOpen" class="outline-btn"></button>`}`);
+  if(!preview){dealerUI.renderAccount();void dealerUI.refreshReviewer();privacyUI.attach()}
   $('logout').addEventListener('click',async()=>{if(preview){switchAccount(null);persist('previewSession',null);closeModal();applyTranslations()}else if(state.fb){await state.fb.modules.signOut(state.fb.auth);closeModal()}});
   if(!preview&&!state.user.emailVerified){$('verification').addEventListener('click',async()=>{try{await state.fb.modules.sendEmailVerification(state.user);toast(T('checkEmail'))}catch{toast(T('authFailure'))}});$('verificationRefresh').addEventListener('click',async()=>{try{await state.user.reload();await state.user.getIdToken(true);await dealerUI.submitVerified(state.user);applyTranslations();if(pendingContact&&state.user.emailVerified)void resumeContact();else openAuth()}catch{toast(T('authFailure'))}})}return;
  }
@@ -4866,11 +6405,11 @@ function openPreviewAuth(){
    if(register.checked){
     if(password.length<6){note.textContent=F('minPassword');return}
     if(password!==$('authConfirm').value){note.textContent=F('passwordsMismatch');return}
-    if(accounts[username]){note.textContent=F('accountExists');return}
+    if(Object.hasOwn(accounts,username)){note.textContent=F('accountExists');return}
     const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
-    accounts[username]={salt,hash:await hashPreviewPassword(password,salt)};
+    Object.defineProperty(accounts,username,{value:{salt,hash:await hashPreviewPassword(password,salt)},enumerable:true,configurable:true,writable:true});
     persist('previewAccounts',accounts);
-   }else if(!accounts[username]||await hashPreviewPassword(password,accounts[username].salt)!==accounts[username].hash){
+   }else if(!Object.hasOwn(accounts,username)||await hashPreviewPassword(password,accounts[username].salt)!==accounts[username].hash){
     note.textContent=F('loginInvalid');return;
    }
    loginPreview(username);
@@ -4879,6 +6418,34 @@ function openPreviewAuth(){
 }
 
 let sellCatalogChooser=null;
+async function openPhotoReplacement(id){
+ const uid=state.user?.uid;
+ try {
+  const listing=await fetchListing(id,{fresh:true});
+  if(!photoReplacementEnabled||!uid||state.user?.uid!==uid||state.view!=='mine'||listing?.uid!==uid||!listing.images?.length)return;
+  const expected=[...listing.images];
+  modal(`<h2 id="modalTitle">${h(L('photoDetails'))}</h2><form id="replacePhotoForm" class="form-stack"><label>${h(L('photoDetails'))}<select name="operation"><option value="replace">${h(L('replacePhoto'))}</option>${expected.length<6?`<option value="add">${h(L('addListingPhoto'))}</option>`:''}${expected.length>1?`<option value="remove">${h(L('removeCompanyPhoto'))}</option>`:''}</select></label><label>${h(L('photoNumber'))}<select name="slot">${expected.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('')}</select></label><img id="replacePhotoThumb" class="photo-order-thumb" width="160" height="120" alt="${h(L('photoNumber'))}" src="${h(safeURL(expected[0]))}"><label>${h(L('replacePhoto'))}<input name="file" type="file" required accept="image/jpeg,image/png,image/webp"></label><p>${h(L('replacePhotoNote'))}</p><button class="primary-btn" type="submit">${h(L('saveChanges'))}</button><p role="status"></p></form>`);
+  const form=$('replacePhotoForm'),note=form.querySelector('[role=status]'),button=form.querySelector('button'),slotInput=form.querySelector('[name=slot]'),fileInput=form.querySelector('[name=file]'),opInput=form.querySelector('[name=operation]'),thumb=$('replacePhotoThumb');
+  const current=()=>state.user?.uid===uid&&form.isConnected;
+  function sync(){const op=opInput.value;slotInput.disabled=op==='add';fileInput.disabled=op==='remove';fileInput.required=op!=='remove';thumb.hidden=op==='add';if(op!=='add')thumb.src=safeURL(expected[Number(slotInput.value)]);}
+  slotInput.addEventListener('change',sync);opInput.addEventListener('change',sync);
+  form.addEventListener('submit',async event=>{event.preventDefault();if(!current()||button.disabled)return;const operation=opInput.value,slot=operation==='add'?expected.length:Number(slotInput.value),file=fileInput.files[0];if(operation==='remove'&&!window.confirm(L('confirmPhotoRemoval')))return;if(operation!=='remove'&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}button.disabled=true;slotInput.disabled=true;opInput.disabled=true;fileInput.disabled=true;note.textContent=L('loading');try{let payload={listingId:id,expected,slot,operation};if(operation!=='remove'){const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});payload={...payload,mimeType:file.type,base64};}if(!current())return;await callSecureMarketplace('replaceListingPhoto',payload);if(current()){closeModal({replaceHistory:true});marketplaceSearch.refresh({force:true});toast(L('saveChanges'));}}catch{if(current())note.textContent=L('replacePhotoFailed');}finally{if(current()){button.disabled=false;opInput.disabled=false;sync();}}});
+ }catch{toast(L('listingUnavailable'));}
+}
+async function openPhotoOrder(id){
+ const uid=state.user?.uid;
+ try{
+  const listing=await fetchListing(id,{fresh:true});
+  if(!uid||state.view!=='mine'||state.user?.uid!==uid||listing?.uid!==uid||!Array.isArray(listing.images)||listing.images.length<2)return;
+  const expected=[...listing.images],order=expected.map((_,i)=>i);
+  const de=state.locale==='de';
+  modal(`<h2 id="modalTitle">${de?'Fotos sortieren':'Reorder photos'}</h2><p>${de?'Das erste Foto ist das Titelbild.':'The first photo is the cover.'}</p><div id="photoOrderRows"></div><p id="photoOrderNote" role="status"></p><button class="primary-btn" id="photoOrderSave">${de?'Speichern':'Save'}</button>`);
+  const rows=$('photoOrderRows'),save=$('photoOrderSave'),note=$('photoOrderNote');
+  function draw(){rows.innerHTML=order.map((index,slot)=>`<div class="market-listing-section"><img width="100" height="75" class="photo-order-thumb" src="${h(safeURL(expected[index]))}" alt="${h(de?'Foto':'Photo')} ${index+1}"><span> ${slot===0?(de?'Titelbild':'Cover'):slot+1} </span><button type="button" class="outline-btn" data-move="${slot}" data-step="-1" aria-label="${de?'Nach oben':'Move up'}" ${slot===0?'disabled':''}>↑</button><button type="button" class="outline-btn" data-move="${slot}" data-step="1" aria-label="${de?'Nach unten':'Move down'}" ${slot===order.length-1?'disabled':''}>↓</button></div>`).join('');}
+  rows.addEventListener('click',event=>{const b=event.target.closest('[data-move]');if(!b||save.disabled)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.step);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];draw()});
+  save.addEventListener('click',async()=>{if(state.user?.uid!==uid)return;save.disabled=true;try{await callSecureMarketplace('reorderListingPhotos',{listingId:id,expected,order});if(save.isConnected&&state.user?.uid===uid){closeModal({replaceHistory:true});toast(de?'Fotos gespeichert':'Photos saved');marketplaceSearch.refresh({force:true});}}catch{if(note.isConnected){note.textContent=de?'Nicht gespeichert. Bitte Inserat neu laden und erneut versuchen.':'Not saved. Reload the listing and try again.';save.disabled=false;}}});draw();
+ }catch{toast(L('listingUnavailable'))}
+}
 function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?state.listings.find(x=>x.id===id&&x.uid===state.user?.uid):null;const editing=!!existing;if(id&&!editing)return;
  const dealerApproved=dealerUI.approved();
  if(!state.user){openAuth();return}if(!state.user.isPreview&&!state.firebaseReady){openAuth();return}if(!state.user.emailVerified){toast(T('verifiedRequired'));openAuth();return}
@@ -5085,14 +6652,20 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  state.fb={auth:auth.getAuth(init),db:db.getFirestore(init),storage:storage.getStorage(init),
   functions:functions?.getFunctions(init,'europe-west1')||null,
   secureFunctions:functions?.getFunctions(init,'europe-west6')||null,modules};
+ const rulePhotoReader=installRulePhotoReader(()=>state.fb);
  state.firebaseReady=true;
  auth.onAuthStateChanged(state.fb.auth,async user=>{
   if(!user&&state.user?.isPreview)return;
   const generation=++accountLoad;
   unsubscribeOwned?.();unsubscribeOwned=null;serverOwned=[];
   unsubscribeSearches?.();unsubscribeSearches=null;
+  unsubscribeFavorites?.();unsubscribeFavorites=null;
   const guestCountries=!state.user?[...state.countries]:[];
+  if(state.user?.uid!==user?.uid && $('privacyStatus'))closeModal();
+  if(state.user?.uid!==user?.uid)rulePhotoReader.reset();
   switchAccount(user);
+  // Remove previous-account private listings before any asynchronous profile read.
+  mergeListings();
   marketplaceSearch.refresh();
   if(user){
    try{await user.reload()}catch{}
@@ -5107,7 +6680,7 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
     if(generation!==accountLoad||state.user?.uid!==user.uid)return;
     state.favorites=favoriteSnap.docs.map(d=>d.id);
     if(prefs.exists()){
-     state.countries=(prefs.data().countries||[]).filter(x=>COUNTRIES.some(c=>c[0]===x));
+     state.countries=(Array.isArray(prefs.data().countries)?prefs.data().countries:[]).filter(x=>COUNTRIES.some(c=>c[0]===x));
     }else{
      // Transfer guest selection only when no server-side preference exists.
      const initial=state.countries.length?state.countries:guestCountries;
@@ -5117,9 +6690,15 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
    }catch(err){console.warn('account load',err)}
    if(generation!==accountLoad||state.user?.uid!==user.uid)return;
    persistAccount('favorites',state.favorites);persistAccount('countries',state.countries);
+   unsubscribeFavorites=db.onSnapshot(db.collection(state.fb.db,'users',user.uid,'favorites'),snapshot=>{
+    if(generation!==accountLoad||state.user?.uid!==user.uid||snapshot.metadata.fromCache)return;
+    state.favorites=snapshot.docs.map(d=>d.id);
+    for(const id of favoriteCars.keys())if(!state.favorites.includes(id))favoriteCars.delete(id);
+    persistAccount('favorites',state.favorites);mergeListings();void hydrateFavorites(generation);
+   },err=>console.warn('favorites listener',err));
    unsubscribeSearches=db.onSnapshot(db.doc(state.fb.db,'users',user.uid,'data','searches'),snapshot=>{
     if(generation!==accountLoad||state.user?.uid!==user.uid||!snapshot.exists()||snapshot.metadata.hasPendingWrites)return;
-    state.searches=snapshot.data().items||[];
+    state.searches=normalizeSavedSearches(snapshot.data().items);
     persistAccount('searches',state.searches);
     renderSavedSearches();
    },err=>console.warn('saved searches',err));
@@ -5138,16 +6717,20 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
   beginListingLoad();applySearchRelease(false);renderAll();
  };
  let stopLegacySearch;
- function applySearchRelease(enabled){
-  if(enabled){
+ function applySearchRelease(endpoint){
+  const changed = listingSearchEndpoint !== (endpoint || null);
+  listingSearchEndpoint = endpoint || null;
+  if(endpoint){
    stopLegacySearch?.();stopLegacySearch=null;serverActive=[];
-   marketplaceSearch.setEnabled(true);
+   if (marketplaceSearch.enabled && changed) marketplaceSearch.refresh({immediate:true,force:true});
+   else marketplaceSearch.setEnabled(true);
    return;
   }
   marketplaceSearch.setEnabled(false);
   if(stopLegacySearch)return;
   const query=db.query(collection,db.where('status','==','active'),db.limit(300));
   stopLegacySearch=db.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
+   legacyAtLimit=snapshot.size>=300;
    serverActive=snapshot.docs.map(doc=>({id:doc.id,...doc.data(),createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.make&&x.model);
    if(snapshot.metadata.fromCache&&!serverActive.length)return;
    clearTimeout(legacyDeadline);listingLoad='ready';
@@ -5156,8 +6739,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache)applySearchRelease(snapshot.data()?.searchEnabled===true&&Boolean(state.fb.secureFunctions));
- },()=>applySearchRelease(false));
+  if(!snapshot.metadata.fromCache){photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){
@@ -5218,6 +6801,8 @@ function wireMarketplace(){
   else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0].focus()}
  });
  $('settingsTheme').addEventListener('change',event=>setTheme(event.target.value));
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',updateThemeColor);
+ $('skipToMain').addEventListener('click',event=>{event.preventDefault();$('mainContent').focus();$('mainContent').scrollIntoView({block:'start'});});
  const theme=restore('theme','system');
  setTheme(['light','dark'].includes(theme)?theme:'system');
  $('settingsNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
@@ -5275,9 +6860,9 @@ wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('languag
  $('advancedToggle').focus({preventScroll:true});
  $('advancedToggle').scrollIntoView({behavior:'smooth',block:'center'});
 });$('clearAll').addEventListener('click',resetFilters);$('sort').addEventListener('change',e=>{state.sort=e.target.value;searchChanged()});Object.keys(state.filters).forEach(id=>$(id)?.addEventListener(['keyword','priceTo','priceFrom','mileageFrom','mileageTo','powerFrom','powerTo','engineTerm','capacityFrom','capacityTo','make','model'].includes(id)?'input':'change',e=>setFilter(id,e.target.value)));
- document.addEventListener('click',e=>{const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);
+ document.addEventListener('click',e=>{const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);const replacement=e.target.closest('[data-replace-photo]');if(replacement)return void openPhotoReplacement(replacement.dataset.replacePhoto);const reorder=e.target.closest('[data-reorder]');if(reorder)return void openPhotoOrder(reorder.dataset.reorder);
  const status=e.target.closest('[data-status-id]');if(status)return updateListingStatus(status.dataset.statusId,status.dataset.status);
- const del=e.target.closest('[data-delete]');if(del)return removeListing(del.dataset.delete);const apply=e.target.closest('[data-apply]');if(apply){const item=state.searches[Number(apply.dataset.apply)];if(item){state.filters={...blankFilters,...item.filters};state.countries=item.countries||[];state.radius=validRadius(item.radius)?item.radius:null;state.radiusName='';void saveCountries({notify:false});renderInputs();renderRadius();showView('home');restoreAnchorPending=false;$('resultsSection').scrollIntoView({behavior:'smooth'})}return}const drop=e.target.closest('[data-drop]');if(drop){drop.disabled=true;void dropSearch(Number(drop.dataset.drop))}});
+ const del=e.target.closest('[data-delete]');if(del)return removeListing(del.dataset.delete);const apply=e.target.closest('[data-apply]');if(apply){const item=state.searches[Number(apply.dataset.apply)];if(item){const restored=normalizeStoredSearch(item);state.filters=restored.filters;state.countries=Array.isArray(item.countries)?item.countries.filter(code=>COUNTRIES.some(([valid])=>valid===code)):[];state.radius=restored.radius;state.radiusName='';void saveCountries({notify:false});renderInputs();renderRadius();showView('home');restoreAnchorPending=false;$('resultsSection').scrollIntoView({behavior:'smooth'})}return}const drop=e.target.closest('[data-drop]');if(drop){drop.disabled=true;void dropSearch(Number(drop.dataset.drop))}});
  document.addEventListener('keydown',e=>{const card=e.target.closest?.('[data-open]');if(card&&(e.key==='Enter'||e.key===' ')&&!e.target.closest('button,a,input,select,textarea')){e.preventDefault();void openListing(card.dataset.open,{guard:()=>card.isConnected})}});
  $('swipeHome').addEventListener('click',()=>showView('home'));$('swipeFavorite').addEventListener('click',()=>{const arr=filtered();if(arr.length)toggleFavorite(arr[state.swipeIndex].id)});$('swipeHelp').addEventListener('click',showTutorial);$('swipeDone').addEventListener('click',dismissTutorial);$('swipeTutorialBack').addEventListener('click',hideTutorial);
  let pointer=null;const swipe=$('swipeCard');swipe.addEventListener('pointerdown',e=>{if(!$('swipeTutorial').classList.contains('hidden'))return;e.preventDefault();pointer={x:e.clientX,y:e.clientY};swipe.setPointerCapture(e.pointerId)});swipe.addEventListener('pointerup',e=>{if(!pointer)return;e.preventDefault();const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;if(Math.max(Math.abs(dx),Math.abs(dy))<48)return;swipeAction(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down')});

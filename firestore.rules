@@ -37,6 +37,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function accountCanWrite() {
+      let path = /databases/$(database)/documents/accountRestrictions/$(request.auth.uid);
+      return isAuthenticated() && (!exists(path) || get(path).data.get('active', false) != true);
+    }
+
     function isVerified() {
       return isAuthenticated() && request.auth.token.email_verified == true;
     }
@@ -64,11 +69,12 @@ service cloud.firestore {
       return url.matches(pattern) && url.size() <= 2048;
     }
 
-    function isValidImages(data, listingId) {
+    function isValidImages(data, listingId, allowReplacement) {
       let images = data.images;
       let count = images.size();
       let pattern = 'https://firebasestorage[.]googleapis[.]com/v0/b/limba-auto[.]firebasestorage[.]app/o/listings%2F'
-        + data.uid + '%2F' + listingId + '%2F(clean-)?[0-5][.](jpg|png|webp)[?].*';
+        + data.uid + '%2F' + listingId + '%2F'
+        + (allowReplacement ? '((clean-)?[0-5][.](jpg|png|webp)|replace-[a-f0-9-]{36}[.]jpg)' : '(clean-)?[0-5][.](jpg|png|webp)') + '[?].*';
       return images is list && count >= 1 && count <= 6
         && data.image == images[0]
         && isValidImageUrl(images[0], pattern)
@@ -177,10 +183,10 @@ service cloud.firestore {
         && data.sellerType in ['privateSeller', 'dealer'];
     }
 
-    function isValidListing(data, listingId) {
+    function isValidListing(data, listingId, allowReplacement) {
       return hasListingFields(data) && hasValidListingText(data) && hasValidListingSpecs(data)
         && data.createdAt is timestamp
-        && isValidImages(data, listingId)
+        && isValidImages(data, listingId, allowReplacement)
         && (!('photoDetails' in data) || isValidPhotoDetails(data.photoDetails, data.images.size()))
         && (!('batteryReport' in data) || (
           data.batteryReport is map && isValidBatteryReport(data.batteryReport)
@@ -311,7 +317,8 @@ service cloud.firestore {
         && data.createdAt is timestamp
         && data.createdAt == request.time
         && exists(/databases/$(database)/documents/listings/$(data.listingId))
-        && get(/databases/$(database)/documents/listings/$(data.listingId)).data.status == 'active';
+        && get(/databases/$(database)/documents/listings/$(data.listingId)).data.status == 'active'
+        && get(/databases/$(database)/documents/listings/$(data.listingId)).data.uid != request.auth.uid;
     }
 
     // =============================================================
@@ -428,7 +435,8 @@ service cloud.firestore {
     }
 
     function canReviewDealerApplication(known, data) {
-      return isDealerAdmin() && known.status == 'pending'
+      let release = /databases/$(database)/documents/marketplaceRelease/v1_9;
+      return isDealerAdmin() && (!exists(release) || get(release).data.get('auditedDealerReviewsEnabled', false) != true) && known.status == 'pending'
         && data.status in ['approved', 'rejected']
         && data.reviewerUid == request.auth.uid && data.updatedAt == request.time
         && data.diff(known).affectedKeys().hasOnly(['status', 'reviewerUid', 'updatedAt']);
@@ -437,12 +445,12 @@ service cloud.firestore {
     match /dealerApplications/{uid} {
       allow get: if isOwner(uid) || isDealerAdmin();
       allow list: if isDealerAdmin() && request.query.limit <= 50;
-      allow create: if isOwner(uid) && isDealerApplicant(request.resource.data)
+      allow create: if accountCanWrite() && isOwner(uid) && isDealerApplicant(request.resource.data)
         && request.resource.data.createdAt == request.time
         && ((isVerified() && request.resource.data.status == 'pending')
           || (!isVerified() && request.resource.data.status == 'verificationRequired'));
-      allow update: if (isOwner(uid) && canSubmitDealerApplication(resource.data, request.resource.data))
-        || canReviewDealerApplication(resource.data, request.resource.data);
+      allow update: if accountCanWrite() && ((isOwner(uid) && canSubmitDealerApplication(resource.data, request.resource.data))
+        || (!isOwner(uid) && canReviewDealerApplication(resource.data, request.resource.data)));
     }
 
     match /marketplaceSecurity/enforcement {
@@ -453,23 +461,37 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    // Server-owned, bounded JPEG thumbnails; no bearer download tokens.
+    match /dealerMedia/{uid} {
+      allow get: if isOwner(uid) || (hasDealerApproval(uid)
+        && get(/databases/$(database)/documents/dealerProfiles/$(uid)).data.published == true
+        && (!exists(/databases/$(database)/documents/accountRestrictions/$(uid))
+          || get(/databases/$(database)/documents/accountRestrictions/$(uid)).data.active != true));
+      allow write: if false;
+    }
+
+    // Server-only administrative records; read through scoped callables only.
+    match /dealerRevocationProposals/{uid} { allow read, write: if false; }
+    match /dealerPackageAssignments/{uid} { allow read, write: if false; }
+    match /dealerPackageCatalog/{id} { allow read, write: if false; }
+
     match /dealerProfiles/{uid} {
       allow get: if isOwner(uid) || (resource.data.published == true && hasDealerApproval(uid));
-      allow create, update: if isVerified() && isOwner(uid) && hasDealerApproval(uid)
+      allow create, update: if accountCanWrite() && isVerified() && isOwner(uid) && hasDealerApproval(uid)
         && isValidDealerProfile(request.resource.data, uid);
     }
 
     match /users/{uid}/listingDrafts/current {
       allow get: if isVerified() && isOwner(uid);
-      allow create: if isVerified() && isOwner(uid) && isValidListingDraft(request.resource.data)
+      allow create: if accountCanWrite() && isVerified() && isOwner(uid) && isValidListingDraft(request.resource.data)
         && request.resource.data.state == 'open' && request.resource.data.revision == 1;
-      allow update: if isVerified() && isOwner(uid)
+      allow update: if accountCanWrite() && isVerified() && isOwner(uid)
         && canUpdateListingDraft(resource.data, request.resource.data, uid);
     }
 
     // Only the verified owner can consume a prepared upload, atomically with creation.
     match /listingUploads/{listingId} {
-      allow update: if isVerified() && isOwner(resource.data.uid)
+      allow update: if accountCanWrite() && isVerified() && isOwner(resource.data.uid)
         && resource.data.used == false && resource.data.expiresAt > request.time
         && request.resource.data.used == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
@@ -484,7 +506,7 @@ service cloud.firestore {
         && canSetSellerType(data)
         && data.createdAt == request.time
         && !hasModerationHold(listingId)
-        && isValidListing(data, listingId)
+        && isValidListing(data, listingId, false)
         && (hasPreparedPhotos(data, listingId)
           || (!requiresSecureWrites() && !exists(/databases/$(database)/documents/listingUploads/$(listingId))));
     }
@@ -492,8 +514,8 @@ service cloud.firestore {
     match /listings/{listingId} {
       // Public marketplace reads are explicitly limited to active listings.
       allow read: if canReadListing(resource.data);
-      allow create: if canCreateListing(request.resource.data, listingId);
-      allow update: if isVerified()
+      allow create: if accountCanWrite() && canCreateListing(request.resource.data, listingId);
+      allow update: if accountCanWrite() && isVerified()
         && isOwner(resource.data.uid)
         && uidNotModified()
         && request.resource.data.createdAt == resource.data.createdAt
@@ -503,8 +525,8 @@ service cloud.firestore {
         && (canSetSellerType(request.resource.data)
           || (request.resource.data.status in ['paused', 'sold']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])))
-        && isValidListing(request.resource.data, listingId);
-      allow delete: if isVerified() && isOwner(resource.data.uid);
+        && isValidListing(request.resource.data, listingId, true);
+      allow delete: if accountCanWrite() && isVerified() && isOwner(resource.data.uid);
 
       match /priceHistory/{eventId} {
         allow read: if canReadListing(get(/databases/$(database)/documents/listings/$(listingId)).data);
@@ -526,29 +548,34 @@ service cloud.firestore {
 
     match /users/{uid}/notifications/{notificationId} {
       allow read: if isOwner(uid);
-      allow update: if isOwner(uid) && isValidNotificationRead(request.resource.data, resource.data);
+      allow update: if accountCanWrite() && isOwner(uid) && isValidNotificationRead(request.resource.data, resource.data);
     }
 
     match /users/{uid}/favorites/{listingId} {
       allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid)
+      allow create, update: if accountCanWrite() && isOwner(uid)
         && isValidFavorite(request.resource.data, listingId);
-      allow delete: if isOwner(uid);
+      allow delete: if accountCanWrite() && isOwner(uid);
     }
 
     match /users/{uid}/data/{dataId} {
       allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid)
+      allow create, update: if accountCanWrite() && isOwner(uid)
         && dataId == 'searches'
         && isValidSearches(request.resource.data);
-      allow create, update: if isOwner(uid)
+      allow create, update: if accountCanWrite() && isOwner(uid)
         && dataId == 'preferences'
         && isValidPreferences(request.resource.data);
-      allow delete: if isOwner(uid) && dataId in ['searches', 'preferences'];
+      allow create, update: if accountCanWrite() && isOwner(uid) && isVerified()
+        && dataId == 'priceAlerts'
+        && request.resource.data.keys().hasAll(['enabled', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['enabled', 'updatedAt'])
+        && request.resource.data.enabled is bool && request.resource.data.updatedAt == request.time;
+      allow delete: if accountCanWrite() && isOwner(uid) && dataId in ['searches', 'preferences', 'priceAlerts'];
     }
 
     match /reports/{reportId} {
-      allow create: if isVerified()
+      allow create: if accountCanWrite() && isVerified()
         && !requiresSecureWrites()
         && isValidReport(request.resource.data, reportId);
       // Reports are immutable and reviewed only through trusted tooling.

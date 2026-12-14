@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Limba Auto",
+  "short_name": "Limba",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c2838",
+  "theme_color": "#0c2838",
+  "icons": [
+    {
+      "src": "assets/limba/logos/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

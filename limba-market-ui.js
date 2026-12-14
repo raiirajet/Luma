@@ -192,10 +192,12 @@ export function createLimbaMarketplace(api) {
     <button type="button" class="${tab === 'messages' ? 'primary-btn' : 'outline-btn'}" id="marketChatTab">${h(L('messages'))}</button>
     <button type="button" class="${tab === 'notifications' ? 'primary-btn' : 'outline-btn'}" id="marketNotificationsTab">${h(L('notifications'))}</button>
    </div>
+   ${tab === 'notifications' ? `<label class="market-listing-section"><input type="checkbox" id="priceAlertPreference" disabled> ${h(L('priceDrop'))} · ${h(L('notifications'))} <small id="priceAlertAvailability" role="status"></small></label>` : ''}
    <div class="market-list" id="${tab === 'messages' ? 'marketThreads' : 'marketNotifications'}" aria-live="polite"><p>${h(L('loading'))}</p></div>`);
   el('marketChatTab').addEventListener('click', () => openInbox('messages'));
   el('marketNotificationsTab').addEventListener('click', () => openInbox('notifications'));
   if (tab === 'notifications') {
+   void connectPriceAlertPreference();
    renderNotifications();
    return;
   }
@@ -208,7 +210,7 @@ export function createLimbaMarketplace(api) {
    target.innerHTML = snapshot.empty ? `<p>${h(L('chatEmpty'))}</p>` : snapshot.docs.map(doc => {
     const thread = doc.data();
     return `<button type="button" class="market-list-row" data-thread="${h(doc.id)}">
-     <strong>${h(thread.listingTitle)}</strong><span>${h(thread.lastMessage || '')}</span>
+     <strong>${h(thread.listingTitle)}${thread.lastSenderUid && thread.lastSenderUid !== state.user.uid && Number(thread.messageSequence) > Number((state.user.uid === thread.buyerUid ? thread.buyerReadSequence : thread.sellerReadSequence) || 0) ? ` · ${h(L('chatUnread'))}` : ''}</strong><span>${h(thread.lastMessage || '')}</span>
      <small>${h(dateText(thread.updatedAt))}</small></button>`;
    }).join('');
   }, () => { if (target.isConnected) target.textContent = L('featureUnavailable'); }));
@@ -218,6 +220,28 @@ export function createLimbaMarketplace(api) {
   });
  }
 
+ async function connectPriceAlertPreference() {
+  const control = el('priceAlertPreference'), uid = state.user?.uid;
+  if (!control || !uid || state.user?.emailVerified !== true) return;
+  const m = state.fb.modules, ref = documentRef('users', uid, 'data', 'priceAlerts');
+  const current = () => control.isConnected && state.user?.uid === uid;
+  try {
+   const [snapshot, release] = await Promise.all([m.getDocFromServer(ref), m.getDocFromServer(documentRef('marketplaceRelease', 'v1_9'))]);
+   if (!current()) return;
+   let enabled = snapshot.data()?.enabled === true;
+   const available = release.data()?.priceAlertsEnabled === true;
+   el('priceAlertAvailability').textContent = available ? '' : L('featureUnavailable');
+   control.checked = enabled; control.disabled = !available && !enabled;
+   control.onchange = async () => {
+    if (!current()) return;
+    const requested = control.checked; control.disabled = true;
+    try { await m.setDoc(ref, {enabled:requested, updatedAt:m.serverTimestamp()}); enabled = requested; }
+    catch { if (current()) toast(L('featureUnavailable')); }
+    finally { if (current()) { control.checked = enabled; control.disabled = !available && !enabled; } }
+   };
+  } catch { if (current()) toast(L('featureUnavailable')); }
+ }
+
  function renderNotifications() {
   const target = el('marketNotifications');
   if (!target) return;
@@ -225,7 +249,7 @@ export function createLimbaMarketplace(api) {
   if (!notifications) return;
   target.innerHTML = notifications.length ? notifications.map(item =>
    `<button type="button" class="market-list-row ${item.read ? '' : 'market-unread'}" data-notice="${h(item.id)}">
-    <strong>${h(item.listingTitle)}</strong><span>${h(item.searchName)}</span>
+    <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.searchName)}</span>
     <small>${h(dateText(item.createdAt))}</small></button>`).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
   target.onclick = async event => {
    const row = event.target.closest('[data-notice]');
@@ -270,6 +294,7 @@ export function createLimbaMarketplace(api) {
   const verified = state.user.emailVerified;
   modal(`<button type="button" class="detail-back outline-btn" id="marketChatBack">${h(L(listingId ? 'backToAd' : 'chatBack'))}</button>
    <h2 id="modalTitle">${h(L('messages'))}</h2>
+   <button type="button" class="outline-btn hidden" id="marketOlder">${h(L('chatOlder'))}</button>
    <div id="marketMessageList" class="market-messages" role="log" aria-label="${h(L('messages'))}"><p>${h(L('loading'))}</p></div>
    <p id="marketChatStatus" role="status"></p>
    <form id="marketChatForm" class="market-compose">
@@ -315,27 +340,76 @@ export function createLimbaMarketplace(api) {
   }
   refreshThreadControls();
   let messagesStarted = false;
+  const older = el('marketOlder');
+  const history = new Map();
+  let cursor = null, loadingOlder = false, exhausted = false, requestedRead = 0;
+  const isCurrent = () => target.isConnected && state.user?.uid === uid;
+  const ordered = () => [...history.values()].sort((a,b) => {
+   const x=a.data().createdAt, y=b.data().createdAt;
+   return ((x?.seconds ?? 0)-(y?.seconds ?? 0)) || ((x?.nanoseconds ?? 0)-(y?.nanoseconds ?? 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
+  function renderMessages(preserve = false) {
+   if (!isCurrent()) return;
+   const height = target.scrollHeight, top = target.scrollTop;
+   const nearBottom = height - top - target.clientHeight < 45;
+   const read = Number((uid === thread?.buyerUid ? thread?.sellerReadSequence : thread?.buyerReadSequence) || 0);
+   const rows = ordered();
+   target.innerHTML = rows.length ? rows.map(doc => {
+    const message = doc.data(), own = message.senderUid === uid;
+    const receipt = own && Number.isSafeInteger(message.sequence) ? ` · ${h(L(read >= message.sequence ? 'chatRead' : 'chatSent'))}` : '';
+    return `<div class="market-message ${own ? 'mine' : ''}"><p>${h(message.text)}</p><small>${h(dateText(message.createdAt))}${receipt}</small></div>`;
+   }).join('') : `<p>${h(L('chatEmpty'))}</p>`;
+   if (preserve) target.scrollTop = top + target.scrollHeight - height;
+   else if (nearBottom) target.scrollTop = target.scrollHeight;
+   older.classList.toggle('hidden', !cursor || exhausted || history.size >= 1000);
+   older.disabled = loadingOlder;
+  }
+  function acknowledge() {
+   if (!isCurrent() || !thread || !verified || document.visibilityState !== 'visible' || !document.hasFocus() || target.scrollHeight-target.scrollTop-target.clientHeight >= 45) return;
+   const row = ordered().reverse().find(doc => doc.metadata?.fromCache === false && doc.data().senderUid !== uid && Number.isSafeInteger(doc.data().sequence));
+   if (!row) return;
+   const seq = row.data().sequence;
+   const read = Number((uid === thread.buyerUid ? thread.buyerReadSequence : thread.sellerReadSequence) || 0);
+   if (seq <= Math.max(read, requestedRead)) return;
+   requestedRead = seq;
+   void call('markListingChatRead', {threadId,messageId:row.id}).catch(() => {if(requestedRead === seq) requestedRead = 0;});
+  }
+  target.addEventListener('scroll', acknowledge, {passive:true});
+  window.addEventListener('focus', acknowledge);
+  panelStops.push(() => window.removeEventListener('focus', acknowledge));
+  const baseQuery = () => [collection('chatThreads', threadId, 'messages'), m.orderBy('createdAt', 'desc'), m.orderBy(m.documentId(), 'desc')];
+  older.addEventListener('click', async () => {
+   if (!isCurrent() || !cursor || loadingOlder || exhausted) return;
+   loadingOlder = true; older.disabled = true;
+   try {
+    const page = await m.getDocsFromServer(m.query(...baseQuery(), m.startAfter(cursor), m.limit(50)));
+    if (!isCurrent()) return;
+    for (const doc of page.docs) history.set(doc.id, doc);
+    if (page.docs.length) cursor = page.docs.at(-1);
+    exhausted = page.size < 50;
+    renderMessages(true);
+   } catch { if (isCurrent()) toast(L('featureUnavailable')); }
+   finally { loadingOlder = false; older.disabled = false; }
+  });
   function subscribeMessages() {
-   const query = m.query(collection('chatThreads', threadId, 'messages'), m.orderBy('createdAt', 'desc'), m.limit(50));
-   panelStops.push(m.onSnapshot(query, snapshot => {
-    if (!target.isConnected) return;
-    const nearBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 45;
-    target.innerHTML = snapshot.empty ? `<p>${h(L('chatEmpty'))}</p>` : snapshot.docs.slice().reverse().map(doc => {
-     const message = doc.data();
-     return `<div class="market-message ${message.senderUid === uid ? 'mine' : ''}">
-      <p>${h(message.text)}</p><small>${h(dateText(message.createdAt))}</small></div>`;
-    }).join('');
-    if (nearBottom) target.scrollTop = target.scrollHeight;
-   }, () => { if (target.isConnected) target.textContent = L('featureUnavailable'); }));
+   panelStops.push(m.onSnapshot(m.query(...baseQuery(), m.limit(50)), {includeMetadataChanges:true}, snapshot => {
+    if (!isCurrent()) return;
+    // Keep previous live windows so incoming messages cannot evict already loaded history.
+    for (const doc of snapshot.docs) history.set(doc.id, doc);
+    if (!cursor && !snapshot.metadata.fromCache && snapshot.docs.length) {cursor = snapshot.docs.at(-1); exhausted = snapshot.size < 50;}
+    if (history.size > 1050) {const rows = ordered(); for (const doc of rows.slice(0,rows.length-1000)) history.delete(doc.id); cursor=ordered()[0]; exhausted=false;}
+    renderMessages(); acknowledge();
+   }, () => { if (isCurrent()) {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');} }));
   }
   panelStops.push(m.onSnapshot(documentRef('chatThreads', threadId), snapshot => {
-   if (!target.isConnected) return;
+   if (!isCurrent()) return;
    thread = snapshot.exists() ? snapshot.data() : null;
    if (thread) el('modalTitle').textContent = thread.listingTitle;
-   else target.textContent = L('featureUnavailable');
+   else {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');}
    refreshThreadControls();
    if (thread && !messagesStarted) { messagesStarted = true; subscribeMessages(); }
-  }, () => { if (target.isConnected) target.textContent = L('featureUnavailable'); }));
+   else if (thread && history.size) {renderMessages(); acknowledge();}
+  }, () => { if (isCurrent()) {thread=null; history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden'); refreshThreadControls();} }));
 
   el('marketChatBack').addEventListener('click', () => {
    if (listingId) {
@@ -411,15 +485,17 @@ export function createLimbaMarketplace(api) {
   if (!target || !state.fb || car.isDemo || car.isPreview) return;
   const m = state.fb.modules;
   try {
-   const results = await m.getDocs(m.query(collection('listings', car.id, 'priceHistory'),
-    m.orderBy('changedAt', 'desc'), m.limit(30)));
+   const results = await m.getDocsFromServer(m.query(collection('listings', car.id, 'priceHistory'),
+    m.orderBy('changedAt', 'desc'), m.limit(50)));
    if (!target.isConnected) return;
    target.innerHTML = results.empty ? `<p>${h(L('priceHistoryEmpty'))}</p>` :
     `<ol class="price-history-list">${results.docs.map(doc => {
      const entry = doc.data();
+     const delta=Number.isFinite(entry.price)&&Number.isFinite(entry.previousPrice)?entry.price-entry.previousPrice:0;
+     const change=delta?` · ${delta>0?'+':'−'}${price(Math.abs(delta))}`:'';
      return `<li><time>${h(dateText(entry.changedAt))}</time>
       <span>${h(L('pricePrevious'))} ${h(price(entry.previousPrice))}</span>
-      <strong>${h(price(entry.price))}</strong></li>`;
+      <strong>${h(price(entry.price)+change)}</strong></li>`;
     }).join('')}</ol>`;
   } catch {
    if (target.isConnected) target.textContent = L('featureUnavailable');

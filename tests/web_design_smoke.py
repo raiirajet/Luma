@@ -1,0 +1,39 @@
+"""Real offline DOM preview at phone/tablet/desktop, with storage stub only."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root))
+from qa_browser import launch_chromium
+html=(root/'preview.html').read_text()
+with sync_playwright() as p:
+    browser=launch_chromium(p,headless=True,args=['--no-sandbox'])
+    for width,height in [(320,720),(390,844),(820,1180),(1440,900)]:
+        page=browser.new_page(viewport={'width':width,'height':height}, reduced_motion='reduce')
+        page.route('**/*',lambda route:route.abort())
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.evaluate('''() => { const data=new Map(); Object.defineProperty(window,'localStorage',{value:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)}}); const push=history.pushState.bind(history),replace=history.replaceState.bind(history);history.pushState=(s,t,u)=>push(s,t);history.replaceState=(s,t,u)=>replace(s,t); }''')
+        page.set_content(html,wait_until='domcontentloaded')
+        assert page.locator('#carGrid .car-card').count() == 1
+        for theme in ['light','dark','system']:
+            page.evaluate('(theme)=>setTheme(theme)',theme)
+            assert page.locator('html').get_attribute('data-theme') == (None if theme=='system' else theme)
+        page.evaluate("setTheme('dark')")
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()")=='#182632'
+        assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.car-card')).transitionDuration)<.001")
+        page.locator('#carGrid .card-details').first.click()
+        page.locator('#modalTitle').wait_for()
+        assert page.locator('#modal').is_visible()
+        assert page.evaluate("document.querySelector('main').inert && document.querySelector('#siteHeader').inert")
+        assert page.evaluate("document.activeElement.id==='modalClose'")
+        page.keyboard.press('Escape')
+        assert not page.locator('#modal').is_visible()
+        assert not page.evaluate("document.querySelector('main').inert")
+        for language in ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']:
+            page.evaluate('(lang)=>{state.locale=lang;applyTranslations();}',language)
+            assert page.locator('html').get_attribute('lang')==language
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,language)
+            assert page.locator('#carGrid .card-details').first.is_visible(),language
+        assert not errors, errors
+        print(f'PASS theme, detail modal, keyboard, 14-language layout {width}x{height}')
+        page.close()
+    browser.close()

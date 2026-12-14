@@ -27,18 +27,6 @@ import java.net.URI
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
-data class LimbaRadius(val placeId: String, val km: Int) {
-    fun request() = mapOf("placeId" to placeId, "km" to km)
-}
-
-data class LimbaPlace(val id: String, val name: String, val country: String, val region: String)
-data class LimbaSearchPage(val items: List<JSONObject>, val nextCursor: String?)
-data class LimbaDealerProfile(
-    val uid: String, val companyName: String, val country: String, val city: String,
-    val website: String, val published: Boolean
-)
-data class LimbaDealerStatistics(val views: Int, val inquiries: Int, val days: Int)
-
 /**
  * Shared Limba production backend, opt-in by supplying assets/firebase-config.json.
  * There are no administrator credentials or hidden passwords in the APK.
@@ -53,6 +41,7 @@ class LimbaFirebase(private val activity: Activity) {
     private var publicListener: ListenerRegistration? = null
     private var ownListener: ListenerRegistration? = null
     private var favoritesListener: ListenerRegistration? = null
+    private var closed = false
     private var authListener: FirebaseAuth.AuthStateListener? = null
     val ready: Boolean get() = auth != null && db != null && storage != null
 
@@ -68,7 +57,7 @@ class LimbaFirebase(private val activity: Activity) {
     fun watchAuth(onChanged: (FirebaseUser?) -> Unit) {
         val service = auth ?: return
         authListener?.let { service.removeAuthStateListener(it) }
-        val listener = FirebaseAuth.AuthStateListener { onChanged(it.currentUser) }
+        val listener = FirebaseAuth.AuthStateListener { if (!closed) onChanged(it.currentUser) }
         authListener = listener
         service.addAuthStateListener(listener)
     }
@@ -76,21 +65,21 @@ class LimbaFirebase(private val activity: Activity) {
     private fun asJson(snapshot: DocumentSnapshot): JSONObject {
         val item = JSONObject()
         item.put("id", snapshot.id)
-        for (key in listOf("uid","make","model","modelExtension","title","description","city","country","fuel",
+        for (key in listOf("category","uid","make","model","modelExtension","title","description","city","country","fuel",
             "transmission","body","condition","accidentStatus","conditionNote","engineName","serviceHistory","modificationNotes","documentNotes","sellerType",
             "contactEmail","image","status","placeId","customsStatus","customsCountry")) {
-            item.put(key, snapshot.getString(key) ?: "")
+            item.put(key, (snapshot.get(key) as? String).orEmpty())
         }
         for (key in listOf("year","mileage","power","price")) {
-            item.put(key, snapshot.getLong(key) ?: 0)
+            item.put(key, (snapshot.get(key) as? Number)?.toLong() ?: 0L)
         }
-        snapshot.getLong("engineCapacity")?.let {item.put("engineCapacity",it)}
-        snapshot.getTimestamp("createdAt")?.let { item.put("createdAt", it.toDate().time) }
+        (snapshot.get("engineCapacity") as? Number)?.toLong()?.let {item.put("engineCapacity",it)}
+        (snapshot.get("createdAt") as? Timestamp)?.let { item.put("createdAt", it.toDate().time) }
         for (key in listOf("photoDetails", "batteryReport")) {
             (snapshot.get(key) as? Map<*, *>)?.let { item.put(key, toJsonValue(it)) }
         }
         val images = JSONArray()
-        (snapshot.get("images") as? List<*>)?.forEach { images.put(it.toString()) }
+        (snapshot.get("images") as? List<*>)?.filterIsInstance<String>()?.forEach { images.put(it) }
         item.put("images", images)
         return item
     }
@@ -123,25 +112,30 @@ class LimbaFirebase(private val activity: Activity) {
         publicListener?.remove()
         publicListener = service.collection("listings").whereEqualTo("status","active")
             .limit(300).addSnapshotListener { snapshot, error ->
-                if (error != null) { onError(error.localizedMessage ?: "Firestore"); return@addSnapshotListener }
-                onChanged(snapshot?.documents?.mapNotNull { runCatching { asJson(it) }.getOrNull() } ?: emptyList())
+                if (closed) return@addSnapshotListener
+                if (error != null) { onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
+                onChanged(snapshot?.documents.orEmpty().filter { it.get("category") == "vehicles" }.mapNotNull { runCatching { asJson(it) }.getOrNull() })
             }
     }
 
-    fun watchOwned(uid: String?, onChanged: (List<JSONObject>) -> Unit) {
+    fun watchOwned(uid: String?, onError: (String) -> Unit, onChanged: (List<JSONObject>) -> Unit) {
         ownListener?.remove(); ownListener = null
         if (uid.isNullOrBlank() || db == null) { onChanged(emptyList()); return }
         ownListener = db.collection("listings").whereEqualTo("uid",uid)
-            .limit(100).addSnapshotListener { snapshot, _ ->
-                onChanged(snapshot?.documents?.mapNotNull { runCatching { asJson(it) }.getOrNull() } ?: emptyList())
+            .limit(100).addSnapshotListener { snapshot, error ->
+                if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
+                if (error != null) { onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
+                onChanged(snapshot?.documents.orEmpty().filter { it.get("category") == "vehicles" }.mapNotNull { runCatching { asJson(it) }.getOrNull() })
             }
     }
 
-    fun watchFavorites(uid: String?, onChanged: (Set<String>) -> Unit) {
+    fun watchFavorites(uid: String?, onError: (String) -> Unit, onChanged: (Set<String>) -> Unit) {
         favoritesListener?.remove(); favoritesListener = null
         if (uid.isNullOrBlank() || db == null) { onChanged(emptySet()); return }
         favoritesListener = db.collection("users").document(uid).collection("favorites")
-            .addSnapshotListener { snapshot, _ ->
+            .addSnapshotListener { snapshot, error ->
+                if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
+                if (error != null) { onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
                 onChanged(snapshot?.documents?.map { it.id }?.toSet() ?: emptySet())
             }
     }
@@ -170,7 +164,7 @@ class LimbaFirebase(private val activity: Activity) {
             return null
         }
         return query.addSnapshotListener { snapshot, error ->
-            if (auth?.currentUser?.uid != uid) return@addSnapshotListener
+            if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
             val rows = snapshot?.documents.orEmpty().map(::featureDocument)
             done(if (reverse) rows.asReversed() else rows, error?.let { it.localizedMessage ?: "Firestore read failed" })
         }
@@ -188,12 +182,14 @@ class LimbaFirebase(private val activity: Activity) {
         val uid = auth?.currentUser?.uid
         service.collection("listings").document(id).get(source)
             .addOnSuccessListener { snapshot ->
-                if (auth?.currentUser?.uid == uid) {
-                    if (snapshot.exists()) done(asJson(snapshot), null)
+                if (!closed && auth?.currentUser?.uid == uid) {
+                    if (snapshot.exists() && snapshot.get("category") == "vehicles") {
+                        runCatching { asJson(snapshot) }.fold({ done(it, null) }, { done(null, "Listing unavailable") })
+                    }
                     else done(null, "Listing unavailable")
                 }
             }.addOnFailureListener { error ->
-                if (auth?.currentUser?.uid == uid) done(null, error.localizedMessage ?: "Listing unavailable")
+                if (!closed && auth?.currentUser?.uid == uid) done(null, error.localizedMessage ?: "Listing unavailable")
             }
     }
 
@@ -207,10 +203,15 @@ class LimbaFirebase(private val activity: Activity) {
             }.addOnFailureListener { done(false) }
     }
 
+    private var searchEndpoint = "searchListings"
+
     fun getSearchEnabled(onResult: (Boolean) -> Unit) {
         val ref = db?.collection("marketplaceRelease")?.document("v1_9") ?: return onResult(false)
         ref.get(Source.SERVER).addOnCompleteListener { task ->
-            onResult(task.isSuccessful && task.result.getBoolean("searchEnabled") == true)
+            val elastic = task.isSuccessful && task.result.getBoolean("searchEnabled") == true
+            val firestore = task.isSuccessful && task.result.getBoolean("firestoreSearchEnabled") == true
+            searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
+            onResult(elastic || firestore)
         }
     }
 
@@ -230,11 +231,82 @@ class LimbaFirebase(private val activity: Activity) {
         val data = mutableMapOf<String, Any>("filters" to filters, "countries" to countries.sorted(), "sort" to sort)
         radius?.let { data["radius"] = it.request() }
         cursor?.let { data["cursor"] = it }
-        marketplaceObject("searchListings", data) { result -> onResult(result.mapCatching { payload ->
+        marketplaceObject(searchEndpoint, data) { result -> onResult(result.mapCatching { payload ->
             val items = payload.getJSONArray("items")
             LimbaSearchPage(List(items.length()) { items.getJSONObject(it) },
                 payload.optString("nextCursor").takeUnless { it.isBlank() || payload.isNull("nextCursor") })
         }) }
+    }
+
+    fun reorderListingPhotos(id: String, expected: List<String>, order: List<Int>, done: (Result<JSONObject>) -> Unit) {
+        marketplaceObject("reorderListingPhotos", mapOf("listingId" to id, "expected" to expected, "order" to order), done)
+    }
+
+    // Feature flags must be read from the server, never a stale local cache.
+    fun rulePhotoPath(url: String): String? = storage?.reference?.bucket?.let { LimbaMediaPolicy.rulePhotoPath(url, it) }
+
+    fun readRulePhoto(path: String, done: (ByteArray?) -> Unit) {
+        val uid = auth?.currentUser?.uid
+        val ref = storage?.reference?.child(path) ?: return done(null)
+        ref.getBytes(5L * 1024 * 1024).addOnSuccessListener { bytes ->
+            if (!closed && auth?.currentUser?.uid == uid) done(bytes)
+            else bytes.fill(0)
+        }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
+    }
+
+    fun mediaEnabled(flag: String, done: (Boolean) -> Unit) {
+        require(flag in setOf("photoReplacementEnabled", "dealerMediaEnabled"))
+        val uid = auth?.currentUser?.uid ?: return done(false)
+        val ref = db?.collection("marketplaceRelease")?.document("v1_9") ?: return done(false)
+        ref.get(Source.SERVER).addOnCompleteListener { task ->
+            if (!closed && auth?.currentUser?.uid == uid) done(task.isSuccessful && task.result.getBoolean(flag) == true)
+        }
+    }
+
+    private fun mediaCall(uid: String, name: String, fields: Map<String, Any>, uri: Uri?, done: (Result<JSONObject>) -> Unit) {
+        if (closed || auth?.currentUser?.uid != uid) return
+        // Decoding can be expensive. Do not perform it on the UI thread.
+        Thread {
+            val payload = runCatching {
+                fields.toMutableMap().apply {
+                    if (uri != null) {
+                        val bytes = compress(uri)
+                        try { put("mimeType", "image/jpeg"); put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP)) }
+                        finally { bytes.fill(0) }
+                    }
+                }
+            }
+            activity.runOnUiThread {
+                if (!closed && auth?.currentUser?.uid == uid) {
+                    payload.fold({ marketplaceObject(name, it) { result ->
+                        if (!closed && auth?.currentUser?.uid == uid) done(result)
+                    } }, { done(Result.failure(it)) })
+                }
+            }
+        }.start()
+    }
+
+    fun changeListingPhoto(uid: String, id: String, expected: List<String>, slot: Int, operation: String,
+                           uri: Uri?, done: (Result<JSONObject>) -> Unit) {
+        if (!isDocumentId(id) || !LimbaMediaPolicy.valid(expected.size, slot, operation, uri != null))
+            return done(Result.failure(IllegalArgumentException("Invalid photo operation")))
+        mediaCall(uid, "replaceListingPhoto", mapOf("listingId" to id, "expected" to expected,
+            "slot" to slot, "operation" to operation), uri, done)
+    }
+
+    fun getDealerMedia(uid: String, done: (Result<Map<String, String>>) -> Unit) {
+        val viewer = auth?.currentUser?.uid
+        val ref = db?.takeIf { isDocumentId(uid) }?.collection("dealerMedia")?.document(uid)
+            ?: return done(Result.failure(IllegalArgumentException("Company media unavailable")))
+        ref.get(Source.SERVER).addOnSuccessListener { snapshot ->
+            if (!closed && viewer == auth?.currentUser?.uid) done(Result.success(
+                LimbaMediaPolicy.dealerSlots.associateWith { snapshot.getString(it).orEmpty() }))
+        }.addOnFailureListener { if (!closed && viewer == auth?.currentUser?.uid) done(Result.failure(it)) }
+    }
+
+    fun changeDealerMedia(uid: String, slot: String, uri: Uri?, done: (Result<JSONObject>) -> Unit) {
+        if (slot !in LimbaMediaPolicy.dealerSlots) return done(Result.failure(IllegalArgumentException("Invalid media slot")))
+        mediaCall(uid, "setDealerMedia", mapOf("slot" to slot, "remove" to (uri == null), "expectedUid" to uid), uri, done)
     }
 
     fun lookupListingPlaces(query: String, country: String?, onResult: (Result<List<LimbaPlace>>) -> Unit) {
@@ -290,9 +362,10 @@ class LimbaFirebase(private val activity: Activity) {
 
     fun getDealerStatistics(days: Int, onResult: (Result<LimbaDealerStatistics>) -> Unit) {
         val uid = auth?.currentUser?.uid
-        marketplaceObject("getDealerStatistics", mapOf("days" to days)) { result ->
+        marketplaceObject("getDealerStatistics", mapOf("days" to days, "includeDaily" to true)) { result ->
             if (uid == auth?.currentUser?.uid) onResult(result.mapCatching {
-                LimbaDealerStatistics(it.getInt("views"), it.getInt("inquiries"), it.getInt("days"))
+                LimbaDealerStatistics(it.getInt("views"), it.getInt("inquiries"), it.getInt("days"),
+                    it.optJSONArray("daily")?.let { daily -> List(daily.length()) { i -> daily.getJSONObject(i).let { row -> LimbaDealerDay(row.getString("date"), row.getInt("views"), row.getInt("inquiries")) } } }.orEmpty())
             })
         }
     }
@@ -320,20 +393,68 @@ class LimbaFirebase(private val activity: Activity) {
             return null
         }
         return service.collection("chatThreads").document(threadId).addSnapshotListener { snapshot, error ->
-            if (auth?.currentUser?.uid != uid) return@addSnapshotListener
+            if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
             if (snapshot?.exists() == true) done(featureDocument(snapshot), null)
             else done(null, error?.localizedMessage ?: "Conversation unavailable")
         }
     }
 
+    private fun messageDocument(snapshot: DocumentSnapshot, confirmed: Boolean): JSONObject = featureDocument(snapshot).apply {
+        val at = snapshot.getTimestamp("createdAt")
+        put("createdAtSeconds", at?.seconds ?: 0L)
+        put("createdAtNanos", at?.nanoseconds ?: 0)
+        put("serverConfirmed", confirmed)
+    }
+
+    private fun messageQuery(threadId: String): Query? = db?.collection("chatThreads")?.document(threadId)?.collection("messages")
+        ?.orderBy("createdAt", Query.Direction.DESCENDING)?.orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
+
     fun watchMessages(threadId: String, done: (List<JSONObject>, String?) -> Unit): ListenerRegistration? {
-        if (!isDocumentId(threadId)) {
-            done(emptyList(), "Conversation unavailable")
-            return null
+        val uid = auth?.currentUser?.uid
+        val query = if (isDocumentId(threadId)) messageQuery(threadId) else null
+        if (uid == null || query == null) { done(emptyList(), "Conversation unavailable"); return null }
+        return query.limit(50).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
+            if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
+            val rows = snapshot?.documents.orEmpty().map { messageDocument(it, !it.metadata.isFromCache && !it.metadata.hasPendingWrites()) }
+            done(rows.asReversed(), error?.localizedMessage)
         }
-        val query = db?.collection("chatThreads")?.document(threadId)?.collection("messages")
-            ?.orderBy("createdAt", Query.Direction.DESCENDING)?.limit(100)
-        return watchQuery(query, reverse = true, done = done)
+    }
+
+    fun olderMessages(threadId: String, beforeId: String, done: (List<JSONObject>, String?) -> Unit) {
+        val uid = auth?.currentUser?.uid
+        val query = if (isDocumentId(threadId) && isDocumentId(beforeId)) messageQuery(threadId) else null
+        val ref = db?.collection("chatThreads")?.document(threadId)?.collection("messages")?.document(beforeId)
+        if (uid == null || query == null || ref == null) return done(emptyList(), "Conversation unavailable")
+        ref.get(Source.SERVER).addOnSuccessListener { anchor ->
+            if (closed || auth?.currentUser?.uid != uid) return@addOnSuccessListener
+            if (!anchor.exists()) return@addOnSuccessListener done(emptyList(), "Message unavailable")
+            query.startAfter(anchor).limit(50).get(Source.SERVER).addOnSuccessListener { page ->
+                if (!closed && auth?.currentUser?.uid == uid) done(page.documents.map { messageDocument(it, true) }.asReversed(), null)
+            }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(emptyList(), it.localizedMessage ?: "Read failed") }
+        }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(emptyList(), it.localizedMessage ?: "Read failed") }
+    }
+
+    fun markListingChatRead(threadId: String, messageId: String, done: (String?) -> Unit) =
+        callFeature("markListingChatRead", mapOf("threadId" to threadId, "messageId" to messageId), done)
+
+    fun readPriceAlertPreference(done: (Boolean, Boolean, String?) -> Unit) {
+        val uid = auth?.currentUser?.uid ?: return done(false, false, "Sign in required")
+        val ref = accountCollection("data")?.document("priceAlerts") ?: return done(false, false, "Firestore unavailable")
+        val release = db?.collection("marketplaceRelease")?.document("v1_9") ?: return done(false, false, "Firestore unavailable")
+        ref.get(Source.SERVER).addOnSuccessListener { row ->
+            if (closed || auth?.currentUser?.uid != uid) return@addOnSuccessListener
+            release.get(Source.SERVER).addOnSuccessListener { flag ->
+                if (!closed && auth?.currentUser?.uid == uid) done(row.getBoolean("enabled") == true, flag.getBoolean("priceAlertsEnabled") == true, null)
+            }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(false, false, it.localizedMessage ?: "Read failed") }
+        }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(false, false, it.localizedMessage ?: "Read failed") }
+    }
+
+    fun writePriceAlertPreference(enabled: Boolean, done: (String?) -> Unit) {
+        val uid = auth?.currentUser?.uid ?: return done("Sign in required")
+        val ref = accountCollection("data")?.document("priceAlerts") ?: return done("Firestore unavailable")
+        ref.set(mapOf("enabled" to enabled, "updatedAt" to FieldValue.serverTimestamp()))
+            .addOnSuccessListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
+            .addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(it.localizedMessage ?: "Write failed") }
     }
 
     fun watchNotifications(done: (List<JSONObject>, String?) -> Unit): ListenerRegistration? =
@@ -353,7 +474,7 @@ class LimbaFirebase(private val activity: Activity) {
             return null
         }
         return searches.addSnapshotListener { snapshot, error ->
-            if (auth?.currentUser?.uid != uid) return@addSnapshotListener
+            if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
             val items = (snapshot?.get("items") as? List<*>).orEmpty()
                 .filterIsInstance<Map<*, *>>().map { toJsonValue(it) as JSONObject }
             done(items, error?.let { it.localizedMessage ?: "Firestore read failed" })
@@ -372,7 +493,7 @@ class LimbaFirebase(private val activity: Activity) {
             return null
         }
         return reference.addSnapshotListener { snapshot, error ->
-            if (auth?.currentUser?.uid != uid) return@addSnapshotListener
+            if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
             if (error != null) {
                 done(emptySet(), false, error.localizedMessage ?: "Could not load preferences")
                 return@addSnapshotListener
@@ -435,7 +556,7 @@ class LimbaFirebase(private val activity: Activity) {
         if (!isDocumentId(listingId)) return done(emptyList(), "Listing unavailable")
         val uid = auth?.currentUser?.uid
         service.collection("listings").document(listingId).collection("priceHistory")
-            .orderBy("changedAt", Query.Direction.DESCENDING).limit(50).get()
+            .orderBy("changedAt", Query.Direction.DESCENDING).limit(50).get(Source.SERVER)
             .addOnSuccessListener { snapshot ->
                 if (auth?.currentUser?.uid == uid) done(snapshot.documents.map(::featureDocument), null)
             }.addOnFailureListener { error ->
@@ -574,15 +695,12 @@ class LimbaFirebase(private val activity: Activity) {
         }.addOnFailureListener { done(emptyList(), it.localizedMessage ?: "Firebase request failed") }
     }
 
-    fun reviewDealer(uid: String, approved: Boolean, done: (String?) -> Unit) {
+    fun reviewDealer(uid: String, approved: Boolean, reason: String, done: (String?) -> Unit) {
         val reviewer = auth?.currentUser?.uid ?: return done("Sign in required")
-        if (!isDocumentId(uid)) return done("Invalid account")
-        val applicant = db?.collection("dealerApplications")?.document(uid) ?: return done("Firestore unavailable")
-        finish(applicant.update(mapOf(
-            "status" to if (approved) "approved" else "rejected",
-            "reviewerUid" to reviewer,
-            "updatedAt" to FieldValue.serverTimestamp(),
-        )), done)
+        if (!isDocumentId(uid) || uid == reviewer || reason.isBlank() || reason.length > 500) return done("Invalid decision")
+        val task = callMarketplace("reviewDealer", mapOf("uid" to uid, "decision" to if (approved) "approved" else "rejected", "reason" to reason)) ?: return done("Marketplace unavailable")
+        task.addOnSuccessListener { if (!closed && auth?.currentUser?.uid == reviewer) done(null) }
+            .addOnFailureListener { if (!closed && auth?.currentUser?.uid == reviewer) done(it.localizedMessage ?: "Firebase request failed") }
     }
 
     fun refreshVerification(done: (Boolean) -> Unit) {
@@ -714,6 +832,50 @@ class LimbaFirebase(private val activity: Activity) {
 
     private fun callMarketplace(name: String, data: Map<String, Any>): Task<HttpsCallableResult>? =
         secureFunctions?.getHttpsCallable(name)?.withTimeout(130, TimeUnit.SECONDS)?.call(data)
+
+    // Only callable endpoints; server enforces current claims and recent authentication.
+    fun adminCall(uid: String, name: String, args: Map<String, Any>, done: (JSONObject?) -> Unit) {
+        if (closed || auth?.currentUser?.uid != uid || name !in setOf(
+                "getPrivacyRoles", "listAdminCases", "lookupAdminAccount", "reviewDealer", "revokeDealer",
+                "reviewDeletion", "approveDeletion", "reviewReport", "releaseListingHold", "restrictAccount",
+                "getDealerPackage", "saveDealerPackage", "assignDealerPackage")) return done(null)
+        val task = callMarketplace(name, args) ?: return done(null)
+        task.addOnSuccessListener { response ->
+            if (!closed && auth?.currentUser?.uid == uid) done(toJsonValue(response.data) as? JSONObject)
+        }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
+    }
+
+    fun exportPersonalDataPage(uid: String, args: Map<String, Any>, done: (Result<Map<*, *>>) -> Unit) {
+        if (closed || auth?.currentUser?.uid != uid) return done(Result.failure(IllegalStateException("Account changed")))
+        val task = callMarketplace("exportPersonalData", args)
+            ?: return done(Result.failure(IllegalStateException("Privacy service unavailable")))
+        task.addOnSuccessListener { response ->
+            if (!closed && auth?.currentUser?.uid == uid) {
+                val page = response.data as? Map<*, *>
+                if (page == null) done(Result.failure(IllegalStateException("Invalid export response")))
+                else done(Result.success(page))
+            }
+        }.addOnFailureListener { error ->
+            if (!closed && auth?.currentUser?.uid == uid) done(Result.failure(error))
+        }
+    }
+
+    // The privacy service returns only the current authenticated account's request status.
+    fun privacyDeletionStatus(submit: Boolean, done: (String?, String?) -> Unit) {
+        val uid = auth?.currentUser?.uid ?: return done(null, "Sign in first")
+        val task = callMarketplace(if (submit) "requestAccountDeletion" else "getDeletionStatus",
+            if (submit) mapOf("confirm" to "DELETE_ACCOUNT") else emptyMap())
+            ?: return done(null, "Privacy service unavailable")
+        task.addOnSuccessListener { result ->
+            if (auth?.currentUser?.uid == uid && !closed) {
+                val status = (result.data as? Map<*, *>)?.get("status") as? String
+                if (status in setOf("none", "pending", "in_review", "approved", "processing", "completed")) done(status, null)
+                else done(null, "Invalid privacy response")
+            }
+        }.addOnFailureListener { error ->
+            if (auth?.currentUser?.uid == uid && !closed) done(null, error.localizedMessage ?: "Privacy request failed")
+        }
+    }
 
     private fun draftReference() = auth?.currentUser?.takeIf { it.isEmailVerified }?.let { user ->
         db?.collection("users")?.document(user.uid)?.collection("listingDrafts")?.document("current")
@@ -951,7 +1113,9 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     fun close() {
+        closed = true
         publicListener?.remove(); ownListener?.remove(); favoritesListener?.remove()
         authListener?.let { listener -> auth?.removeAuthStateListener(listener) }
+        publicListener = null; ownListener = null; favoritesListener = null; authListener = null
     }
 }

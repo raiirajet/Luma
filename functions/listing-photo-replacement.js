@@ -1,0 +1,97 @@
+const { randomUUID } = require('node:crypto');
+const { Timestamp } = require('firebase-admin/firestore');
+const { HttpsError } = require('firebase-functions/v2/https');
+const { verifiedUid, inputId } = require('./model');
+const { sanitizePhoto, consumeQuota, quota } = require('./marketplace-security');
+const MAX_BYTES = 5 * 1024 * 1024;
+const DAY = 86400000;
+const FILE = /^(?:(?:clean-)?[0-5]\.(?:jpg|png|webp)|replace-[a-f0-9-]{36}\.jpg)$/;
+function ownedPath(url, bucket, uid, id) {
+  try {
+    const u = new URL(url), prefix = `/v0/b/${bucket}/o/`;
+    if (u.origin !== 'https://firebasestorage.googleapis.com' || !u.pathname.startsWith(prefix)) return null;
+    const path = decodeURIComponent(u.pathname.slice(prefix.length));
+    const folder = `listings/${uid}/${id}/`;
+    return path.startsWith(folder) && FILE.test(path.slice(folder.length)) ? path : null;
+  } catch { return null; }
+}
+function replacementFields(listing, expected, slot, url, operation='replace') {
+  const images = listing?.images;
+  if (!Array.isArray(images) || images.length < 1 || images.length > 6 || new Set(images).size !== images.length || listing.image !== images[0] || !Array.isArray(expected) || expected.length !== images.length || expected.some((v,i)=>v!==images[i])) throw new HttpsError('aborted','Photos changed. Reload the listing.');
+  if (!['replace','add','remove'].includes(operation) || !Number.isInteger(slot) || slot<0 || (operation==='add' ? slot!==images.length || images.length>=6 : slot>=images.length) || (operation==='remove' && images.length===1)) throw new HttpsError('invalid-argument','Invalid photo position or count.');
+  const updated=[...images];
+  if(operation==='add') updated.push(url);
+  else if(operation==='remove') updated.splice(slot,1);
+  else updated[slot]=url;
+  const result={images:updated,image:updated[0]};
+  if (listing.photoDetails) {
+    result.photoDetails={};
+    for(let old=0;old<images.length;old++) {
+      if(old===slot && operation!=='add') continue;
+      const detail=listing.photoDetails[old];
+      if(detail) result.photoDetails[operation==='remove'&&old>slot?old-1:old]=detail;
+    }
+  }
+  return result;
+}
+function photoReplacementHandlers(db,bucket,{sanitize=sanitizePhoto}={}) {
+  async function replace(request) {
+    const uid=inputId(verifiedUid(request),'account'); const {listingId,expected,slot,mimeType,base64,operation='replace'}=request.data??{}; const id=inputId(listingId,'listing');
+    if (!['replace','add','remove'].includes(operation)||(operation!=='remove'&&(!['image/jpeg','image/png','image/webp'].includes(mimeType)||typeof base64!=='string'||base64.length>4*Math.ceil(MAX_BYTES/3)))||!Array.isArray(expected)||expected.length>6||expected.some(x=>typeof x!=='string'||x.length>2048)) throw new HttpsError('invalid-argument','Invalid photo.');
+    const listing=db.doc(`listings/${id}`), restriction=db.doc(`accountRestrictions/${uid}`), hold=db.doc(`listingModeration/${id}`), release=db.doc('marketplaceRelease/v1_9'), enforcement=db.doc('marketplaceSecurity/enforcement');
+    const job=db.collection('photoReplacementJobs').doc(randomUUID()); const path=`listings/${uid}/${id}/replace-${job.id}.jpg`;
+    const token=randomUUID(); const canonical=`https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media`;
+    let ruleMode=false;
+    const photoURL=()=>ruleMode?canonical:`${canonical}&token=${token}`;
+    function check(row,r,h,f,e) {
+      if(f.get('photoReplacementEnabled')!==true || e.get('requirePipeline')!==true) throw new HttpsError('failed-precondition','Photo replacement is unavailable.');
+      if(!row.exists||row.get('uid')!==uid||row.get('category')!=='vehicles'||r.get('active')===true||h.exists) throw new HttpsError('permission-denied','Cannot replace photos.');
+      const fields=replacementFields(row.data(),expected,slot,photoURL(),operation);
+      if(!expected.every(x=>ownedPath(x,bucket.name,uid,id))) throw new HttpsError('failed-precondition','Listing photos need repair.');
+      return fields;
+    }
+    await db.runTransaction(async tx=>{
+      const [row,r,h,f,e,q]=await tx.getAll(listing,restriction,hold,release,enforcement,quota(db,uid,'photoReplacement'));
+      ruleMode=f.get('rulePhotoWritesEnabled')===true;
+      const fields=check(row,r,h,f,e); consumeQuota(tx,q,Date.now(),'photoReplacement',12,40);
+      const oldPath=operation==='add'?null:ownedPath(expected[slot],bucket.name,uid,id);
+      if(operation==='remove'){tx.update(listing,fields);tx.create(job,{uid,listingId:id,path:null,oldPath,state:'committed',cleanupAt:Timestamp.fromMillis(Date.now())});}
+      else tx.create(job,{uid,listingId:id,path,oldPath,state:'pending',cleanupAt:Timestamp.fromMillis(Date.now()+DAY)});
+    });
+    if(operation==='remove') return {ok:true};
+    const clean=await sanitize(Buffer.from(base64,'base64'),mimeType);
+    await bucket.file(path).save(clean,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:'image/jpeg',cacheControl:'private,no-store',metadata:ruleMode?{limbaRulePhoto:'true'}:{firebaseStorageDownloadTokens:token}}});
+    return db.runTransaction(async tx=>{
+      const [row,r,h,f,e,j]=await tx.getAll(listing,restriction,hold,release,enforcement,job);
+      if((f.get('rulePhotoWritesEnabled')===true)!==ruleMode)throw new HttpsError('aborted','Photo delivery mode changed. Reload the listing.');
+      if(j.get('state')!=='pending') throw new HttpsError('aborted','Photo upload expired.');
+      const fields=check(row,r,h,f,e);tx.update(listing,fields);tx.update(job,{state:'committed',cleanupAt:Timestamp.fromMillis(Date.now())});return {ok:true};
+    });
+  }
+  async function cleanup() {
+    const due=await db.collection('photoReplacementJobs').where('cleanupAt','<=',Timestamp.now()).orderBy('cleanupAt').limit(100).get();
+    for(const job of due.docs) {
+      // Fence a stale pending upload before removing its file. A callable is limited to 120s, well below the 24h expiry.
+      const candidate=await db.runTransaction(async tx=>{
+        const j=await tx.get(job.ref); if(!j.exists)return null; const d=j.data();
+        if(d.cleanupAt.toMillis()>Date.now())return null;
+        const [listing,enforcement]=await tx.getAll(db.doc(`listings/${d.listingId}`),db.doc('marketplaceSecurity/enforcement'));
+        if(enforcement.get('requirePipeline')!==true)return null;
+        const path=d.state==='committed'?d.oldPath:d.path;
+        if(d.state==='committed' && path===null){tx.delete(job.ref);return null;}
+        if(!path||!path.startsWith(`listings/${d.uid}/${d.listingId}/`)||!FILE.test(path.split('/').at(-1)))throw new Error('Invalid cleanup path');
+        const referenced=(listing.get('images')||[]).some(x=>ownedPath(x,bucket.name,d.uid,d.listingId)===path);
+        if(referenced){tx.delete(job.ref);return null;}
+        if(d.state==='pending')tx.update(job.ref,{state:'expired'});
+        return path;
+      });
+      if(!candidate)continue;
+      const file=bucket.file(candidate);
+      try {const [m]=await file.getMetadata();if(!m.generation)throw new Error('Missing generation');await file.delete({ifGenerationMatch:m.generation,ignoreNotFound:true});}
+      catch(e){if(Number(e.code)!==404)throw e;}
+      await job.ref.delete();
+    }
+  }
+  return {replace,cleanup};
+}
+module.exports={ownedPath,replacementFields,photoReplacementHandlers};

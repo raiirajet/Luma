@@ -7,6 +7,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { onDocumentCreated, onDocumentDeleted, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { HttpsError, onCall, onRequest } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { privacyModerationHandlers } = require('./privacy-moderation');
 const { marketHandlers } = require('./marketplace-security');
 const { chatHandlers } = require('./chat');
 const { processSearchJobsHandler, searchAlertHandler, trackListingHandler } = require('./alerts');
@@ -17,6 +18,12 @@ const {
   searchListingsHandler, syncListingSearchHandler,
 } = require('./listing-search');
 
+const { firestoreListingSearchHandler } = require('./firestore-listing-search');
+const { processPriceAlertsHandler } = require('./price-alerts');
+const { dealerMediaHandler } = require('./dealer-media');
+const { photoReplacementHandlers } = require('./listing-photo-replacement');
+const { reorderListingPhotosHandler } = require('./listing-photo-order');
+
 initializeApp();
 const db = getFirestore();
 const region = 'europe-west1';
@@ -24,12 +31,15 @@ const region = 'europe-west1';
 const enforceMarketplaceAppCheck = defineBoolean('ENFORCE_MARKETPLACE_APP_CHECK', { default: false });
 const callableOptions = { region, maxInstances: 10, enforceAppCheck: enforceMarketplaceAppCheck };
 const chat = chatHandlers(db);
+const privacy = privacyModerationHandlers(db, getAuth());
+const guarded = handler => request => privacy.accountGuard(request, handler);
 
-exports.startListingChat = onCall(callableOptions, chat.startListingChat);
-exports.sendListingMessage = onCall(callableOptions, chat.sendListingMessage);
-exports.setListingChatBlocked = onCall(callableOptions, chat.setListingChatBlocked);
-exports.reportListingChat = onCall(callableOptions, chat.reportListingChat);
-exports.setSavedSearchAlert = onCall(callableOptions, searchAlertHandler(db));
+exports.startListingChat = onCall(callableOptions, guarded(chat.startListingChat));
+exports.sendListingMessage = onCall(callableOptions, guarded(chat.sendListingMessage));
+exports.markListingChatRead = onCall(callableOptions, guarded(chat.markListingChatRead));
+exports.setListingChatBlocked = onCall(callableOptions, guarded(chat.setListingChatBlocked));
+exports.reportListingChat = onCall(callableOptions, guarded(chat.reportListingChat));
+exports.setSavedSearchAlert = onCall(callableOptions, guarded(searchAlertHandler(db)));
 
 exports.trackListingChanges = onDocumentWritten({
   region,
@@ -46,15 +56,30 @@ exports.processListingSearchAlerts = onSchedule({
   concurrency: 1,
 }, processSearchJobsHandler(db));
 
+exports.processPriceAlerts = onSchedule({
+  region, schedule: '* * * * *', timeoutSeconds: 120, maxInstances: 1, concurrency: 1,
+}, processPriceAlertsHandler(db));
+
 const securityRegion = 'europe-west6';
 const protectedOptions = { ...callableOptions, region: securityRegion };
 const market = marketHandlers(db, getStorage().bucket());
+// New operations remain inactive until a deliberate Firebase deployment.
+for (const name of ['exportPersonalData', 'requestAccountDeletion', 'getDeletionStatus', 'getPrivacyRoles',
+  'listAdminCases', 'lookupAdminAccount', 'reviewDealer', 'revokeDealer', 'getDealerPackage', 'saveDealerPackage', 'assignDealerPackage', 'reviewDeletion', 'approveDeletion', 'reviewReport', 'releaseListingHold', 'restrictAccount']) {
+  exports[name] = onCall(protectedOptions, privacy[name]);
+}
 
-exports.reserveListingUpload = onCall(protectedOptions, market.reserveListingUpload);
+
+const photoReplacement = photoReplacementHandlers(db, getStorage().bucket());
+exports.setDealerMedia = onCall({...protectedOptions,memory:'512MiB',concurrency:2,maxInstances:5,timeoutSeconds:120},guarded(dealerMediaHandler(db)));
+exports.replaceListingPhoto = onCall({...protectedOptions, memory:'512MiB', concurrency:2, maxInstances:5, timeoutSeconds:120}, guarded(photoReplacement.replace));
+exports.cleanupReplacedListingPhotos = onSchedule({region:securityRegion,schedule:'every 30 minutes',timeoutSeconds:540,maxInstances:1,concurrency:1},photoReplacement.cleanup);
+exports.reorderListingPhotos = onCall(protectedOptions, reorderListingPhotosHandler(db));
+exports.reserveListingUpload = onCall(protectedOptions, guarded(market.reserveListingUpload));
 exports.uploadListingPhoto = onCall({
   ...protectedOptions, memory: '512MiB', concurrency: 2, maxInstances: 5, timeoutSeconds: 120,
-}, market.uploadListingPhoto);
-exports.submitListingReport = onCall(protectedOptions, market.submitListingReport);
+}, guarded(market.uploadListingPhoto));
+exports.submitListingReport = onCall(protectedOptions, guarded(market.submitListingReport));
 exports.cleanupListingUploads = onSchedule({
   region: securityRegion, schedule: 'every 30 minutes', timeoutSeconds: 540, maxInstances: 1, concurrency: 1,
 }, market.cleanupUploads);
@@ -63,9 +88,9 @@ exports.cleanupDeletedListingPhotos = onDocumentDeleted({
 }, market.cleanupDeletedListing);
 
 const delivery = deliveryHandlers(db, getMessaging(), getAuth());
-exports.setAndroidPushRegistration = onCall(protectedOptions, delivery.setAndroidPushRegistration);
+exports.setAndroidPushRegistration = onCall(protectedOptions, guarded(delivery.setAndroidPushRegistration));
 exports.deleteAndroidPushRegistration = onCall(protectedOptions, delivery.deleteAndroidPushRegistration);
-exports.recordDealerListingView = onCall(protectedOptions, delivery.recordDealerListingView);
+exports.recordDealerListingView = onCall(protectedOptions, guarded(delivery.recordDealerListingView));
 exports.getDealerStatistics = onCall(protectedOptions, delivery.getDealerStatistics);
 exports.lookupListingPlaces = onCall(protectedOptions, lookupListingPlacesHandler());
 exports.renderListingShare = onRequest({ region, maxInstances: 10, timeoutSeconds: 10 }, delivery.renderListingShare);
@@ -76,6 +101,16 @@ exports.recordDealerInquiry = onDocumentCreated(chatDelivery, delivery.recordDea
 exports.deliverSearchMatchPush = onDocumentCreated({
   region, document: 'users/{uid}/notifications/{notificationId}', retry: true, maxInstances: 5,
 }, delivery.deliverSearchMatchPush);
+
+// Independent, bounded Firestore search; disabled until explicit staging approval.
+const firestoreSearch = firestoreListingSearchHandler(db);
+exports.searchListingsFirestore = onCall({ ...protectedOptions, maxInstances: 3, concurrency: 5, timeoutSeconds: 20 }, async request => {
+  const release = await db.doc('marketplaceRelease/v1_9').get();
+  if (release.get('firestoreSearchEnabled') !== true) {
+    throw new HttpsError('failed-precondition', 'Listing search is unavailable.', { reason: 'search-disabled' });
+  }
+  return firestoreSearch(request);
+});
 
 // Firebase resolves the secrets of every exported function during discovery.
 // A release without the paid search endpoint must never declare those secrets.

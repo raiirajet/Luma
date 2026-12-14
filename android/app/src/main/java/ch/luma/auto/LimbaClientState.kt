@@ -1,0 +1,29 @@
+package ch.luma.auto
+
+import java.text.Normalizer
+import java.util.Locale
+
+private val catalogAccents = Regex("[\u0300-\u036f]")
+private val catalogSeparators = Regex("[\\s._’'\\-]+")
+internal val brandAliases = mapOf(
+    "mercedes" to "Mercedes-Benz", "vw" to "Volkswagen", "mini cooper" to "Mini",
+    "landrover" to "Land Rover", "gtr" to "Nissan", "ssang yong" to "SsangYong"
+)
+internal fun normalizeCatalogName(value: String): String = Normalizer.normalize(value.trim(), Normalizer.Form.NFKD)
+    .replace(catalogAccents, "").replace(catalogSeparators, " ").lowercase(Locale.ROOT)
+
+internal val searchFilterLengths = mapOf(
+    "keyword" to 120, "make" to 35, "model" to 65, "priceTo" to 12, "yearFrom" to 4,
+    "mileageTo" to 12, "fuel" to 16, "transmission" to 16, "body" to 16, "sellerType" to 20,
+    "priceFrom" to 12, "yearTo" to 4, "mileageFrom" to 12, "powerFrom" to 10, "powerTo" to 10,
+    "engineTerm" to 80, "capacityFrom" to 10, "capacityTo" to 10
+)
+internal val legacySearchFields = mapOf(
+    "priceTo" to "maxPrice", "priceFrom" to "minPrice", "mileageFrom" to "minMileage",
+    "mileageTo" to "maxMileage", "powerFrom" to "minPower", "powerTo" to "maxPower",
+    "capacityFrom" to "minCapacity", "capacityTo" to "maxCapacity", "engineTerm" to "engineQuery",
+    "sellerType" to "sellerFilter"
+)
+
+internal val limbaScreens = setOf("home", "swipe", "favorites", "performance", "settings", "searches", "messages", "notifications", "mine", "account", "discover")
+internal fun validStoredRadius(id: String, km: Int): Boolean = id.matches(Regex("gn-[0-9]{1,10}")) && km in setOf(25, 50, 100, 250)

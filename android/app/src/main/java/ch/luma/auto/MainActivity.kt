@@ -48,7 +48,6 @@ import com.google.firebase.firestore.ListenerRegistration
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.text.Normalizer
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
@@ -72,25 +71,19 @@ class MainActivity : Activity() {
         "light" -> false
         else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     }
-    private val ink get() = if (darkMode) Color.rgb(239, 245, 250) else Color.rgb(16, 43, 58)
-    private val navy get() = if (darkMode) Color.rgb(8, 21, 31) else Color.rgb(12, 40, 56)
-    private val orange get() = if (darkMode) Color.rgb(122, 185, 255) else Color.rgb(9, 101, 213)
-    private val accentFill = Color.rgb(9, 101, 213)
-    private val onAccent = Color.WHITE
-    private val paper get() = if (darkMode) Color.rgb(24, 38, 50) else Color.WHITE
-    private val mist get() = if (darkMode) Color.rgb(15, 26, 36) else Color.rgb(243, 247, 248)
-    private val muted get() = if (darkMode) Color.rgb(177, 194, 208) else Color.rgb(82, 105, 118)
-    private val border get() = if (darkMode) Color.rgb(66, 86, 104) else Color.rgb(218, 230, 234)
+    private val ink get() = LimbaDesign.ink(darkMode)
+    private val navy get() = LimbaDesign.navy(darkMode)
+    private val orange get() = LimbaDesign.accentText(darkMode)
+    private val accentFill = LimbaDesign.Accent
+    private val onAccent = LimbaDesign.White
+    private val paper get() = LimbaDesign.surface(darkMode)
+    private val mist get() = LimbaDesign.background(darkMode)
+    private val muted get() = LimbaDesign.muted(darkMode)
+    private val border get() = LimbaDesign.border(darkMode)
     private lateinit var root: FrameLayout
     private lateinit var messages: JSONObject
     private lateinit var releaseMessages: JSONObject
     private lateinit var brands: JSONObject
-    private val catalogAccents = Regex("[\u0300-\u036f]")
-    private val catalogSeparators = Regex("[\\s._’'\\-]+")
-    private val brandAliases = mapOf(
-        "mercedes" to "Mercedes-Benz", "vw" to "Volkswagen", "mini cooper" to "Mini",
-        "landrover" to "Land Rover", "gtr" to "Nissan", "ssang yong" to "SsangYong"
-    )
     private val canonicalBrands by lazy {
         val makes = brands.getJSONArray("makes")
         (0 until makes.length()).map(makes::getString).associateBy(::normalizeCatalogName)
@@ -175,11 +168,42 @@ class MainActivity : Activity() {
     private val takePhotoRequest = 1415
     private val cameraPermissionRequest = 1416
     private val notificationPermissionRequest = 1417
+    private val mediaPickerRequest = 1419
+    private var mediaPickerOpen = false
+    private var mediaBusy = false
+    private var mediaGeneration = 0
+    private var mediaAction: ((Uri) -> Unit)? = null
+    private var mediaDialog: AlertDialog? = null
+    private fun clearMediaAction() {
+        mediaGeneration++
+        mediaAction = null
+        mediaBusy = false
+        val previous = mediaDialog
+        mediaDialog = null
+        previous?.dismiss()
+    }
+    private var adminDialog: AlertDialog? = null
+    private var adminGeneration = 0
+    private val privacyExportRequest = 1418
+    private var privacyExportGeneration = 0
+    private var privacyExportBusy = false
+    private var privacyExportBytes: ByteArray? = null
+    private var privacyExportUid: String? = null
+    private var privacyPickerOpen = false
+    private fun clearPrivacyExport() {
+        privacyExportGeneration++
+        privacyExportBusy = false
+        privacyExportBytes?.fill(0)
+        privacyExportBytes = null
+        privacyExportUid = null
+    }
     private val stagedCameraFiles = mutableSetOf<File>()
     private var pendingCameraPhoto: File? = null
     private val openNotificationsExtra = "ch.luma.auto.OPEN_NOTIFICATIONS"
     private var activePreviewCar: JSONObject? = null
     private var swipeIndex = 0
+    private var advanceSwipeAfterPage = false
+    private var showroomId: String? = null
     private var previewStars = mutableSetOf<String>()
     private var carPhoto: android.graphics.Bitmap? = null
     private val countries = listOf(
@@ -240,7 +264,8 @@ class MainActivity : Activity() {
         pendingContact = savedInstanceState?.getString("pendingContact")
         pendingContactUid = savedInstanceState?.getString("pendingContactUid")
         pendingPushIntent = intent
-        screen = savedInstanceState?.getString("screen")?.takeUnless { it == "details" } ?: "home"
+        screen = savedInstanceState?.getString("screen")?.takeIf { it in limbaScreens } ?: "home"
+        savedInstanceState?.getStringArrayList("navigationHistory").orEmpty().filter { it in limbaScreens }.takeLast(50).forEach(navigationHistory::addLast)
         listingsLoaded = !backend.ready
         if (priceCurrency != "EUR") loadExchangeRates()
         if (BuildConfig.DEBUG && !backend.ready) {
@@ -257,8 +282,14 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra(openNotificationsExtra, false)) screen = "notifications"
         if (backend.ready) {
             backend.watchAuth { user ->
+                if (isDestroyed || isFinishing) return@watchAuth
                 val accountChanged = cloudUser?.uid != user?.uid
                 if (accountChanged) {
+                    clearMediaAction()
+                    clearPrivacyExport()
+                    adminGeneration++
+                    adminDialog?.dismiss()
+                    adminDialog = null
                     val formerUid = cloudUser?.uid
                     if (formerUid != null || (pendingContactUid != null && pendingContactUid != user?.uid)) {
                         clearPendingContact()
@@ -272,6 +303,15 @@ class MainActivity : Activity() {
                     dealerRegistration = null
                     dealerApplication = null
                     favoriteCars.clear()
+                    ownCars.clear()
+                    cloudStars.clear()
+                    compareVehicleIds.clear()
+                    if (formerUid != null) {
+                        screenRegistration?.remove(); screenRegistration = null
+                        activePreviewCar = null
+                        navigationHistory.clear()
+                        if (screen in setOf("details", "mine", "favorites", "messages", "notifications", "searches")) screen = "home"
+                    }
                     activeCountry = (prefs.getStringSet(
                         if (user == null) "countries" else "countries:" + user.uid,
                         emptySet()
@@ -297,6 +337,7 @@ class MainActivity : Activity() {
                 searchAlertsLoaded = false
                 searchAlertsLoadFailed = false
                 user?.let {
+                    countryRegistration?.remove()
                     countryRegistration = backend.watchCountries(it.uid) { selected, exists, error ->
                         if (cloudUser?.uid != it.uid || error != null) return@watchCountries
                         if (exists) {
@@ -325,11 +366,11 @@ class MainActivity : Activity() {
                         if (screen == "searches") renderSavedSearches()
                     }?.let(searchRegistrations::add)
                 }
-                backend.watchOwned(user?.uid) { cars ->
+                backend.watchOwned(user?.uid, { error -> toast(error) }) { cars ->
                     ownCars.clear();ownCars.addAll(cars)
                     if (screen == "mine") render()
                 }
-                backend.watchFavorites(user?.uid) { ids ->
+                backend.watchFavorites(user?.uid, { error -> toast(error) }) { ids ->
                     cloudStars = ids.toMutableSet()
                     hydrateFavorites(user?.uid)
                     if (screen != "details") render()
@@ -404,9 +445,21 @@ class MainActivity : Activity() {
         if (bold) setTypeface(null, Typeface.BOLD)
         includeFontPadding = true
     }
+    private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = 12) =
+        android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x220965d5),
+            c(fill, radius, stroke), c(Color.WHITE, radius))
+    private fun actionRole(view: View) {
+        view.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = Button::class.java.name
+            }
+        }
+    }
     private fun btn(s: String, filled: Boolean = true, action: () -> Unit): TextView = text(s, 14f, if (filled) onAccent else ink, true).apply {
         gravity = Gravity.CENTER
-        background = c(if (filled) accentFill else paper, 12, if (filled) null else border)
+        background = actionBackground(if (filled) accentFill else paper, if (filled) null else border)
+        actionRole(this)
         setPadding(px(16), px(13), px(16), px(13))
         isClickable = true; isFocusable = true
         minimumHeight = px(48)
@@ -435,7 +488,8 @@ class MainActivity : Activity() {
     }
     private fun iconButton(res: Int, description: String, color: Int = ink, backgroundColor: Int = paper,
                            action: () -> Unit): FrameLayout = FrameLayout(this).apply {
-        background = c(backgroundColor, 14, if (backgroundColor == paper) border else null)
+        background = actionBackground(backgroundColor, if (backgroundColor == paper) border else null, 14)
+        actionRole(this)
         minimumWidth = px(48); minimumHeight = px(48)
         isClickable = true; isFocusable = true
         contentDescription = description
@@ -445,7 +499,8 @@ class MainActivity : Activity() {
     }
     private fun iconText(res: Int, caption: String, action: () -> Unit, fill: Boolean = false): LinearLayout = row().apply {
         gravity = Gravity.CENTER
-        background = c(if (fill) accentFill else paper, 12, if (fill) null else border)
+        background = actionBackground(if (fill) accentFill else paper, if (fill) null else border)
+        actionRole(this)
         isClickable = true; isFocusable = true; minimumHeight = px(48)
         contentDescription = caption
         setPadding(px(12), px(10), px(12), px(10))
@@ -487,6 +542,7 @@ class MainActivity : Activity() {
                 } finally { connection.disconnect() }
             }
             runOnUiThread {
+                if (isDestroyed || isFinishing) return@runOnUiThread
                 values.onSuccess { (rates, date) ->
                     exchangeRates.putAll(rates)
                     fxUpdated = date
@@ -517,6 +573,7 @@ class MainActivity : Activity() {
         if (screen == "details" && next != "details") clearPendingContact()
         if (next != screen) navigationHistory.addLast(screen)
         screen = next
+        if (next == "favorites" && backend.ready) { favoriteCars.clear(); hydrateFavorites(cloudUser?.uid, true) }
         render()
     }
     private fun goBack() {
@@ -549,14 +606,14 @@ class MainActivity : Activity() {
         if (back != null) {
             val backButton = iconButton(R.drawable.limba_back, t("backToMarket")) { goBack() }
             backButton.background = null
-            line.addView(backButton, lp(42, 48))
+            line.addView(backButton, lp(48, 48))
         }
         val headline = col()
         headline.addView(drawableIcon(R.drawable.limba_logo_wordmark, ink, 135), lp(135, 38))
         headline.addView(text(section, 10f, muted, true))
         line.addView(headline, LinearLayout.LayoutParams(0, -2, 1f))
         line.addView(iconButton(R.drawable.limba_vehicle_cards, t("discoverNav")) { navigate("discover") }, lp(48,48))
-        main.addView(line, lp(-1, 65))
+        main.addView(line, lp(-1, -2))
     }
 
     private fun navigation(main: LinearLayout) {
@@ -575,14 +632,16 @@ class MainActivity : Activity() {
                 setPadding(px(3), px(6), px(3), px(6))
                 isClickable = true; isFocusable = true; minimumHeight = px(64)
                 contentDescription = name
-                if (selected) background = c(mist, 11)
+                isSelected = selected
+                background = actionBackground(if (selected) mist else paper)
+                actionRole(this)
             }
             val glyph = drawableIcon(icon, if (selected) orange else muted, 23)
             val center = FrameLayout(this)
             center.addView(glyph, fp(23, 23, Gravity.CENTER))
             cell.addView(center, lp(-1, 27))
             cell.addView(text(name, 10f, if (selected) ink else muted, selected).apply {
-                gravity = Gravity.CENTER; maxLines = 2
+                gravity = Gravity.CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
             nav.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
@@ -597,6 +656,7 @@ class MainActivity : Activity() {
         return scroll
     }
     private fun render() {
+        if (isDestroyed || isFinishing) return
         when (screen) {
             "swipe" -> renderSwipe()
             "details" -> renderDetails()
@@ -654,9 +714,6 @@ class MainActivity : Activity() {
         return brandAliases[key] ?: canonicalBrands[key] ?: input.trim()
     }
 
-    private fun normalizeCatalogName(value: String): String = Normalizer.normalize(value.trim(), Normalizer.Form.NFKD)
-        .replace(catalogAccents, "").replace(catalogSeparators, " ").lowercase(Locale.ROOT)
-
     private fun matchesMake(value: String): Boolean = make.isBlank() ||
         normalizeCatalogName(canonicalBrand(value)).contains(normalizeCatalogName(canonicalBrand(make)))
 
@@ -697,7 +754,8 @@ class MainActivity : Activity() {
     private fun editField(parent: LinearLayout, caption: String, existing: String, hint: String, numeric: Boolean = false): EditText {
         parent.addView(label(caption))
         val field = input(existing, hint, numeric)
-        parent.addView(field, lp(-1, 48))
+        field.minimumHeight = px(LimbaDesign.Touch)
+        parent.addView(field, lp(-1, -2))
         return field
     }
     private fun picker(parent: LinearLayout, title: String, values: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
@@ -716,12 +774,18 @@ class MainActivity : Activity() {
     private fun compactSearchPair(parent: LinearLayout, leftLabel: String, leftField: View,
                                   rightLabel: String, rightField: View) {
         fun cell(caption: String, field: View): LinearLayout = col().apply {
+            if (field.id == View.NO_ID) field.id = View.generateViewId()
             addView(label(caption).apply {
+                labelFor = field.id
                 minHeight = px(43)
                 gravity = Gravity.BOTTOM or Gravity.START
                 setPadding(0, px(4), 0, px(6))
             }, lp(-1, -2))
             addView(field, lp(-1, 48))
+        }
+        if (resources.configuration.screenWidthDp < 360 || resources.configuration.fontScale > 1.25f) {
+            parent.addView(cell(leftLabel, leftField)); parent.addView(cell(rightLabel, rightField))
+            return
         }
         val pair = row().apply { gravity = Gravity.BOTTOM }
         pair.addView(cell(leftLabel, leftField), LinearLayout.LayoutParams(0, -2, 1f))
@@ -738,6 +802,26 @@ class MainActivity : Activity() {
         return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() && uri.userInfo == null
     }
 
+    private fun loadListingPhoto(url: String, view: ImageView) {
+        val path = if (::backend.isInitialized) backend.rulePhotoPath(url) else null
+        if (path == null) {
+            com.bumptech.glide.Glide.with(this).load(url).centerCrop().into(view)
+            return
+        }
+        com.bumptech.glide.Glide.with(this).clear(view)
+        view.setImageDrawable(null)
+        val uid = cloudUser?.uid
+        view.tag = url
+        backend.readRulePhoto(path) { bytes ->
+            if (bytes == null) return@readRulePhoto
+            if (!isDestroyed && cloudUser?.uid == uid && view.tag == url) {
+                // Skip Glide's disk and memory caches for authorization-controlled content.
+                com.bumptech.glide.Glide.with(this).load(bytes).diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE)
+                    .skipMemoryCache(true).centerCrop().into(view)
+            } else bytes.fill(0)
+        }
+    }
+
     private fun listingImage(url: String?, description: String, height: Int): FrameLayout = FrameLayout(this).apply {
         background = c(navy, 14)
         clipToOutline = true
@@ -750,7 +834,7 @@ class MainActivity : Activity() {
                 contentDescription = description
             }
             addView(photo, fp())
-            com.bumptech.glide.Glide.with(this@MainActivity).load(url).centerCrop().into(photo)
+            loadListingPhoto(url, photo)
         }
         layoutParams = lp(-1, height)
     }
@@ -810,6 +894,31 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showBorderless(car: JSONObject) {
+        val panel = col().apply { pad(this, 16, 12) }
+        val price = car.optDouble("price")
+        val format = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }
+        panel.addView(text(t("price") + " · " + format.format(price), 17f, ink, true))
+        panel.addView(text(t("borderDisclaimer"), 13f, muted))
+        val keys = listOf("borderTransport", "borderCustoms", "borderTax", "borderRegistration")
+        val fields = keys.map { key -> editField(panel, t(key), "", "0", true).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        } }
+        val result = text("", 15f, ink, true)
+        panel.addView(result)
+        panel.addView(btn(t("borderCalculate")) {
+            val values = fields.map { field -> field.text.toString().trim().replace(',', '.').let { if (it.isEmpty()) 0.0 else it.toDoubleOrNull() ?: Double.NaN } }
+            val estimate = LimbaBorderless.estimate(price, values[0], values[1], values[2], values[3])
+            result.text = if (estimate == null) t("borderInvalid") else listOf(
+                t("customs") + ": " + format.format(estimate.customs),
+                t("vat") + ": " + format.format(estimate.tax),
+                t("additionalCosts") + ": " + format.format(estimate.total - price),
+                t("total") + ": " + format.format(estimate.total)
+            ).joinToString("\n")
+        })
+        dialogBuilder().setTitle(t("borderless")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).show()
+    }
+
     private fun showVehiclePassport(parent: LinearLayout, car: JSONObject?, selectPhoto: ((Int) -> Unit)? = null) {
         val panel=col(paper).apply {setPadding(px(16),px(14),px(16),px(14));background=c(paper,15,border)}
         panel.addView(text("✦ "+t("vehiclePass"),20f,ink,true))
@@ -860,14 +969,19 @@ class MainActivity : Activity() {
         val main=container();toolbar(main,t("performance"),{navigate("home")})
         val content=col(navy).apply{setPadding(px(17),px(22),px(17),px(22))}
         content.addView(text("LIMBA PERFORMANCE",22f,0xffffbe63.toInt(),true))
-        content.addView(space(6));content.addView(text(t("performanceDesc"),13f,0xffc2d7e2.toInt()));content.addView(space(16))
+        content.addView(space(6));content.addView(text(t("performanceDesc"),13f,0xffc2d7e2.toInt()));content.addView(text(t("performanceClaimNote"),12f,0xffc2d7e2.toInt()));content.addView(space(16))
         var found=false
         for(car in visibleCloudCars()+previewCars.filter{matchesPreview(it)}){
             if (!car.optBoolean("performance") && car.optString("modelExtension").isBlank() &&
                 car.optString("modificationNotes").isBlank()) continue
             content.addView(previewCard(car));content.addView(space(12));found=true
         }
-        if(!found)emptyState(content,t("noPerformance"))
+        when {
+            searchLoading -> content.addView(text(t("loading"), 14f, paper))
+            searchFailure -> content.addView(btn(t("retrySearch"), false) { resetSearchPage(); refreshServerSearch(true) })
+            searchCursor != null -> content.addView(btn(t("loadMoreResults"), false) { refreshServerSearch(true, searchCursor) })
+            !found -> emptyState(content,t("noPerformance"))
+        }
         body(main,content);navigation(main)
     }
 
@@ -878,10 +992,29 @@ class MainActivity : Activity() {
         val hero = col(navy).apply { setPadding(px(19), px(17), px(19), px(17)) }
         hero.addView(text("LIMBA SHOWROOM", 12f, 0xff88c7f6.toInt(), true))
         hero.addView(space(6))
-        hero.addView(text("Dein nächstes Auto beginnt hier.", 23f, paper, true))
+        hero.addView(text(t("heroTitle1"), 23f, onAccent, true))
         hero.addView(space(4))
-        hero.addView(text("Marke, Modell, Preis und Suchland direkt wählen.", 12f, 0xffd8e9f5.toInt()))
+        hero.addView(text(t("heroDescription"), 13f, 0xffd8e9f5.toInt()))
         content.addView(hero)
+        val showcase = col(paper).apply { pad(this, 17, 12) }
+        content.addView(showcase)
+        fun updateShowcase() {
+            showcase.removeAllViews()
+            val candidates = visibleCloudCars().take(8)
+            val car = candidates.firstOrNull { it.optString("id") == showroomId } ?: candidates.firstOrNull()
+            showcase.visibility = if (car == null) View.GONE else View.VISIBLE
+            if (car == null) return
+            showroomId = car.optString("id")
+            showcase.addView(text("LIMBA SHOWROOM", 15f, ink, true))
+            showcase.addView(listingImage(car.optString("image"), vehicleDisplayName(car), 180), lp(-1, 180))
+            showcase.addView(text(vehicleDisplayName(car), 19f, ink, true))
+            showcase.addView(text(euro(car.optInt("price")), 19f, orange, true))
+            showcase.addView(btn(t("openShowroom")) { openCard(car) })
+            if (candidates.size > 1) showcase.addView(btn("${t("showroomNext")} · ${candidates.indexOf(car)+1}/${candidates.size}", false) {
+                showroomId = candidates[(candidates.indexOf(car)+1)%candidates.size].optString("id")
+                updateShowcase()
+            })
+        }
         val form = col(paper).apply { setPadding(px(16), px(15), px(16), px(16)) }
         form.addView(text(t("carsNav"), 18f, ink, true))
         form.addView(space(7))
@@ -946,6 +1079,7 @@ class MainActivity : Activity() {
         content.addView(form)
         val results = col().apply { setPadding(px(17), px(17), px(17), px(20)) }
         fun refreshResults() {
+            updateShowcase()
             results.removeAllViews()
             val available = visibleCloudCars()
             val preview = previewCars.filter(::matchesPreview)
@@ -956,7 +1090,8 @@ class MainActivity : Activity() {
             controls.addView(btn(t("sortListings"), false) { captureFields(); chooseListingSort() }, lp(-2, -2))
             results.addView(controls)
             results.addView(space(5))
-            if (total > 0) results.addView(text("$total ${t("searchResultCount")}", 12f, orange, true))
+            if (total > 0) results.addView(text("$total ${if (searchCursor != null || (!listingSearchEnabled && cloudCars.size >= 300)) permissionText("Fahrzeuge geladen", "vehicles loaded") else t("searchResultCount")}", 12f, orange, true))
+            if (!listingSearchEnabled && cloudCars.size >= 300) results.addView(text(permissionText("Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.", "Limited legacy search – more vehicles may exist."), 12f, muted))
             val sellerSegments = row()
             for ((value, label) in listOf("" to "allSeller", "privateSeller" to "privateSeller", "dealer" to "dealer")) {
                 if (sellerSegments.childCount > 0) sellerSegments.addView(spaceHorizontal(5))
@@ -976,9 +1111,7 @@ class MainActivity : Activity() {
                 loadingCards(results)
                 return
             }
-            for (car in available + preview) {
-                results.addView(previewCard(car)); results.addView(space(12))
-            }
+            addVehicleCards(results, available + preview)
             if (demo) { results.addView(carCard()); results.addView(space(12)) }
             when {
                 searchLoading -> results.addView(text(t("loading"), 14f, muted))
@@ -1119,8 +1252,8 @@ class MainActivity : Activity() {
         val from = screen
         val id = car.optString("id")
         if (backend.ready && from in listOf("home", "swipe", "performance", "favorites")) {
-            backend.fetchListing(id) { fresh, _ ->
-                if (isDestroyed || screen != from) return@fetchListing
+            backend.fetchServerListing(id) { fresh, _ ->
+                if (isDestroyed || screen != from) return@fetchServerListing
                 if (fresh?.optString("status") != "active") toast(t("listingUnavailable"))
                 else { activePreviewCar = fresh; openDetails(from) }
             }
@@ -1130,14 +1263,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun hydrateFavorites(uid: String?) {
+    private fun hydrateFavorites(uid: String?, refresh: Boolean = false) {
         favoriteCars.keys.retainAll(cloudStars)
         if (uid == null) return
         for (id in cloudStars) {
-            if (favoriteCars.containsKey(id)) continue
-            backend.fetchListing(id) { car, _ ->
-                if (isDestroyed || cloudUser?.uid != uid || id !in cloudStars) return@fetchListing
-                if (car?.optString("status") == "active") favoriteCars[id] = car
+            if (!refresh && favoriteCars.containsKey(id)) continue
+            backend.fetchServerListing(id) { car, _ ->
+                if (isDestroyed || cloudUser?.uid != uid || id !in cloudStars) return@fetchServerListing
+                if (car?.optString("status") == "active") favoriteCars[id] = car else favoriteCars.remove(id)
                 if (screen == "favorites") renderFavorites()
             }
         }
@@ -1196,6 +1329,7 @@ class MainActivity : Activity() {
 
     private fun resetSearchPage() {
         searchGeneration++
+        advanceSwipeAfterPage = false
         searchLoading = false
         searchFailure = false
         searchKey = ""
@@ -1225,7 +1359,9 @@ class MainActivity : Activity() {
                 val seen = searchResults.mapTo(mutableSetOf()) { it.optString("id") }
                 searchResults.addAll(page.items.filter { seen.add(it.optString("id")) })
                 searchCursor = page.nextCursor
+                if (advanceSwipeAfterPage && screen == "swipe" && swipeIndex + 1 < swipeCandidates().size) swipeIndex++
             }.onFailure { searchFailure = true }
+            advanceSwipeAfterPage = false
             if (screen == "home") {
                 val target = searchScrollY
                 redrawSearchResults?.invoke()
@@ -1346,6 +1482,19 @@ class MainActivity : Activity() {
         if (body.isNotBlank() && body != x.optString("body")) return false
         return true
     }
+    private fun addVehicleCards(parent: LinearLayout, cars: List<JSONObject>) {
+        if (!LimbaDesign.twoColumns(resources.configuration.screenWidthDp, resources.configuration.fontScale)) {
+            cars.forEach { parent.addView(previewCard(it)); parent.addView(space(12)) }
+            return
+        }
+        cars.chunked(2).forEach { pair ->
+            val line = row().apply { gravity = Gravity.TOP }
+            line.addView(previewCard(pair[0]), LinearLayout.LayoutParams(0, -2, 1f))
+            line.addView(spaceHorizontal(12))
+            line.addView(if (pair.size == 2) previewCard(pair[1]) else View(this), LinearLayout.LayoutParams(0, -2, 1f))
+            parent.addView(line); parent.addView(space(12))
+        }
+    }
     private fun previewCard(car: JSONObject): LinearLayout {
         val id = car.optString("id")
         val live = previewCars.none { it.optString("id") == id }
@@ -1355,14 +1504,14 @@ class MainActivity : Activity() {
         val cardBackground = if (isPerformance) 0xff1b2935.toInt() else paper
         val foreground = if (isPerformance) onAccent else ink
         val subdued = if (isPerformance) 0xffc6d4dd.toInt() else muted
-        val view = col(cardBackground).apply { background = c(cardBackground, 16, if (isPerformance) 0xff456276.toInt() else border); clipToOutline = true }
+        val view = col(cardBackground).apply { background = c(cardBackground, LimbaDesign.Radius, if (isPerformance) 0xff456276.toInt() else border); clipToOutline = true }
         view.addView(listingImage(car.optString("image").takeIf { live }, vehicleDisplayName(car), 208).apply {
             isFocusable = true
             setOnClickListener { open() }
         }, lp(-1, 208))
         val content = col().apply { pad(this, 15, 12) }
         val priceRow = row()
-        priceRow.addView(text(euro(car.optInt("price")), 24f, foreground, true), LinearLayout.LayoutParams(0, -2, 1f))
+        priceRow.addView(text(euro(car.optInt("price")), 26f, if (isPerformance) 0xffffcc75.toInt() else orange, true), LinearLayout.LayoutParams(0, -2, 1f))
         priceRow.addView(iconButton(R.drawable.limba_favorites, t("saveFavourites"), if (liked) orange else ink) {
             if (live && cloudUser == null) {
                 showAccount()
@@ -1463,19 +1612,6 @@ class MainActivity : Activity() {
             .setNegativeButton(t("cancel"),null).show()
     }
     private fun clearFilters() { keyword="";make="";model="";maxPrice="";yearFrom="";maxMileage="";fuel="";transmission="";body="";minMileage="";yearTo="";minPrice="";minPower="";maxPower="";engineQuery="";minCapacity="";maxCapacity="";sellerFilter=""; searchPlace = null; sortOrder = "recent" }
-    private val searchFilterLengths = mapOf(
-        "keyword" to 120, "make" to 35, "model" to 65, "priceTo" to 12, "yearFrom" to 4,
-        "mileageTo" to 12, "fuel" to 16, "transmission" to 16, "body" to 16, "sellerType" to 20,
-        "priceFrom" to 12, "yearTo" to 4, "mileageFrom" to 12, "powerFrom" to 10, "powerTo" to 10,
-        "engineTerm" to 80, "capacityFrom" to 10, "capacityTo" to 10
-    )
-    private val legacySearchFields = mapOf(
-        "priceTo" to "maxPrice", "priceFrom" to "minPrice", "mileageFrom" to "minMileage",
-        "mileageTo" to "maxMileage", "powerFrom" to "minPower", "powerTo" to "maxPower",
-        "capacityFrom" to "minCapacity", "capacityTo" to "maxCapacity", "engineTerm" to "engineQuery",
-        "sellerType" to "sellerFilter"
-    )
-
     private fun searchName(filters: JSONObject): String = listOf("make", "model", "keyword")
         .map { filters.optString(it).trim() }.filter { it.isNotBlank() }.joinToString(" ").take(120)
         .ifBlank { t("yourSavedSearch") }
@@ -1497,7 +1633,7 @@ class MainActivity : Activity() {
                 item.optJSONObject("radius")?.let { stored ->
                     val id = stored.optString("placeId")
                     val km = stored.optInt("km")
-                    if (id.matches(Regex("gn-[0-9]+")) && km in setOf(25, 50, 100, 250)) {
+                    if (validStoredRadius(id, km)) {
                         put("radius", JSONObject().put("placeId", id).put("km", km))
                     }
                 }
@@ -1531,9 +1667,13 @@ class MainActivity : Activity() {
     private fun restoreSearchState(uid: String?) {
         clearFilters()
         val snapshot = runCatching { JSONObject(prefs.getString(searchPreferenceKey(uid), null) ?: "{}") }.getOrDefault(JSONObject())
-        useSearchFilters(snapshot.optJSONObject("filters") ?: JSONObject())
-        sortOrder = snapshot.optString("sort", "recent")
-        snapshot.optJSONObject("radius")?.let { value ->
+        val storedFilters = snapshot.optJSONObject("filters") ?: JSONObject()
+        val cleanFilters = JSONObject()
+        for ((field, limit) in searchFilterLengths) cleanFilters.put(field, (storedFilters.opt(field) as? String).orEmpty().trim().take(limit))
+        useSearchFilters(cleanFilters)
+        sortOrder = snapshot.optString("sort", "recent").takeIf { it in setOf("recent", "priceLow", "priceHigh") } ?: "recent"
+        radiusKm = 50
+        snapshot.optJSONObject("radius")?.takeIf { validStoredRadius(it.optString("placeId"), it.optInt("km")) }?.let { value ->
             searchPlace = LimbaPlace(value.optString("placeId"), snapshot.optString("placeName"),
                 snapshot.optString("placeCountry"), snapshot.optString("placeRegion"))
             radiusKm = value.optInt("km", 50)
@@ -1606,7 +1746,8 @@ class MainActivity : Activity() {
         val fields=listOf(
             t("price") to "price",t("firstReg") to "year",t("mileage") to "mileage",
             t("power") to "power",t("fuel") to "fuel",t("transmission") to "transmission",
-            t("serviceHistory") to "serviceHistory",t("tuningDetails") to "modificationNotes"
+            t("engineName") to "engineName",t("engineCapacity") to "engineCapacity",
+            t("serviceHistory") to "serviceHistory",t("tuningDetails") to "modificationNotes",t("documentNotes") to "documentNotes"
         )
         fields.forEachIndexed{idx,(title,key)->
             val row=row(if(idx%2==0)paper else mist).apply{setPadding(px(7),px(11),px(7),px(11))}
@@ -1615,6 +1756,7 @@ class MainActivity : Activity() {
                 val value=when(key){
                     "price"->euro(car.optInt(key))
                     "mileage"->number(car.optInt(key))+" km"
+                    "engineCapacity"->if(car.optInt(key)>0) number(car.optInt(key))+" cm³" else t("noInfo")
                     "fuel","transmission"->t(car.optString(key))
                     else->car.optString(key).ifBlank{t("noInfo")}
                 }
@@ -1756,7 +1898,10 @@ class MainActivity : Activity() {
                 content.addView(text(shortDate(event.optLong("changedAt")), 12f, muted))
                 content.addView(text(euro(event.optInt("price")), 18f, ink, true))
                 if (!event.isNull("previousPrice")) {
-                    content.addView(text("${t("pricePrevious")} · ${euro(event.optInt("previousPrice"))}", 13f, muted))
+                    val previous = event.optInt("previousPrice")
+                    val delta = event.optInt("price") - previous
+                    val change = if (delta == 0) "" else " · ${if (delta > 0) "+" else "−"}${euro(kotlin.math.abs(delta))}"
+                    content.addView(text("${t("pricePrevious")} · ${euro(previous)}$change", 13f, muted))
                 }
                 content.addView(space(12))
             }
@@ -1769,6 +1914,27 @@ class MainActivity : Activity() {
         val content = col().apply { pad(this, 17, 20) }
         content.addView(text(t("notifications"), 23f, ink, true))
         if (cloudUser != null) content.addView(btn(t("pushSettings"), false) { navigate("settings") })
+        val alertUid = cloudUser?.uid
+        if (alertUid != null && cloudUser?.isEmailVerified == true) {
+            val control = CheckBox(this).apply { text = "${t("priceDrop")} · ${t("notifications")}"; setTextColor(ink); isEnabled = false }
+            content.addView(control)
+            backend.readPriceAlertPreference { enabled, available, error ->
+                if (screen != "notifications" || cloudUser?.uid != alertUid || !control.isAttachedToWindow) return@readPriceAlertPreference
+                if (error != null) { toast(t("featureUnavailable")); return@readPriceAlertPreference }
+                var saved = enabled
+                if (!available) control.text = "${control.text} · ${t("featureUnavailable")}"
+                control.isChecked = saved; control.isEnabled = available || saved
+                control.setOnClickListener {
+                    val requested = control.isChecked; control.isEnabled = false
+                    backend.writePriceAlertPreference(requested) { failure ->
+                        if (screen == "notifications" && cloudUser?.uid == alertUid && control.isAttachedToWindow) {
+                            if (failure == null) saved = requested else toast(t("featureUnavailable"))
+                            control.isChecked = saved; control.isEnabled = available || saved
+                        }
+                    }
+                }
+            }
+        }
         content.addView(space(14))
         val list = col()
         content.addView(list)
@@ -1794,7 +1960,8 @@ class MainActivity : Activity() {
                     pad(this, 14, 12)
                 }
                 panel.addView(text(title, 17f, ink, true))
-                panel.addView(text(listOf(item.optString("searchName"), shortDate(item.optLong("createdAt")))
+                val notice = if (item.optString("kind") == "priceDrop") "${t("priceDrop")}: ${euro(item.optInt("previousPrice"))} → ${euro(item.optInt("price"))}" else item.optString("searchName")
+                panel.addView(text(listOf(notice, shortDate(item.optLong("createdAt")))
                     .filter { it.isNotBlank() }.joinToString(" · "), 13f, muted))
                 panel.addView(space(8))
                 panel.addView(btn(t("vehicleDetails"), false) {
@@ -1846,7 +2013,10 @@ class MainActivity : Activity() {
             for (thread in threads) {
                 val title = thread.optString("listingTitle").ifBlank { t("messages") }
                 val panel = col(paper).apply { pad(this, 14, 12); background = c(paper, 14, border) }
-                panel.addView(text(title, 16f, ink, true))
+                val self = cloudUser?.uid
+                val readKey = if (self == thread.optString("buyerUid")) "buyerReadSequence" else "sellerReadSequence"
+                val unread = thread.optString("lastSenderUid").let { it.isNotBlank() && it != self } && thread.optLong("messageSequence") > thread.optLong(readKey)
+                panel.addView(text(title + if (unread) " · ${t("chatUnread")}" else "", 16f, ink, true))
                 val last = thread.optString("lastMessage")
                 if (last.isNotBlank()) panel.addView(text(last, 13f, muted).apply { maxLines = 2 })
                 panel.addView(text(shortDate(thread.optLong("updatedAt")), 12f, muted))
@@ -1916,6 +2086,8 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(feed)
         }
+        val olderButton = btn(t("chatOlder"), false) {}.apply { visibility = View.GONE }
+        content.addView(olderButton)
         content.addView(viewport, lp(-1, 188))
         feed.addView(text(t("loading"), 14f, muted))
         val status = text("", 13f, muted).apply { visibility = View.GONE }
@@ -1968,6 +2140,69 @@ class MainActivity : Activity() {
             block.isEnabled = writable && !changingBlock
             report.isEnabled = writable
         }
+        val history = linkedMapOf<String, JSONObject>()
+        var cursor: String? = null
+        var exhausted = false
+        var loadingOlder = false
+        var requestedRead = 0L
+        var messagesFailed = false
+        fun orderedMessages() = history.values.sortedWith(compareBy<JSONObject> { it.optLong("createdAtSeconds") }.thenBy { it.optInt("createdAtNanos") }.thenBy { it.optString("id") })
+        fun acknowledgeVisibleMessages() {
+        if (dialog.isShowing && cloudUser?.uid == user.uid && dialog.window?.decorView?.hasWindowFocus() == true && user.isEmailVerified && !messagesFailed && !listenerFailed && thread != null && feed.height - viewport.scrollY - viewport.height < px(45)) {
+            val received = orderedMessages().lastOrNull { it.optString("senderUid") != user.uid && it.optBoolean("serverConfirmed") && it.optLong("sequence") > 0 }
+            val seq = received?.optLong("sequence") ?: 0L
+            val readKey = if (user.uid == thread?.optString("buyerUid")) "buyerReadSequence" else "sellerReadSequence"
+            if (received != null && seq > maxOf(requestedRead, thread?.optLong(readKey) ?: 0L)) {
+                requestedRead = seq
+                backend.markListingChatRead(threadId, received.optString("id")) { error -> if (error != null && requestedRead == seq) requestedRead = 0L }
+            }
+        }
+        }
+        viewport.setOnScrollChangeListener { _, _, _, _, _ -> acknowledgeVisibleMessages() }
+        fun renderFeed(preserve: Boolean = false) {
+            if (!dialog.isShowing || cloudUser?.uid != user.uid) return
+            val priorHeight = feed.height
+            val priorY = viewport.scrollY
+            val nearBottom = priorHeight - priorY - viewport.height < px(45)
+            feed.removeAllViews()
+            if (messagesFailed || listenerFailed || history.isEmpty()) {
+                feed.addView(text(t(if (messagesFailed || listenerFailed) "featureUnavailable" else "chatEmpty"), 14f, muted))
+            } else for (message in orderedMessages()) {
+                val own = user.uid == message.optString("senderUid")
+                val align = row().apply { gravity = if (own) Gravity.END else Gravity.START }
+                val ownBubble = if (darkMode) Color.rgb(28, 57, 87) else Color.rgb(226, 241, 255)
+                val bubble = col(if (own) ownBubble else mist).apply { pad(this, 12, 8) }
+                bubble.addView(text(message.optString("text"), 14f, ink))
+                val readKey = if (user.uid == thread?.optString("buyerUid")) "sellerReadSequence" else "buyerReadSequence"
+                val seq = message.optLong("sequence")
+                val receipt = if (own && seq > 0) " · " + t(if ((thread?.optLong(readKey) ?: 0L) >= seq) "chatRead" else "chatSent") else ""
+                val date = shortDate(message.optLong("createdAt")) + receipt
+                if (date.isNotBlank()) bubble.addView(text(date, 11f, muted))
+                align.addView(bubble, lp(-2, -2)); feed.addView(align); feed.addView(space(7))
+            }
+            olderButton.visibility = if (cursor != null && !exhausted && history.size < 1000 && !messagesFailed && !listenerFailed) View.VISIBLE else View.GONE
+            olderButton.isEnabled = !loadingOlder
+            viewport.post {
+                if (preserve) viewport.scrollTo(0, priorY + feed.height - priorHeight)
+                else if (nearBottom) viewport.fullScroll(View.FOCUS_DOWN)
+                acknowledgeVisibleMessages()
+            }
+        }
+        olderButton.setOnClickListener {
+            val before = cursor ?: return@setOnClickListener
+            if (loadingOlder || exhausted) return@setOnClickListener
+            loadingOlder = true; olderButton.isEnabled = false
+            backend.olderMessages(threadId, before) { rows, error ->
+                if (!dialog.isShowing || cloudUser?.uid != user.uid) return@olderMessages
+                loadingOlder = false; olderButton.isEnabled = true
+                if (error != null) toast(t("featureUnavailable")) else {
+                    rows.forEach { history[it.optString("id")] = it }
+                    if (rows.isNotEmpty()) cursor = rows.first().optString("id")
+                    exhausted = rows.size < 50
+                    renderFeed(true)
+                }
+            }
+        }
         val registrations = mutableListOf<ListenerRegistration>()
         dialog.setOnDismissListener {
             registrations.forEach { it.remove() }
@@ -2009,28 +2244,25 @@ class MainActivity : Activity() {
                 if (dialog.isShowing) {
                     thread = value
                     listenerFailed = error != null || value == null
+                    if (listenerFailed) { history.clear(); cursor = null }
                     syncControls()
+                    renderFeed()
                 }
             }?.let(registrations::add)
             backend.watchMessages(threadId) { messages, error ->
-                if (!dialog.isShowing) return@watchMessages
-                feed.removeAllViews()
-                if (error != null || messages.isEmpty()) {
-                    feed.addView(text(t(if (error != null) "featureUnavailable" else "chatEmpty"), 14f, muted))
+                if (!dialog.isShowing || cloudUser?.uid != user.uid) return@watchMessages
+                messagesFailed = error != null
+                if (messagesFailed) { history.clear(); cursor = null } else {
+                    messages.forEach { history[it.optString("id")] = it }
+                    if (cursor == null && messages.isNotEmpty() && messages.all { it.optBoolean("serverConfirmed") }) {
+                        cursor = messages.first().optString("id"); exhausted = messages.size < 50
+                    }
+                    if (history.size > 1050) {
+                        orderedMessages().take(history.size - 1000).forEach { history.remove(it.optString("id")) }
+                        cursor = orderedMessages().firstOrNull()?.optString("id"); exhausted = false
+                    }
                 }
-                for (message in messages) {
-                    val own = user.uid == message.optString("senderUid")
-                    val align = row().apply { gravity = if (own) Gravity.END else Gravity.START }
-                    val ownBubble = if (darkMode) Color.rgb(28, 57, 87) else Color.rgb(226, 241, 255)
-                    val bubble = col(if (own) ownBubble else mist).apply { pad(this, 12, 8) }
-                    bubble.addView(text(message.optString("text"), 14f, ink))
-                    val date = shortDate(message.optLong("createdAt"))
-                    if (date.isNotBlank()) bubble.addView(text(date, 11f, muted))
-                    align.addView(bubble, lp(-2, -2))
-                    feed.addView(align)
-                    feed.addView(space(7))
-                }
-                viewport.post { viewport.fullScroll(View.FOCUS_DOWN) }
+                renderFeed()
             }?.let(registrations::add)
         }
         conversationDialog = dialog
@@ -2156,6 +2388,10 @@ class MainActivity : Activity() {
             content.addView(space(8))
         }
         content.addView(btn(t(if (user == null) "accountLogin" else "manageAccount")) { showAccount() })
+        if (user != null) {
+            content.addView(space(8))
+            content.addView(btn(t("privacyTitle"), false) { showPrivacyAccount() })
+        }
         val accountActions = listOf(
             "favoritesNav" to { navigate("favorites") },
             "messages" to { navigate("messages") },
@@ -2170,6 +2406,7 @@ class MainActivity : Activity() {
             content.addView(space(16)); content.addView(text(t("dealer"), 18f, ink, true))
             content.addView(btn(t("dealerPublicProfile"), false) { editDealerProfile() })
             content.addView(space(8)); content.addView(btn(t("dealerStatistics"), false) { showDealerStatistics() })
+            content.addView(space(8)); content.addView(btn(t("dealerMediaTitle"), false) { showDealerMediaEditor() })
         }
         body(main, content)
         navigation(main)
@@ -2187,6 +2424,13 @@ class MainActivity : Activity() {
         if (listingAvailable()) cars.add(null) // null identifies the built-in Nissan GT-R sample
         return cars
     }
+    private fun nextSwipeVehicle() {
+        if (swipeIndex + 1 < swipeCandidates().size) { swipeIndex++; renderSwipe() }
+        else if (searchLoading) toast(t("loading"))
+        else if (searchFailure) { resetSearchPage(); refreshServerSearch(true) }
+        else if (searchCursor != null) { advanceSwipeAfterPage = true; refreshServerSearch(true, searchCursor) }
+        else toast(t("onlyCar"))
+    }
     private fun renderSwipe() {
         screenRegistration?.remove()
         screenRegistration = null
@@ -2194,7 +2438,8 @@ class MainActivity : Activity() {
         val all=swipeCandidates()
         if (all.isEmpty()) {
             val empty=col().apply {gravity=Gravity.CENTER;setPadding(px(20),px(20),px(20),px(20))}
-            empty.addView(text(if (listingsLoaded) t("emptyCars") else t("loading"),20f,onAccent,true))
+            empty.addView(text(if (searchLoading || !listingsLoaded) t("loading") else if (searchFailure) t("retrySearch") else if (searchCursor != null) t("loadMoreResults") else t("emptyCars"),20f,onAccent,true))
+            if (!searchLoading && (searchFailure || searchCursor != null)) empty.addView(btn(t(if (searchFailure) "retrySearch" else "loadMoreResults"), false) { nextSwipeVehicle() })
             empty.addView(space(20));empty.addView(btn(t("backToMarket"),true){navigate("home")})
             root.addView(empty,fp())
             return
@@ -2208,7 +2453,7 @@ class MainActivity : Activity() {
             if(current.optString("image").startsWith("https://")) {
                 val photo=ImageView(this@MainActivity).apply { scaleType=ImageView.ScaleType.CENTER_CROP }
                 addView(photo,fp())
-                com.bumptech.glide.Glide.with(this@MainActivity).load(current.optString("image")).centerCrop().into(photo)
+                loadListingPhoto(current.optString("image"), photo)
             } else addView(drawableIcon(R.drawable.limba_car,paper,170),fp(170,170,Gravity.CENTER))
         }
         full.addView(placeholder,fp())
@@ -2225,7 +2470,7 @@ class MainActivity : Activity() {
                         val dx=event.x-x;val dy=event.y-y
                         if(kotlin.math.max(kotlin.math.abs(dx),kotlin.math.abs(dy))<px(52)){details();return true}
                         if(kotlin.math.abs(dx)>kotlin.math.abs(dy)) {
-                            if(dx<0){if(swipeIndex+1<all.size){swipeIndex++;renderSwipe()}else toast(t("onlyCar"))}else details()
+                            if(dx<0){nextSwipeVehicle()}else details()
                         }else{
                             if(dy<0)details() else {
                                 val target=all.indices.firstOrNull { it!=swipeIndex && all[it]?.optString("make")==(current?.optString("make")?:"Nissan") }
@@ -2262,7 +2507,7 @@ class MainActivity : Activity() {
         val liked=if(current==null)starred else if(live)current.optString("id") in cloudStars else current.optString("id") in previewStars
         val buttons=row().apply { gravity=Gravity.CENTER }
         val next=btn("✕",false) {
-            if(swipeIndex+1<all.size){swipeIndex++;renderSwipe()} else toast(t("onlyCar"))
+            nextSwipeVehicle()
         }.apply { background=c(0xff833a49.toInt(),29);setTextColor(paper);textSize=23f;contentDescription=t("swipeNext") }
         buttons.addView(next,lp(52,52));buttons.addView(spaceHorizontal(9))
         val favorite=iconButton(R.drawable.limba_favorites,t("saveFavourites"),paper,0xffa54d77.toInt()){
@@ -2361,14 +2606,25 @@ class MainActivity : Activity() {
             t("accidentCar") to t(when(car.optString("accidentStatus")){"yes"->"accidentYes";"no"->"accidentNo";else->"accidentUnknown"}),
             t("conditionShort") to (car.optString("conditionNote").ifBlank { t("accidentUnknown") })
         )
-        details.forEachIndexed{idx,(label,value)->
-            val line=row(if(idx%2==0)paper else mist);line.setPadding(px(12),px(11),px(12),px(11))
-            line.addView(text(label,12f,muted),LinearLayout.LayoutParams(0,-2,1f))
-            line.addView(text(value,13f,ink,true),LinearLayout.LayoutParams(0,-2,1.25f));content.addView(line)
+        content.addView(text(t("technicalData"), 20f, ink, true)); content.addView(space(9))
+        val columns = if (resources.configuration.screenWidthDp >= 360 && resources.configuration.fontScale <= 1.25f) 2 else 1
+        details.chunked(columns).forEach { group ->
+            val line = row().apply { gravity = Gravity.TOP }
+            group.forEachIndexed { index, (label, value) ->
+                if (index > 0) line.addView(spaceHorizontal(8))
+                val tile = col(paper).apply {
+                    background = c(paper, 12, border); pad(this, 12, 11)
+                    addView(text(label, 12f, muted)); addView(text(value.ifBlank { "—" }, 15f, ink, true))
+                }
+                line.addView(tile, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            if (group.size < columns) { line.addView(spaceHorizontal(8)); line.addView(View(this), LinearLayout.LayoutParams(0, -2, 1f)) }
+            content.addView(line); content.addView(space(8))
         }
         content.addView(space(15));content.addView(text(t("vehicleDescription"),20f,ink,true));content.addView(space(8))
         content.addView(text(car.optString("description"),14f,ink));content.addView(space(18))
         showVehiclePassport(content,car,selectPhoto)
+        content.addView(btn(t("borderless"), false) { showBorderless(car) })
         content.addView(space(13))
         if(!live)content.addView(text(t("previewNotSynced"),12f,muted))
         if(live){
@@ -2578,6 +2834,17 @@ class MainActivity : Activity() {
                 }
             }
             dialog.show()
+            val viewer = cloudUser?.uid
+            backend.getDealerMedia(uid) { media ->
+                if (!dialog.isShowing || isDestroyed || cloudUser?.uid != viewer) return@getDealerMedia
+                media.getOrNull()?.let { values ->
+                    val images = col()
+                    LimbaMediaPolicy.dealerSlots.forEachIndexed { i, slot ->
+                        dealerMediaImage(values[slot].orEmpty(), if (i == 0) t("dealerLogo") else "${t("dealerPhoto")} $i")?.let { images.addView(it) }
+                    }
+                    if (images.childCount > 0) panel.addView(images, 0)
+                }
+            }
             load(null)
         }
     }
@@ -2599,6 +2866,10 @@ class MainActivity : Activity() {
                     data.addView(text("${t("dealerViews")} · ${number(stats.views)}", 18f, ink, true))
                     data.addView(text("${t("dealerInquiries")} · ${number(stats.inquiries)}", 18f, ink, true))
                     data.addView(text(t("dealerStatsDefinition"), 13f, muted))
+                    if (stats.daily.isNotEmpty()) {
+                        data.addView(text(t("dealerDaily") + " (UTC)", 15f, ink, true))
+                        stats.daily.forEach { day -> data.addView(text("${day.date} · ${t("dealerViews")}: ${number(day.views)} · ${t("dealerInquiries")}: ${number(day.inquiries)}", 12f, muted)) }
+                    }
                 }
             }
         }
@@ -2607,9 +2878,22 @@ class MainActivity : Activity() {
             periods.addView(btn("$days ${t("daysLabel")}", false) { load(days) }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         panel.addView(periods); panel.addView(space(8)); panel.addView(data)
-        dialog = dialogBuilder().setTitle(t("dealerStatistics")).setView(panel).setPositiveButton(t("cancel"), null).create()
+        dialog = dialogBuilder().setTitle(t("dealerStatistics")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).create()
         dialog.show()
         load(7)
+        val uid = cloudUser?.uid ?: return
+        backend.adminCall(uid, "getDealerPackage", emptyMap()) { result ->
+            if (!dialog.isShowing || cloudUser?.uid != uid) return@adminCall
+            val plan = result?.optJSONObject("package") ?: return@adminCall
+            if (!plan.optBoolean("customStatisticsWindow") || plan.optLong("expiresAt") <= System.currentTimeMillis()) return@adminCall
+            panel.addView(text(t("dealerPackages") + ": " + plan.optString("name") + " · " + java.text.DateFormat.getDateInstance().format(java.util.Date(plan.optLong("expiresAt"))), 13f, muted), 1)
+            panel.addView(btn(t("dealerCustomStatistics"), false) {
+                if (dialog.isShowing && cloudUser?.uid == uid) dialogBuilder().setTitle(t("dealerCustomStatistics"))
+                    .setItems((1..30).map { "$it ${t("daysLabel")}" }.toTypedArray()) { _, selected ->
+                        if (dialog.isShowing && cloudUser?.uid == uid) load(selected + 1)
+                    }.setNegativeButton(t("cancel"), null).show()
+            }, 2)
+        }
     }
     private fun hashPassword(password: String, salt: String): String {
         val key=PBEKeySpec(password.toCharArray(),salt.toByteArray(Charsets.UTF_8),120000,256)
@@ -2671,6 +2955,7 @@ class MainActivity : Activity() {
                     "pending" -> "dealerPending"
                     "approved" -> "dealerApproved"
                     "rejected" -> "dealerRejected"
+                    "revoked" -> "dealerRevoked"
                     else -> "privateSeller"
                 })
                 val actions = mutableListOf<Pair<String, () -> Unit>>(
@@ -2708,6 +2993,281 @@ class MainActivity : Activity() {
             }.setNegativeButton(t("cancel")) { _, _ -> if (contact) clearPendingContact() }
             .setOnCancelListener { if (contact) clearPendingContact() }.show()
     }
+    private fun beginPrivacyExport(uid: String) {
+        if (privacyExportBusy || privacyPickerOpen || cloudUser?.uid != uid || backend.auth?.currentUser?.uid != uid) return
+        val generation = ++privacyExportGeneration
+        privacyExportBusy = true
+        privacyExportUid = uid
+        val current = { !isDestroyed && !isFinishing && privacyExportGeneration == generation && cloudUser?.uid == uid && backend.auth?.currentUser?.uid == uid }
+        toast(permissionText("Datenexport wird erstellt …", "Preparing data export …"))
+        LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }) result@{ result ->
+            if (!current()) return@result
+            privacyExportBusy = false
+            val bytes = result.getOrNull()
+            if (bytes == null) {
+                clearPrivacyExport()
+                toast(permissionText("Export fehlgeschlagen. Bitte ggf. neu anmelden.", "Export failed. Sign in again if needed."))
+                return@result
+            }
+            privacyExportBytes = bytes
+            privacyPickerOpen = true
+            try {
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, "limba-personal-data.json")
+                }, privacyExportRequest)
+            } catch (_: Exception) {
+                privacyPickerOpen = false
+                clearPrivacyExport(); toast(t("featureUnavailable"))
+            }
+        }.start()
+    }
+
+    private fun showPrivacyAccount() {
+        val uid = cloudUser?.uid ?: return
+        val title = t("privacyTitle")
+        val choices = arrayOf(
+            t("privacyExport"),
+            t("privacyRequest"),
+            t("privacyStatus"),
+            t("privacyWeb"),
+            t("adminConsole")
+        )
+        fun request(submit: Boolean) {
+            backend.privacyDeletionStatus(submit) { status, _ ->
+                if (isFinishing || isDestroyed || cloudUser?.uid != uid) return@privacyDeletionStatus
+                val label = when (status) {
+                    "pending" -> permissionText("Eingegangen", "Submitted")
+                    "in_review" -> permissionText("In Bearbeitung", "Under review")
+                    "approved" -> permissionText("Freigegeben – Ausführung ausstehend", "Approved – execution pending")
+                    "processing" -> permissionText("Wird bearbeitet", "Processing")
+                    "completed" -> permissionText("Abgeschlossen (Demo)", "Completed (demo)")
+                    "none" -> permissionText("Kein Antrag", "No request")
+                    else -> permissionText("Aktion fehlgeschlagen. Bitte ggf. neu anmelden.", "Action failed. Sign in again if needed.")
+                }
+                dialogBuilder().setTitle(title).setMessage(label).setPositiveButton(android.R.string.ok, null).show()
+            }
+        }
+        dialogBuilder().setTitle(title).setItems(choices) { _, index ->
+            if (cloudUser?.uid == uid) when (index) {
+                0 -> dialogBuilder().setTitle(title).setMessage(permissionText(
+                    "Der Export enthält persönliche Daten. Bewahre die Datei sicher auf. Bitte wähle danach bewusst den Speicherort aus.",
+                    "The export contains personal data. Keep the file safe and deliberately choose its destination."))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> beginPrivacyExport(uid) }
+                    .setNegativeButton(t("cancel"), null).show()
+                1 -> dialogBuilder().setTitle(title).setMessage(permissionText(
+                    "Der Antrag wird geprüft. Das Konto wird nicht sofort gelöscht. Möchtest du ihn einreichen?",
+                    "The request will be reviewed. Your account is not deleted immediately. Submit it?"))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> if (cloudUser?.uid == uid) request(true) }
+                    .setNegativeButton(t("cancel"), null).show()
+                2 -> request(false)
+                3 -> openHttpUrl("https://limba-auto.web.app/")
+                4 -> showNativeAdmin(uid)
+                else -> Unit
+            }
+        }.setNegativeButton(t("cancel"), null).show()
+    }
+
+    private fun adminCurrent(uid: String, generation: Int): Boolean =
+        !isDestroyed && !isFinishing && cloudUser?.uid == uid && backend.auth?.currentUser?.uid == uid && adminGeneration == generation
+
+    private fun showNativeAdmin(uid: String) {
+        val generation = ++adminGeneration
+        backend.adminCall(uid, "getPrivacyRoles", emptyMap()) { roles ->
+            if (!adminCurrent(uid, generation)) return@adminCall
+            val choices = mutableListOf<Pair<String, String>>()
+            if (roles?.optBoolean("moderator") == true) choices.addAll(listOf(
+                "adminAccounts" to "accounts", "adminAccountLookup" to "lookup", "adminRestrictions" to "restrictions",
+                "adminListingReports" to "listingReports", "adminChatReports" to "chatReports"))
+            if (roles?.optBoolean("dealerAdmin") == true) choices.addAll(listOf("dealerReview" to "dealers", "dealerPackages" to "packages", "dealerPackageAssignments" to "packageAssignments"))
+            if (roles?.optBoolean("privacyAdmin") == true) choices.add("privacyRequest" to "deletion")
+            if (choices.isEmpty()) { toast(t("featureUnavailable")); return@adminCall }
+            choices.add("adminAudit" to "audit")
+            adminDialog = dialogBuilder().setTitle(t("adminConsole"))
+                .setItems(choices.map { t(it.first) }.toTypedArray()) { _, i ->
+                    if (adminCurrent(uid, generation)) {
+                        val (label, queue) = choices[i]
+                        if (queue == "lookup") nativeAccountLookup(uid) else nativeAdminPage(uid, queue, label)
+                    }
+                }.setNegativeButton(t("cancel"), null).show()
+        }
+    }
+
+    private fun nativeAccountLookup(uid: String) {
+        val generation = ++adminGeneration
+        val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
+        val account = editField(form, t("adminAccountId"), "", "")
+        account.filters = arrayOf(android.text.InputFilter.LengthFilter(128))
+        val dialog = dialogBuilder().setTitle(t("adminAccountLookup")).setView(form)
+            .setPositiveButton(t("adminAccountLookup"), null).setNegativeButton(t("cancel"), null).create()
+        adminDialog = dialog
+        dialog.setOnShowListener {
+            val submit = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            submit.setOnClickListener {
+                val target = account.text.toString().trim()
+                if (!target.matches(Regex("[A-Za-z0-9_-]{1,128}")) || !adminCurrent(uid, generation)) return@setOnClickListener
+                submit.isEnabled = false
+                backend.adminCall(uid, "lookupAdminAccount", mapOf("uid" to target)) { row ->
+                    if (!adminCurrent(uid, generation) || !dialog.isShowing) return@adminCall
+                    submit.isEnabled = true
+                    if (row == null) { toast(t("featureUnavailable")); return@adminCall }
+                    dialog.dismiss()
+                    nativeAccountDetails(uid, target, row)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun nativeAccountSummary(row: JSONObject): String = listOf(
+        "adminAccountVerified" to "emailVerified", "adminAccountDisabled" to "disabled",
+        "adminAccountRestricted" to "restricted", "adminDeletionLock" to "deletion"
+    ).joinToString(" · ") { (label, key) -> t(label) + ": " + (if (row.optBoolean(key)) "✓" else "–") } +
+        " · " + t("adminDealerStatus") + ": " + row.optString("dealerStatus", "–")
+
+    private fun nativeAccountDetails(uid: String, target: String, row: JSONObject) {
+        val generation = ++adminGeneration
+        val builder = dialogBuilder().setTitle(target).setMessage(nativeAccountSummary(row))
+            .setNegativeButton(t("cancel"), null)
+        if (target != uid && !row.optBoolean("deletion")) builder.setPositiveButton(t(if (row.optBoolean("restricted")) "adminLift" else "adminRestrict")) { _, _ ->
+            if (adminCurrent(uid, generation)) nativeAdminAction(uid, "restrictAccount", mapOf("uid" to target, "active" to !row.optBoolean("restricted")), true) { showNativeAdmin(uid) }
+        }
+        adminDialog = builder.show()
+    }
+
+    private fun nativeAdminPage(uid: String, queue: String, titleKey: String, cursor: String? = null) {
+        val generation = ++adminGeneration
+        val content = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
+        content.addView(text(t("loading"), 14f, muted))
+        val dialog = dialogBuilder().setTitle(t(titleKey)).setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton(t("cancel"), null).setNeutralButton(t("adminConsole")) { _, _ -> if (adminCurrent(uid, generation)) showNativeAdmin(uid) }.show()
+        adminDialog = dialog
+        val args = mutableMapOf<String, Any>("queue" to queue)
+        if (cursor != null) args["cursor"] = cursor
+        backend.adminCall(uid, "listAdminCases", args) { result ->
+            if (!adminCurrent(uid, generation) || !dialog.isShowing) return@adminCall
+            content.removeAllViews()
+            val items = result?.optJSONArray("items")
+            if (items == null) { content.addView(text(t("featureUnavailable"), 14f, muted)); return@adminCall }
+            if (items.length() == 0) content.addView(text(t("adminEmpty"), 14f, muted))
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                val id = item.optString("id"); val row = item.optJSONObject("data") ?: continue
+                val status = row.optString("status")
+                val review = if (row.isNull("reviewStatus")) "" else row.optString("reviewStatus")
+                val summary = when(queue) {
+                    "accounts" -> nativeAccountSummary(row)
+                    "packages" -> row.optString("name") + " · " + (if (row.optBoolean("active")) "✓" else "–")
+                    "packageAssignments" -> row.optString("packageId") + " · " + java.text.DateFormat.getDateInstance().format(java.util.Date(row.optLong("expiresAt")))
+                    "restrictions" -> listOf(t("adminAccountRestricted") + ": " + row.optBoolean("active"), t("adminDeletionLock") + ": " + row.optBoolean("deletion"), if (row.optJSONObject("proposal") != null) t("adminPendingDecision") else "").joinToString(" · ")
+                    else -> listOf("companyName", "status", "reviewStatus", "listingId", "threadId", "reporterUid", "reason", "actor", "action", "target", "createdAt").mapNotNull { key -> if (row.isNull(key)) null else row.optString(key).takeIf { it.isNotBlank() } }.joinToString(" · ")
+                }
+                content.addView(text(id, 14f, ink, true)); content.addView(text(summary, 13f, muted))
+                if (row.optString("revocationProposalId").isNotBlank()) content.addView(text(t("adminPendingDecision"), 13f, muted))
+                fun action(label: String, name: String, body: Map<String, Any>, reason: Boolean = true) {
+                    content.addView(btn(t(label), false) {
+                        if (adminCurrent(uid, generation)) { dialog.dismiss(); nativeAdminAction(uid, name, body, reason) { nativeAdminPage(uid, queue, titleKey, cursor) } }
+                    })
+                }
+                when (queue) {
+                    "packages" -> if (row.optBoolean("active")) action("dealerPackageRetire", "saveDealerPackage", mapOf("packageId" to id, "active" to false))
+                    "packageAssignments" -> if (id != uid) action("dealerPackageRemove", "assignDealerPackage", mapOf("uid" to id, "remove" to true))
+                    "accounts" -> if (id != uid && !row.optBoolean("deletion")) action(if (row.optBoolean("restricted")) "adminLift" else "adminRestrict", "restrictAccount", mapOf("uid" to id, "active" to !row.optBoolean("restricted")))
+                    "restrictions" -> if (id != uid && !row.optBoolean("deletion")) action(if (row.optBoolean("active")) "adminLift" else "adminRestrict", "restrictAccount", mapOf("uid" to id, "active" to !row.optBoolean("active")))
+                    "dealers" -> if (id != uid) when (status) {
+                        "pending" -> { action("dealerApprove", "reviewDealer", mapOf("uid" to id, "decision" to "approved")); action("dealerReject", "reviewDealer", mapOf("uid" to id, "decision" to "rejected")) }
+                        "approved" -> {
+                            val proposal = row.optString("revocationProposalId")
+                            action(if (proposal.isBlank()) "dealerRevoke" else "adminSecondApproval", "revokeDealer", if (proposal.isBlank()) mapOf("uid" to id) else mapOf("uid" to id, "proposalId" to proposal))
+                        }
+                        else -> Unit
+                    }
+                    "deletion" -> if (id != uid) when(status) {
+                        "pending" -> action("adminReview", "reviewDeletion", mapOf("uid" to id), false)
+                        "in_review" -> action("adminSecondApproval", "approveDeletion", mapOf("uid" to id), false)
+                        else -> Unit
+                    }
+                    "listingReports", "chatReports" -> if (review.isBlank()) {
+                        if (queue == "listingReports") action("adminHold", "reviewReport", mapOf("queue" to queue, "id" to id, "action" to "hold"))
+                        action("adminDismiss", "reviewReport", mapOf("queue" to queue, "id" to id, "action" to "dismiss"))
+                    } else if (queue == "listingReports" && review == "held" && row.optString("listingId").isNotBlank()) action("adminRelease", "releaseListingHold", mapOf("listingId" to row.optString("listingId")))
+                }
+                content.addView(space(12))
+            }
+            if (queue in setOf("packages", "packageAssignments")) content.addView(btn(t(if (queue == "packages") "dealerPackageCreate" else "dealerPackageAssign"), false) {
+                if (adminCurrent(uid, generation)) { dialog.dismiss(); nativePackageForm(uid, queue, titleKey) }
+            })
+            val next = if (result == null || result.isNull("next")) null else result.optString("next").takeIf { it.isNotBlank() && it != cursor }
+            if (next != null) content.addView(btn(t("adminMore"), false) { if (adminCurrent(uid, generation)) { dialog.dismiss(); nativeAdminPage(uid, queue, titleKey, next) } })
+        }
+    }
+
+    private fun nativePackageForm(uid: String, queue: String, titleKey: String) {
+        val generation = ++adminGeneration
+        val create = queue == "packages"
+        val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
+        val target = if (!create) editField(form, t("adminAccountId"), "", "") else null
+        val id = editField(form, t("dealerPackageId"), "", "")
+        val name = if (create) editField(form, t("dealerPackageName"), "", "") else null
+        val duration = if (!create) editField(form, t("dealerPackageDuration"), "", "", true) else null
+        val reason = editField(form, t("adminDecisionReason"), "", "")
+        val dialog = dialogBuilder().setTitle(t(if (create) "dealerPackageCreate" else "dealerPackageAssign"))
+            .setView(ScrollView(this).apply { addView(form) }).setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
+        adminDialog = dialog
+        dialog.setOnShowListener {
+            val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            button.setOnClickListener {
+                if (!adminCurrent(uid, generation)) return@setOnClickListener
+                val packageId = id.text.toString().trim()
+                val why = reason.text.toString().trim()
+                if (!packageId.matches(Regex("[A-Za-z0-9_-]{1,128}")) || why.isBlank() || why.length > 500) { toast(t("adminDecisionReason")); return@setOnClickListener }
+                val args = mutableMapOf<String, Any>("packageId" to packageId, "reason" to why)
+                if (create) {
+                    val title = name?.text?.toString()?.trim().orEmpty()
+                    if (title.isBlank() || title.length > 80) { toast(t("dealerPackageName")); return@setOnClickListener }
+                    args["name"] = title; args["active"] = true
+                } else {
+                    val account = target?.text?.toString()?.trim().orEmpty()
+                    val days = duration?.text?.toString()?.toIntOrNull()
+                    if (!account.matches(Regex("[A-Za-z0-9_-]{1,128}")) || days == null || days !in 1..365) { toast(t("dealerPackageDuration")); return@setOnClickListener }
+                    args["uid"] = account; args["durationDays"] = days
+                }
+                button.isEnabled = false
+                backend.adminCall(uid, if (create) "saveDealerPackage" else "assignDealerPackage", args) { result ->
+                    if (!adminCurrent(uid, generation) || !dialog.isShowing) return@adminCall
+                    if (result == null) { button.isEnabled = true; toast(t("featureUnavailable")); return@adminCall }
+                    dialog.dismiss(); toast(t("adminUpdated")); nativeAdminPage(uid, queue, titleKey)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun nativeAdminAction(uid: String, name: String, args: Map<String, Any>, requiresReason: Boolean, reload: () -> Unit) {
+        val generation = ++adminGeneration
+        val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
+        form.addView(text(args.values.joinToString(" · "), 14f, ink))
+        val field = if (requiresReason) editField(form, t("adminDecisionReason"), "", "").apply { filters = arrayOf(android.text.InputFilter.LengthFilter(500)) } else null
+        val dialog = dialogBuilder().setTitle(t("adminConfirm")).setView(form).setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
+        adminDialog = dialog
+        dialog.setOnShowListener {
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            save.setOnClickListener {
+                if (!adminCurrent(uid, generation)) return@setOnClickListener
+                val reason = field?.text?.toString()?.trim().orEmpty()
+                if (requiresReason && reason.isBlank()) { field?.error = t("adminDecisionReason"); return@setOnClickListener }
+                save.isEnabled = false
+                backend.adminCall(uid, name, if (requiresReason) args + ("reason" to reason) else args) { result ->
+                    if (!adminCurrent(uid, generation) || !dialog.isShowing) return@adminCall
+                    if (result == null) { save.isEnabled = true; toast(t("featureUnavailable")); return@adminCall }
+                    dialog.dismiss(); toast(t(if (result.optBoolean("pendingApproval")) "adminPendingDecision" else "adminUpdated")); reload()
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun showDealerApplication() {
         val form = col().apply { setPadding(px(18), px(9), px(18), px(9)) }
         val company = editField(form, t("dealerCompany"), dealerApplication?.optString("companyName").orEmpty(), "")
@@ -2746,11 +3306,27 @@ class MainActivity : Activity() {
             val choices = rows.map { it.optString("companyName") + "\n" + it.optString("email") }.toTypedArray()
             dialog.setItems(choices) { _, selected ->
                 val application = rows[selected]
+                if (application.optString("id") == cloudUser?.uid) { toast(t("dealerNoOwnReview")); return@setItems }
                 fun review(approved: Boolean) {
-                    backend.reviewDealer(application.optString("id"), approved) { saveError ->
-                        if (saveError != null) toast(t("dealerSaveError"))
-                        showDealerReview()
+                    val reviewer = cloudUser?.uid ?: return
+                    val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
+                    val reason = editField(form, t("adminDecisionReason"), "", "")
+                    val confirm = dialogBuilder().setTitle(t("adminDecisionReason")).setView(form)
+                        .setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
+                    confirm.setOnShowListener {
+                        val save = confirm.getButton(AlertDialog.BUTTON_POSITIVE)
+                        save.setOnClickListener {
+                            val value = reason.text.toString().trim()
+                            if (value.isEmpty() || value.length > 500 || cloudUser?.uid != reviewer) return@setOnClickListener
+                            save.isEnabled = false
+                            backend.reviewDealer(application.optString("id"), approved, value) { saveError ->
+                                if (isFinishing || isDestroyed || cloudUser?.uid != reviewer) return@reviewDealer
+                                if (saveError != null) { toast(t("dealerSaveError")); save.isEnabled = true }
+                                else { confirm.dismiss(); showDealerReview() }
+                            }
+                        }
                     }
+                    confirm.show()
                 }
                 dialogBuilder().setTitle(application.optString("companyName"))
                     .setMessage(application.optString("email"))
@@ -3076,7 +3652,7 @@ class MainActivity : Activity() {
                 photoControls.addView(ImageView(this).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     contentDescription = "${t("photoNumber")} ${slot + 1}"
-                    com.bumptech.glide.Glide.with(this@MainActivity).load(source).centerCrop().into(this)
+                    loadListingPhoto(source, this)
                 }, lp(-1, 108))
                 val type = Spinner(this).apply {
                     background = c(paper, 11, border)
@@ -3408,6 +3984,169 @@ class MainActivity : Activity() {
                 dlg.show()
             }
     }
+    private fun chooseManagedPhoto(action: (Uri) -> Unit) {
+        if (mediaPickerOpen || mediaBusy) return
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "image/webp"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        mediaAction = action
+        mediaPickerOpen = true
+        try { startActivityForResult(picker, mediaPickerRequest) }
+        catch (_: ActivityNotFoundException) {
+            mediaPickerOpen = false; mediaAction = null; toast(t("featureUnavailable"))
+        }
+    }
+
+    private fun mediaAccountValid(uid: String, generation: Int): Boolean =
+        !isDestroyed && !isFinishing && cloudUser?.uid == uid && backend.auth?.currentUser?.uid == uid && mediaGeneration == generation
+
+    private fun showListingMediaEditor(id: String) {
+        val uid = cloudUser?.uid ?: return
+        if (mediaBusy || mediaPickerOpen) return
+        clearMediaAction()
+        val generation = mediaGeneration
+        backend.mediaEnabled("photoReplacementEnabled") { enabled ->
+            if (!mediaAccountValid(uid, generation)) return@mediaEnabled
+            if (!enabled) { toast(t("featureUnavailable")); return@mediaEnabled }
+            backend.fetchServerListing(id) { car, _ ->
+                if (!mediaAccountValid(uid, generation)) return@fetchServerListing
+                if (car == null || car.optString("uid") != uid) { toast(t("listingUnavailable")); return@fetchServerListing }
+                val array = car.optJSONArray("images")
+                val expected = (0 until (array?.length() ?: 0)).map { array!!.optString(it) }
+                if (expected.size !in 1..6 || expected.any { !validHttps(it) }) { toast(t("listingUnavailable")); return@fetchServerListing }
+                val panel = col().apply { pad(this, 16, 12) }
+                val status = text("", 13f, muted)
+                val actions = mutableListOf<View>()
+                fun submit(slot: Int, operation: String, uri: Uri?) {
+                    if (!mediaAccountValid(uid, generation) || mediaBusy || mediaDialog?.isShowing != true) return
+                    mediaBusy = true; actions.forEach { it.isEnabled = false }; status.text = t("loading")
+                    backend.changeListingPhoto(uid, id, expected, slot, operation, uri) { result ->
+                        if (mediaAccountValid(uid, generation)) {
+                            mediaBusy = false; actions.forEach { it.isEnabled = true }
+                            if (result.isSuccess) { toast(t("saved")); if (mediaDialog?.isShowing == true) showListingMediaEditor(id) }
+                            else status.text = t("replacePhotoFailed")
+                        }
+                    }
+                }
+                expected.forEachIndexed { slot, url ->
+                    panel.addView(text("${t("photoNumber")} ${slot + 1}", 15f, ink, true))
+                    panel.addView(listingImage(url, "${t("photoNumber")} ${slot + 1}", 140))
+                    val replace = btn(t("replacePhoto"), false) { chooseManagedPhoto { submit(slot, "replace", it) } }
+                    actions.add(replace); panel.addView(replace)
+                    if (expected.size > 1) {
+                        val remove = btn(t("removeCompanyPhoto"), false) {
+                            dialogBuilder().setMessage(t("confirmPhotoRemoval")).setNegativeButton(t("cancel"), null)
+                                .setPositiveButton(t("removeCompanyPhoto")) { _, _ -> submit(slot, "remove", null) }.show()
+                        }
+                        actions.add(remove); panel.addView(remove)
+                    }
+                }
+                if (expected.size < 6) {
+                    val add = btn(t("addListingPhoto"), false) { chooseManagedPhoto { submit(expected.size, "add", it) } }
+                    actions.add(add); panel.addView(add)
+                }
+                panel.addView(status)
+                mediaDialog = dialogBuilder().setTitle(t("listingPhotos")).setView(ScrollView(this).apply { addView(panel) })
+                    .setNegativeButton(t("cancel"), null).create().also { dlg ->
+                        dlg.setOnDismissListener { if (mediaDialog === dlg && !mediaBusy) { mediaAction = null; mediaGeneration++ } }
+                        dlg.show()
+                    }
+            }
+        }
+    }
+
+    private fun dealerMediaImage(value: String, label: String): ImageView? {
+        if (!value.startsWith("data:image/jpeg;base64,") || value.length > 214000) return null
+        val bitmap = runCatching {
+            val bytes = android.util.Base64.decode(value.substringAfter(','), android.util.Base64.DEFAULT)
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+            require(opts.outWidth in 1..640 && opts.outHeight in 1..640)
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull() ?: return null
+        return ImageView(this).apply { contentDescription = label; scaleType = ImageView.ScaleType.FIT_CENTER; setImageBitmap(bitmap); layoutParams = lp(-1, 140) }
+    }
+
+    private fun showDealerMediaEditor() {
+        val uid = cloudUser?.uid ?: return
+        if (mediaBusy || mediaPickerOpen || dealerApplication?.optString("status") != "approved") return
+        clearMediaAction()
+        val generation = mediaGeneration
+        backend.mediaEnabled("dealerMediaEnabled") { enabled ->
+            if (!mediaAccountValid(uid, generation)) return@mediaEnabled
+            if (!enabled) { toast(t("featureUnavailable")); return@mediaEnabled }
+            backend.getDealerMedia(uid) { result ->
+                if (!mediaAccountValid(uid, generation)) return@getDealerMedia
+                val values = result.getOrNull() ?: run { toast(t("featureUnavailable")); return@getDealerMedia }
+                val panel = col().apply { pad(this, 16, 12) }
+                val status = text("", 13f, muted)
+                val actions = mutableListOf<View>()
+                fun submit(slot: String, uri: Uri?) {
+                    if (!mediaAccountValid(uid, generation) || mediaBusy || mediaDialog?.isShowing != true) return
+                    mediaBusy = true; actions.forEach { it.isEnabled = false }; status.text = t("loading")
+                    backend.changeDealerMedia(uid, slot, uri) { saved ->
+                        if (mediaAccountValid(uid, generation)) {
+                            mediaBusy = false; actions.forEach { it.isEnabled = true }
+                            if (saved.isSuccess) { toast(t("saved")); if (mediaDialog?.isShowing == true) showDealerMediaEditor() }
+                            else status.text = t("replacePhotoFailed")
+                        }
+                    }
+                }
+                LimbaMediaPolicy.dealerSlots.forEachIndexed { index, slot ->
+                    val label = if (index == 0) t("dealerLogo") else "${t("dealerPhoto")} $index"
+                    panel.addView(text(label, 15f, ink, true))
+                    dealerMediaImage(values[slot].orEmpty(), label)?.let { panel.addView(it) }
+                    val change = btn(t("choosePhoto"), false) { chooseManagedPhoto { submit(slot, it) } }
+                    actions.add(change); panel.addView(change)
+                    if (!values[slot].isNullOrBlank()) {
+                        val remove = btn(t("removeCompanyPhoto"), false) {
+                            dialogBuilder().setMessage(t("confirmPhotoRemoval")).setNegativeButton(t("cancel"), null)
+                                .setPositiveButton(t("removeCompanyPhoto")) { _, _ -> submit(slot, null) }.show()
+                        }
+                        actions.add(remove); panel.addView(remove)
+                    }
+                }
+                panel.addView(status)
+                mediaDialog = dialogBuilder().setTitle(t("dealerMediaTitle")).setView(ScrollView(this).apply { addView(panel) })
+                    .setNegativeButton(t("cancel"), null).create().also { dlg ->
+                        dlg.setOnDismissListener { if (mediaDialog === dlg && !mediaBusy) { mediaAction = null; mediaGeneration++ } }
+                        dlg.show()
+                    }
+            }
+        }
+    }
+
+    private fun showPhotoOrder(car: JSONObject) {
+        val uid = cloudUser?.uid ?: return
+        val expected = listingPhotos(car).map { it.second }
+        if (expected.size < 2) return
+        val order = expected.indices.toMutableList()
+        val content = col().apply { setPadding(px(16), px(12), px(16), px(12)) }
+        fun draw() {
+            content.removeAllViews()
+            order.forEachIndexed { slot, index ->
+                val line = row()
+                val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                loadListingPhoto(expected[index], image)
+                line.addView(image, lp(80, 60))
+                line.addView(text(if (slot == 0) permissionText("Titelbild", "Cover") else (slot + 1).toString(), 13f, ink), LinearLayout.LayoutParams(0, -2, 1f))
+                if (slot > 0) line.addView(btn("↑", false) { java.util.Collections.swap(order, slot, slot - 1); draw() })
+                if (slot < order.lastIndex) line.addView(btn("↓", false) { java.util.Collections.swap(order, slot, slot + 1); draw() })
+                content.addView(line)
+            }
+        }
+        draw()
+        val scroll = ScrollView(this).apply { addView(content) }
+        dialogBuilder().setTitle(permissionText("Fotos sortieren", "Reorder photos")).setView(scroll)
+            .setPositiveButton(permissionText("Speichern", "Save")) { _, _ ->
+                if (cloudUser?.uid == uid) backend.reorderListingPhotos(car.optString("id"), expected, order.toList()) { result ->
+                    if (!isDestroyed && cloudUser?.uid == uid) toast(if (result.isSuccess) permissionText("Fotos gespeichert", "Photos saved") else permissionText("Nicht gespeichert. Bitte neu laden.", "Not saved. Reload and try again."))
+                }
+            }.setNegativeButton(t("cancelPreview"), null).show()
+    }
     private fun renderMine() {
         val main=container();toolbar(main,t("myAds"),{navigate("home")})
         val content=col().apply {setPadding(px(19),px(30),px(19),px(30))}
@@ -3422,6 +4161,8 @@ class MainActivity : Activity() {
                 content.addView(text(t("statusLabel")+": "+t("status"+car.optString("status","active").replaceFirstChar{it.uppercase()}),
                     13f,muted))
                 content.addView(btn(t("editAd"),false) {showCarForm(car)})
+                if (listingPhotos(car).isNotEmpty()) content.addView(btn(t("listingPhotos"), false) { showListingMediaEditor(car.optString("id")) })
+                if (listingPhotos(car).size > 1) content.addView(btn(permissionText("Fotos sortieren", "Reorder photos"), false) { showPhotoOrder(car) })
                 listOf("active","paused","sold").forEach { status ->
                     if(status!=car.optString("status")) content.addView(btn(t("status"+status.replaceFirstChar{it.uppercase()}),false){
                         backend.status(car,status){error->if(error!=null)toast(error)}
@@ -3545,6 +4286,11 @@ class MainActivity : Activity() {
         message.setOnCheckedChangeListener { _, enabled -> change(enabled) }
         matches.setOnCheckedChangeListener { _, enabled -> change(enabled) }
         parent.addView(message); parent.addView(matches)
+        parent.addView(text(permissionText("Einstellungen gelten für dieses Konto auf diesem Gerät. Zustellung erfordert Netzwerk und Systemfreigabe.", "Preferences apply to this account on this device. Delivery requires network access and system permission."), 12f, muted))
+        parent.addView(btn(permissionText("Push erneut synchronisieren", "Retry push sync"), false) {
+            LimbaPush.retrySync(this, backend, locale)
+            toast(permissionText("Synchronisierung angefordert", "Sync requested"))
+        })
         if (!deviceNotificationsAllowed() && (prefs.messages || prefs.searchMatches)) {
             parent.addView(text(t("pushPermissionMissing"), 13f, muted))
             parent.addView(btn(t("pushSystemSettings"), false) { requestDeviceNotifications() })
@@ -3609,9 +4355,18 @@ class MainActivity : Activity() {
         outState.putString("pendingContact", pendingContact)
         outState.putString("pendingContactUid", pendingContactUid)
         outState.putString("screen", screen)
+        outState.putStringArrayList("navigationHistory", ArrayList(navigationHistory.filter { it in limbaScreens }.takeLast(50)))
     }
 
     override fun onDestroy() {
+        adminGeneration++
+        adminDialog?.dismiss()
+        adminDialog = null
+        clearMediaAction()
+        clearPrivacyExport()
+        searchGeneration++
+        redrawSearchResults = null
+        searchViewport = null
         conversationDialog?.dismiss()
         listingEditor?.dismiss()
         screenRegistration?.remove()
@@ -3640,6 +4395,41 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
+            mediaPickerRequest -> {
+                mediaPickerOpen = false
+                val action = mediaAction
+                mediaAction = null
+                val uri = data?.data
+                if (resultCode == RESULT_OK && uri != null && uri.scheme == "content" && action != null) action(uri)
+            }
+            privacyExportRequest -> {
+                privacyPickerOpen = false
+                val bytes = privacyExportBytes
+                val uid = privacyExportUid
+                val destination = data?.data
+                privacyExportBytes = null
+                clearPrivacyExport()
+                if (resultCode != RESULT_OK || destination == null || bytes == null || uid == null ||
+                    cloudUser?.uid != uid || backend.auth?.currentUser?.uid != uid) {
+                    bytes?.fill(0)
+                    if (resultCode == RESULT_OK) toast(t("featureUnavailable"))
+                    return
+                }
+                // Only the user-selected document URI is written; nothing is cached on disk by Limba.
+                Thread {
+                    val success = runCatching {
+                        check(backend.auth?.currentUser?.uid == uid)
+                        val stream = contentResolver.openOutputStream(destination, "wt") ?: error("No output stream")
+                        stream.use { it.write(bytes) }
+                    }.isSuccess
+                    bytes.fill(0)
+                    runOnUiThread {
+                        if (!isDestroyed && cloudUser?.uid == uid) toast(if (success)
+                            permissionText("Export gespeichert. Datei sicher aufbewahren.", "Export saved. Keep the file safe.")
+                            else permissionText("Export nicht gespeichert. Bitte prüfe den gewählten Speicherort.", "Export not saved. Check the selected destination."))
+                    }
+                }.start()
+            }
             takePhotoRequest -> {
                 val photo = pendingCameraPhoto ?: return
                 pendingCameraPhoto = null
@@ -3663,7 +4453,7 @@ class MainActivity : Activity() {
     override fun onKeyDown(keyCode:Int,event:KeyEvent):Boolean {
         if(screen=="swipe"){
             when(keyCode){
-                KeyEvent.KEYCODE_DPAD_LEFT->{if(swipeIndex+1<swipeCandidates().size){swipeIndex++;renderSwipe()}else toast(t("onlyCar"));return true}
+                KeyEvent.KEYCODE_DPAD_LEFT->{nextSwipeVehicle();return true}
                 KeyEvent.KEYCODE_DPAD_DOWN->{toast(t("noSimilar"));return true}
                 KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_RIGHT->{
                     val car = swipeCandidates().getOrNull(swipeIndex)

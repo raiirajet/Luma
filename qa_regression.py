@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+from qa_browser import launch_chromium
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import threading, functools
 from datetime import date
@@ -77,7 +78,7 @@ def assert_country_strip(page):
 
 
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+ browser=launch_chromium(p,headless=True,args=['--no-sandbox'])
  for width,height in [(1440,970),(390,844)]:
   context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,has_touch=width<500,is_mobile=width<500)
   page=context.new_page()

@@ -901,3 +901,61 @@ body { overflow-x:clip; }
   .swipe-info, .swipe-info:hover {background: #255977}
   .swipe-similar, .swipe-similar:hover {background: #a16d21}
 }
+
+/* Phase 3: photo order modal (external stylesheet for strict CSP). */
+#photoOrderRows .market-listing-section { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-block:8px; }
+.photo-order-thumb { width:100px; height:75px; object-fit:contain; }
+#photoOrderRows button { min-width:44px; min-height:44px; }
+
+/* Phase 4: shared Limba visual tokens, resilient cards and accessible interaction. */
+:root { --ink:#102b3a; --paper:#ffffff; --soft:#f3f7f8; --muted:#526976; --border:#dae6ea;
+  --accent:#0965d5; --accent-ink:#0965d5; --on-accent:#ffffff; --radius:18px; --focus:#0965d5;
+  --navy:#0c2838; --selection:#e8f1fa; --raised:#ffffff; --input-surface:#f7fafc; }
+:root[data-theme="dark"] { --ink:#eff5fa; --paper:#182632; --soft:#0f1a24; --muted:#b1c2d0; --border:#425668;
+  --accent:#0965d5; --accent-ink:#7ab9ff; --on-accent:#ffffff; --focus:#7ab9ff; --navy:#08151f; }
+@media(prefers-color-scheme:dark) { :root:not([data-theme]) { --ink:#eff5fa; --paper:#182632; --soft:#0f1a24; --muted:#b1c2d0; --border:#425668;
+  --accent:#0965d5; --accent-ink:#7ab9ff; --on-accent:#ffffff; --focus:#7ab9ff; --navy:#08151f; } }
+.skip-link { position:fixed; top:8px; left:8px; z-index:9999; transform:translateY(-160%); padding:14px 18px; border-radius:10px; background:var(--paper); color:var(--ink); }
+.skip-link:focus { transform:none; }
+#mainContent { scroll-margin-top:80px; }
+.car-card { border-radius:var(--radius); border:1px solid var(--border); background:var(--paper); transition:border-color .18s ease,box-shadow .18s ease; }
+.car-card .car-body { padding:16px; min-width:0; }
+.car-card .car-img { aspect-ratio:16/10; height:auto; background:var(--input-surface); }
+.car-card .car-img img { width:100%;height:100%;object-fit:cover; }
+.car-price-row .car-price { color:var(--accent-ink);font-size:clamp(1.4rem,2.2vw,1.75rem);letter-spacing:-.035em;font-variant-numeric:tabular-nums; }
+.car-card .car-title { overflow-wrap:anywhere; font-size:1.12rem; line-height:1.35; }
+.car-card .car-specs { gap:6px; margin-block:8px; }
+.car-card .car-specs span { padding:5px 8px; background:var(--input-surface); border:1px solid var(--border);border-radius:8px;color:var(--ink); }
+.car-card .car-specs span+span::before { display:none; }
+.car-card .car-location,.car-card .customs-badge { color:var(--muted); }
+#performanceView .car-card .car-specs span { background:#223745;color:#eff5fa;border-color:#456276; }
+#performanceView .car-card :is(.car-location,.customs-badge) { color:#c6d4dd; }
+.car-card .card-details { border-radius:10px; margin-top:12px; }
+.car-card:focus-within { border-color:var(--accent-ink); }
+@media(hover:hover) { .car-card:hover { border-color:var(--accent-ink); box-shadow:0 6px 18px #08151f18; } }
+.market-detail .detail-head { gap:12px; overflow-wrap:anywhere; }
+.market-detail .detail-gallery .details-image { border-radius:14px; background:var(--input-surface); }
+.market-detail .spec-table { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.market-detail .spec-table>div { min-width:0; border:1px solid var(--border);border-radius:12px; padding:12px;overflow-wrap:anywhere; }
+.market-detail .spec-table strong { font-size:1rem; }
+.modal-panel { scrollbar-gutter:stable; }
+.modal-close { min-width:44px;min-height:44px; }
+:is(.detail-actions,.search-form-actions,.account-actions) button { min-height:44px; white-space:normal;overflow-wrap:anywhere; }
+@media(max-width:760px) { .site-header { height:auto; min-height:60px; } .head-row { min-height:60px; }
+  .mobile-nav button { min-height:60px;min-width:0; } .mobile-nav small { font-size:.68rem;overflow-wrap:anywhere; }
+  .mobile-nav button[aria-current="page"] { color:var(--accent-ink);background:var(--selection); }
+  .car-card .car-img { height:auto;aspect-ratio:16/10; }
+  .car-card .car-body { padding:14px; }
+  .market-detail .detail-contact-bar { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+}
+@media(min-width:761px) and (max-width:1050px) { :is(#carGrid,#performanceGrid,#favoritesGrid,#mineGrid) {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:360px) { #searchForm .search-grid,.advanced,.market-detail .spec-table {grid-template-columns:minmax(0,1fr);} }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after {animation-duration:.01ms!important; animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;} }
+
+/* Phase 5: daily dealer dashboard, accessible history and calculator. */
+.dealer-daily{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.85rem}
+.dealer-daily th,.dealer-daily td{padding:.5rem;text-align:start;border-bottom:1px solid var(--line,#82919b55)}
+#borderlessResult{display:block;white-space:normal;font-weight:700}
+#marketOlder{margin-bottom:.5rem}
+
+.draft-preview-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}.draft-preview-gallery figure{margin:0;min-width:0}.draft-preview-gallery img{width:100%;height:100px;object-fit:cover;border-radius:8px}.draft-preview-gallery figcaption{font-size:.85rem;overflow-wrap:anywhere}.draft-preview-specs{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.draft-preview-specs dd{margin:0;overflow-wrap:anywhere}

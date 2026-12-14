@@ -1,0 +1,39 @@
+"""Offline browser smoke for the actual privacy UI with synthetic callable responses."""
+from pathlib import Path
+import sys, json, re
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root))
+from qa_browser import launch_chromium
+module=(root/'limba-privacy-ui.js').read_text().replace('export function','function',1)
+with sync_playwright() as p:
+    browser=launch_chromium(p,headless=True,args=['--no-sandbox'])
+    for width,height in [(1440,900),(390,844)]:
+        page=browser.new_page(viewport={'width':width,'height':height},accept_downloads=True)
+        page.route('**/*',lambda route:route.abort())
+        page.set_content('<main id="modal"></main><button id="privacyOpen"></button>')
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.add_script_tag(content=module+'''
+        const state={locale:'de',user:{uid:'alice'}}; const calls=[];
+        const el=id=>document.getElementById(id);const modal=html=>el('modal').innerHTML=html;
+        const ui=createPrivacyUI({state,el,modal,toast:()=>{},openAuth:()=>{},call:async(name,data)=>{
+          calls.push([name,data]);
+          if(name==='getDeletionStatus')return {status:'none'};
+          if(name==='getPrivacyRoles')return {moderator:false,privacyAdmin:false};
+          if(name==='requestAccountDeletion')return {status:'pending'};
+          if(name==='exportPersonalData')return {items:data.scope==='account'?[{id:'alice',data:{email:'alice@example.test'}}]:[],next:null};
+          throw Error('Unexpected call');
+        }});ui.attach();
+        ''')
+        page.locator('#privacyOpen').click();page.locator('#privacyStatus').get_by_text('Kein Antrag').wait_for()
+        assert page.locator('#privacyAdminPanel [data-queue]').count()==0
+        with page.expect_download() as download:
+            page.locator('#privacyExport').click()
+        payload=json.loads(Path(download.value.path()).read_text());assert payload['data']['account'][0]['id']=='alice'
+        page.once('dialog',lambda dialog:dialog.accept());page.locator('#privacyDelete').click()
+        page.locator('#privacyStatus').get_by_text('Eingegangen').wait_for()
+        assert page.evaluate("calls.some(([n,d])=>n==='requestAccountDeletion'&&d.confirm==='DELETE_ACCOUNT')")
+        assert not errors,errors
+        print(f'PASS privacy UI mock export/download and deletion request {width}x{height}')
+        page.close()
+    browser.close()

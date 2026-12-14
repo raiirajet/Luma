@@ -85,12 +85,15 @@ jobs:
             *) echo 'Invalid App Check configuration'; exit 1 ;;
           esac
           printf 'ENFORCE_MARKETPLACE_APP_CHECK=%s\n' "$ENFORCE_MARKETPLACE_APP_CHECK" > functions/.env.limba-auto
-          npm ci --prefix functions
-          function_names=(startListingChat sendListingMessage setListingChatBlocked reportListingChat setSavedSearchAlert
-            trackListingChanges processListingSearchAlerts reserveListingUpload uploadListingPhoto submitListingReport
-            cleanupListingUploads cleanupDeletedListingPhotos lookupListingPlaces renderListingShare
+          npm ci --prefix functions --engine-strict
+          function_names=(startListingChat sendListingMessage markListingChatRead setListingChatBlocked reportListingChat setSavedSearchAlert
+            trackListingChanges processListingSearchAlerts processPriceAlerts reserveListingUpload uploadListingPhoto submitListingReport
+            cleanupListingUploads cleanupDeletedListingPhotos lookupListingPlaces renderListingShare searchListingsFirestore reorderListingPhotos
             setAndroidPushRegistration deleteAndroidPushRegistration deliverChatMessagePush deliverSearchMatchPush
-            recordDealerListingView recordDealerInquiry getDealerStatistics)
+            recordDealerListingView recordDealerInquiry getDealerStatistics
+            exportPersonalData requestAccountDeletion getDeletionStatus getPrivacyRoles listAdminCases
+            reviewDeletion approveDeletion reviewReport releaseListingHold restrictAccount
+            lookupAdminAccount reviewDealer revokeDealer getDealerPackage saveDealerPackage assignDealerPackage setDealerMedia replaceListingPhoto cleanupReplacedListingPhotos)
           function_targets=$(printf ',functions:%s' "${function_names[@]}")
           npx -y firebase-tools@15.37.0 deploy --project limba-auto --non-interactive \
             --only "${function_targets:1}"
@@ -118,7 +121,7 @@ jobs:
           fi
           printf 'ENFORCE_MARKETPLACE_APP_CHECK=%s\nLIMBA_ELASTIC_URL=%s\nLIMBA_ELASTIC_ALIAS=%s\n' \
             "$ENFORCE_MARKETPLACE_APP_CHECK" "$LIMBA_ELASTIC_URL" "$LIMBA_ELASTIC_ALIAS" > functions/.env.limba-auto
-          npm ci --prefix functions
+          npm ci --prefix functions --engine-strict
           npx -y firebase-tools@15.37.0 deploy --project limba-auto --non-interactive \
             --only functions:searchListings,functions:syncListingSearch,functions:reconcileListingSearch
 
@@ -128,7 +131,7 @@ jobs:
           GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          npm ci --prefix functions
+          npm ci --prefix functions --engine-strict
           node functions/ops/marketplace.cjs require-mode
           npx -y firebase-tools@15.37.0 deploy --project limba-auto --non-interactive --only storage
           python3 scripts/compare_firebase_rules.py --service storage

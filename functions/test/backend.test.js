@@ -6,6 +6,7 @@ const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { chatHandlers } = require('../chat');
 const { processSearchJobsHandler, searchAlertHandler, trackListingHandler } = require('../alerts');
 const { matchesSearch, normalizeSearch } = require('../search');
+const { processPriceAlertsHandler } = require('../price-alerts');
 
 const search = (overrides = {}) => ({ name: 'Golf', filters: { make: 'VW' }, countries: ['HR'], ...overrides });
 const fixture = {
@@ -103,6 +104,9 @@ test('Firestore emulator transactions isolate chat activity and deduplicate list
   const retry = await Promise.all([chat.sendListingMessage(request('buyer', msg)), chat.sendListingMessage(request('buyer', msg))]);
   assert.equal(retry[0].messageId, retry[1].messageId);
   assert.equal((await db.collection(`chatThreads/${threadId}/messages`).get()).size, 1);
+  await assert.rejects(chat.markListingChatRead(request('buyer', { threadId, messageId: retry[0].messageId })), { code: 'failed-precondition' });
+  assert.deepEqual(await chat.markListingChatRead(request('seller', { threadId, messageId: retry[0].messageId })), { sequence: 1 });
+  await assert.rejects(chat.markListingChatRead(request('outsider', { threadId, messageId: retry[0].messageId })), { code: 'permission-denied' });
   await assert.rejects(chat.sendListingMessage(request('outsider', msg)), { code: 'permission-denied' });
   await assert.rejects(chat.sendListingMessage(request('buyer', { ...msg, text: 'Different' })), { code: 'already-exists' });
   await chat.setListingChatBlocked(request('seller', { threadId, blocked: true }));
@@ -114,4 +118,24 @@ test('Firestore emulator transactions isolate chat activity and deduplicate list
   await chat.setListingChatBlocked(request('seller', { threadId, blocked: false }));
   await listing.update({ status: 'sold' });
   await assert.rejects(chat.sendListingMessage(request('buyer', { ...msg, messageId: 'retry-3' })), { code: 'failed-precondition' });
+});
+
+// Real emulator integration; deliberately skipped without local emulator.
+test('price alerts require current saved vehicle, prior consent and a server release flag', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t => {
+ const project = `demo-price-${randomUUID().slice(0,8)}`;
+ const app = initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app), listing=db.doc('listings/car');
+ await listing.create(fixture);
+ await db.doc('marketplaceRelease/v1_9').set({priceAlertsEnabled:true});
+ for(const uid of ['yes','no','late','removed']) {
+   await db.doc(`users/${uid}/favorites/car`).set({createdAt:FieldValue.serverTimestamp()});
+   if(uid==='yes'||uid==='removed')await db.doc(`users/${uid}/data/priceAlerts`).set({enabled:true,updatedAt:FieldValue.serverTimestamp()});
+ }
+ const before=await listing.get();await listing.update({price:12000});const after=await listing.get();
+ await db.doc('users/late/data/priceAlerts').set({enabled:true,updatedAt:FieldValue.serverTimestamp()});
+ await db.doc('users/removed/favorites/car').delete();
+ const event={id:'price-1',data:{before,after}};const track=trackListingHandler(db);await track(event);await track(event);
+ const run=processPriceAlertsHandler(db);await run();await run();
+ const notices=await db.collection('users/yes/notifications').get();assert.equal(notices.size,1);assert.equal(notices.docs[0].get('kind'),'priceDrop');
+ for(const uid of ['no','late','removed'])assert.equal((await db.collection(`users/${uid}/notifications`).get()).size,0);
 });

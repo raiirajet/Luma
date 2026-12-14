@@ -3,6 +3,7 @@ const { logger } = require('firebase-functions');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, createOnce, inputObject, stableId, verifiedUid } = require('./model');
 const { matchesSearch, normalizeSearch } = require('./search');
+const { enqueuePriceAlert } = require('./price-alerts');
 
 const PAGE_SIZE = 100;
 const JOBS_PER_RUN = 5;
@@ -21,7 +22,8 @@ function searchAlertHandler(db) {
     const limitRef = db.collection('limbaLimits').doc(stableId('alertCount', uid));
 
     return db.runTransaction(async transaction => {
-      const [alert, limit] = await transaction.getAll(alertRef, limitRef);
+      const [alert, limit, restriction] = await transaction.getAll(alertRef, limitRef, db.doc(`accountRestrictions/${uid}`));
+      if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
       const count = limit.get('count') ?? 0;
       if (data.enabled && !alert.exists) {
         if (count >= MAX_ALERTS) {
@@ -59,6 +61,7 @@ function trackListingHandler(db) {
           previousPrice,
           changedAt: after.updateTime,
         });
+        await enqueuePriceAlert(db, event);
       }
     }
   };
@@ -68,17 +71,21 @@ function beforePublication(alert, listedAt) {
   return alert?.createdAt && alert.createdAt.valueOf() <= listedAt.valueOf();
 }
 
-async function notifyMatch(db, refs, owner, job, listing) {
+async function notifyMatch(db, refs, owner, job) {
   const notification = owner.collection('notifications').doc(job.id);
   return db.runTransaction(async transaction => {
     if ((await transaction.get(notification)).exists) return;
-    const alerts = await transaction.getAll(...refs);
+    const [fresh, hold, restriction, ...alerts] = await transaction.getAll(
+      db.doc(`listings/${job.get('listingId')}`), db.doc(`listingModeration/${job.get('listingId')}`),
+      db.doc(`accountRestrictions/${owner.id}`), ...refs);
+    const latest = fresh.data();
+    if (!activeVehicle(latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
     const match = alerts.map(alert => alert.data()).find(alert =>
-      beforePublication(alert, job.get('listedAt')) && matchesSearch(listing, alert));
+      beforePublication(alert, job.get('listedAt')) && matchesSearch(latest, alert));
     if (!match) return;
     transaction.create(notification, {
       listingId: job.get('listingId'),
-      listingTitle: listing.title,
+      listingTitle: latest.title,
       searchName: match.name,
       createdAt: FieldValue.serverTimestamp(),
       read: false,
@@ -119,7 +126,7 @@ async function processJob(db, job) {
     if (existing) existing.refs.push(doc.ref);
     else byOwner.set(owner.path, { owner, refs: [doc.ref] });
   }
-  await Promise.all([...byOwner.values()].map(({ refs, owner }) => notifyMatch(db, refs, owner, job, listing)));
+  await Promise.all([...byOwner.values()].map(({ refs, owner }) => notifyMatch(db, refs, owner, job)));
   const next = results.size === PAGE_SIZE ? results.docs.at(-1).ref.path : undefined;
   await advanceJob(db, job, next);
 }

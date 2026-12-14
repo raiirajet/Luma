@@ -1,0 +1,138 @@
+# Limba Auto 2.0.2 / Build 27 — Abnahmecheckliste Phase 1–6
+
+**Freigabe: NICHT ERTEILT.** Stand 14.12.2026. Ein Häkchen bedeutet nur, dass die konkret genannte lokale Prüfung erfolgreich war. Implementiert oder simuliert ist kein Ersatz für produktionsnahe Abnahme. Vor einem öffentlichen Release sind insbesondere die P0-Blocker zu schliessen. Alle früheren Prüfberichte bleiben Bestandteil des Archivs. Details dieses Stabilisierungslaufs: [RELEASE_STABILIZATION.md](RELEASE_STABILIZATION.md).
+
+**Version 2.0.2 – Teilpunkte:**
+
+- [x] 46/46 Node-Backend-/PWA-Tests mit Doubles, 8/8 lokale Browser-Smoketest-Skripte, Kotlin-JVM-Hilfstests sowie separate Syntax-, Versions- und Katalogprüfungen bestanden. Kombinierter Lauf zeitbegrenzt, kein Gesamt-Exitcode.
+- [ ] Vier HTTP-Browserprüfungen blockiert (ERR_BLOCKED_BY_ADMINISTRATOR). Echte Firebase-, Android- und Staging-Abnahme ausstehend.
+
+- [x] Händlerwiderruf mit expliziter Vorschlags-ID, zwei unabhängigen Händleradministratoren, Sperrprüfung, atomarem Pausieren und Audit; Grenze 100 aktive Händler-Inserate, keine Teiländerung bei Überschreitung. Doubles bestanden.
+- [x] Manuelle Paketverwaltung mit aktiver Zuordnung, Ablauf, Stilllegung und Entzug; konkreter zusätzlicher Statistikzeitraum 1–30 Tage. Standard 7/30 bleibt. Backend-Doubles und Web-Smoke; keine erfundenen Preise oder Zahlungsverarbeitung.
+- [x] Native Admin- und Paketoberfläche im Quellcode eingebunden; Konto-/Dialogwechsel berücksichtigt. Vollständige Android-Kompilierung/Device-QA offen.
+- [x] Demo-Löschung: fremden Bucket ablehnen, eigene verwaiste Nachrichten und Unterkollektionen unter fehlenden Root-Dokumenten prüfen; Restdaten setzen Checkpoints zurück. Doubles bestanden.
+- [x] Demo-Migrations-CLI: undefinierten Cursor behoben, Dry-run und gültige Fortsetzung/Seitenlimit per Argumentparser getestet.
+- [x] 27 neue Schlüssel in 14 Sprachen (378 Einträge) in Web/Android abgeglichen.
+- [ ] P0: Echte Emulator-/Android-Abnahme, konkurrierende Händleraktionen und Index-/Cache-Latenz, grosse Händlerbestände, produktive Datenmigration und vollständige Löschkaskade einschliesslich asynchroner Schreiber/Backup-Aufbewahrung.
+- [ ] P0: Node-22-Lockfile und offizieller Gradle-Wrapper weiterhin blockiert; DNS-Fehler; kein APK-/Deploy-Lauf.
+- [ ] Vollständige fachliche Paket-/Vertrags-/Zahlungsabwicklung, Übersetzungen aller Bestandstexte und Staging-Abnahme offen.
+- Details: [RELEASE_202.md](RELEASE_202.md).
+
+**Version 2.0.1 – neue Teilpunkte:**
+
+- [x] Web-Fotooperationen Ersetzen/Hinzufügen/Entfernen im Quellcode; serverseitige 1–6-Grenzen und Konfliktschutz erhalten. Neue Browser-Smokes auf Mobil und Desktop bestanden.
+- [x] Tokenfreier Erstupload hinter `rulePhotoWritesEnabled`: Grant fixiert Abrufmodus; neue und Legacy-Sitzungen mit Doubles geprüft.
+- [x] Demo-URL-Migration mit Dry-run, Eigentums-/Bucketprüfung, Generation/Metageneration und Wiederaufnahme nach Metadata-Fehler mit Doubles geprüft. Kein produktiver Abrufwechsel; Inventur erkennt nicht referenzierte Dateien.
+- [x] Paginierte Benutzerliste, Kontosuche (exakte UID), Sperrübersicht, Händlerliste und rollengetrennte Auditaktionen rollenbeschränkt; serverseitig auditierte Händlerentscheidungen mit Begründung, Eigenfreigabe- und Sperrprüfung. Backend-Doubles bestanden.
+- [x] Demo-Löschung: Restdatenprüfung, betroffene Checkpoints zurücksetzen, Auth erst nach erfolgreicher Prüfung entfernen; mit Doubles geprüft.
+- [x] Elf neue Schlüssel je 14 Sprachen (154 Einträge), Web/Android-Abgleich.
+- [x] Gesamter Offline-Lauf Exit-Code 0, 40/40 Node-Tests, 8/8 Browser-Smoketest-Skripte; vier HTTP-Tests durch Browser-Richtlinie blockiert.
+- [x] Manuelle Backend-Allowlist mit Funktions-Exporten abgeglichen; fehlende Medien- und Admin-Endpunkte ergänzt, kein Deploy.
+- [ ] P0: Echte Emulatorprüfung der neuen Regeln, Callables, Uploads/Migration und Händlerentscheidungen; neue Flags erst danach in Staging aktivieren. Legacy-Direktfreigaben erst nach Client-Rollout sperren.
+- [ ] P0: Produktive Löschung weiterhin nicht implementiert/freigegeben; umfassende Aufbewahrung, asynchrone Schreiber, Suchindex/Backups und Betriebskontrolle offen. Demo-Single-Worker only.
+- [ ] P0: Altbestand/Share/Suchindex/Cache-Migration und Zugriff auf echte Storage-Bilder prüfen; verwaiste Fotos separat inventarisieren/widerrufen.
+- [ ] Vollständige Administration (u.a. weitere Händleraktionen, umfassende Native-UI und Betriebsabnahme) und sprachliche Vollständigkeit offen.
+- [ ] Node-22-Lockfile und Gradle-Wrapper: Registry bzw. Download-DNS weiterhin blockiert. Android- und Firebase-Gesamtprüfung offen.
+- Details: [RELEASE_201.md](RELEASE_201.md).
+
+**Version 2.0.0 – neue Teilpunkte:**
+
+- [x] Serverseitige Fotooperationen Hinzufügen/Entfernen/Ersetzen; Grenzen, Titelbild, Notizen, Konflikte, Bereinigung mit Doubles geprüft.
+- [x] Tokenfreie Speicherung bearbeiteter Fotos optional über `rulePhotoWritesEnabled` (standardmässig aus), kanonische URL und keine Token-Metadaten im Double geprüft. URL-Validierung Web/Kotlin separat geprüft.
+- [x] Lösch-Tombstone gegen reguläre Moderatoren-Freigabe geschützt; Offline-Test bestanden.
+- [x] Neue Medienbeschriftungen: drei Schlüssel in 14 Sprachen (42 Einträge), Web/Android-Abgleich.
+- [ ] Native Medieneditoren für Fahrzeuge und Firmenbilder sind im Quellcode integriert; Android-Gesamtkompilierung, Gerätetest, Auth-/Picker-Lebenszyklus und echte Firestore-/Storage-Regeltests offen.
+- [ ] Tokenfreier SDK-Abruf Web/Android: CORS, App Check, Gast-/Eigentümerzugriff und Sperren in Staging prüfen. Neuer Storage-Regeltest vorhanden, nicht ausgeführt.
+- [ ] Initialupload-Pipeline, Altbestand und alle betroffenen Clients/Index/Share-Metadaten migrieren; Token-Widerruf, Cache und Rollback in Staging prüfen. Kein produktiver Abrufwechsel.
+- [ ] Vollständige Admin-Konsole, Händlerpakete, produktive Löschkaskade und Sprachvollständigkeit aller Texte weiterhin offen.
+- [x] Node-Double-/PWA-Regression 36/36 bestanden, neue Kotlin-Medien-Hilfsfunktionen separat bestanden.
+- [ ] Browser-Smoke-Tests: Chromium-Binary fehlt.
+- [ ] Build- und Firebase-Emulator-Blocker weiterhin offen. Vollständiger kombinierter Lauf beim Kotlin-Schritt zeitbegrenzt; siehe [RELEASE_200.md](RELEASE_200.md).
+
+**Version 1.9.9 – neue Teilpunkte (Offline-Doubles):**
+
+- [x] Fotoersetzung: Eigentümer, Sperre, veraltete Bildliste, unveränderlicher Objektpfad, nachgelagerte Bereinigung. Firebase- und native Abnahme offen.
+- [x] Firmenlogo und zwei Firmenfotos: Freigabe, erlaubte Slots, Grössenlimit, einzelnes Entfernen; keine Storage-Downloadtokens. Native Implementierung und echte Regeltests offen.
+- [x] Demo-Löschung mit Checkpoints; simulierten Storage-Abbruch und Wiederaufnahme geprüft. Keine produktive Löschung.
+- [x] Demo-Tokenwiderruf: Dry-run, Produktionsverweigerung, Generation und Metageneration mit Doubles geprüft. Kein produktiver Abrufwechsel.
+- [ ] Echte Emulator- und HTTP-Browsertests der neuen Funktionen; sichere Abrufmigration, Android-Foto- und Händler-Medien-UI, vollständige Admin-Konsole und Sprachabnahme.
+
+**Ergänzte, lokal geprüfte Teilpunkte (1.9.8):**
+
+- [x] Transaktionale Sperrprüfung bei Uploadreservierung, Fotoabschluss und Meldung durch statische Prüfung; Verweigerung vor Upload/Quota/Meldung mit Doubles getestet.
+- [x] Demo-Foto-Tokeninventur: Risikoklassifikation, Pagination, Produktionsverweigerung und keine Tokenwerte in der Ausgabe mit Doubles geprüft. Keine Migration.
+- [x] Offizielle Gradle-8.9-Checksums ermittelt; Kandidaten-Workflow und Shell-Syntax geprüft. Tatsächliche Wrapper-Erzeugung bleibt blockiert.
+- [x] Vollständige lokale Offline-Regressionskette und sechs Browser-Smoketests bestanden. Vier HTTP-Browsertests blockiert.
+
+## Phase 1 — Technische Stabilisierung
+
+- [x] Quellarchiv und Versionsmetadaten prüfen; bestehende Funktionen/Dateien übernommen.
+- [x] Web-Staging-Build, JavaScript-/Python-Syntax, JSON/XML und Katalogkonsistenz lokal prüfen.
+- [x] Gemeinsame 18 Suchfelder (Web/Android/Server) und Suchnormalisierung offline testen.
+- [x] Kotlin-JVM-Hilfsfunktionen, Datenexportgrenzen und Designkontraste testen.
+- [x] Lokale Web-Speicherfehler und Suchantwort-Rennen mit Offline-Tests prüfen.
+- [x] Keine automatischen APK-/Deployment-Trigger; Dokumentation/Changelog aktuell.
+- [ ] P0: Node-22-kompatiblen Lockfile mit `npm ci --engine-strict` und Backendtests reproduzieren. Registry-Zugriff erforderlich; isolierter Kandidatenlauf vorhanden, hier mit EAI_AGAIN abgebrochen.
+- [ ] P0: Offiziellen Gradle-8.9-Wrapper mit verifiziertem Distributionschecksum erzeugen und einchecken; keine Attrappe. SHA-256-Werte im Erzeugungsskript vorhanden; JAR fehlt weiterhin.
+- [ ] P0: Android API 35 und JDK 17/Gradle 8.9: `:app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug` erfolgreich durchführen (kein Packaging).
+- [ ] Fehlerbehandlung, Lebenszyklus, Kontowechsel, Navigation und tiefergehende Modularisierung auf echten Geräten abnehmen; MainActivity und app.js noch gross.
+
+## Phase 2 — Sicherheit und Datenschutz
+
+- [x] Offline-Tests für Eigentümertrennung, re-auth, Exportgrenzen, Rollen und Vier-Augen-Verfahren.
+- [x] Schutz vor Händler-Eigenfreigaben im Quellcode erhalten; zusätzlicher Preisalarm-Opt-in und Moderationsschutz im Quellcode.
+- [ ] P0: Firestore-/Storage-Regeln, neue Preisalarmregeln, App Check und alle serverseitigen Funktionen in `demo-limba`-Emulatoren vollständig ausführen. Aktive Produktionsregeln später separat und nur nach Freigabe vergleichen.
+- [ ] P0: Staging mit getrenntem Projekt, Testkonten und App-Check-Providern konfigurieren; gestufte Aktivierung auf beiden Clients abnehmen.
+- [ ] P0: Löschkaskade, wiederholbare Wiederaufnahme, Sperrung sämtlicher Schreibwege, Freigabe durch zwei unabhängige Administratoren, Aufbewahrung, Backups und Drittbetroffenheit prüfen. Produktionslöschung weiterhin nicht aktiviert; Demo-Skript bleibt lokal beschränkt.
+- [ ] Persönlichen Datenexport Web/Android mit realen Testdaten und grosser Datenmenge prüfen, einschliesslich neuer Preisalarm-Einstellung; Datenvollständigkeit und Speicherort prüfen.
+- [ ] P0: Alte Foto-Downloadtokens inventarisieren, private/pausierte/moderierte Bilder auch bei direkt bekannten URLs sperren, clientkompatible Token-/Abrufmigration und Cache-Rückstände prüfen. Regeländerungen allein lösen Token-Zugriff nicht. Demo-Inventur und Demo-Widerruf vorhanden; produktive Migration und Abrufumstellung fehlen.
+- [ ] Rollenbasierte Adminoberfläche, Benutzer-/Händler-/Meldungsverwaltung, Sperren, vollständige Protokollierung und Missbrauchsschutz end-to-end abnehmen. Admin-Konsole teilweise implementiert.
+- [ ] P0: Datenschutztexte, Aufbewahrungs-/Löschkonzept und gesetzliche Anforderungen rechtlich prüfen; Übersetzungen fachlich freigeben.
+
+## Phase 3 — Fahrzeugmarktplatz und Suche
+
+- [x] 1'205 synthetische Fahrzeuge, drei Sortierungen, Cursor und seltene Treffer in Offline-Tests prüfen; 18 Filterfelder konsistent.
+- [x] Bestehende Fotosortierung und Titelbildwechsel mit Browser-/Backend-Doubles prüfen.
+- [x] Preisverlauf erhalten; neue freiwillige Preisalarm-Pagination, Duplikatschutz, Opt-in/Opt-out, Sperr-/Moderations-/Preisprüfungen mit Doubles testen.
+- [ ] P0: Firestore-Server- und alternative Elasticsearch-Suche in Staging mit Indizes, Cursor/Filtergrenzen, Kosten- und Lastmessung prüfen. Legacy-Suche bleibt bis Freigabe auf 300 begrenzt.
+- [ ] Preisalarme in echten Emulatoren, Opt-out unter Parallelität und mehr als 100 Favoriten testen. Collection-Group-Scan ist begrenzt, aber für grosse Datenmengen noch nicht skalierungsabgenommen; global standardmässig deaktiviert.
+- [ ] Separaten FCM-Preisalarm mit eigener Zustimmung nur bei gewünschter Freigabe implementieren (derzeit nur Postfach).
+- [ ] Neue Bilddateien sicher austauschen/hinzufügen/entfernen (keine In-place-Überschreibung, Generation/Transaktionsschutz, sichere Aufräumung), Foto-Tokenmigration und Speicherabrechnung testen. Ersetzen in Web/Backend sowie Hinzufügen/Entfernen im Backend und native Android-UI implementiert; globale Freigabe aus; Web-Hinzufügen/Entfernen in 2.0.1 ergänzt; native Geräteabnahme und echte Storage-Abnahme offen.
+- [ ] Motorenkatalog vertiefen, Modell-/Varianten- und Motordaten amtlich/inhaltlich verifizieren.
+- [ ] Umkreissuche, Inseratentwürfe, Wiederherstellung, Vorschau, Bearbeiten/Löschen/Pausieren/Verkaufen end-to-end prüfen; Web-Vorschau erweitert; native Abnahme offen.
+- [ ] Preisalarme, Favoriten auch ausserhalb der ersten Suchseite und Geräte-Sync mit echten Firebase-Daten prüfen.
+
+## Phase 4 — Design und Benutzerfreundlichkeit
+
+- [x] Bestehende visuelle Assets unverändert übernommen; Web-/Android-Farbwerte und Kontraste offline geprüft.
+- [x] Web-Layouts 320/390/820/1440 px und 14 Sprachen im Offline-Browser prüfen.
+- [x] Bestehende Swipe-, Fokus-/Tastatur-, Datenschutz-, Foto- und Chat-Smoketests prüfen.
+- [x] PWA-Manifest, Service-Worker-Simulation, Offline-Seite und datensparsamen Cache offline prüfen.
+- [x] 23 neue explizite Texte pro Sprache (322 Einträge) zwischen Web und Android vergleichen; keine stummen Fallbacks für diese Schlüssel.
+- [ ] P0: Echter HTTP/CSP-Browserregressionstest und Service-Worker-Registrierung/Installation auf Mobil und Desktop.
+- [ ] Native visuelle Prüfung aller Ansichten, Dark/Light/System, Schriftvergrösserung, Tablet, Animationen, Eingabefelder, Fokus und TalkBack.
+- [ ] Vollständige Übersetzungsprüfung aller bestehenden und neuen Datenschutz-/Admin-/Fehlertexte inkl. muttersprachlicher und juristischer Kontrolle.
+- [ ] Vollständiger Accessibility-Audit und Gerätetests aller Kernabläufe.
+
+## Phase 5 — Händler, Kommunikation und Limba-Funktionen
+
+- [x] Händlerstatistik-Doubles: 7/30 Tage, nur eigene freigegebene Konten, Rückwärtskompatibilität.
+- [x] Chat-Doubles: Sequenz, monotone Lesebestätigung, Fremdzugriff, wiederholte Anfragen und ältere Nachrichten.
+- [x] Push-Doubles: gelesene Chats und gesperrte Konten; Preisalarme nutzen den Suchtreffer-FCM-Kanal nicht.
+- [x] Borderless-Rechenformel und Eingabegrenzen Web/Kotlin; manuell eingegebene Raten, keine verbindlichen Tarife.
+- [ ] Händlerfreigabe, Firmenprofile, Fahrzeugbestand, Tagesstatistiken und getrennte Konten real testen. Firmenlogo und zwei Firmenfotos in Web/Backend sowie native Android-UI ergänzt; Android-Kompilierung, Emulator-Abnahme und Händlerpakete weiterhin offen.
+- [ ] Zwei Testkonten: kompletter Chatverlauf, Reconnect, parallele Sends, ältere Nachrichten, Lesestatus, Sperren, Reports, Zustellung und Push-Opt-out. Archivnavigation über bisherige Sitzungsgrenze offen.
+- [ ] Showroom, Vehicle Pass, Performance, Garage, Drive und Borderless vollständig auf Web und echten Android-Geräten abnehmen. Vehicle Pass bleibt Verkäuferangabe, keine externe Historienprüfung.
+- [ ] Borderless länderspezifische Tarife nur nach amtlicher Prüfung und gesonderter fachlicher Freigabe.
+
+## Phase 6 — Release und Betriebsfreigabe
+
+- [x] Lokaler Preflight meldet die Buildblocker statt eine falsche Freigabe zu erzeugen.
+- [x] Verfügbare Offline- und Browser-Smoketests erneut ausführen; fehlende Voraussetzungen explizit protokollieren.
+- [x] Vollständiges Quellcode-ZIP, README, CHANGELOG und QA-Berichte bereitstellen; keine APK/kein Deploy.
+- [ ] P0: Alle nicht ausgeführten bzw. umgebungsbedingt blockierten Tests in sauberer CI grün (Firebase, Backend, Android, HTTP/CSP/PWA).
+- [ ] P0: Staging-End-to-End-Tests für Registrierung, Verifizierung, Inserate, Foto-Upload, Moderation, Suche, Chats, Push, Preisalarme, Datenschutz und Händler.
+- [ ] Lasttest mit mindestens 1'000 synthetischen Fahrzeugen auf echtem Staging, Messung von p50/p95, Lese-/Speicherkosten, Index- und Job-Backlog, Android-Memory/Startzeit/Frame-Drops.
+- [ ] P0: Backup/Restore mit Testdaten, Recovery-/Rollback-Plan, getrennte Rollen und Monitoring/Alarmierung prüfen.
+- [ ] P0: Keine kritischen Sicherheitsbefunde, Rechtsprüfung und dokumentierte manuelle Release-Freigabe.
+- [ ] APK erst nach ausdrücklichem separatem Auftrag; produktiver Deploy separat freigeben. Keine Freigabe durch blosses Ankreuzen.

@@ -1,6 +1,14 @@
-# Limba Android 1.8.3
+# Limba Android 2.0.2 (unveröffentlichter Entwicklungsstand, Build 27)
 
-- Paketname `ch.luma.auto`, Buildnummer 14.
+Neu: rollenbasierte native Administration unter Datenschutz; Händlerwiderruf und manuelle Paketverwaltung mit befristetem Statistikzusatznutzen. Vollständige Kompilierung und Geräteabnahme offen. Siehe `../docs/RELEASE_202.md`.
+
+Händlerentscheidungen laufen über den abgesicherten Callable `reviewDealer` mit Begründung und Audit. Dafür muss der neue Backendstand in Staging verfügbar sein. Native Gesamtkompilierung weiterhin offen.
+
+Phase 6: Preisalarm-Einstellung und Anzeige im Postfach, 23 synchronisierte Übersetzungen. Vollständige Android-Kompilierung und Gerätetest noch offen. `python3 ../scripts/release_preflight.py` aus dem Android-Verzeichnis zeigt Umgebungsblocker.
+
+Phase 5: Eingabefeldfehler aus Phase 4 korrigiert, Chat-Historie mit 50er-Seiten und Lesebestätigungen, Händler-Tagesstatistik, Borderless-Rechner, Showroom und Push-Synchronisierung. Android-Gesamtkompilierung und End-to-End-Gerätetests sind noch offen. Kein APK-Build. Siehe `../docs/PHASE5_QA.md`.
+
+- Paketname `ch.luma.auto`, Buildnummer 27.
 - Dieselbe Firebase-Produktionskonfiguration wie die Website (`limba-auto`).
 - E-Mail-/Passwort-Anmeldung, Registrierung, E-Mail-Verifizierung und Passwort-Reset. Bei der Registrierung stehen Privat und Händler zur Auswahl. Nach der E-Mail-Bestätigung prüft die Administration Händleranträge unter **Konto → Freigabe Händler**.
 - Synchronisierte Inserate, Favoriten, Eigentümeransicht, Meldungen und Statuswechsel.
@@ -13,3 +21,17 @@
 Die öffentliche Firebase-Clientkonfiguration liegt in `app/src/main/assets/firebase-config.json`. Sie enthält keine Administrator- oder Service-Account-Zugangsdaten.
 
 Der dauerhafte Release-Schlüssel ist im Secret Manager des Projekts `limba-auto` unter `limba-android-release-signing` gesichert. Geräte mit einer älteren Debug-APK müssen beim ersten Wechsel zur Release-Signatur die Debug-APK deinstallieren.
+
+## Entwicklungsprüfung ohne APK
+
+Java 17, Gradle 8.9 und SDK 35 installieren. Im Android-Ordner `gradle --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug` ausführen. APK-Erstellung nur über den separaten manuellen Workflow. Der offizielle Wrapper muss noch über `scripts/generate_gradle_wrapper.sh` erzeugt und geprüft werden. Siehe [Phase-1-Prüfbericht](../docs/PHASE1_QA.md).
+
+- Datenschutz: Löschantrag und Status nativ; JSON-Export und Moderation über die Website. Noch keine produktive Freigabe. Siehe [Phase 2](../docs/PHASE2_QA.md).
+
+- Phase 3: optional paginierte Firestore-Suche und Fotosortierung mit Titelbild; echte Android-Abnahme offen. Siehe [Phase 3](../docs/PHASE3_QA.md).
+
+## Phase 4 – Darstellung und Datenschutz
+
+`LimbaDesign.kt` definiert die mit der Website abgestimmte Palette. Markt-Karten werden auf breiten Bildschirmen zweispaltig, Formulare und Detailkacheln passen sich an Schriftgrösse und Breite an. Der native JSON-Export nutzt `exportPersonalData` und den Android-Dokumentdialog; kein persistenter Zwischenexport. Bei Prozessende ist ein laufender Export zu wiederholen. Die Android-Gesamtkompilierung und echte Firebase-Exportprüfung sind noch offen.
+
+Version 2.0.0: native Foto- und Firmenmedien-Editoren integriert; vollständige Kompilierung und Geräteabnahme ausstehend.

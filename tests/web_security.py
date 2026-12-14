@@ -8,6 +8,9 @@ import threading
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from qa_browser import launch_chromium
 
 
 root = Path(__file__).resolve().parents[1]
@@ -23,11 +26,17 @@ assert "'unsafe-inline'" not in policy
 assert "'unsafe-eval'" not in policy
 assert headers["X-Frame-Options"] == "DENY"
 
-handler = partial(SimpleHTTPRequestHandler, directory=root / "dist" / "web")
+class HostingHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        for key, value in headers.items():
+            self.send_header(key, value)
+        super().end_headers()
+
+handler = partial(HostingHandler, directory=root / "dist" / "web")
 with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     site = f"http://127.0.0.1:{server.server_port}/"
-    browser = playwright.chromium.launch()
+    browser = launch_chromium(playwright,)
     loading = browser.new_page()
     loading.route("**/app.js", lambda route: route.abort())
     loading.goto(site, wait_until="domcontentloaded")
@@ -52,7 +61,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
           window.violations.push(event.effectiveDirective);
         });
     """)
-    page.goto(site, wait_until="domcontentloaded")
+    response = page.goto(site, wait_until="domcontentloaded")
+    assert response.headers.get("content-security-policy") == policy
     page.locator("#retryListings").wait_for(state="visible")
     assert page.locator("#emptyResults").is_hidden()
 

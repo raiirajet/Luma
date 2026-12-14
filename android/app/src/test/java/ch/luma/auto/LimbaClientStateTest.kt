@@ -1,0 +1,25 @@
+package ch.luma.auto
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LimbaClientStateTest {
+    @Test fun catalogNormalization() {
+        assertEquals("skoda", normalizeCatalogName(" Škoda "))
+        assertEquals("mercedes benz", normalizeCatalogName("Mercedes-Benz"))
+        assertEquals("Volkswagen", brandAliases[normalizeCatalogName("VW")])
+    }
+    @Test fun radiusValidation() {
+        for (km in listOf(25, 50, 100, 250)) assertTrue(validStoredRadius("gn-12345", km))
+        assertFalse(validStoredRadius("gn-12345678901", 50))
+        assertFalse(validStoredRadius("../abc", 50))
+        assertFalse(validStoredRadius("gn-123", 0))
+    }
+    @Test fun sharedFilterContract() {
+        assertEquals(18, searchFilterLengths.size)
+        assertEquals(120, searchFilterLengths["keyword"])
+        assertEquals(80, searchFilterLengths["engineTerm"])
+        assertTrue(legacySearchFields.keys.all { it in searchFilterLengths })
+        assertFalse("details" in limbaScreens)
+    }
+}

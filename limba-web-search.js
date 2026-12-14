@@ -29,7 +29,7 @@ export function createWebMarketplaceSearch({request, criteria, update}) {
     try {
       const page = await request('searchListings', pageCursor ? {...input, cursor: pageCursor} : input);
       if (!enabled || version !== generation) return;
-      if (!Array.isArray(page?.items)) throw new Error('Invalid search response');
+      if (!Array.isArray(page?.items) || (page.nextCursor != null && (typeof page.nextCursor !== 'string' || !page.nextCursor || page.nextCursor === pageCursor))) throw new Error('Invalid search response');
       const unique = new Map(items.map(item => [item.id, item]));
       for (const item of page.items) {
         if (item?.id && item.status === 'active' && item.category === 'vehicles') unique.set(item.id, item);
@@ -38,7 +38,7 @@ export function createWebMarketplaceSearch({request, criteria, update}) {
       cursor = page.nextCursor || undefined;
     } catch (error) {
       if (!enabled || version !== generation) return;
-      if (pageCursor && (error.details?.reason === 'cursor-expired' || error.details?.reason === 'cursor-invalid')) cursor = undefined;
+      if (pageCursor && (error?.details?.reason === 'cursor-expired' || error?.details?.reason === 'cursor-invalid')) cursor = undefined;
       failed = true;
     }
     if (!enabled || version !== generation) return;

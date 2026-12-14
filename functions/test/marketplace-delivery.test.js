@@ -65,6 +65,9 @@ test('share response provides safely escaped fresh metadata for active listings 
   assert.equal((await get('/inserat/car', 'POST')).statusCode, 405);
   assert.equal(seenReads.length, 2);
   assert.equal((await get('/inserat/car', 'HEAD')).statusCode, 200);
+  const migratedPhoto=photo.replace('clean-0.jpg?alt=media&token=test','replace-11111111-1111-4111-8111-111111111111.jpg?alt=media');
+  current={...current,images:[migratedPhoto],image:migratedPhoto};
+  assert.ok((await get()).body.includes(migratedPhoto));
   current = { ...current, images: [], image: photo.replace('%2Fcar%2F', '%2Fanother%2F') };
   assert.match((await get()).body, /apple-touch-icon\.png/);
   moderation = true;
@@ -129,6 +132,13 @@ test('Android push is opted in, recipient scoped, private and retry-safe', withE
   assert.equal(sent[0].notification, undefined);
   assert.equal((await db.doc('androidPushAccounts/dealer').get()).get('installations').length, 1);
 
+  await db.doc('chatThreads/t').update({ sellerReadSequence: 2 });
+  await delivery.deliverChatMessagePush({params:{threadId:'t',messageId:'read'},data:{data:()=>({senderUid:'buyer',sequence:2,createdAt:Timestamp.fromMillis(now)})}});
+  assert.equal(sent.length, 1);
+  await db.doc('accountRestrictions/dealer').set({active:true});
+  await delivery.deliverChatMessagePush({params:{threadId:'t',messageId:'restricted'},data:{data:()=>({senderUid:'buyer',sequence:3,createdAt:Timestamp.fromMillis(now)})}});
+  assert.equal(sent.length, 1);
+  await db.doc('accountRestrictions/dealer').delete();
   await db.doc('chatThreads/t').update({ blockedBy: ['dealer'] });
   await delivery.deliverChatMessagePush({ ...message, params: { ...message.params, messageId: 'blocked' } });
   await Promise.all(['buyer', 'dealer', 'disabled'].map(uid => db.doc(`users/${uid}/notifications/match`).set({
@@ -177,6 +187,10 @@ test('dealer statistics deduplicate daily views and actual new buyer inquiries',
   await Promise.all([...events, ...events].map(delivery.recordDealerInquiry));
   assert.deepEqual(await stats('dealer', 7), { views: 1, inquiries: 1, days: 7 });
   assert.deepEqual(await stats('dealer', 30), { views: 2, inquiries: 1, days: 30 });
+  const detailed = await delivery.getDealerStatistics(request('dealer', { days: 30, includeDaily: true }));
+  assert.equal(detailed.daily.length, 30);
+  assert.equal(detailed.daily.reduce((sum, row) => sum + row.views, 0), detailed.views);
+  assert.equal(detailed.daily.reduce((sum, row) => sum + row.inquiries, 0), detailed.inquiries);
   assert.deepEqual(await stats('other', 7), { views: 0, inquiries: 0, days: 7 });
   await db.doc('dealerApplications/dealer').update({ status: 'rejected' });
   await assert.rejects(stats('dealer', 7), { code: 'permission-denied' });

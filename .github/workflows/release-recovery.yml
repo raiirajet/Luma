@@ -1,0 +1,54 @@
+name: Limba release recovery (no APK, no deploy)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node22-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/prepare_node22_candidate.sh "$RUNNER_TEMP/node22-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node22-candidate-review-required
+          path: ${{ runner.temp }}/node22-candidate
+          if-no-files-found: error
+  wrapper-and-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: bash scripts/generate_gradle_wrapper.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-gradle-8.9-wrapper
+          path: |
+            android/gradlew
+            android/gradlew.bat
+            android/gradle/wrapper/
+          if-no-files-found: error
+      - name: Install Android API 35
+        run: |
+          set -euo pipefail
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)
+          test -n "$sdkmanager"
+          "$sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile and lint without packaging
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug

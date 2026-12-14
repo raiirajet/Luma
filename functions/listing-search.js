@@ -421,5 +421,5 @@ function reconcileListingSearchHandler(db, getIndexer) {
 
 module.exports = {
   elasticListingIndexProvider, elasticListingSearchProvider, listingSearchMappings, listingSearchProjection,
-  listingSearchQuery, normalizeListingQuery, reconcileListingSearchHandler, searchListingsHandler, syncListingSearchHandler,
+  listingSearchQuery, normalizeListingQuery, listingCard, publicSearchListing, reconcileListingSearchHandler, searchListingsHandler, syncListingSearchHandler,
 };
