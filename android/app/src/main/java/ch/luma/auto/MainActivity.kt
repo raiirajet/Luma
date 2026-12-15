@@ -4473,7 +4473,9 @@ class MainActivity : Activity() {
         }
         val autosave = Runnable { flushDraft() }
         fun scheduleDraftSave() {
-            if (draft == null || editorClosed || stopAutosave) return
+            if (editorClosed || stopAutosave) return
+            reached=minOf(reached,step);stepControls.forEachIndexed { index,control -> control.isEnabled=index<=reached&&index<8 }
+            if(draft==null)return
             captureDraftFields()
             autosaveHandler.removeCallbacks(autosave)
             autosaveHandler.postDelayed(autosave, 800)
