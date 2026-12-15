@@ -105,3 +105,16 @@ export function detailCapabilities(car, viewer, {preview=false}={}){
  const own=Boolean(viewer&&car?.uid===viewer);
  return {message:live&&!own,compare:car?.status==='active',share:live,report:live&&!own,dealer:live&&car.sellerType==='dealer'};
 }
+
+// Profile counters describe only the current account's loaded data, never global totals.
+export function profileOverview(user, listings=[],favorites=[],searches=[],inbox={}){
+ if(!user?.uid)return {name:'',email:'',verified:null,own:null,favorites:null,searches:null,chats:null,notifications:null};
+ const email=typeof user.email==='string'?user.email.trim():'';
+ const name=typeof user.displayName==='string'?user.displayName.trim().slice(0,100):'';
+ const countIds=items=>new Set(items.filter(x=>typeof x==='string'&&x)).size;
+ const unread=v=>Number.isInteger(v)&&v>0?v:null;
+ return {name:name||email,email:name&&email!==name?email:'',verified:user.isPreview?null:user.emailVerified===true,
+ own:new Set(listings.filter(x=>x?.uid===user.uid&&x.category==='vehicles'&&x.id&&Boolean(x.isPreview)===Boolean(user.isPreview)).map(x=>x.id)).size,
+ favorites:countIds(favorites),searches:searches.length,chats:user.isPreview?null:unread(inbox.unreadChats),notifications:user.isPreview?null:unread(inbox.unreadNotifications)};
+}
+export function profileAdminAllowed(roles){return ['moderator','privacyAdmin','dealerAdmin'].some(key=>roles?.[key]===true);}
