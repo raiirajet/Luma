@@ -120,3 +120,18 @@ internal fun smartSpecNumber(raw:String,min:Double,max:Double):Double? {
     if(!text.matches(Regex("[0-9]+([.,][0-9]{1,3})?")))return null
     return text.replace(',','.').toDoubleOrNull()?.takeIf{it.isFinite()&&it in min..max}
 }
+
+
+internal fun validSearchFilterRanges(filters:Map<String,String>):Boolean {
+    for((from,to,max) in listOf(Triple("priceFrom","priceTo",999999999),Triple("yearFrom","yearTo",2100),Triple("mileageFrom","mileageTo",1500000),Triple("powerFrom","powerTo",2000),Triple("capacityFrom","capacityTo",12000))){
+        for(key in listOf(from,to)){
+            val raw=filters[key].orEmpty().trim()
+            if(raw.isBlank())continue
+            val value=raw.toIntOrNull() ?: return false
+            if(!raw.matches(Regex("[0-9]+"))||value>max||value<(if(key.startsWith("year"))1950 else 0))return false
+        }
+        val a=filters[from]?.toIntOrNull();val b=filters[to]?.toIntOrNull()
+        if(a!=null&&b!=null&&a>b)return false
+    }
+    return smartSpecRanges.all{(key,range)->filters[key].isNullOrBlank()||smartSpecNumber(filters.getValue(key),range.min,range.max)!=null}
+}
