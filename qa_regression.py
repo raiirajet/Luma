@@ -23,6 +23,8 @@ def navigation(page, view):
   else:
    page.locator('#loginBtn').click()
    page.locator('#accountMenu [data-view="favorites"]').click()
+ elif mobile and view == 'home':
+  page.locator('#navSearch').click()
  elif mobile and view in ('swipe','performance'):
   page.locator('#headerDrive' if view=='swipe' else '#headerPerformance').click()
  else:
