@@ -1768,11 +1768,10 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val created = car.optLong("createdAt")
         val real = live && car.optString("status") == "active" && !car.optBoolean("isDemo") && !car.optBoolean("isPreview") && !id.startsWith("demo-")
-        if (real && created > 0 && created <= now && now - created <= 7L * 86400000L)
+        if (isNewCard(created, now, real))
             content.addView(text(t("cardNewListing"), 12f, orange, true))
         val previous = dashboardNotices.firstOrNull { notice ->
-            real && notice.optString("kind") == "priceDrop" && notice.optString("listingId") == id &&
-                notice.optDouble("price") == car.optDouble("price") && notice.optDouble("previousPrice") > car.optDouble("price")
+            notice.optString("kind") == "priceDrop" && cardPriceDrop(real, car.optDouble("price"), notice.optDouble("previousPrice"), notice.optDouble("price"), notice.optString("listingId") == id)
         }?.optInt("previousPrice")
         if (previous != null) content.addView(text(t("priceDrop") + " · " + euro(previous), 12f, orange, true))
         content.addView(priceRow)
