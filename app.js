@@ -68,6 +68,7 @@ function switchAccount(user){
  state.user=user;
  if(previousUid!==user?.uid){
   dashboardRecent=[];
+  if($('dashboardKeyword'))$('dashboardKeyword').value='';
   loadSearchState(user?.uid);
   if(!pendingContact||previousUid)searchAnchor=null;
   if(previousUid||pendingContact?.uid&&pendingContact.uid!==user?.uid)clearContact();
