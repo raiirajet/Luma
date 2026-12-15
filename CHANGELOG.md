@@ -1,3 +1,10 @@
+## Limba 3.0 – Phase 2.1 (Entwicklung)
+
+- Intelligente Firestore-/Offline-Suche, Synonyme, Tippfehler, Vorschläge, Suchhistorie, abgesicherte Cursor und Dubletten-/Stale-Response-Schutz.
+- Fünf optionale technische Filter und Verkäuferfelder mit 14-sprachigen Labels, Validierung und abwärtskompatiblen gespeicherten Suchen; Live-Flag deaktiviert.
+- EXIF-GPS-Browserregression, Fotolisten für Suchkarten, Firestore-Ausdruckslimit korrigiert ohne Entfernen bestehender Sicherheitsprüfungen.
+- Firebase 49554986500, Web 49554219249, Android 49554437685 erfolgreich; abschliessende Regressionen und offene Abnahme im [Bericht](docs/LIMBA_3_SMART_SEARCH.md). Keine Versionsanhebung, APK, Merge oder Deploy.
+
 ## Limba 3.0 – Phase 1.8 (Entwicklung)
 
 ## Limba 3.0 – Phase 1.11 (Abnahme, Entwicklung)
