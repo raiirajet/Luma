@@ -132,7 +132,7 @@ export function createLimbaMarketplace(api) {
   }));
   accountStops.push(m.onSnapshot(m.query(collection('users', user.uid, 'searchAlerts'), m.limit(20)), snapshot => {
    if (generation !== accountGeneration) return;
-   alerts = snapshot.docs.map(doc => doc.data());
+   alerts = snapshot.docs.map(doc => ({...doc.data(),...(doc.id?{id:doc.id}:{})}));
    renderSavedSearches();
   }, () => {
    if (generation !== accountGeneration) return;
@@ -192,9 +192,10 @@ export function createLimbaMarketplace(api) {
   const priceEnabled = active?.priceDrops === true;
   const interval = [0,60,1440].includes(active?.intervalMinutes)?active.intervalMinutes:0;
   const disabled = !alerts || busyAlertKeys.has(searchKey(item));
-  const frequencies = active ? `<label>${h(L('radarFrequency'))} <select ${orphaned?'data-orphan-radar-interval':'data-radar-interval'}="${index}" ${disabled?'disabled':''}>${[[0,'radarImmediate'],[60,'radarHourly'],[1440,'radarDaily']].map(([value,label])=>`<option value="${value}" ${value===interval?'selected':''}>${h(L(label))}</option>`).join('')}</select></label>`:'';
+  const frequencies = active ? `<label>${h(L('radarFrequency'))} <select ${orphaned?'data-orphan-radar-interval':'data-radar-interval'}="${index}" ${disabled?'disabled':''}>${[[0,'radarImmediate'],[60,state.radarDigestEnabled?'radarDigestHourly':'radarHourly'],[1440,state.radarDigestEnabled?'radarDigestDaily':'radarDaily']].map(([value,label])=>`<option value="${value}" ${value===interval?'selected':''}>${h(L(label))}</option>`).join('')}</select></label>`:'';
   const pause=active?`<button type="button" ${orphaned?'data-orphan-radar-pause':'data-radar-pause'}="${index}" aria-pressed="${active.paused===true}" ${disabled?'disabled':''}>${h(L(active.paused?'radarResume':'radarPause'))}</button>`:'';
-  return frequencies+pause+`<button type="button" ${attribute}="${index}" aria-pressed="${enabled}"
+  const edit=active&&state.radarEditingEnabled===true?`<button type="button" ${orphaned?'data-orphan-radar-edit':'data-radar-edit'}="${index}" ${disabled?'disabled':''}>${h(L('radarEdit'))}</button>`:'';
+  return frequencies+pause+edit+`<button type="button" ${attribute}="${index}" aria-pressed="${enabled}"
     ${!alerts || busyAlertKeys.has(searchKey(item)) ? 'disabled' : ''}>
     ${h(L(enabled ? 'searchAlertDisable' : 'searchAlertEnable'))}</button>${enabled && alerts ? `<button type="button" ${orphaned?'data-orphan-radar-price':'data-radar-price'}="${index}" aria-pressed="${priceEnabled}" ${disabled||(!priceEnabled&&state.radarPriceDropsEnabled!==true)?'disabled':''}>${h(L(priceEnabled?'radarPriceOff':'radarPriceOn'))}${!priceEnabled&&state.radarPriceDropsEnabled!==true?' · '+h(L('featureUnavailable')):''}</button>`:''}`;
  }
@@ -251,6 +252,40 @@ export function createLimbaMarketplace(api) {
  function toggleRadarPause(index,orphaned=false){
   const item=(orphaned?orphanedAlerts():state.searches)[index],alert=item&&alerts?.find(a=>searchKey(a)===searchKey(item));
   if(alert)return setAlert(item,true,undefined,undefined,alert.paused!==true);
+ }
+
+ function radarCriteria(item){
+  return {name:String(item.name||'').trim(),filters:Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())),countries:[...(item.countries||[])],...(item.radius?{radius:{placeId:item.radius.placeId,km:item.radius.km}}:{})};
+ }
+ async function replaceRadar(item,target){
+  const source=alerts?.find(a=>searchKey(a)===searchKey(item));
+  const key=searchKey(item),targetKey=searchKey(target),generation=accountGeneration,owner=state.user?.uid;
+  if(!source||!canUseAccount()||state.user.emailVerified!==true||state.radarEditingEnabled!==true||busyAlertKeys.has(key)||busyAlertKeys.has(targetKey))return false;
+  busyAlertKeys.add(key);busyAlertKeys.add(targetKey);renderSavedSearches();
+  try{
+   const result=await call('setSavedSearchAlert',{...radarCriteria(target),enabled:true,replaceFrom:radarCriteria(source)});
+   if(generation!==accountGeneration||owner!==state.user?.uid)return false;
+   if(result?.enabled!==true||!(/^[a-f0-9]{64}$/.test(result?.alertId||''))||!(/^[a-f0-9]{64}$/.test(result?.replacedAlertId||''))||(source.id&&source.id!==result.replacedAlertId))throw Error('Radar backend unavailable');
+   toast(L('radarEdited'));return true;
+  }catch{if(generation===accountGeneration&&owner===state.user?.uid)toast(L('featureUnavailable'));return false;}
+  finally{if(generation===accountGeneration&&owner===state.user?.uid){busyAlertKeys.delete(key);busyAlertKeys.delete(targetKey);renderSavedSearches();}}
+ }
+ function openRadarEdit(index,orphaned=false){
+  const item=(orphaned?orphanedAlerts():state.searches)[index];
+  if(!item||!hasAlert(item)||!canUseAccount()||state.radarEditingEnabled!==true)return;
+  const owner=state.user.uid,generation=accountGeneration;
+  const target=radarCriteria({...(api.currentRadarSearch?.()||{}),name:item.name});
+  const details=Object.entries(target.filters).filter(([,v])=>String(v).trim()).map(([k,v])=>((api.radarFilterTitle?.(k)||k)+': '+v));
+  if(target.countries.length)details.push(target.countries.join(', '));
+  if(target.radius)details.push(target.radius.placeId+' · '+target.radius.km+' km');
+  modal(`<h2 id="modalTitle">${h(L('radarEdit'))}</h2><p>${h(L('radarEditPrompt'))}</p><label>${h(L('radarEditName'))}<input id="radarEditName" maxlength="120" value="${h(target.name)}"></label><p>${h(details.join(' · ')||L('filterGroupVehicle'))}</p><button type="button" class="primary-btn" id="radarEditSave">${h(L('saveChanges'))}</button><p id="radarEditStatus" role="status"></p>`);
+  const button=el('radarEditSave');
+  button.onclick=async()=>{if(generation!==accountGeneration||owner!==state.user?.uid)return;
+   const name=el('radarEditName').value.trim();if(!name)return;button.disabled=true;
+   const ok=await replaceRadar(item,{...target,name});
+   if(!button.isConnected||generation!==accountGeneration||owner!==state.user?.uid)return;
+   el('radarEditStatus').textContent=L(ok?'radarEdited':'featureUnavailable');button.disabled=ok;
+  };
  }
 
  function openInbox(tab = 'messages') {
@@ -316,10 +351,12 @@ export function createLimbaMarketplace(api) {
   if (!target) return;
   if (notificationsFailed) { target.textContent = L('featureUnavailable'); return; }
   if (!notifications) return;
-  target.innerHTML = notifications.length ? notifications.map(item =>
+  const grouped=new Map();
+  for(const item of notifications){const batch=item.radarDigest===true&&item.radarBatchId?'batch:'+item.radarBatchId:'single:'+item.id;if(!grouped.has(batch))grouped.set(batch,[]);grouped.get(batch).push(item);}
+  target.innerHTML = notifications.length ? [...grouped.entries()].map(([key,items])=>(key.startsWith('batch:')?'<h3>'+h(L('radarDigestBatch'))+' · '+h(items[0].searchName||'')+'</h3>':'')+items.map(item =>
    `<button type="button" class="market-list-row ${item.read ? '' : 'market-unread'}" data-notice="${h(item.id)}">
     <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.kind==='availableAgain'?L('priceAvailableAgain'):item.searchName)}</span>
-    <small>${h(dateText(item.createdAt))}</small></button>`).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
+    <small>${h(dateText(item.createdAt))}</small></button>`).join('')).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
   target.onclick = async event => {
    const row = event.target.closest('[data-notice]');
    if (!row) return;
@@ -672,5 +709,5 @@ export function createLimbaMarketplace(api) {
  }
 
  return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
-  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, startChat, loadPrices, attachVehiclePriceAlert, attachLimbaValue, photoFields, photoSummary, batteryFields, batteryReport};
+  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, openRadarEdit, replaceRadar, startChat, loadPrices, attachVehiclePriceAlert, attachLimbaValue, photoFields, photoSummary, batteryFields, batteryReport};
 }

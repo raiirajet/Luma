@@ -209,6 +209,10 @@ class LimbaFirebase(private val activity: Activity) {
     var aiEnabled = false
     var aiModelEnabled = false
     var aiTextEnabled = false
+    var radarEditingEnabled = false
+        private set
+    var radarDigestEnabled = false
+        private set
     var driveEnabled = false
         private set
 
@@ -222,6 +226,8 @@ class LimbaFirebase(private val activity: Activity) {
             aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
             aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
             aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
+            radarEditingEnabled = task.isSuccessful && task.result.getBoolean("radarEditingEnabled") == true
+            radarDigestEnabled = task.isSuccessful && task.result.getBoolean("radarDigestEnabled") == true
             driveEnabled = task.isSuccessful && task.result.getBoolean("limbaDriveRecommendationsEnabled") == true
             searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
             onResult(elastic || firestore)
@@ -715,6 +721,21 @@ class LimbaFirebase(private val activity: Activity) {
         }.addOnFailureListener { error ->
             if (auth?.currentUser?.uid == uid) done(error.localizedMessage ?: "Firebase request failed")
         }
+    }
+
+    fun replaceRadar(source:JSONObject,target:JSONObject,expectedId:String,done:(String?)->Unit) {
+        val uid=auth?.currentUser?.uid ?: return done("Sign in required")
+        if(!radarEditingEnabled||!expectedId.matches(Regex("[a-f0-9]{64}")))return done("Radar editing unavailable")
+        val data=mutableMapOf<String,Any>("name" to target.optString("name"),"filters" to toFirestoreMap(target.getJSONObject("filters")),
+            "countries" to toFirestoreValue(target.getJSONArray("countries"))!!,"enabled" to true,"replaceFrom" to toFirestoreMap(source))
+        target.optJSONObject("radius")?.let{data["radius"]=toFirestoreMap(it)}
+        val task=callFeature("setSavedSearchAlert",data)?:return done("Firebase unavailable")
+        task.addOnSuccessListener{result->
+            if(closed||auth?.currentUser?.uid!=uid)return@addOnSuccessListener
+            val row=result.data as? Map<*,*>
+            val id=row?.get("alertId") as? String
+            done(if(row?.get("enabled")==true&&row["replacedAlertId"]==expectedId&&id?.matches(Regex("[a-f0-9]{64}"))==true)null else "Radar backend unavailable")
+        }.addOnFailureListener{error->if(!closed&&auth?.currentUser?.uid==uid)done(error.localizedMessage?:"Firebase request failed")}
     }
 
     fun signIn(email: String, password: String, done: (String?) -> Unit) {

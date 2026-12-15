@@ -305,7 +305,7 @@ function processSearchJobsHandler(db) {
         failed++;
       }
     }
-    if ((await db.doc(PRICE_FLAG).get()).get('radarDigestEnabled') === true) await flushRadarDigests(db);
+    await flushRadarDigests(db);
     if (failed) throw new Error(`${failed} search alert jobs failed and will be retried.`);
   };
 }

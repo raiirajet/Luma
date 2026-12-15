@@ -413,7 +413,15 @@
     "aiGlossaryPower": "PS bezeichnet eine Leistungseinheit, nicht den Verbrauch.",
     "aiGlossaryBattery": "kWh beschreibt eine Energiemenge; die nutzbare Batteriekapazität kann kleiner als die Bruttokapazität sein.",
     "aiGlossaryConsumption": "l/100 km und kWh/100 km messen den Energieverbrauch pro Strecke; die tatsächlichen Werte hängen von der Nutzung ab.",
-    "aiGlossaryAWD": "Allradantrieb verteilt Antriebskraft auf beide Achsen; eine Inseratangabe ist kein Nachweis des technischen Systems."
+    "aiGlossaryAWD": "Allradantrieb verteilt Antriebskraft auf beide Achsen; eine Inseratangabe ist kein Nachweis des technischen Systems.",
+    "radarEdit": "Radar bearbeiten",
+    "radarEditPrompt": "Aktuelle Suchfilter übernehmen und Radar umbenennen. Alte ausstehende Meldungen werden verworfen.",
+    "radarEdited": "Radar aktualisiert",
+    "radarDigestIntro": "Passende Inserate werden sofort oder gesammelt im Posteingang zugestellt. Keine einzelnen Push-Meldungen für Sammlungen; maximal 100 Treffer je Radar und Zeitfenster.",
+    "radarDigestHourly": "Stündlich gesammelt",
+    "radarDigestDaily": "Täglich gesammelt",
+    "radarDigestBatch": "Radar-Sammelmeldung",
+    "radarEditName": "Radarname"
   },
   "en": {
     "messages": "Messages",
@@ -829,7 +837,15 @@
     "aiGlossaryPower": "PS is a unit of power, not consumption.",
     "aiGlossaryBattery": "kWh measures energy; usable battery capacity can be lower than gross capacity.",
     "aiGlossaryConsumption": "l/100 km and kWh/100 km measure energy use per distance; actual values depend on usage.",
-    "aiGlossaryAWD": "All-wheel drive distributes driving force to both axles; a listing claim is not technical verification."
+    "aiGlossaryAWD": "All-wheel drive distributes driving force to both axles; a listing claim is not technical verification.",
+    "radarEdit": "Edit radar",
+    "radarEditPrompt": "Use the current search filters and change the radar name. Old pending alerts will be discarded.",
+    "radarEdited": "Radar updated",
+    "radarDigestIntro": "Matching listings arrive immediately or in inbox batches. No individual push for batches; up to 100 matches per radar and window.",
+    "radarDigestHourly": "Hourly batch",
+    "radarDigestDaily": "Daily batch",
+    "radarDigestBatch": "Radar batch",
+    "radarEditName": "Radar name"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1245,7 +1261,15 @@
     "aiGlossaryPower": "PS është njësi fuqie, jo konsumi.",
     "aiGlossaryBattery": "kWh mat energjinë; kapaciteti i përdorshëm i baterisë mund të jetë më i vogël se ai bruto.",
     "aiGlossaryConsumption": "l/100 km dhe kWh/100 km matin konsumin për distancë; vlerat reale varen nga përdorimi.",
-    "aiGlossaryAWD": "Tërheqja në të gjitha rrotat shpërndan forcën në të dy akset; njoftimi nuk është verifikim teknik."
+    "aiGlossaryAWD": "Tërheqja në të gjitha rrotat shpërndan forcën në të dy akset; njoftimi nuk është verifikim teknik.",
+    "radarEdit": "Ndrysho radarin",
+    "radarEditPrompt": "Përdor filtrat aktualë të kërkimit dhe ndrysho emrin e radarit. Njoftimet e vjetra në pritje do të hiqen.",
+    "radarEdited": "Radari u përditësua",
+    "radarDigestIntro": "Shpalljet përputhëse mbërrijnë menjëherë ose në grupe. Pa push individual për grupet; deri në 100 rezultate për radar dhe interval.",
+    "radarDigestHourly": "Grup çdo orë",
+    "radarDigestDaily": "Grup çdo ditë",
+    "radarDigestBatch": "Grup i radarit",
+    "radarEditName": "Emri i radarit"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1606,7 +1630,15 @@
     "aiGlossaryPower": "PS güç birimidir, tüketim birimi değildir.",
     "aiGlossaryBattery": "kWh enerjiyi ölçer; kullanılabilir batarya kapasitesi brüt kapasiteden düşük olabilir.",
     "aiGlossaryConsumption": "l/100 km ve kWh/100 km mesafe başına tüketimi ölçer; gerçek değerler kullanıma bağlıdır.",
-    "aiGlossaryAWD": "Dört tekerlekten çekiş gücü iki aksa dağıtır; ilan beyanı teknik doğrulama değildir."
+    "aiGlossaryAWD": "Dört tekerlekten çekiş gücü iki aksa dağıtır; ilan beyanı teknik doğrulama değildir.",
+    "radarEdit": "Radarı düzenle",
+    "radarEditPrompt": "Mevcut arama filtrelerini kullan ve radar adını değiştir. Eski bekleyen bildirimler silinir.",
+    "radarEdited": "Radar güncellendi",
+    "radarDigestIntro": "Eşleşen ilanlar hemen veya gruplar halinde gelen kutusuna gelir. Gruplar için ayrı push yok; radar ve zaman aralığı başına en fazla 100 eşleşme.",
+    "radarDigestHourly": "Saatlik toplu",
+    "radarDigestDaily": "Günlük toplu",
+    "radarDigestBatch": "Radar grubu",
+    "radarEditName": "Radar adı"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1967,7 +1999,15 @@
     "aiGlossaryPower": "Το PS είναι μονάδα ισχύος, όχι κατανάλωσης.",
     "aiGlossaryBattery": "Η kWh μετρά ενέργεια· η ωφέλιμη χωρητικότητα μπορεί να είναι μικρότερη από τη συνολική.",
     "aiGlossaryConsumption": "Τα l/100 km και kWh/100 km μετρούν κατανάλωση ανά απόσταση· οι πραγματικές τιμές εξαρτώνται από τη χρήση.",
-    "aiGlossaryAWD": "Η τετρακίνηση κατανέμει την κινητήρια δύναμη στους δύο άξονες· η αγγελία δεν αποτελεί τεχνική επαλήθευση."
+    "aiGlossaryAWD": "Η τετρακίνηση κατανέμει την κινητήρια δύναμη στους δύο άξονες· η αγγελία δεν αποτελεί τεχνική επαλήθευση.",
+    "radarEdit": "Επεξεργασία ραντάρ",
+    "radarEditPrompt": "Χρησιμοποίησε τα τρέχοντα φίλτρα αναζήτησης και άλλαξε το όνομα του ραντάρ. Οι παλιές εκκρεμείς ειδοποιήσεις απορρίπτονται.",
+    "radarEdited": "Το ραντάρ ενημερώθηκε",
+    "radarDigestIntro": "Οι αντίστοιχες αγγελίες φτάνουν άμεσα ή ομαδικά στα εισερχόμενα. Χωρίς μεμονωμένα push για ομάδες· έως 100 ανά ραντάρ και διάστημα.",
+    "radarDigestHourly": "Ωριαία ομαδικά",
+    "radarDigestDaily": "Ημερήσια ομαδικά",
+    "radarDigestBatch": "Ομάδα ραντάρ",
+    "radarEditName": "Όνομα ραντάρ"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2328,7 +2368,15 @@
     "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
     "aiGlossaryBattery": "kWh meri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
     "aiGlossaryConsumption": "l/100 km i kWh/100 km mere potrošnju po udaljenosti; stvarne vrednosti zavise od upotrebe.",
-    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obe osovine; navod oglasa nije tehnička potvrda."
+    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obe osovine; navod oglasa nije tehnička potvrda.",
+    "radarEdit": "Uredi radar",
+    "radarEditPrompt": "Koristi trenutne filtere pretrage i promeni naziv radara. Stara obaveštenja na čekanju biće odbačena.",
+    "radarEdited": "Radar je ažuriran",
+    "radarDigestIntro": "Odgovarajući oglasi stižu odmah ili grupno u prijemno sanduče. Bez pojedinačnih push obaveštenja za grupe; do 100 po radaru i intervalu.",
+    "radarDigestHourly": "Grupno na sat",
+    "radarDigestDaily": "Grupno dnevno",
+    "radarDigestBatch": "Grupa radara",
+    "radarEditName": "Naziv radara"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2689,7 +2737,15 @@
     "aiGlossaryPower": "PS је јединица снаге, не потрошње.",
     "aiGlossaryBattery": "kWh мери енергију; искористиви капацитет батерије може бити мањи од бруто капацитета.",
     "aiGlossaryConsumption": "l/100 km и kWh/100 km мере потрошњу по удаљености; стварне вредности зависе од употребе.",
-    "aiGlossaryAWD": "Погон на сва четири точка распоређује силу на обе осовине; навод огласа није техничка потврда."
+    "aiGlossaryAWD": "Погон на сва четири точка распоређује силу на обе осовине; навод огласа није техничка потврда.",
+    "radarEdit": "Уреди радар",
+    "radarEditPrompt": "Користи тренутне филтере претраге и промени назив радара. Стара обавештења на чекању биће одбачена.",
+    "radarEdited": "Радар је ажуриран",
+    "radarDigestIntro": "Одговарајући огласи стижу одмах или групно у пријемно сандуче. Без појединачних push обавештења за групе; до 100 по радару и интервалу.",
+    "radarDigestHourly": "Групно на сат",
+    "radarDigestDaily": "Групно дневно",
+    "radarDigestBatch": "Група радара",
+    "radarEditName": "Назив радара"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3050,7 +3106,15 @@
     "aiGlossaryPower": "PS je enota moči, ne porabe.",
     "aiGlossaryBattery": "kWh meri energijo; uporabna zmogljivost baterije je lahko manjša od bruto zmogljivosti.",
     "aiGlossaryConsumption": "l/100 km in kWh/100 km merita porabo na razdaljo; dejanske vrednosti so odvisne od uporabe.",
-    "aiGlossaryAWD": "Štirikolesni pogon razporedi pogonsko silo na obe osi; oglas ni tehnična potrditev."
+    "aiGlossaryAWD": "Štirikolesni pogon razporedi pogonsko silo na obe osi; oglas ni tehnična potrditev.",
+    "radarEdit": "Uredi radar",
+    "radarEditPrompt": "Uporabi trenutne iskalne filtre in spremeni ime radarja. Stara čakajoča obvestila bodo zavržena.",
+    "radarEdited": "Radar je posodobljen",
+    "radarDigestIntro": "Ustrezni oglasi prispejo takoj ali v skupinah v nabiralnik. Brez posameznih potisnih obvestil za skupine; do 100 na radar in interval.",
+    "radarDigestHourly": "Skupaj vsako uro",
+    "radarDigestDaily": "Skupaj vsak dan",
+    "radarDigestBatch": "Skupina radarja",
+    "radarEditName": "Ime radarja"
   },
   "hr": {
     "messages": "Poruke",
@@ -3411,7 +3475,15 @@
     "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
     "aiGlossaryBattery": "kWh mjeri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
     "aiGlossaryConsumption": "l/100 km i kWh/100 km mjere potrošnju po udaljenosti; stvarne vrijednosti ovise o uporabi.",
-    "aiGlossaryAWD": "Pogon na sva četiri kotača raspoređuje silu na obje osovine; oglas nije tehnička potvrda."
+    "aiGlossaryAWD": "Pogon na sva četiri kotača raspoređuje silu na obje osovine; oglas nije tehnička potvrda.",
+    "radarEdit": "Uredi radar",
+    "radarEditPrompt": "Primijeni trenutačne filtre pretraživanja i promijeni naziv radara. Stare obavijesti na čekanju bit će odbačene.",
+    "radarEdited": "Radar je ažuriran",
+    "radarDigestIntro": "Odgovarajući oglasi stižu odmah ili skupno u pretinac. Bez pojedinačnih push obavijesti za skupine; do 100 po radaru i razdoblju.",
+    "radarDigestHourly": "Skupno svaki sat",
+    "radarDigestDaily": "Skupno svaki dan",
+    "radarDigestBatch": "Skupina radara",
+    "radarEditName": "Naziv radara"
   },
   "mk": {
     "messages": "Пораки",
@@ -3772,7 +3844,15 @@
     "aiGlossaryPower": "PS е единица за моќност, не за потрошувачка.",
     "aiGlossaryBattery": "kWh мери енергија; употребливиот капацитет може да биде помал од бруто капацитетот.",
     "aiGlossaryConsumption": "l/100 km и kWh/100 km мерат потрошувачка по растојание; реалните вредности зависат од употребата.",
-    "aiGlossaryAWD": "Погонот на сите тркала ја распределува силата на двете оски; огласот не е техничка потврда."
+    "aiGlossaryAWD": "Погонот на сите тркала ја распределува силата на двете оски; огласот не е техничка потврда.",
+    "radarEdit": "Уреди радар",
+    "radarEditPrompt": "Користи ги тековните филтри за пребарување и смени го името на радарот. Старите известувања на чекање ќе се отфрлат.",
+    "radarEdited": "Радарот е ажуриран",
+    "radarDigestIntro": "Соодветните огласи пристигнуваат веднаш или групно во сандачето. Без поединечни push известувања за групите; до 100 по радар и интервал.",
+    "radarDigestHourly": "Групно секој час",
+    "radarDigestDaily": "Групно секој ден",
+    "radarDigestBatch": "Група на радар",
+    "radarEditName": "Име на радар"
   },
   "bs": {
     "messages": "Poruke",
@@ -4133,7 +4213,15 @@
     "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
     "aiGlossaryBattery": "kWh mjeri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
     "aiGlossaryConsumption": "l/100 km i kWh/100 km mjere potrošnju po udaljenosti; stvarne vrijednosti zavise od upotrebe.",
-    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obje osovine; oglas nije tehnička potvrda."
+    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obje osovine; oglas nije tehnička potvrda.",
+    "radarEdit": "Uredi radar",
+    "radarEditPrompt": "Primijeni trenutne filtere pretrage i promijeni naziv radara. Stare obavijesti na čekanju bit će odbačene.",
+    "radarEdited": "Radar je ažuriran",
+    "radarDigestIntro": "Odgovarajući oglasi stižu odmah ili grupno u prijemno sanduče. Bez pojedinačnih push obavijesti za grupe; do 100 po radaru i intervalu.",
+    "radarDigestHourly": "Grupno svaki sat",
+    "radarDigestDaily": "Grupno svaki dan",
+    "radarDigestBatch": "Grupa radara",
+    "radarEditName": "Naziv radara"
   },
   "cnr": {
     "messages": "Poruke",
@@ -4494,7 +4582,15 @@
     "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
     "aiGlossaryBattery": "kWh mjeri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
     "aiGlossaryConsumption": "l/100 km i kWh/100 km mjere potrošnju po udaljenosti; stvarne vrijednosti zavise od upotrebe.",
-    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obje osovine; oglas nije tehnička potvrda."
+    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obje osovine; oglas nije tehnička potvrda.",
+    "radarEdit": "Uredi radar",
+    "radarEditPrompt": "Primijeni trenutne filtere pretrage i promijeni naziv radara. Stara obavještenja na čekanju biće odbačena.",
+    "radarEdited": "Radar je ažuriran",
+    "radarDigestIntro": "Odgovarajući oglasi stižu odmah ili grupno u prijemno sanduče. Bez pojedinačnih push obavještenja za grupe; do 100 po radaru i intervalu.",
+    "radarDigestHourly": "Grupno svaki sat",
+    "radarDigestDaily": "Grupno svaki dan",
+    "radarDigestBatch": "Grupa radara",
+    "radarEditName": "Naziv radara"
   },
   "bg": {
     "messages": "Съобщения",
@@ -4855,7 +4951,15 @@
     "aiGlossaryPower": "PS е единица за мощност, не за разход.",
     "aiGlossaryBattery": "kWh измерва енергия; използваемият капацитет може да е по-малък от брутния.",
     "aiGlossaryConsumption": "l/100 km и kWh/100 km измерват разхода на разстояние; реалните стойности зависят от употребата.",
-    "aiGlossaryAWD": "Задвижването на всички колела разпределя силата към двете оси; обявата не е техническо потвърждение."
+    "aiGlossaryAWD": "Задвижването на всички колела разпределя силата към двете оси; обявата не е техническо потвърждение.",
+    "radarEdit": "Редактирай радар",
+    "radarEditPrompt": "Използвай текущите филтри за търсене и промени името на радара. Старите чакащи известия ще бъдат премахнати.",
+    "radarEdited": "Радарът е обновен",
+    "radarDigestIntro": "Подходящите обяви пристигат веднага или групово във входящата кутия. Без отделни push известия за групите; до 100 на радар и интервал.",
+    "radarDigestHourly": "Групово на час",
+    "radarDigestDaily": "Групово дневно",
+    "radarDigestBatch": "Група на радара",
+    "radarEditName": "Име на радара"
   },
   "ro": {
     "messages": "Mesaje",
@@ -5216,6 +5320,14 @@
     "aiGlossaryPower": "PS este o unitate de putere, nu de consum.",
     "aiGlossaryBattery": "kWh măsoară energia; capacitatea utilizabilă a bateriei poate fi mai mică decât cea brută.",
     "aiGlossaryConsumption": "l/100 km și kWh/100 km măsoară consumul pe distanță; valorile reale depind de utilizare.",
-    "aiGlossaryAWD": "Tracțiunea integrală distribuie forța către ambele punți; afirmația din anunț nu este o verificare tehnică."
+    "aiGlossaryAWD": "Tracțiunea integrală distribuie forța către ambele punți; afirmația din anunț nu este o verificare tehnică.",
+    "radarEdit": "Editează radarul",
+    "radarEditPrompt": "Folosește filtrele de căutare curente și schimbă numele radarului. Notificările vechi în așteptare vor fi eliminate.",
+    "radarEdited": "Radar actualizat",
+    "radarDigestIntro": "Anunțurile potrivite sosesc imediat sau grupat în mesaje. Fără push individual pentru grupuri; până la 100 de potriviri per radar și interval.",
+    "radarDigestHourly": "Grupat orar",
+    "radarDigestDaily": "Grupat zilnic",
+    "radarDigestBatch": "Grup radar",
+    "radarEditName": "Numele radarului"
   }
 }

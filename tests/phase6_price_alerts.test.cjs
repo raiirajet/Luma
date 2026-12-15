@@ -99,3 +99,17 @@ test('per-vehicle rules require prior consent, EUR target and percentage togethe
 test('chart shows recorded prices at actual chronological offsets only',async()=>{const {priceChartGeometry}=await import('../limba-market-ui.js');assert.equal(priceChartGeometry([]),null);assert.equal(priceChartGeometry([{price:20,changedAt:stamp(5)}]),null);const g=priceChartGeometry([{price:10,changedAt:stamp(100)},{price:30,changedAt:stamp(10)},{price:20,changedAt:stamp(40)},{price:0,changedAt:stamp(80)}]);assert.equal(g.low,10);assert.equal(g.high,30);assert.equal(g.points.length,3);assert.equal(g.points[0][0],12);assert.equal(g.points[2][0],308);assert(g.points[1][0]<160);});
 
 test('Limba Value never renders malformed or unsupported estimates',async()=>{const {validValueResult}=await import('../limba-market-ui.js');const row={source:'limba-asking-prices',status:'ok',count:6,asOf:100,oldestAt:10,newestAt:90,lower:100,median:150,upper:200,listingPrice:180,classification:'typical',quality:'limited',scope:'national',country:'HR',truncated:false};assert(validValueResult(row));assert(validValueResult({source:row.source,status:'insufficient',count:2,asOf:100}));for(const patch of [{count:5},{lower:200},{median:NaN},{source:'fake'},{classification:'guaranteed'},{classification:'below'},{country:'??'},{newestAt:200},{asOf:91*86400000+100},{quality:'high'}])assert(!validValueResult({...row,...patch}));});
+
+
+test('Radar replacement requires explicit acknowledgment and rejects stale accounts',async()=>{
+ const {createLimbaMarketplace}=await import('../limba-market-ui.js');const item={name:'Golf',filters:{make:'VW'},countries:['HR']},target={...item,name:'New Golf'};
+ const user={uid:'buyer',emailVerified:true},callbacks=[];let response={enabled:true},request,resolve;
+ const modules={collection:(...args)=>args,query:(...args)=>args,where:()=>null,orderBy:()=>null,limit:()=>null,onSnapshot:(q,success)=>{callbacks.push(success);return()=>{};},httpsCallable:()=>async data=>{request=data;return resolve?await new Promise(r=>{resolve=r;}):{data:response};}};
+ const state={user,fb:{modules,db:{},functions:{}},filters:{make:''},searches:[item],radarEditingEnabled:true,radarDigestEnabled:true};
+ const ui=createLimbaMarketplace({state,el:()=>null,h:String,number:String,L:String,renderSavedSearches:()=>{},toast:()=>{}});ui.connectAccount(user);
+ const oldId='a'.repeat(64),newId='b'.repeat(64);callbacks[1]({docs:[{id:oldId,data:()=>item}]});
+ assert.match(ui.savedAlertButton(item,0),/radarEdit/);assert.match(ui.savedAlertButton(item,0),/radarDigestHourly/);
+ assert.equal(await ui.replaceRadar(item,target),false);assert.deepEqual(request.replaceFrom,item);
+ response={enabled:true,alertId:newId,replacedAlertId:oldId};assert.equal(await ui.replaceRadar(item,target),true);
+ resolve=true;const pending=ui.replaceRadar(item,target);state.user={uid:'other',emailVerified:true};ui.connectAccount(state.user);resolve({data:response});assert.equal(await pending,false);
+});

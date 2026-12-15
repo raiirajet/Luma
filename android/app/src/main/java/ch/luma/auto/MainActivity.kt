@@ -2488,7 +2488,7 @@ class MainActivity : Activity() {
         toolbar(main, t("yourSavedSearch"), { navigate("home") })
         val content = col().apply { pad(this, 17, 20) }
         content.addView(text("Limba Radar", 22f, ink, true))
-        content.addView(label(t("radarIntro")))
+        content.addView(label(t(if(backend.radarDigestEnabled) "radarDigestIntro" else "radarIntro")))
         val radarOwner = cloudUser?.uid
         val radarEnableControls = mutableListOf<TextView>()
         content.addView(space(12))
@@ -2589,7 +2589,7 @@ class MainActivity : Activity() {
                         }
                     };cell.addView(pause)
                     val intervals = listOf(0,60,1440)
-                    val labels = listOf("radarImmediate","radarHourly","radarDaily").map { t(it) }
+                    val labels = (if(backend.radarDigestEnabled)listOf("radarImmediate","radarDigestHourly","radarDigestDaily") else listOf("radarImmediate","radarHourly","radarDaily")).map { t(it) }
                     val intervalIndex = intervals.indexOf(activeAlert.optInt("intervalMinutes",0)).coerceAtLeast(0)
                     lateinit var frequency: TextView
                     frequency = btn(t("radarFrequency") + ": " + labels[intervalIndex], false) {
@@ -2611,6 +2611,32 @@ class MainActivity : Activity() {
                         }
                     }
                     cell.addView(frequency)
+                    if(backend.radarEditingEnabled)cell.addView(btn(t("radarEdit"),false){
+                        val owner=cloudUser?.uid
+                        if(owner!=null&&requireOnlineAccount(verified=true)!=null){
+                            val target=canonicalSearch(currentSearch()).put("name",item.optString("name"))
+                            val fields=target.getJSONObject("filters")
+                            val details=fields.keys().asSequence().map{it to fields.optString(it)}.filter{it.second.isNotBlank()}.map{t(it.first)+": "+it.second}.toMutableList()
+                            val countries=jsonStrings(target.optJSONArray("countries"))
+                            if(countries.isNotEmpty())details.add(countries.joinToString(", "))
+                            target.optJSONObject("radius")?.let{details.add(it.optString("placeId")+" · "+it.optInt("km")+" km")}
+                            val name=input(item.optString("name"),t("radarEditName")).apply{filters=arrayOf(android.text.InputFilter.LengthFilter(120))}
+                            val dialog=dialogBuilder().setTitle(t("radarEdit")).setMessage(t("radarEditPrompt")+"\n\n"+details.joinToString(" · "))
+                                .setView(name).setNegativeButton(t("cancel"),null).setPositiveButton(t("saveChanges"),null).create()
+                            dialog.setOnShowListener{
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                                    val newName=name.text.toString().trim()
+                                    if(newName.isBlank()||owner!=cloudUser?.uid||screen!="searches")return@setOnClickListener
+                                    val confirm=dialog.getButton(AlertDialog.BUTTON_POSITIVE);confirm.isEnabled=false
+                                    backend.replaceRadar(item,target.put("name",newName),activeAlert.optString("id")){error->
+                                        if(owner!=cloudUser?.uid||screen!="searches"||!dialog.isShowing)return@replaceRadar
+                                        if(error==null){dialog.dismiss();toast(t("radarEdited"))}
+                                        else{confirm.isEnabled=true;toast(t("featureUnavailable"))}
+                                    }
+                                }
+                            };dialog.show()
+                        }
+                    })
                 }
             }
             content.addView(cell)
@@ -2804,7 +2830,10 @@ class MainActivity : Activity() {
             if (error != null || notifications.isEmpty()) {
                 emptyState(list, t(if (error != null) "featureUnavailable" else "notificationsEmpty"))
             }
-            for (item in notifications) {
+            val groups=notifications.groupBy{if(it.optBoolean("radarDigest")&&it.optString("radarBatchId").isNotBlank())"batch:"+it.optString("radarBatchId") else "single:"+it.optString("id")}
+            for ((group,items) in groups) {
+                if(group.startsWith("batch:"))list.addView(text(t("radarDigestBatch")+" · "+items.first().optString("searchName"),16f,ink,true))
+                for(item in items){
                 val read = item.optBoolean("read")
                 val listing = item.optString("listingId")
                 val title = item.optString("listingTitle").ifBlank { t("vehicleProfile") }
@@ -2838,6 +2867,7 @@ class MainActivity : Activity() {
                 }
                 list.addView(panel)
                 list.addView(space(8))
+                }
             }
         }
     }

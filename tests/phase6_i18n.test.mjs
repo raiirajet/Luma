@@ -70,3 +70,6 @@ for(const locale of Object.keys(native))for(const key of ["aiQuestion","aiNoFact
 for(const locale of Object.keys(native))for(const key of ["driveSettings","driveConsent","driveFavorites","driveSearches","driveSwipes","driveReset","driveResetDone","driveUndo","driveSeen","driveReasonFavorite","driveReasonSearch","driveReasonSwipe","driveReasonNeutral","driveSample","driveSimilarReason","driveNoPaid","driveHistory"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 
 for(const locale of Object.keys(native))for(const key of ["aiEngineCompare","aiPickCompare","aiGlossary","aiGlossarySource","aiGlossaryPower","aiGlossaryBattery","aiGlossaryConsumption","aiGlossaryAWD"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native)) for(const key of ["radarEdit","radarEditPrompt","radarEdited","radarDigestIntro","radarDigestHourly","radarDigestDaily","radarDigestBatch","radarEditName"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS 8 Radar edit and digest labels x 14 locales');
