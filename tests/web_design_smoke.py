@@ -77,6 +77,19 @@ with sync_playwright() as p:
             page.evaluate("setTheme('light')")
             capture(page,'filters',width,'light')
             page.evaluate("setTheme('dark')")
+        page.locator('#saveSearchBtn').click()
+        page.wait_for_function("state.searches.length===1")
+        page.evaluate("showView('settings');document.querySelector('#settingsCatCountries').open=true")
+        page.locator('#savedSearchesList [data-apply]').click()
+        assert page.locator('#priceFrom').input_value()=='10000'
+        assert page.locator('#priceTo').input_value()=='60000'
+        assert page.evaluate("state.countries.join(',')")=='HR'
+        page.evaluate("showView('dashboard');showView('home')")
+        assert page.locator('#priceFrom').input_value()=='10000'
+        page.evaluate("showView('settings');document.querySelector('#settingsCatCountries').open=true")
+        page.locator('#savedSearchesList [data-drop]').click()
+        page.wait_for_function("state.searches.length===0")
+        page.evaluate("showView('home')")
         page.locator('#clearAll').click()
         assert page.locator('#activeFilters [data-filter-remove]').count()==0
         assert page.evaluate("state.countries.length===0 && state.radius===null")
