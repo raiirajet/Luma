@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.5)
+
+Gemeinsame Fahrzeugkarten mit 236dp Galerie, Swipe/Pfeilen, Bildzähler, schwebendem Favoriten, Schnellvergleich, technischen Angaben und belegten Statusinformationen. Drive-Foto-Pfeile trennen Fotowechsel von Fahrzeuggesten; regelbasierte Fotoabrufe ohne permanenten Downloadtoken unverändert. Erste native QA 49523555128 und Drive-QA 49523909571 bestanden; aktuelle QA 49524346312 und Geräteprüfung noch offen. [Bericht](../docs/LIMBA_3_VEHICLE_CARDS.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.4)
 
 Neue Discover/Home-Startseite mit Suche, vorhandenen Limba-Kacheln, optionaler lokaler Personalisierung pro UID, Sitzungsverlauf, Suchpräferenzen und tatsächlichen Preisreduktionsmeldungen. Kein neuer Firebase-Dienst; Profil-Icon statt zusätzlichem Fotoabruf. Aktuelle Android-QA 49522305634 inklusive Kompilierung, Unit-Tests und Lint bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_HOME.md).
