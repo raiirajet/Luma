@@ -13,7 +13,7 @@ Basis Arbeitsblock 1.1: da29e3798ec5d420d6aefcbd7febae2ce951c09d; Implementierun
 - Lokal Node 22.16.0: node --test tests/limba_air_theme.test.cjs — 4/4 bestanden. Dateien limba-theme.js, manifest.webmanifest und Testdatei per git hash-object gegen die GitHub-Blob-SHAs verifiziert (d8ceb6d, f555d38, 8081501).
 - Lokal Kotlin/JVM 1.9.0: LimbaDesign.kt (Git-Blob eb1dc10) separat kompiliert; unabhängiger Prüfcode für Text-/Hintergrundkontraste in beiden Modi, Button-/Kontrollrahmenkontrast, Touch- und Radiuswerte erfolgreich. Kein vollständiger Android-Build und kein JUnit-Gesamtlauf lokal.
 - Automatisierte JUnit-Tests LimbaAirTokensTest und erweiterte Playwright-Prüfungen in web_design_smoke.py für System-/Light-/Dark-Parität, Touchflächen und bestehende 14-Sprachen-Layouts eingecheckt.
-- Web-QA für Web-Test-Commit: https://github.com/raiirajet/Luma/actions/runs/49516828827. Android-QA für Android-Test-Commit: https://github.com/raiirajet/Luma/actions/runs/49516836919. Bei letzter Abfrage in Arbeit; nicht als bestanden verbuchen.
+- Web-QA für Web-Test-Commit: https://github.com/raiirajet/Luma/actions/runs/49516828827. Android-QA für Android-Test-Commit: https://github.com/raiirajet/Luma/actions/runs/49516836919. Beide Läufe abgeschlossen, Ergebnis success. Web: Syntax, Katalog-/Such-/Erlebnis-Tests, Preview, Playwright Chromium und Desktop-/Mobile-Regression erfolgreich. Android: Wrapper, Kotlin-Kompilierung, Unit-Tests, Lint ohne Packaging, Release-Guards erfolgreich. Dokumentations-only QA nachfolgender Commits ist separat zu betrachten.
 - Vollständiger lokaler Checkout durch fehlenden Netzwerkzugriff blockiert. Keine tatsächlichen Screenshots oder Gerätetests in diesem Block; bestehende CI wird nicht umgangen.
 
 ## Offene Abnahme
