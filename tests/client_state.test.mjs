@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities} from '../limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed} from '../limba-client-state.js';
 const store = new Map();
 const storage = {getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val)};
 const set = (key,value)=>store.set(`luma_auto_${key}`,JSON.stringify(value));
@@ -81,3 +81,16 @@ assert.equal(detailCapabilities({...liveDetail,status:'sold'},'viewer').compare,
 assert.equal(detailCapabilities({...liveDetail,isPreview:true},'viewer').message,false);
 assert.equal(detailCapabilities({...liveDetail,isDemo:true},null).share,false);
 console.log('PASS detail data eligibility, photo slot preservation and action gates');
+
+// Account summary cannot attribute another user's listings or preview verification to the viewer.
+const profileCars=[{id:'own',uid:'a',category:'vehicles'},{id:'own',uid:'a',category:'vehicles'},{id:'foreign',uid:'b',category:'vehicles'},{id:'preview',uid:'a',category:'vehicles',isPreview:true}];
+const profile=profileOverview({uid:'a',displayName:' Actual Name ',email:'a@example.test',emailVerified:true},profileCars,['one','one','two'],[{}],{unreadChats:2,unreadNotifications:3});
+assert.deepEqual(profile,{name:'Actual Name',email:'a@example.test',verified:true,own:1,favorites:2,searches:1,chats:2,notifications:3});
+assert.equal(profileOverview(null,profileCars,['one'],[{}],{unreadChats:2}).own,null);
+assert.equal(profileOverview({uid:'b',email:'b@example.test'},profileCars).own,1);
+assert.equal(profileOverview({uid:'a',isPreview:true,emailVerified:true},profileCars).verified,null);
+assert.equal(profileOverview({uid:'a',isPreview:true},profileCars).own,1);
+assert.equal(profileAdminAllowed({moderator:'true',dealerAdmin:1}),false);
+assert.equal(profileAdminAllowed({privacyAdmin:true}),true);
+assert.equal(profileAdminAllowed(null),false);
+console.log('PASS profile identity, account-scoped counters and server role eligibility');
