@@ -1,5 +1,5 @@
 export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
-  carCard, openListing, countryLabel, COUNTRIES, number, callSecureMarketplace }) {
+  carCard, openListing, countryLabel, COUNTRIES, number, callSecureMarketplace, onProfileChange }) {
   let application;
   let canReview = false;
   let stopApplication;
@@ -62,10 +62,11 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     stopApplication = modules.onSnapshot(applicationRef(user), snapshot => {
       if (state.user?.uid !== user.uid || snapshot.metadata.hasPendingWrites) return;
       application = snapshot.data() ?? null;
-      renderAccount();
+      renderAccount();onProfileChange?.();
       void submitVerified(user);
     }, () => {
       if (state.user?.uid !== user.uid) return;
+      application=undefined;onProfileChange?.();
       const panel = el('dealerAccountPanel');
       if (panel) panel.textContent = L('dealerLoadError');
     });
@@ -395,5 +396,6 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     connectAccount, renderAccount, refreshReviewer, saveApplication, submitVerified,
     openPublic, attachListing,
     approved: () => application?.status === 'approved',
+    profileStatus: () => application === undefined ? 'loading' : application?.status ? (statusKeys[application.status] || 'dealerLoadError') : 'privateSeller',
   };
 }
