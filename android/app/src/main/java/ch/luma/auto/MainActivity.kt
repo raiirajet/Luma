@@ -739,7 +739,9 @@ class MainActivity : Activity() {
         if (navigationHistory.isNotEmpty()) {
             if (screen == "details") activePreviewCar = null
             screen = navigationHistory.removeLast()
+            if(screen=="account"||screen=="settings")profileAdminUid=null
             render()
+            if(screen=="account"||screen=="settings")refreshProfileRoles()
         } else if (screen != "discover") {
             screen = "discover"
             render()
@@ -3697,13 +3699,8 @@ class MainActivity : Activity() {
     private fun showPrivacyAccount() {
         val uid = cloudUser?.uid ?: return
         val title = t("privacyTitle")
-        val choices = arrayOf(
-            t("privacyExport"),
-            t("privacyRequest"),
-            t("privacyStatus"),
-            t("privacyWeb"),
-            t("adminConsole")
-        )
+        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"))
+        if(profileAdminAllowed())choices.add(t("adminConsole"))
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
                 if (isFinishing || isDestroyed || cloudUser?.uid != uid) return@privacyDeletionStatus
@@ -3719,7 +3716,7 @@ class MainActivity : Activity() {
                 dialogBuilder().setTitle(title).setMessage(label).setPositiveButton(android.R.string.ok, null).show()
             }
         }
-        dialogBuilder().setTitle(title).setItems(choices) { _, index ->
+        dialogBuilder().setTitle(title).setItems(choices.toTypedArray()) { _, index ->
             if (cloudUser?.uid == uid) when (index) {
                 0 -> dialogBuilder().setTitle(title).setMessage(permissionText(
                     "Der Export enthält persönliche Daten. Bewahre die Datei sicher auf. Bitte wähle danach bewusst den Speicherort aus.",
@@ -3733,7 +3730,7 @@ class MainActivity : Activity() {
                     .setNegativeButton(t("cancel"), null).show()
                 2 -> request(false)
                 3 -> openHttpUrl("https://limba-auto.web.app/")
-                4 -> showNativeAdmin(uid)
+                4 -> if(profileAdminAllowed())showNativeAdmin(uid)
                 else -> Unit
             }
         }.setNegativeButton(t("cancel"), null).show()
