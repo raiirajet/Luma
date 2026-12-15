@@ -204,12 +204,15 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     private var searchEndpoint = "searchListings"
+    var smartSpecsEnabled = false
+        private set
 
     fun getSearchEnabled(onResult: (Boolean) -> Unit) {
         val ref = db?.collection("marketplaceRelease")?.document("v1_9") ?: return onResult(false)
         ref.get(Source.SERVER).addOnCompleteListener { task ->
             val elastic = task.isSuccessful && task.result.getBoolean("searchEnabled") == true
             val firestore = task.isSuccessful && task.result.getBoolean("firestoreSearchEnabled") == true
+            smartSpecsEnabled = task.isSuccessful && task.result.getBoolean("smartSpecsEnabled") == true
             searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
             onResult(elastic || firestore)
         }
@@ -228,7 +231,8 @@ class LimbaFirebase(private val activity: Activity) {
         filters: Map<String, String>, countries: Set<String>, sort: String, radius: LimbaRadius?,
         cursor: String?, onResult: (Result<LimbaSearchPage>) -> Unit
     ) {
-        val data = mutableMapOf<String, Any>("filters" to filters, "countries" to countries.sorted(), "sort" to sort)
+        val compact = filters.filter { (key,value) -> key !in smartSpecFilterKeys || value.isNotBlank() }
+        val data = mutableMapOf<String, Any>("filters" to compact, "countries" to countries.sorted(), "sort" to sort)
         radius?.let { data["radius"] = it.request() }
         cursor?.let { data["cursor"] = it }
         marketplaceObject(searchEndpoint, data) { result -> onResult(result.mapCatching { payload ->
@@ -769,6 +773,15 @@ class LimbaFirebase(private val activity: Activity) {
         else if(car.optBoolean("clearEngineName"))fields["engineName"]=FieldValue.delete()
         if(car.has("engineCapacity")&&!car.isNull("engineCapacity"))fields["engineCapacity"]=car.optInt("engineCapacity")
         else if(car.optBoolean("clearEngineCapacity"))fields["engineCapacity"]=FieldValue.delete()
+        if (car.has("equipmentText")) {
+            val value=car.optString("equipmentText").takeUnless { car.isNull("equipmentText") }.orEmpty().trim()
+            require(value.length<=500)
+            if(value.isNotBlank()) fields["equipmentText"]=value else if(editing) fields["equipmentText"]=FieldValue.delete()
+        }
+        for (range in smartSpecRanges.values) if(car.has(range.field)) {
+            if(car.isNull(range.field)) { if(editing) fields[range.field]=FieldValue.delete() }
+            else { val value=car.getDouble(range.field);require(value.isFinite()&&value in range.min..range.max);fields[range.field]=value }
+        }
         // Optional vehicle-passport seller statements, limited by Firestore validation.
         for ((field,limit) in listOf("serviceHistory" to 500, "modificationNotes" to 500, "documentNotes" to 240)) {
             val value = car.optString(field).trim().take(limit)
