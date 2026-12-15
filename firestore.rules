@@ -143,7 +143,7 @@ service cloud.firestore {
         'transmission', 'body', 'sellerType', 'accidentStatus', 'conditionNote',
         'modelExtension', 'serviceHistory', 'modificationNotes', 'documentNotes',
         'engineName', 'engineCapacity', 'photoDetails', 'batteryReport', 'placeId', 'customsStatus', 'customsCountry',
-        'equipmentText', 'consumptionL100km', 'electricConsumptionKwh100km', 'batteryCapacityKwh', 'electricRangeKm'
+        'warrantyStatus', 'equipmentText', 'consumptionL100km', 'electricConsumptionKwh100km', 'batteryCapacityKwh', 'electricRangeKm'
       ]);
     }
 
@@ -199,6 +199,7 @@ service cloud.firestore {
       return (p is int && p >= 1 && p <= 999999999)
         && (c is int && c >= 0 && c <= 12000)
         && (!data.keys().hasAny(['equipmentText','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm']) || validOptionalSmartSpecs(data))
+        && data.get('warrantyStatus','unknown') in ['unknown','yes','no']
         && data.category == 'vehicles'
         && data.country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO')
         && (!data.keys().hasAny(['customsStatus', 'customsCountry']) || isValidCustomsDeclaration(data))
@@ -422,7 +423,7 @@ service cloud.firestore {
         'power', 'engineName', 'engineCapacity', 'price', 'sellerType', 'country', 'city',
         'condition', 'accidentStatus', 'conditionNote', 'serviceHistory', 'modificationNotes',
         'documentNotes', 'description', 'batteryHealth', 'batteryMeasuredAt', 'batteryIssuer', 'batteryUrl', 'placeId', 'customsStatus',
-        'equipmentText', 'consumptionL100km', 'electricConsumptionKwh100km', 'batteryCapacityKwh', 'electricRangeKm'
+        'warrantyStatus', 'equipmentText', 'consumptionL100km', 'electricConsumptionKwh100km', 'batteryCapacityKwh', 'electricRangeKm'
       ]) && draftText(fields, 'make', 35) && draftText(fields, 'model', 65)
         && draftText(fields, 'modelExtension', 40) && draftText(fields, 'year', 4)
         && draftText(fields, 'mileage', 12) && draftText(fields, 'fuel', 16)
@@ -438,6 +439,7 @@ service cloud.firestore {
         && draftText(fields, 'batteryIssuer', 120) && draftText(fields, 'batteryUrl', 2048)
         && draftText(fields,'equipmentText',500) && draftText(fields,'consumptionL100km',10)
         && draftText(fields,'electricConsumptionKwh100km',10) && draftText(fields,'batteryCapacityKwh',10) && draftText(fields,'electricRangeKm',10)
+        && fields.get('warrantyStatus', 'unknown') in ['unknown','yes','no']
         && fields.get('customsStatus', 'unknown') in ['unknown', 'cleared', 'importRequired']
         && (!('placeId' in fields) || fields.placeId == '' || isValidPlaceId(fields.placeId));
     }

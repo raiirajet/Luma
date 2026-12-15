@@ -22,7 +22,7 @@ const MAX_CURSOR_LENGTH = 16_384;
 const LISTING_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const CARD_TEXT_FIELDS = [
   'title', 'make', 'model', 'modelExtension', 'country', 'city', 'condition', 'engineName', 'fuel',
-  'transmission', 'body', 'sellerType', 'image', 'accidentStatus', 'customsStatus', 'customsCountry',
+  'transmission', 'body', 'sellerType', 'image', 'accidentStatus', 'customsStatus', 'customsCountry', 'warrantyStatus',
 ];
 const SORTS = {
   recent: { field: 'createdAt', order: 'desc' },

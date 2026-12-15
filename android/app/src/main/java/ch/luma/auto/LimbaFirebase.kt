@@ -205,6 +205,7 @@ class LimbaFirebase(private val activity: Activity) {
 
     private var searchEndpoint = "searchListings"
     var smartSpecsEnabled = false
+    var warrantyEnabled = false
         private set
 
     fun getSearchEnabled(onResult: (Boolean) -> Unit) {
@@ -213,6 +214,7 @@ class LimbaFirebase(private val activity: Activity) {
             val elastic = task.isSuccessful && task.result.getBoolean("searchEnabled") == true
             val firestore = task.isSuccessful && task.result.getBoolean("firestoreSearchEnabled") == true
             smartSpecsEnabled = task.isSuccessful && task.result.getBoolean("smartSpecsEnabled") == true
+            warrantyEnabled = task.isSuccessful && task.result.getBoolean("warrantyEnabled") == true
             searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
             onResult(elastic || firestore)
         }
@@ -843,6 +845,7 @@ class LimbaFirebase(private val activity: Activity) {
         else if(car.optBoolean("clearEngineName"))fields["engineName"]=FieldValue.delete()
         if(car.has("engineCapacity")&&!car.isNull("engineCapacity"))fields["engineCapacity"]=car.optInt("engineCapacity")
         else if(car.optBoolean("clearEngineCapacity"))fields["engineCapacity"]=FieldValue.delete()
+        if (car.has("warrantyStatus")) { val value = car.getString("warrantyStatus"); require(value in listOf("unknown","yes","no")); fields["warrantyStatus"] = value }
         if (car.has("equipmentText")) {
             val value=car.optString("equipmentText").takeUnless { car.isNull("equipmentText") }.orEmpty().trim()
             require(value.length<=500)

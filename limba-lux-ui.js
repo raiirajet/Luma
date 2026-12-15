@@ -74,7 +74,7 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
    ['electricConsumptionKwh100km',c=>n(c,'electricConsumptionKwh100km',0.1,200),number,true],
    ['electricRangeKm',c=>n(c,'electricRangeKm',1,2000),number,true],
    ['batteryCapacityKwh',c=>n(c,'batteryCapacityKwh',0.1,500),number,true],
-   ['equipmentText',c=>str(c.equipmentText)],['compareWarranty',()=>null],
+   ['equipmentText',c=>str(c.equipmentText)],['compareWarranty',c=>['yes','no'].includes(c.warrantyStatus)?c.warrantyStatus:null,v=>L(v==='yes'?'officialYes':'officialNo')],
    ['condition',c=>str(c.condition),T],['accidentStatus',c=>str(c.accidentStatus),T],['conditionNote',c=>str(c.conditionNote)],
    ['sellerType',c=>str(c.sellerType),T],['filterCountry',c=>str(c.country),countryLabel],['city',c=>str(c.city)],
    ['serviceHistory',c=>str(c.serviceHistory)],['tuningDetails',c=>str(c.modificationNotes)],['documentNotes',c=>str(c.documentNotes)]

@@ -2289,7 +2289,7 @@ class MainActivity : Activity() {
             "power" to "power", "fuel" to "fuel", "transmission" to "transmission", "engineName" to "engineName", "engineCapacity" to "engineCapacity",
             "consumptionL100km" to "consumptionL100km", "electricConsumptionKwh100km" to "electricConsumptionKwh100km",
             "electricRangeKm" to "electricRangeKm", "batteryCapacityKwh" to "batteryCapacityKwh", "equipmentText" to "equipmentText",
-            "compareWarranty" to "", "condition" to "condition", "accidentStatus" to "accidentStatus", "conditionNote" to "conditionNote",
+            "compareWarranty" to "warrantyStatus", "condition" to "condition", "accidentStatus" to "accidentStatus", "conditionNote" to "conditionNote",
             "sellerType" to "sellerType", "filterCountry" to "country", "city" to "city", "serviceHistory" to "serviceHistory", "tuningDetails" to "modificationNotes", "documentNotes" to "documentNotes"
         )
         val numeric = setOf("price","year","mileage","power","engineCapacity","consumptionL100km","electricConsumptionKwh100km","electricRangeKm","batteryCapacityKwh")
@@ -2301,7 +2301,7 @@ class MainActivity : Activity() {
             val values = pair.map { car ->
                 val raw = car.opt(key)
                 if (key in numeric) (raw as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= (if (key == "mileage") 0.0 else 0.001) && it <= 100000000.0 && (key != "year" || it in 1886.0..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1).toDouble()) && when(key) { "consumptionL100km" -> it in 0.1..100.0; "electricConsumptionKwh100km" -> it in 0.1..200.0; "batteryCapacityKwh" -> it in 0.1..500.0; "electricRangeKm" -> it in 1.0..2000.0; else -> true } }
-                else (raw as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                else (raw as? String)?.trim()?.takeIf { it.isNotEmpty() && (key != "warrantyStatus" || it in listOf("yes","no")) }
             }
             val differs = comparisonDiffers(values)
             val maximum = values.filterIsInstance<Double>().maxOrNull() ?: 0.0
@@ -2316,6 +2316,7 @@ class MainActivity : Activity() {
                         "power" -> number(raw.toInt())+" PS"
                         else -> NumberFormat.getNumberInstance(Locale.forLanguageTag(locale)).format(raw)
                     }
+                    key == "warrantyStatus" -> t(if(raw == "yes") "officialYes" else "officialNo")
                     key in setOf("fuel","transmission","condition","accidentStatus","sellerType") -> t(raw.toString())
                     else -> raw.toString()
                 }
@@ -3707,7 +3708,7 @@ class MainActivity : Activity() {
             t("fuel") to choice("fuel",setOf("petrol","diesel","hybrid","electric")),t("transmission") to choice("transmission",setOf("manual","automatic")),
             t("body") to choice("body",setOf("suv","sedan","wagon","hatchback","coupe"))
         ))
-        val extraFacts=smartSpecRanges.values.mapNotNull{range->numeric(range.field,range.min,range.max)?.let{t(range.field) to it.toString()}} + listOf(t("equipmentText") to value("equipmentText")).filter{it.second.isNotBlank()}
+        val extraFacts=(if(car.optString("warrantyStatus") in listOf("yes","no")) listOf((t("compareWarranty")+" · "+t("sellerClaims")) to t(if(car.optString("warrantyStatus")=="yes")"officialYes" else "officialNo")) else emptyList()) + smartSpecRanges.values.mapNotNull{range->numeric(range.field,range.min,range.max)?.let{t(range.field) to it.toString()}} + listOf(t("equipmentText") to value("equipmentText")).filter{it.second.isNotBlank()}
         if(extraFacts.isNotEmpty())facts(specs,extraFacts)
         specs.addView(text(t("sellerClaims"),12f,muted))
         showDetailBattery(specs,car)
@@ -4800,6 +4801,8 @@ class MainActivity : Activity() {
         val conditions=listOf("used","new")
         val condition=spinner(t("carCondition"),conditions.map { it to t(if(it=="used")"conditionUsed"else "conditionNew") },historyStage)
         initial?.let {condition.setSelection(conditions.indexOf(it.optString("condition")).coerceAtLeast(0))}
+        val warrantyValues = listOf("unknown","yes","no")
+        val warranty = if(backend.warrantyEnabled || previewUser.isNotBlank()) spinner(t("compareWarranty")+" · "+t("sellerClaims"),warrantyValues.map { it to t(when(it){"yes"->"officialYes";"no"->"officialNo";else->"officialUnknown"}) },historyStage).apply { setSelection(warrantyValues.indexOf(initial?.optString("warrantyStatus")).coerceAtLeast(0)) } else null
         val accidents=listOf("unknown","no","yes")
         val accident=spinner(t("accidentCar"),accidents.map { it to t(if(it=="unknown")"accidentUnknown"else if(it=="yes")"accidentYes"else "accidentNo") },historyStage)
         initial?.let {accident.setSelection(accidents.indexOf(it.optString("accidentStatus")).coerceAtLeast(0))}
@@ -5026,6 +5029,7 @@ class MainActivity : Activity() {
             put("body", bodies[body.selectedItemPosition])
             put("condition", conditions[condition.selectedItemPosition])
             put("accidentStatus", accidents[accident.selectedItemPosition])
+            warranty?.let { put("warrantyStatus",warrantyValues[it.selectedItemPosition]) }
             put("sellerType", sellerTypes[seller.selectedItemPosition])
             put("customsStatus",customsValues[customs.selectedItemPosition])
             knownPlaceId().takeIf { it.isNotEmpty() }?.let { put("placeId", it) }
@@ -5171,7 +5175,7 @@ class MainActivity : Activity() {
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { scheduleDraftSave() }
                         override fun afterTextChanged(s: Editable?) = Unit
                     })
-                    for (choice in listOf(fuel, trans, body, condition, accident, country, seller, customs)) {
+                    for (choice in listOfNotNull(fuel, trans, body, condition, accident, country, seller, customs, warranty)) {
                         val previous = choice.onItemSelectedListener
                         var selected = choice.selectedItemPosition
                         choice.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -5245,6 +5249,7 @@ class MainActivity : Activity() {
                         .put("sellerType",sellerTypes[seller.selectedItemPosition])
                         .put("customsStatus",customsValues[customs.selectedItemPosition]).put("customsCountry",countries[country.selectedItemPosition].first)
                         .put("contactEmail","")
+                    warranty?.let { car.put("warrantyStatus",warrantyValues[it.selectedItemPosition]) }
                     for((field,input) in optionalSpecInputs){
                         val raw=input.text.toString().trim()
                         if(raw.isBlank()){if(existing?.has(field)==true)car.put(field,JSONObject.NULL);continue}

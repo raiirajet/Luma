@@ -222,6 +222,11 @@ try {
   await assertFails(updateDoc(electric,{electricRangeKm:2001}));
   await assertFails(updateDoc(electric,{consumptionL100km:-1}));
   await assertFails(updateDoc(electric,{equipmentText:'x'.repeat(501)}));
+  await assertSucceeds(updateDoc(electric,{warrantyStatus:'yes'}));
+  await assertSucceeds(updateDoc(electric,{warrantyStatus:'no'}));
+  await assertSucceeds(updateDoc(electric,{warrantyStatus:'unknown'}));
+  await assertFails(updateDoc(electric,{warrantyStatus:'guaranteed'}));
+  await assertFails(updateDoc(electric,{warrantyStatus:true}));
   await assertFails(updateDoc(doc(dbB,electric.path),{batteryCapacityKwh:60}));
   await assertSucceeds(updateDoc(electric,{batteryCapacityKwh:deleteField()}));
 

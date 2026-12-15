@@ -29,25 +29,7 @@ with sync_playwright() as p:
         page.locator('[data-compare-open]').click()
         page.locator('.compare-v2-table').wait_for()
         assert page.locator('.compare-v2-table thead th').count()==5
-        assert page.locator('.compare-v2-table td').filter(has_text=re.compile(r'^noInfo>0
-        page.locator('#compareDifferences').check()
-        assert page.locator('tr[data-comparison-difference="false"]:visible').count()==0
-        page.locator('#compareSave').click()
-        assert page.evaluate("saved.get('alice')")==['v1','v2','v3','v4']
-        page.locator('.compare-cost-card').first.locator('details').first.locator('summary').click()
-        form=page.locator('[data-consumption-cost]').first
-        for i,val in enumerate(['15000','2','600']): form.locator('input').nth(i).fill(val)
-        form.locator('button').click()
-        assert '3,000' in form.locator('output').inner_text()
-        page.evaluate("state.user={uid:'bob'};ui.clearAll();document.getElementById('modalContent').innerHTML='';ui.render()")
-        page.locator('[data-compare-load]').click()
-        assert page.locator('.compare-v2-table').count()==0
-        assert page.evaluate("notices.includes('compareEmptySaved')")
-        assert not errors,errors
-        page.close()
-    browser.close()
-print('PASS four-vehicle browser comparison, missing values, filtering, cost scenario and account isolation')
-)).count()>0
+        assert any(value.strip()=='noInfo' for value in page.locator('.compare-v2-table td').all_text_contents())
         page.locator('#compareDifferences').check()
         assert page.locator('tr[data-comparison-difference="false"]:visible').count()==0
         page.locator('#compareSave').click()
