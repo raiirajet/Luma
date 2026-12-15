@@ -1,0 +1,26 @@
+# Limba 3.0 – Experience – Arbeitsblock 1.10: Animationen und Barrierefreiheit
+
+Stand: 2026-12-15. Ausgangscommit d4272fff25c34ceddec97750c876d5c69474b8b0. Version 2.0.3 / Build 28 unverändert. Ziel Phase 1: 2.1.0 erst nach Abnahme.
+
+## Umsetzung und technische Entscheidungen
+- Android: dezentes Einblenden bei tatsächlichem Ansichtswechsel und Zurücknavigation (160 ms, keine dauerhafte Translation), vorhandene Ripple-Interaktionen und systemabhängiges haptisches Feedback für zentrale Buttons und Navigation. System-Animator-Einstellung wird am Interaktionszeitpunkt geprüft. Keine erzwungene Vibration. Skeleton-Animation beginnt beim Anhängen der View, wird beim Entfernen beendet; bei deaktivierten Systemanimationen statische Darstellung.
+- Android: Lade- und Entwurfsstatus als höfliche Accessibility-Live-Region, dekorative Skeleton-Elemente für Screenreader ausgeblendet; Überschriftenmarkierung ab API 28. Katalogeingaben und Spinner mit verknüpften Labels; Fokusrahmen, Mindesthöhe 48 dp und in bearbeiteten Eingabefeldern flexible Höhe für skalierte Schrift. Fotoaktionen ohne fixe Zeilenhöhe. Fortschrittsanzeigen respektieren Systemanimationen. Kein Anspruch auf vollständige TalkBack- oder Switch-Access-Abnahme.
+- Website/PWA: kurze Opazitätsübergänge bei Ansichts-/Dialogöffnung (160 ms), keine Animation bei prefers-reduced-motion, explizites sanftes Scrollen bei reduzierter Bewegung abgeschaltet, bestehende CSS-Reduktionsregeln erhalten. Skeleton bei reduzierter Bewegung statisch. Zentrale Button-Zielgrössen, Fokusindikatoren, Forced-Colors-Fokus, flexible Text-/Formulargrössen, Umbruchregeln und visuelles Druckfeedback ergänzt. CSS und Web-Animations-API ohne neue Abhängigkeit.
+- Web: Modal-Tab-Fokus berücksichtigt versteckte/inert-Bereiche und führt Fokus von nicht tabbbaren Elementen in den Dialog zurück; bestehende Escape-/Fokusrückgabe erhalten. Globale Drive-Pfeiltasten ignorieren interaktive Eingaben und Tastenkombinationen. Ergebnis-/Ladestatus werden nur bei geändertem Text aktualisiert; Such- und Performance-Ladezustand mit aria-busy.
+- Nacharbeiten 1.8/1.9: Android zeigt alle ausgewählten Fotos in der Inseratvorschau samt Beschriftungen/Titelbild, ohne Glide-Fotocache. Web und Android erhalten einen echten Fortschrittsbalken auf Basis bestätigter Fotoanzahl und lesbare Statusanzeige. Keine erfundenen Byte-Prozente. Web verhindert paralleles Abschicken desselben Formulars und prüft aktives Konto/Editor vor Upload bzw. Transaktionsbeginn erneut. Vorhandene atomare Veröffentlichung, Entwurfskonfliktprüfung und sichere Foto-Upload-Pipeline bleiben erhalten. Bei Fehlern bleibt der sitzungsgebundene Entwurf für erneuten Versuch erhalten.
+- Bestehende 14 Sprachversionen und Übersetzungsschlüssel weiterverwendet; keine neuen Texte nötig. Keine Änderungen an Logo, Original-Assets, PWA-Identität, Firebase-Regeln, Cloud Functions, Feature Flags, App-ID, Release-Workflows oder Version. Keine neuen kostenpflichtigen Dienste.
+
+## Geänderte Dateien
+app.js, styles.css, android/app/src/main/java/ch/luma/auto/MainActivity.kt, tests/web_design_smoke.py, README.md, CHANGELOG.md, android/README.md, docs/RELEASE_CHECKLIST.md sowie dieser neue Bericht. Keine bewusst gelöschten Dateien.
+
+## CI und Teststatus
+- 1.9: Web-QA 49547460838 und Android-QA 49547440780 erfolgreich dokumentiert. Kein Produktionsnachweis.
+- Erste Android-QA [49548974830](https://github.com/raiirajet/Luma/actions/runs/49548974830) erfolgreich für a909422. Erste erweiterte Web-QA [49549104212](https://github.com/raiirajet/Luma/actions/runs/49549104212) erfolgreich für f2cd119, mit neuen Browserprüfungen für reduzierte Bewegung, Fokuswechsel, Tab-Grenzen und Fokusrückgabe. Bestehende Theme-/Kontrast-/Layout-/PWA-/Sicherheitsregressionen bleiben aktiv.
+- Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) und Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) zum Zeitpunkt der Berichtserstellung noch laufend. Keine APK, kein Merge, kein Deploy.
+- Keine realen Geräte-, TalkBack-, Live-Firebase-, Emulator-, Last- oder visuellen Abnahmen in diesem Block nachgewiesen. Keine WCAG-2.2-AA-Konformitätserklärung; die Anforderungen dienen als Ziel für die vollständige Abnahme.
+
+## Offene Abnahmeblocker
+- Manuelle Prüfung aller Ansichten, Schriftvergrösserung (bis 200 %), Tastatur, Fokuskontrast, Screenreader, Touchflächen, 14 Sprachen, tatsächliche Screenshots und mobile/Desktop-/PWA-Installation in 1.11. Einzelne Legacy-Ansichten mit festen Massen weiterhin prüfen. Animierte Übergänge auf echten Geräten und Haptik bei deaktivierter Systemeinstellung verifizieren.
+- 1.8/1.9: private persistente Fotoentwürfe über Neustart, echtes Fortsetzen einzelner Upload-Teile, frei wählbarer Ausschnitt und direkte Bearbeitung bereits veröffentlichter Remote-Fotos bleiben offen. Keine unkontrollierte persistente Speicherung privater Originale oder Umgehung regelbasierter Abrufe. Ein aktueller Entwurf je Konto bleibt unverändert.
+- Reale Foto-/EXIF-/GPS-/Kontowechsel-/Parallelitäts-/Neustart-/Retry-/Orphan-Prüfung und sichere Firebase-Pipeline-Freigabe weiterhin offen. Kein produktiver Deploy oder Flag-Wechsel zur Umgehung der Prüfungen.
+- Zusätzliche Betriebskosten nicht erwartet; keine Produktionsmessung. Phase 1.11 erst nach gesonderter Freigabe.
