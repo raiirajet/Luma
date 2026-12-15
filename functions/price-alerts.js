@@ -12,7 +12,7 @@ function eligiblePriceDrop(before, after) {
     validPrice(before.price) && validPrice(after.price) && after.price < before.price;
 }
 function eligibleAvailability(before, after) {
-  return before?.category==='vehicles' && ['paused','sold','inactive'].includes(before.status) && activeVehicle(after) &&
+  return before?.category==='vehicles' && ['paused','sold'].includes(before.status) && activeVehicle(after) &&
     before.uid===after.uid && validPrice(after.price) && !after.isDemo && !after.isPreview;
 }
 function matchesPriceSettings(job, settings, v2) {

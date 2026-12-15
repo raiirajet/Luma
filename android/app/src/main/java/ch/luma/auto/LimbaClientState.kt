@@ -165,3 +165,16 @@ internal fun smartCatalogSuggestions(query:String, values:List<String>, limit:In
     val prefix=smartTokens(clean).joinToString(" ")
     return unique.filter{smartTextMatch(clean,it)}.sortedWith(compareBy<String>{if(smartTokens(it).joinToString(" ").startsWith(prefix))0 else 1}.thenBy{it.lowercase(java.util.Locale.ROOT)}).take(limit)
 }
+
+
+/** Actual price events only; normalized chronological coordinates (0..1). */
+internal data class RecordedPricePoint(val x:Float,val y:Float)
+internal fun recordedPriceChart(events:List<Pair<Long,Long>>):List<RecordedPricePoint>{
+    val rows=events.filter{it.first>0&&it.second in 1..999999999L}.sortedBy{it.first}
+    if(rows.size<2||rows.first().first==rows.last().first)return emptyList()
+    val low=rows.minOf{it.second};val high=rows.maxOf{it.second}
+    return rows.map{(time,value)->RecordedPricePoint(
+        ((time-rows.first().first).toDouble()/(rows.last().first-rows.first().first)).toFloat(),
+        if(low==high)0.5f else (1-((value-low).toDouble()/(high-low))).toFloat()
+    )}
+}

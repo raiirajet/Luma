@@ -2,6 +2,9 @@
 
 Stand 15.12.2026; Basis 1cf3bb88d21868b629da1843f36ecd2e37019434. Version 2.0.3 / Build 28 unverändert.
 
+## Nachtrag 2.4
+- Abschluss-CI 49577537163, 49577537182, 49577537217 erfolgreich. Radar-Pause/Fortsetzung ohne Löschen, ohne nachträgliche Ereignisse aus der Pause, in 14 Sprachen umgesetzt und neue Emulator-/Clienttests ergänzt. Direkte Bearbeitung des bestehenden Radarprofils und Sammelzustellung bleiben offen.
+
 ## Fortsetzung – Zustellung und Datenschutz
 - Intervall pro aktivem Suchprofil: 0/60/1440 Minuten, serverseitig validiert; alte Profile sofort. Transaktionale Benachrichtigungsbegrenzung, keine erneute Anlage gelöschter Profile. Bei Begrenzung werden zusätzliche Radar-Meldungen übersprungen, nicht gesammelt; Favoritenalarme sind unabhängig. Mehrfachprofile teilen eine Ereignis-ID. Web/PWA und Android haben dieselben Einstellungen und explizite Bestätigung durch das Backend.
 - Eigene kontogebundene Android-Geräte-Einwilligung priceDrops, standardmässig aus; generischer vertraulicher FCM-Datenpayload, eigener Android-Kanal und Prüfung von Alter, aktuellem Opt-in, Kontostatus, Preis, Sichtbarkeit und Moderation vor Versand. Preis-Push zusätzlich durch priceAlertPushEnabled standardmässig aus; keine Flag-Aktivierung. Web/PWA Posteingang ohne Browser-Hintergrundpush. 14 Sprachen, vorhandene Push-Kategorien unverändert. Kein tatsächlicher FCM-Geräteversand getestet.

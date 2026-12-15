@@ -2298,7 +2298,16 @@ class MainActivity : Activity() {
             .put("price",68900).put("year",2013).put("mileage",49500).put("power",550)
             .put("fuel","petrol").put("transmission","automatic"))
         compareVehicleIds.retainAll(cars.map{it.optString("id")}.toSet())
-        if(cars.isEmpty())emptyState(content,t("noGarage"))
+        val missing=if(cloudUser!=null)cloudStars.filter{id->cars.none{it.optString("id")==id}} else emptyList()
+        if(cars.isEmpty()&&missing.isEmpty())emptyState(content,t("noGarage"))
+        for(id in missing){
+            val owner=cloudUser?.uid
+            val item=col(paper).apply{pad(this,14,10);background=c(paper,14,border)}
+            item.addView(label(t("listingUnavailable")+" · "+id.takeLast(8)))
+            lateinit var remove:TextView
+            remove=btn(t("delete"),false){if(cloudUser?.uid==owner&&owner!=null){remove.isEnabled=false;backend.toggleFavorite(id,false){error->if(cloudUser?.uid==owner&&screen=="favorites"){remove.isEnabled=true;if(error!=null)toast(t("featureUnavailable"))}}}}
+            item.addView(remove);content.addView(item)
+        }
         for(car in cars){
             if(car.optString("id")=="demo-nissan-gtr")content.addView(carCard())
             else content.addView(previewCard(car))
@@ -2531,7 +2540,8 @@ class MainActivity : Activity() {
                 content.addView(text(t(if (error != null) "featureUnavailable" else "priceHistoryEmpty"), 14f, muted))
             }
             val points=events.mapNotNull{e->val time=e.optLong("changedAt");val value=e.optLong("price");if(time>0&&value in 1..999999999L)time to value else null}.sortedBy{it.first}
-            if(points.size>=2&&points.first().first<points.last().first){
+            val geometry=recordedPriceChart(points)
+            if(geometry.isNotEmpty()){
                 val low=points.minOf{it.second};val high=points.maxOf{it.second}
                 content.addView(label(t("priceTrend")+" · "+euro(low.toInt())+" – "+euro(high.toInt())))
                 content.addView(object:View(this){
@@ -2539,8 +2549,8 @@ class MainActivity : Activity() {
                     override fun onDraw(canvas:android.graphics.Canvas){
                         super.onDraw(canvas);val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=orange;strokeWidth=px(2).toFloat()}
                         val margin=px(10).toFloat();val dx=(width-2*margin).coerceAtLeast(1f);val dy=(height-2*margin).coerceAtLeast(1f)
-                        val span=high-low;var last:Pair<Float,Float>?=null
-                        for((time,value)in points){val x=margin+dx*((time-points.first().first).toDouble()/(points.last().first-points.first().first)).toFloat();val y=if(span==0L)height/2f else margin+dy*(1-((value-low).toDouble()/span).toFloat());last?.let{canvas.drawLine(it.first,it.second,x,y,paint)};canvas.drawCircle(x,y,px(2).toFloat(),paint);last=x to y}
+                        var last:Pair<Float,Float>?=null
+                        for(point in geometry){val x=margin+dx*point.x;val y=margin+dy*point.y;last?.let{canvas.drawLine(it.first,it.second,x,y,paint)};canvas.drawCircle(x,y,px(2).toFloat(),paint);last=x to y}
                     }
                 },lp(-1,120))
             }

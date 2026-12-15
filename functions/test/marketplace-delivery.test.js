@@ -235,3 +235,19 @@ test('Radar push checks current profile and moderation before dispatch',withEmul
  await db.doc('listingModeration/car').set({active:true});await push('held',row);assert.equal(sent.length,1);
  await db.doc('listingModeration/car').delete();await profile.delete();await push('deleted',row);assert.equal(sent.length,1);
 });
+
+test('availability push respects independent vehicle and device consent and stays generic',withEmulator,async t=>{
+ const db=firebaseForTest(t),sent=[];let now=Date.now();
+ const delivery=deliveryHandlers(db,{send:async message=>sent.push(message)},null,()=>now);
+ await delivery.setAndroidPushRegistration(request('buyer',{installationId:'device',token:'buyer-installation-token',messages:false,searchMatches:false,priceDrops:true}));
+ await db.doc('marketplaceRelease/v1_9').set({priceAlertsEnabled:true,priceAlertsV2Enabled:true,priceAlertPushEnabled:true});
+ await db.doc('listings/car').set(listing);
+ const start=Timestamp.fromMillis(now-100);
+ const favorite=db.doc('users/buyer/favorites/car');
+ await favorite.set({createdAt:start,priceAlert:{enabled:false,availableAgain:true,updatedAt:start}});
+ await db.doc('users/buyer/data/priceAlerts').set({enabled:true,updatedAt:start});now+=100;
+ const row={kind:'availableAgain',listingId:'car',read:false,createdAt:Timestamp.fromMillis(now-1),changedAt:Timestamp.fromMillis(now-1)};
+ const push=async id=>{await db.doc('users/buyer/notifications/'+id).set(row);await delivery.deliverSearchMatchPush({params:{uid:'buyer',notificationId:id}});};
+ await push('again');await push('again');assert.equal(sent.length,1);assert.equal(sent[0].data.kind,'availableAgain');assert.equal(sent[0].data.price,undefined);
+ await favorite.update({'priceAlert.availableAgain':false});await push('off');assert.equal(sent.length,1);
+});

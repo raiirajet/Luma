@@ -1,9 +1,19 @@
+## Limba 3.0 – Phase 2 / Arbeitsblock 2.4 Preisalarme 2.0
+
+- [x] Masterprompt Abschnitt 2.4 verifiziert; Zielpreise EUR, Mindestpreissenkungen %, explizite fahrzeugbezogene Alarme und Wiederverfügbarkeit (gleiche Inserat-ID) implementiert.
+- [x] Web/PWA und Android: historisches Diagramm, 13 neue Texte in 14 Sprachen inkl. Radar-Pause; bestehende Suchprofile und unabhängige native Preis-Push-Einwilligung erhalten.
+- [x] Server-only Preisalarm-Konfiguration in bestehendem Favoritenpfad; separate Freigabe standardmässig aus, Export/Löschung unverändert, Client-Überschreibung verhindert, neue Emulator-/Rules-/Web-/JUnit-Tests.
+- [x] 2.3 Abschluss-CI 49577537163, 49577537182, 49577537217 erfolgreich; erste 2.4 Firebase-QA 49591604679 31/31 Functions-Tests. Manuelle Funktionsliste nach CI-Fehler aktualisiert, kein Deploy ausgeführt.
+- [ ] Abschliessende CI, reale Geräte-/FCM-/Staging-/Last- und Kostenprüfung; Browser-Hintergrundpush, Radar-Sammelzustellung und übrige Altblocker offen. [Bericht](LIMBA_3_PRICE_ALERTS.md).
+- [x] Version 2.0.3 / Build 28 unverändert, keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.3
 
 - [x] Fortsetzung: individuelle Meldungshäufigkeit (sofort/max. stündlich/max. täglich), separate native Preis-Push-Einwilligung und Server-Rolloutschalter, 14 Sprachversionen im Quellcode ergänzt. Keine Sammelzustellung; Web/PWA nur Posteingang.
 - [x] Native JPEG-Headerprüfung gegen EXIF/XMP/IPTC/Kommentar-Metadaten und JUnit-Grenzfälle ergänzt; Geräteprüfung weiterhin offen.
 - [x] Vorherige Abschluss-CI 49576019080, 49576019047, 49576019408 und Dokumentationskontrolle 49576293120 erfolgreich bestätigt.
-- [ ] Neue Abschluss-CI und reale Geräte-/FCM-/Staging-/Lastabnahme. Web-Zwischenfehler 49577139918: fehlender Firebase-Logger-Testdouble ergänzt, erneute CI erforderlich.
+- [x] Abschluss-CI 49577537163, 49577537182, 49577537217 erfolgreich; Web-Zwischenfehler 49577139918 korrigiert.
+- [ ] Reale Geräte-/FCM-/Staging-/Lastabnahme.
 - [x] Explizite Radar-Preisreduktions-Einwilligung pro Suchprofil, alte Suchalarm-ID und Opt-in erhalten.
 - [x] Web/PWA und Android, 14 Sprachen; Firebase-Zugriffsregeln unverändert.
 - [x] Gemeinsame Preisereignis-ID, erneute transaktionale Prüfung, Preisreduktionsmeldungen ohne Push; separater standardmässig deaktivierter Radar-Release-Schalter, Opt-out bei deaktiviertem Flag möglich und keine Wiederanlage gelöschter Alarme durch verspätete Preis-Anfragen.

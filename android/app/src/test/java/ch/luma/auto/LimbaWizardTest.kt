@@ -23,6 +23,16 @@ class LimbaWizardTest {
         assertFalse(listingJpegMetadataFree(head+bytes(255,224,255,255)+scan))
         assertFalse(listingJpegMetadataFree(head+scan.copyOf(scan.size-1)))
     }
+    @Test fun priceChartUsesOnlyRealTimestampedEvents() {
+        assertTrue(recordedPriceChart(listOf(1L to 20L)).isEmpty())
+        assertTrue(recordedPriceChart(listOf(1L to 20L,1L to 10L)).isEmpty())
+        val points=recordedPriceChart(listOf(100L to 10L,10L to 30L,40L to 20L,80L to 0L))
+        assertEquals(3,points.size)
+        assertEquals(0f,points.first().x,0.001f);assertEquals(0f,points.first().y,0.001f)
+        assertEquals(1f/3,points[1].x,0.001f);assertEquals(0.5f,points[1].y,0.001f)
+        assertEquals(1f,points.last().x,0.001f);assertEquals(1f,points.last().y,0.001f)
+        assertEquals(0.5f,recordedPriceChart(listOf(1L to 20L,2L to 20L)).first().y,0.001f)
+    }
     @Test fun photoCenterCropKeepsCoordinatesAndBounds() {
         assertEquals(PhotoCropBounds(0,0,800,600), listingPhotoCropBounds(800,600))
         assertEquals(PhotoCropBounds(0,175,600,450), listingPhotoCropBounds(600,800))

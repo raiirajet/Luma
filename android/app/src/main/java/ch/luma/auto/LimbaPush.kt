@@ -157,7 +157,7 @@ object LimbaPush {
 
     private fun target(values: Map<String, String>): LimbaPushTarget? = when (values["kind"]) {
         "message" -> values["threadId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(threadId = it) }
-        "searchMatch", "priceDrop" -> values["listingId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(listingId = it) }
+        "searchMatch", "priceDrop", "availableAgain" -> values["listingId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(listingId = it) }
         else -> null
     }
 
@@ -181,7 +181,7 @@ object LimbaPush {
         val target = target(values) ?: return
         val selected = preferences(context, uid)
         val message = target.threadId != null
-        val price = values["kind"] == "priceDrop"
+        val price = values["kind"] in setOf("priceDrop","availableAgain")
         if ((message && !selected.messages) || (price && !selected.priceDrops) || (!message && !price && !selected.searchMatches)) return
         val seen = store.getString("$uid.events", "").orEmpty().split(',').filter { it.isNotEmpty() }
         if (event in seen) return
@@ -196,7 +196,7 @@ object LimbaPush {
             val messages = JSONObject(context.assets.open("release-i18n.json").bufferedReader().use { it.readText() })
             val language = store.getString("locale", "de") ?: "de"
             val row = messages.optJSONObject(language) ?: messages.getJSONObject("en")
-            row.getString("pushPriceDrops") to row.getString("pushPriceBody")
+            row.getString("pushPriceDrops") to row.getString(if(values["kind"]=="availableAgain")"priceAvailableAgain" else "pushPriceBody")
         }.getOrNull() ?: ("Price alerts" to "Open Limba to view a price update.") else null
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(NotificationChannel(channel, priceText?.first ?: localized.getString(title), NotificationManager.IMPORTANCE_DEFAULT))

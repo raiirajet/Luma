@@ -20,7 +20,7 @@ const SHARE_CSP = "default-src 'none'; script-src 'self'; base-uri 'none'; frame
 const priceFormat = new Intl.NumberFormat('de-DE', {
   style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
 });
-const pushOptIn = kind => kind === 'message' ? 'messagesSince' : kind === 'priceDrop' ? 'priceDropsSince' : 'searchMatchesSince';
+const pushOptIn = kind => kind === 'message' ? 'messagesSince' : (kind === 'priceDrop'||kind==='availableAgain') ? 'priceDropsSince' : 'searchMatchesSince';
 const invalidTokens = new Set([
   'messaging/invalid-registration-token', 'messaging/registration-token-not-registered',
 ]);
@@ -264,7 +264,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
         return flag.get('priceAlertsEnabled')===true && favorite.exists && millis(favorite.get('createdAt'))>0 && millis(favorite.get('createdAt'))<=millis(row.changedAt) && preference.get('enabled')===true && millis(preference.get('updatedAt'))>0 && millis(preference.get('updatedAt'))<=millis(row.changedAt) && matchesPriceSettings(row,favorite.get('priceAlert'),flag.get('priceAlertsV2Enabled')===true);
       };
       if (!(await stillEligible())) return;
-      return deliverAndroidPush({uid,kind:'priceDrop',target:{listingId:match.listingId},sourceId:notificationId,createdAt:millis(match.changedAt),stillEligible});
+      return deliverAndroidPush({uid,kind:match.kind,target:{listingId:match.listingId},sourceId:notificationId,createdAt:millis(match.changedAt),stillEligible});
     }
     const stillEligible=async()=>{
       const [notice, car, hold]=await db.getAll(db.doc(`users/${uid}/notifications/${notificationId}`),listings.doc(match.listingId),db.doc(`listingModeration/${match.listingId}`));
