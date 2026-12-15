@@ -66,6 +66,10 @@ export function createWebMarketplaceSearch({request, criteria, update}) {
     void load(activeCriteria, generation, cursor);
   }
 
+  function invalidate(){
+    clearTimeout(timer);generation++;key=cursor=activeCriteria=undefined;seenCursors.clear();items=[];pending=failed=false;
+  }
+
   function setEnabled(value) {
     if (enabled === value) return;
     enabled = value;
@@ -81,6 +85,6 @@ export function createWebMarketplaceSearch({request, criteria, update}) {
     }
   }
 
-  return {setEnabled, refresh, more, get enabled() { return enabled; }, get items() { return items; },
+  return {setEnabled, refresh, more, invalidate, get enabled() { return enabled; }, get items() { return items; },
     get pending() { return pending; }, get failed() { return failed; }, get hasMore() { return Boolean(cursor); }};
 }
