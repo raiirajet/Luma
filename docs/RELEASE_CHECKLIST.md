@@ -382,3 +382,5 @@ Limba AI erkennt zusätzlich ausdrückliche Leistungs-, Hubraum-, Batterie- und 
 ### Ergänzung Limba AI und QA
 
 Motorisierungsvergleich von 2–4 zuvor ausgewählten eindeutigen Inseraten: serverseitige Autorisierungs-, Status- und Moderationsprüfung, nur vorhandene Motor-/Ausstattungsfakten, keine erfundenen Daten, kein externer Aufruf. Lokalisierte allgemeine Begriffsdefinitionen (PS, kWh, Verbrauch, Allrad) als getrennte generische Wissensquelle in 14 Sprachen. Acht neue Übersetzungsschlüssel. Falsche Cabrio-/Coupé-Aliaszuordnung entfernt; PS-Grenzen nicht als HP-Grenzen interpretiert. Drive-Browserfixture verwendet echten isolierten Browser-Origin; lokaler Storage-Zugriff abgesichert. Zwischen-CI 2e11730: Android 49609966446, Web 49609966506, Firebase 49609966438 bestanden. Abschluss-CI und echte Geräte-/Provider-/Staging-Abnahme offen. Keine APK/Versionserhöhung/Live-Flag/Deploy.
+
+- Firebase 49610347171: Syntaxfehler nicht quotierter numerisch beginnender Allrad-Aliasschlüssel korrigiert; NFKC-Hubraum-Einheit cm³/ cm3 vereinheitlicht und Tests ergänzt. Web 49610347107 und Android 49610347023 grün. Neue Abschluss-CI erforderlich.

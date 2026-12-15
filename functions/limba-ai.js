@@ -16,11 +16,11 @@ const moreAliases={
  fuel:{nafta:'diesel',dizell:'diesel',πετρέλαιο:'diesel',дизелов:'diesel',benzine:'petrol',бензинов:'petrol',βενζίνη:'petrol',električni:'electric',elektricni:'electric',elektrikë:'electric',електричен:'electric',ηλεκτρικό:'electric',electrică:'electric',hibridni:'hybrid',хибриден:'hybrid',υβριδικό:'hybrid'},
  transmission:{automatikë:'automatic',automatikas:'automatic',automată:'automatic',automata:'automatic',автоматична:'automatic',аутоматик:'automatic',автоматско:'automatic',automatico:'automatic',χειροκίνητο:'manual',manuală:'manual',ручни:'manual',рачен:'manual',ръчна:'manual',manuelni:'manual'}
 };
-const positiveTerms={equipmentTerm:{allrad:'Allrad',awd:'AWD',4x4:'4x4',quattro:'quattro',xdrive:'xDrive',4matic:'4MATIC'}};
+const positiveTerms={equipmentTerm:{allrad:'Allrad',awd:'AWD','4x4':'4x4',quattro:'quattro',xdrive:'xDrive','4matic':'4MATIC'}};
 function technicalFilters(lower){
  // Explicit limit and unit required. Decimal consumption is not a price; no vague low-consumption inference.
  const candidates={};
- const pattern=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(kwh\s*\/\s*100\s*km|l\s*\/\s*100\s*km|kwh|ps|cm³|ccm|cc)(?=$|[^\p{L}\p{N}])/giu;
+ const pattern=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(kwh\s*\/\s*100\s*km|l\s*\/\s*100\s*km|kwh|ps|cm3|ccm|cc)(?=$|[^\p{L}\p{N}])/giu;
  for(const m of lower.matchAll(pattern)){
   const v=Number(m[2].replace(',','.')),unit=m[3].replace(/\s/g,'');
   const min=/^(min|mindestens|ab$|at least|from|en az|от$|de la)/u.test(m[1]);
@@ -29,7 +29,7 @@ function technicalFilters(lower){
   else if(unit==='kwh/100km'&&!min){key='electricConsumptionTo';lo=.1;hi=200;}
   else if(unit==='kwh'&&min){key='batteryCapacityFrom';lo=.1;hi=500;}
   else if(unit==='ps'){key=min?'powerFrom':'powerTo';lo=1;hi=2000;if(!Number.isInteger(v))continue;}
-  else if(['cm³','ccm','cc'].includes(unit)){key=min?'capacityFrom':'capacityTo';lo=1;hi=12000;if(!Number.isInteger(v))continue;}
+  else if(['cm3','ccm','cc'].includes(unit)){key=min?'capacityFrom':'capacityTo';lo=1;hi=12000;if(!Number.isInteger(v))continue;}
   if(key&&Number.isFinite(v)&&v>=lo&&v<=hi){if(!candidates[key])candidates[key]=new Set();candidates[key].add(String(v));}
  }
  return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));

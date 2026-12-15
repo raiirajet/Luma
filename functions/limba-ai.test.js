@@ -65,3 +65,6 @@ test('engine comparison accepts two to four distinct valid IDs and limits facts'
  assert.deepEqual(parseSearch('kabriolet'),{});
  assert.deepEqual(parseSearch('at least 150 hp'),{});
 });
+
+assert.deepEqual(parseSearch('SUV 4x4'),{body:'suv',equipmentTerm:'4x4'});
+assert.deepEqual(parseSearch('mindestens 1800 cm³'),{capacityFrom:'1800'});
