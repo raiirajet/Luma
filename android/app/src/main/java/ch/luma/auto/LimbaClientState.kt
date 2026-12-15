@@ -193,3 +193,62 @@ internal fun comparisonConsumptionCost(consumption: Double?, distance: Double?, 
         consumption !in 0.1..200.0 || distance !in 0.0..1000000.0 || rate !in 0.0..1000.0 || other !in 0.0..100000000.0) return null
     return distance * consumption * rate / 100 + other
 }
+
+
+internal data class DriveCar(val id:String,val make:String="",val model:String="",val body:String="",val fuel:String="",val country:String="",val active:Boolean=true)
+internal data class DriveEvent(val id:String,val kind:String,val at:Long)
+internal data class DrivePrefs(val favorites:Boolean=false,val searches:Boolean=false,val swipes:Boolean=false,val history:List<DriveEvent> = emptyList())
+internal data class DriveSearch(val make:String="",val body:String="",val fuel:String="",val countries:Set<String> = emptySet())
+internal data class DriveRank(val car:DriveCar,val reasons:List<String>,val seen:Boolean,val score:Int,val index:Int)
+internal fun driveId(id:String)=id.matches(Regex("[A-Za-z0-9_-]{1,128}"))&&!id.startsWith("demo-")&&!id.startsWith("preview-")
+private fun driveNorm(value:String)=value.trim().lowercase(Locale.ROOT).take(80)
+internal fun normalizeDrivePrefs(p:DrivePrefs,now:Long):DrivePrefs = p.copy(history=if(!p.swipes)emptyList() else p.history.filter{driveId(it.id)&&it.kind in setOf("view","skip","interest")&&it.at in (now-30L*86400000)..now}.distinctBy{it.id}.take(100))
+internal fun driveRecord(raw:DrivePrefs,car:DriveCar,kind:String,now:Long):DrivePrefs{
+    val p=normalizeDrivePrefs(raw,now)
+    if(!p.swipes||!car.active||!driveId(car.id)||kind !in setOf("view","skip","interest"))return p
+    if(kind=="view"&&p.history.any{it.id==car.id&&it.kind!="view"})return p
+    return p.copy(history=(listOf(DriveEvent(car.id,kind,now))+p.history.filter{it.id!=car.id}).take(100))
+}
+internal fun driveSimilarity(a:DriveCar,b:DriveCar):Int{
+    if(!a.active||!b.active||!driveId(a.id)||!driveId(b.id)||a.id==b.id)return 0
+    fun eq(a:String,b:String)=driveNorm(a).isNotBlank()&&driveNorm(a)==driveNorm(b)
+    val make=eq(a.make,b.make)
+    return (if(make)3 else 0)+(if(make&&eq(a.model,b.model))4 else 0)+(if(eq(a.body,b.body))2 else 0)+(if(eq(a.fuel,b.fuel))1 else 0)
+}
+internal fun driveRank(pool:List<DriveCar>,raw:DrivePrefs,favorites:Set<String>,searches:List<DriveSearch>,references:List<DriveCar>,now:Long):List<DriveRank>{
+    val p=normalizeDrivePrefs(raw,now)
+    val real=pool.filter{it.active&&driveId(it.id)}.distinctBy{it.id}
+    val ref=(references.filter{it.active&&driveId(it.id)}+real).associateBy{it.id}
+    val fav=if(p.favorites)favorites.mapNotNull(ref::get).take(100)else emptyList()
+    val signals=if(p.swipes)p.history.filter{it.kind=="interest"}.mapNotNull{ref[it.id]}else emptyList()
+    val history=p.history.associate{it.id to it.kind}
+    val rows=real.mapIndexed{index,car->
+        val reasons=mutableListOf<String>();var score=0
+        if(p.favorites&&(car.id in favorites||fav.any{driveSimilarity(it,car)>=3})){score+=4;reasons.add("driveReasonFavorite")}
+        if(p.searches&&searches.take(20).any{s->
+            val fields=listOf(s.make to car.make,s.body to car.body,s.fuel to car.fuel).filter{driveNorm(it.first).isNotBlank()}
+            fields.isNotEmpty()&&fields.all{driveNorm(it.first)==driveNorm(it.second)}&&(s.countries.isEmpty()||car.country in s.countries)
+        }){score+=3;reasons.add("driveReasonSearch")}
+        if(p.swipes&&signals.any{driveSimilarity(it,car)>=3}){score+=2;reasons.add("driveReasonSwipe")}
+        val seen=car.id in history
+        if(seen)score-=if(history[car.id]=="skip")8 else 3
+        DriveRank(car,reasons,seen,score,index)
+    }
+    if(!p.favorites&&!p.searches&&!p.swipes)return rows
+    val remaining=rows.sortedWith(compareByDescending<DriveRank>{it.score}.thenBy{it.index}).toMutableList()
+    val out=mutableListOf<DriveRank>()
+    while(remaining.isNotEmpty()){
+        var i=0
+        if(out.size%3==2&&remaining.size>1){
+            val last=driveNorm(out.last().car.make)
+            val other=remaining.indexOfFirst{!it.seen&&driveNorm(it.car.make).isNotBlank()&&driveNorm(it.car.make)!=last}
+            if(other>=0)i=other
+        }
+        out.add(remaining.removeAt(i))
+    }
+    return out
+}
+internal fun driveDeck(previous:List<String>,ranked:List<String>):List<String>{
+    val kept=previous.distinct().filter{it in ranked}
+    return kept+ranked.filter{it !in kept}.distinct()
+}

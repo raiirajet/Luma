@@ -35,4 +35,25 @@ class LimbaClientStateTest {
         assertNull(comparisonConsumptionCost(null,15000.0,2.0,600.0))
         assertNull(comparisonConsumptionCost(8.0,-1.0,2.0,600.0))
     }
+    @Test fun driveOptInAndDeck() {
+        val now=1700000000000L
+        val a=DriveCar("a","BMW",body="suv",fuel="diesel")
+        val b=DriveCar("b","Audi",body="suv",fuel="diesel")
+        val c=DriveCar("c","BMW",body="suv",fuel="diesel")
+        val d=DriveCar("d","Ford",body="wagon",fuel="diesel")
+        val pool=listOf(a,b,c,d,DriveCar("x",active=false),DriveCar("demo-x"))
+        val history=listOf(DriveEvent("a","skip",now),DriveEvent("b","interest",now))
+        val p=DrivePrefs(true,true,true,history)
+        assertEquals(listOf("a","b","c","d"),driveRank(pool,DrivePrefs(),setOf("c"),listOf(DriveSearch(make="Audi")),emptyList(),now).map{it.car.id})
+        val ranked=driveRank(pool,p,setOf("c"),listOf(DriveSearch(make="Audi")),emptyList(),now)
+        assertTrue(ranked.first{it.car.id=="b"}.reasons.contains("driveReasonSearch"))
+        assertTrue(ranked.first{it.car.id=="a"}.seen)
+        assertTrue(ranked.first{it.car.id=="c"}.reasons.contains("driveReasonFavorite"))
+        assertEquals(6,driveSimilarity(a,c))
+        assertEquals(listOf("b","a","c"),driveDeck(listOf("b","a","missing"),listOf("a","b","c")))
+        assertTrue(normalizeDrivePrefs(p.copy(swipes=false),now).history.isEmpty())
+        assertTrue(normalizeDrivePrefs(p.copy(history=listOf(DriveEvent("a","view",now-31L*86400000))),now).history.isEmpty())
+        assertEquals("interest",driveRecord(p,b,"view",now).history.first{it.id=="b"}.kind)
+        assertEquals("d",driveRecord(p,d,"skip",now).history.first().id)
+    }
 }

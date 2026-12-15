@@ -123,7 +123,7 @@ function limbaAiHandler(db,{provider=null,clock=Date.now}={}){
   const result={mode:data.mode,source:'limba-listings',partial:true,modelUsed:false,filters:{},items:[],facts:{},advice:advice[data.mode]};
   if(data.mode==='search'){
    let filters=parseSearch(prompt);
-   if(provider&&Object.keys(filters).length){try{filters=await provider(filters);result.modelUsed=true;}catch{throw new HttpsError('unavailable','External assistant unavailable.');}}
+   if(provider&&Object.keys(filters).length){try{const proposed=await provider(filters);if(Object.keys(proposed).length!==Object.keys(filters).length||Object.keys(filters).some(k=>proposed[k]!==filters[k]))throw Error('explicit criteria lost');filters=proposed;result.modelUsed=true;}catch{throw new HttpsError('unavailable','External assistant unavailable.');}}
    result.filters=filters;
    if(Object.keys(filters).length){
     const criteria=normalizeSearchCriteria({filters,countries:[]});

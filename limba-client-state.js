@@ -135,3 +135,73 @@ export function validFilterRanges(filters){
  }
  return true;
 }
+
+
+// Drive recommendations: local and opt-in; only already loaded real active listings.
+export const DRIVE_TTL=30*86400000;
+const driveId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id)&&!id.startsWith('demo-')&&!id.startsWith('preview-');
+export const driveReal=car=>driveId(car?.id)&&car.status==='active'&&car.category==='vehicles'&&!car.isDemo&&!car.isPreview;
+const driveNorm=v=>typeof v==='string'?v.trim().toLowerCase().slice(0,80):'';
+const driveFields=['make','body','fuel'];
+export function normalizeDrivePrefs(raw,now=Date.now()){
+ const p={favorites:raw?.favorites===true,searches:raw?.searches===true,swipes:raw?.swipes===true,history:[]};
+ if(p.swipes&&Array.isArray(raw?.history)){
+  const seen=new Set();
+  for(const x of raw.history){
+   if(!driveId(x?.id)||!['view','skip','interest'].includes(x.kind)||!Number.isSafeInteger(x.at)||x.at>now||x.at<now-DRIVE_TTL||seen.has(x.id))continue;
+   seen.add(x.id);p.history.push({id:x.id,kind:x.kind,at:x.at});if(p.history.length>=100)break;
+  }
+ }
+ return p;
+}
+export function driveRecord(raw,car,kind,now=Date.now()){
+ const p=normalizeDrivePrefs(raw,now);
+ if(!p.swipes||!driveReal(car)||!['view','skip','interest'].includes(kind))return p;
+ const previous=p.history.find(x=>x.id===car.id);
+ if(kind==='view'&&previous&&previous.kind!=='view')return p;
+ return {...p,history:[{id:car.id,kind,at:now},...p.history.filter(x=>x.id!==car.id)].slice(0,100)};
+}
+export function driveSimilarity(a,b){
+ if(!driveReal(a)||!driveReal(b)||a.id===b.id)return 0;
+ const equal=k=>!!driveNorm(a[k])&&driveNorm(a[k])===driveNorm(b[k]);
+ return (equal('make')?3:0)+(equal('make')&&equal('model')?4:0)+(equal('body')?2:0)+(equal('fuel')?1:0);
+}
+export function driveRank(pool,{prefs={},favorites=[],searches=[],references=[],now=Date.now()}={}){
+ const p=normalizeDrivePrefs(prefs,now);
+ const real=[...new Map(pool.filter(driveReal).map(c=>[c.id,c])).values()];
+ const ref=new Map([...references.filter(driveReal),...real].map(c=>[c.id,c]));
+ const favoriteSet=new Set(favorites.filter(driveId));
+ const fav=p.favorites?[...favoriteSet].map(id=>ref.get(id)).filter(Boolean).slice(0,100):[];
+ const signals=p.swipes?p.history.filter(x=>x.kind==='interest').map(x=>ref.get(x.id)).filter(Boolean):[];
+ const history=new Map(p.history.map(x=>[x.id,x.kind]));
+ const rows=real.map((car,index)=>{
+  const reasons=[];let score=0;
+  if(p.favorites&&(favoriteSet.has(car.id)||fav.some(c=>driveSimilarity(c,car)>=3))){score+=4;reasons.push('driveReasonFavorite');}
+  if(p.searches&&searches.slice(0,20).some(s=>{
+   const f=s?.filters||{};const keys=driveFields.filter(k=>driveNorm(f[k]));
+   return keys.length>0&&keys.every(k=>driveNorm(f[k])===driveNorm(car[k]))&&(!s.countries?.length||s.countries.includes(car.country));
+  })){score+=3;reasons.push('driveReasonSearch');}
+  if(p.swipes&&signals.some(c=>driveSimilarity(c,car)>=3)){score+=2;reasons.push('driveReasonSwipe');}
+  const seen=history.has(car.id);
+  if(seen)score-=history.get(car.id)==='skip'?8:3;
+  return {car,reasons,seen,score,index};
+ });
+ if(!p.favorites&&!p.searches&&!p.swipes)return rows;
+ rows.sort((a,b)=>b.score-a.score||a.index-b.index);
+ // Every third slot can diversify brands among comparable/unseen candidates.
+ const out=[];
+ while(rows.length){
+  let i=0;
+  if(out.length%3===2&&rows.length>1){
+   const last=driveNorm(out.at(-1).car.make);
+   const other=rows.findIndex(x=>!x.seen&&driveNorm(x.car.make)&&driveNorm(x.car.make)!==last);
+   if(other>=0)i=other;
+  }
+  out.push(rows.splice(i,1)[0]);
+ }
+ return out;
+}
+export function driveDeck(previous,ranked){
+ const ids=new Set(ranked.map(c=>c.id));const kept=[...new Set(previous)].filter(id=>ids.has(id));
+ const known=new Set(kept);return [...kept,...ranked.map(c=>c.id).filter(id=>!known.has(id))];
+}

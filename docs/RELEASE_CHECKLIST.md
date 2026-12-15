@@ -1,3 +1,7 @@
+## Limba 3.0 – 2.8 Zwischenstand
+
+Basis 7216ae5: Android [49607178812](https://github.com/raiirajet/Luma/actions/runs/49607178812), Web [49607178778](https://github.com/raiirajet/Luma/actions/runs/49607178778), Firebase [49607178538](https://github.com/raiirajet/Luma/actions/runs/49607178538) erfolgreich. Sechs-Foto-Regelpfad bestätigt. Codespaces-/Geräte-/Live-/Providerabnahme weiterhin getrennt. Neue gemeinsame Drive-Rankinglogik und Paritätstests hinzugefügt; UI folgt, keine produktive Freigabe.
+
 ## Limba 3.0 – Arbeitsblock 2.7 Limba AI
 
 - [x] Begrenzter Assistenz-Callable und Client-Integration für Android/Web/PWA, echte Fahrzeugdaten, Suchvorschläge, Fakten/Entwurf/Checklisten, 29 Texte in 14 Sprachen.
