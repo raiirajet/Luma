@@ -635,7 +635,11 @@ class MainActivity : Activity() {
     private fun number(n: Int) = NumberFormat.getIntegerInstance(Locale.GERMANY).format(n)
     private fun navigate(next: String) {
         if (screen == "details" && next != "details") clearPendingContact()
-        if (next != screen) navigationHistory.addLast(screen)
+        if (next != screen) {
+            if (screen == "home") searchViewport?.let { searchScrollY = it.scrollY }
+            navigationHistory.addLast(screen)
+            while (navigationHistory.size > 50) navigationHistory.removeFirst()
+        }
         screen = next
         if (next == "favorites" && backend.ready) { favoriteCars.clear(); hydrateFavorites(cloudUser?.uid, true) }
         render()
@@ -730,6 +734,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
+            if (selected) cell.addView(View(this).apply { background = c(orange, 3); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lp(14, 3))
             nav.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
             cell.setOnClickListener { if (route == "sell") showCarForm() else navigate(route) }
         }
@@ -2487,13 +2492,17 @@ class MainActivity : Activity() {
 
     private fun renderDiscover() {
         val main = container()
-        toolbar(main, t("discoverNav"), ::goBack)
+        toolbar(main, t("homeNav"), ::goBack)
         val content = col().apply { pad(this, 18, 16) }
         content.addView(text(t("homeNav"), 24f, ink, true))
         content.addView(space(12))
         content.addView(iconText(R.drawable.limba_search, t("searchNav"), { navigate("home") }))
         content.addView(space(8))
-        content.addView(iconText(R.drawable.limba_favorites, t("garage"), { navigate("favorites") }))
+        content.addView(iconText(R.drawable.limba_favorites, t("garage"), { navigate("favorites") }).apply {
+            (getChildAt(0) as? ImageView)?.let { image ->
+                LimbaExperienceIcons.drawable("garage")?.let(image::setImageDrawable)
+            }
+        })
         content.addView(space(8))
         content.addView(iconText(R.drawable.limba_vehicle_cards, "Swipe", { navigate("swipe") }))
         content.addView(space(8))
