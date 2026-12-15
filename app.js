@@ -878,51 +878,45 @@ async function saveSearch(){
  if(!showFilterValidation())return;
  const filters=smartFilterState();
  const name=([filters.make,filters.model,filters.keyword].filter(Boolean).join(' ')||T('yourSavedSearch')).slice(0,120);
- const item={name,filters,countries:[...state.countries],...(marketplaceSearch.enabled&&state.radius?{radius:state.radius}:{})};
- const removed=await mutateSearches(items=>[item,...items.filter(other=>searchIdentity(other)!==searchIdentity(item))].slice(0,20));
- for(const oldSearch of removed)if(marketUI.hasAlert(oldSearch))await marketUI.setAlert(oldSearch,false);
- toast(T('searchSaved'));
+ const item={name,filters,countries:[...state.countries],...(state.radius?{radius:state.radius}:{})};
+ const result=await mutateSearches(items=>[item,...items.filter(other=>searchIdentity(other)!==searchIdentity(item))].slice(0,20));
+ if(!result)return;
+ // Alerts are independent opt-ins; removing a saved search never silently disables them.
+ toast(result.synced?T('searchSaved'):L('filterLocalOnly'));
 }
 async function dropSearch(index){
  const item=state.searches[index];
  if(!item)return;
  const identity=searchIdentity(item);
- const removed=await mutateSearches(items=>{
-  const found=items.findIndex(other=>searchIdentity(other)===identity);
-  return items.filter((_,i)=>i!==found);
- });
- for(const oldSearch of removed)if(marketUI.hasAlert(oldSearch))await marketUI.setAlert(oldSearch,false);
+ const result=await mutateSearches(items=>items.filter(other=>searchIdentity(other)!==identity));
+ if(!result)renderSavedSearches();
 }
 async function mutateSearches(change){
  const before=state.searches;
- let next=change(before);
- const user=state.user;
- const fb=state.fb;
+ const user=state.user, fb=state.fb;
+ let next=change(before), synced=false;
  if(user&&!user.isPreview&&fb){
   const {db,modules:m}=fb;
   const ref=m.doc(db,'users',user.uid,'data','searches');
-  const persistChanges=async transform=>m.runTransaction(db,async tx=>{
-   const snap=await tx.get(ref);
-   const updated=change(snap.exists()&&Array.isArray(snap.data().items)?snap.data().items:before);
-   tx.set(ref,{items:transform(updated)});
-   return updated;
-  });
-  try{next=await persistChanges(items=>items.map(item=>({...item,filters:compactSearchFilters(item.filters||{})})))}
-  catch(error){
-   // Preserve advanced search filters locally if the older rules are still deployed.
-   if(error.code==='permission-denied'&&!next.some(item=>smartSpecFilterKeys.some(key=>item.filters?.[key]))){
-    const legacyKeys=['keyword','make','model','priceTo','yearFrom','mileageTo','fuel','transmission','body','sellerType','priceFrom','yearTo'];
-    try{await persistChanges(items=>items.map(item=>({...item,filters:Object.fromEntries(legacyKeys.map(key=>[key,String(item.filters?.[key]??'')]))})))}
-    catch(err){console.warn('search sync denied',err)}
-   }else console.warn('search sync error',error);
+  try{
+   next=await m.runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    const updated=change(snap.exists()&&Array.isArray(snap.data().items)?normalizeSavedSearches(snap.data().items):before);
+    tx.set(ref,{items:updated.map(item=>({...item,filters:compactSearchFilters(item.filters||{})}))});
+    return updated;
+   });
+   synced=true;
+  }catch(error){
+   // Never silently discard technical filters to satisfy older deployed rules.
+   console.warn('saved search sync failed',error);
+   if(user?.uid===state.user?.uid)toast(L('featureUnavailable'));
+   return null;
   }
  }
- if(user?.uid!==state.user?.uid)return [];
- state.searches=next;
- persistAccount('searches',next);
- renderSavedSearches();
+ if(user?.uid!==state.user?.uid)return null;
+ state.searches=next;persistAccount('searches',next);renderSavedSearches();
  const nextKeys=new Set(next.map(searchIdentity));
- return before.filter(item=>!nextKeys.has(searchIdentity(item)));
+ return {removed:before.filter(item=>!nextKeys.has(searchIdentity(item))),synced};
 }
 let countryWriteQueue=Promise.resolve();
 function saveCountries({notify=true}={}){
