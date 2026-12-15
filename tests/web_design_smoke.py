@@ -133,6 +133,48 @@ with sync_playwright() as p:
         assert page.locator('#homeView').is_visible()
         assert page.locator('#keyword').input_value()=='Golf'
         page.evaluate("setFilter('keyword','');renderInputs()")
+        # Profile navigation and accordions use actual controls, not hidden elements.
+        page.evaluate("showView('account')")
+        assert page.locator('#accountView').is_visible()
+        assert page.locator('#profileName').inner_text()!=''
+        assert page.locator('#profileAdmin').is_hidden()
+        assert page.locator('#profileMineCount').is_hidden()
+        page.locator('#accountView [data-view="settings"]').click()
+        assert page.locator('#settingsView details.settings-category').count()==13
+        assert page.locator('#settingsCatAdmin').is_hidden()
+        assert page.locator('#settingsCatDealers').is_hidden()
+        assert not page.locator('#settingsCatDesign').evaluate('(e)=>e.open')
+        page.locator('#settingsCatDesign summary').click()
+        assert page.locator('#settingsTheme').is_visible()
+        page.locator('#settingsTheme').select_option('light')
+        assert page.locator('html').get_attribute('data-theme')=='light'
+        page.locator('#settingsCatDesign summary').click()
+        assert page.locator('#settingsTheme').is_hidden()
+        page.locator('#settingsCatCountries summary').click()
+        page.locator('#settingsCountries').click()
+        assert page.locator('#searchCountryPanel').is_visible()
+        assert page.locator('#settingsView').is_visible()
+        page.locator('#cancelCountries').click()
+        assert page.locator('#settingsCountries').get_attribute('aria-expanded')=='false'
+        page.locator('#settingsCatCurrency summary').click()
+        assert page.locator('#settingsCurrency').input_value()==page.locator('#displayCurrency').input_value()
+        page.locator('#settingsCurrency').select_option('EUR')
+        assert page.locator('#displayCurrency').input_value()=='EUR'
+        page.locator('#settingsCatApp summary').click()
+        assert '2.0.3' in page.locator('#profileVersion').inner_text()
+        page.evaluate("""() => {switchAccount({uid:'qa-profile',displayName:'QA Profile',email:'qa@example.test',emailVerified:true});state.favorites=['qa-fav'];state.searches=[{name:'QA Search',filters:{}}];renderProfile();}""")
+        assert page.locator('#profileName').inner_text()=='QA Profile'
+        assert page.locator('#profileFavoritesCount').inner_text()=='1'
+        assert page.locator('#profileSearchCount').inner_text()=='1'
+        assert page.locator('#settingsCatDealers').is_visible()
+        assert page.locator('#settingsCatAdmin').is_hidden()
+        page.evaluate("""() => {profileRoles={moderator:true};profileRolesUid='qa-profile';renderProfile()}""")
+        assert page.locator('#settingsCatAdmin').is_visible()
+        page.evaluate("switchAccount(null);renderAll()")
+        assert page.locator('#settingsCatAdmin').is_hidden()
+        assert page.locator('#profileFavoritesCount').is_hidden()
+        assert page.locator('#profileEmail').inner_text()==''
+        page.evaluate("showView('home')")
         for language in ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']:
             page.evaluate('(lang)=>{state.locale=lang;applyTranslations();}',language)
             assert page.locator('html').get_attribute('lang')==language
