@@ -318,7 +318,7 @@ function renderModelOptions(){const f=state.filters;const models=f.make?modelSug
 function renderInputs(){const f=state.filters;$('makeOptions').innerHTML=CAR_MAKES.map(v=>`<option value="${h(v)}"></option>`).join('');renderModelOptions();['fuel','transmission','body','sellerType'].forEach(field=>{const values={fuel:['petrol','diesel','hybrid','electric'],transmission:['manual','automatic'],body:['suv','sedan','wagon','hatchback','coupe'],sellerType:['privateSeller','dealer']}[field];const first={fuel:'allFuel',transmission:'allTransmission',body:'allBody',sellerType:'allSeller'}[field];$(field).innerHTML=opts(values,first,f[field])});
  const yearOptions=Array.from({length:new Date().getFullYear()-1949},(_,i)=>new Date().getFullYear()+1-i);['yearFrom','yearTo'].forEach(field=>{$(field).innerHTML=`<option value="">${h(T('allYear'))}</option>`+yearOptions.map(y=>`<option value="${y}">${y}</option>`).join('')});$('mileageTo').placeholder=S('maxKm');$('mileageFrom').placeholder=S('minKm');$('powerFrom').placeholder=S('minHp');$('powerTo').placeholder=S('maxHp');$('engineTerm').placeholder=S('engineInfo');$('sort').innerHTML=[['latest','newest'],['priceLow','priceLow'],['priceHigh','priceHigh']].map(([v,l])=>`<option value="${v}">${h(T(l))}</option>`).join('');for(const id of Object.keys(f))if($(id))$(id).value=f[id];$('sort').value=state.sort||'latest'}
 function setFilter(field,val){state.filters[field]=val;if(field==='make'){state.filters.model='';$('model').value='';renderModelOptions()}searchChanged()}
-function filtered(){if(!validSearchInput())return [];if(marketplaceSearch.enabled)return marketplaceSearch.items;
+function filtered(){if(!validSearchInput())return [];if(marketplaceSearch.enabled)return marketplaceSearch.items;if(state.radius)return [];
  const f=state.filters;const term=f.keyword.trim();
  const pool=offlinePreview?state.listings:[...new Map([...serverActive,...serverOwned].map(car=>[car.id,car])).values()];
  let items=pool.filter(x=>{
@@ -441,6 +441,7 @@ function renderAll(){
  const arr=filtered(), searching=marketplaceSearch.enabled;
  refreshSmartSuggestions(arr);
  const invalid=!showFilterValidation();
+ const radiusUnavailable=Boolean(state.radius&&!searching);
  const pending = !invalid&&(searching ? marketplaceSearch.pending : listingLoad === 'loading');
  const failed = !invalid&&(searching ? marketplaceSearch.failed : listingLoad === 'failed');
  $('carGrid').setAttribute('aria-busy', String(pending));
@@ -456,14 +457,14 @@ function renderAll(){
   lastResultMarkup=nextCards;
   if(focusedGrid)$('carGrid').querySelector(`[data-open="${CSS.escape(focusedGrid)}"]${focusControl}`)?.focus({preventScroll:true});
  }
- $('emptyResults').classList.toggle('hidden',invalid||arr.length!==0||pending||failed||marketplaceSearch.hasMore||(!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius))));
+ $('emptyResults').classList.toggle('hidden',invalid||radiusUnavailable||arr.length!==0||pending||failed||marketplaceSearch.hasMore||(!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius))));
  const limitedLegacy=!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius));
  const resultTotal=searchCountState({pending,failed,hasMore:searching&&marketplaceSearch.hasMore,limited:limitedLegacy})==='loaded'?L('loadedResults'):T('searchResultCount');
- const resultMessage=invalid?'':arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
+ const resultMessage=invalid?'':radiusUnavailable?'':arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
  if($('resultCount').textContent!==resultMessage)$('resultCount').textContent=resultMessage;
- const progressMessage=invalid?L('filterInvalid'):failed?L('searchLoadError'):pending?L('loading'):limitedLegacy?(state.locale==='de'?'Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.':'Limited legacy search – more vehicles may exist.'):'';
+ const progressMessage=invalid?L('filterInvalid'):radiusUnavailable?L('featureUnavailable'):failed?L('searchLoadError'):pending?L('loading'):limitedLegacy?(state.locale==='de'?'Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.':'Limited legacy search – more vehicles may exist.'):'';
  if($('searchProgress').textContent!==progressMessage)$('searchProgress').textContent=progressMessage;
- $('searchProgress').classList.toggle('hidden',!invalid&&!pending&&!failed&&!limitedLegacy);
+ $('searchProgress').classList.toggle('hidden',!invalid&&!radiusUnavailable&&!pending&&!failed&&!limitedLegacy);
  $('loadMoreSearch').classList.toggle('hidden',invalid||!searching||(!marketplaceSearch.hasMore&&!failed));
  $('loadMoreSearch').disabled=pending;
  $('loadMoreSearch').textContent=L(failed?'retry':'loadMore');
