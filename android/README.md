@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Phase 2.2 Filterverwaltung
 
-Aufklappbare native Filtergruppen, aktive Filteranzahl und Länder-Kacheln, vollständiger Reset, Bereichsprüfung und sofortige Suchzustandsspeicherung. Kontogetrennte lokale Suchkombinationen mit maximal 20 Einträgen, transaktionale Löschung, explizite Alarmverwaltung. Alte globale lokale Suchdaten werden keinem Konto automatisch zugeordnet. Android 49566661200 erfolgreich; letzte QA 49567348103 siehe [Bericht](../docs/LIMBA_3_FILTER_MANAGEMENT.md). Geräte-/Fotoabnahme offen. Keine APK.
+Aufklappbare native Filtergruppen, aktive Filteranzahl und Länder-Kacheln, vollständiger Reset, Bereichsprüfung und sofortige Suchzustandsspeicherung. Kontogetrennte lokale Suchkombinationen mit maximal 20 Einträgen, transaktionale Löschung, explizite Alarmverwaltung. Alte globale lokale Suchdaten werden keinem Konto automatisch zugeordnet. Android 49566661200 und 49567348103 erfolgreich; unscharfe native Suchvorschläge ergänzt, letzte QA 49567942200 siehe [Bericht](../docs/LIMBA_3_FILTER_MANAGEMENT.md). Geräte-/Fotoabnahme offen. Keine APK.
 
 ## Limba 3.0 – Phase 2.1 Intelligente Fahrzeugsuche
 
