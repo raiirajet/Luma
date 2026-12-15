@@ -4,7 +4,7 @@
 - [x] Einklappbare Filtergruppen, aktive Kacheln, Länder-/Radius-Reset, validierte Bereiche, Navigation/Suchzustand, Teiltrefferstatus und gespeicherte Filterkombinationen implementiert.
 - [x] Bestehende Alarm-ID und explizites Opt-in erhalten, neue Smart-Alarme bei bestehender Firestore-Freigabe; Emulator-QA [49567066404](https://github.com/raiirajet/Luma/actions/runs/49567066404) erfolgreich.
 - [x] Web [49566840158](https://github.com/raiirajet/Luma/actions/runs/49566840158), Android [49566661200](https://github.com/raiirajet/Luma/actions/runs/49566661200) erfolgreich.
-- [ ] Web 49567331480 und Android 49567348103 erfolgreich; nach korrigierter Testisolierung (49567461067) und nativen Smart-Vorschlägen letzte Läufe 49568136007, 49567942200 bestätigen. [Arbeitsblockbericht](LIMBA_3_FILTER_MANAGEMENT.md).
+- [x] Web 49567331480 und Android 49567348103 erfolgreich; nach korrigierter Testisolierung (49567461067) und nativen Smart-Vorschlägen [Web 49568136007](https://github.com/raiirajet/Luma/actions/runs/49568136007), [Android 49567942200](https://github.com/raiirajet/Luma/actions/runs/49567942200) und [Android-Kontrolllauf 49568249744](https://github.com/raiirajet/Luma/actions/runs/49568249744) direkt geprüft und erfolgreich. [Arbeitsblockbericht](LIMBA_3_FILTER_MANAGEMENT.md).
 - [ ] Phase-1-Fotorestpunkte, Motorisierungskatalog, native Vorschläge auf echten Geräten, reale Geräte-/WCAG-/Live-Abnahme und Performance offen.
 - [x] Original-Logo/Assets, Regeln, bestehende Flags und Version unverändert. Keine APK, kein Merge, kein Deploy.
 
@@ -15,7 +15,7 @@
 - [x] Fünf optionale Technikfilter, Verkäuferfelder, gemeinsamer Filtervertrag und 14 Sprachlabels implementiert; Live-Flags nicht aktiviert.
 - [x] Firebase-Regel-QA nach Ausdruckslimit-Korrektur: [49554986500](https://github.com/raiirajet/Luma/actions/runs/49554986500).
 - [x] Android-QA [49554437685](https://github.com/raiirajet/Luma/actions/runs/49554437685), Web-QA [49554219249](https://github.com/raiirajet/Luma/actions/runs/49554219249) erfolgreich.
-- [ ] Abschliessende erweiterte Firebase-/Web-/Android-Regressionen bestätigen; [Bericht mit Lauf-IDs](LIMBA_3_SMART_SEARCH.md).
+- [x] Abschliessende erweiterte Firebase-/Web-/Android-Regressionen (49555082772, 49555124064, 49555271747) direkt geprüft und erfolgreich; [Bericht mit Lauf-IDs](LIMBA_3_SMART_SEARCH.md).
 - [ ] Vollständiger Motorisierungskatalog, echte Geräte-/PWA-/WCAG-/Live-/Performance-Abnahme, restliche Phase-1-Foto-Blocker. Keine Aktivierung vor Freigabe.
 - [x] Original-Logo/Assets erhalten, 2.0.3 / Build 28 unverändert; keine APK, kein Merge, kein Deploy.
 
