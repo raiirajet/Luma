@@ -96,6 +96,8 @@ class MainActivity : Activity() {
     private var backFromDetail = "home"
     private var starred = false
     private val compareVehicleIds = linkedSetOf<String>()
+    private var quickCompareId: String? = null
+    private var quickCompareGeneration = 0
     private var swipeSeen = false
     private var swipeGuideView: View? = null
     private var listingsLoaded = false
@@ -388,6 +390,7 @@ class MainActivity : Activity() {
                     ownCars.clear()
                     cloudStars.clear()
                     compareVehicleIds.clear()
+                    quickCompareId = null; quickCompareGeneration++
                     if (formerUid != null) {
                         screenRegistration?.remove(); screenRegistration = null
                         activePreviewCar = null
@@ -932,6 +935,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadListingPhoto(url: String, view: ImageView) {
+        view.tag = url
         val path = if (::backend.isInitialized) backend.rulePhotoPath(url) else null
         if (path == null) {
             com.bumptech.glide.Glide.with(this).load(url).centerCrop().into(view)
@@ -1649,6 +1653,92 @@ class MainActivity : Activity() {
             parent.addView(line); parent.addView(space(12))
         }
     }
+    private fun quickCompare(car: JSONObject) {
+        val id = car.optString("id")
+        if (quickCompareId == id) { quickCompareId = null; quickCompareGeneration++; render(); return }
+        val first = quickCompareId
+        if (first == null) { quickCompareId = id; render(); toast(t("selectTwo")); return }
+        val generation = ++quickCompareGeneration
+        val uid = cloudUser?.uid
+        val from = screen
+        fun current() = !isDestroyed && quickCompareGeneration == generation && cloudUser?.uid == uid && screen == from
+        backend.fetchServerListing(first) { a, _ ->
+            if (!current()) return@fetchServerListing
+            if (a?.optString("status") != "active") { quickCompareId = null; render(); toast(t("listingUnavailable")); return@fetchServerListing }
+            backend.fetchServerListing(id) second@{ b, _ ->
+                if (!current()) return@second
+                quickCompareId = null
+                render()
+                if (b?.optString("status") == "active") showGarageComparison(listOf(a, b), listOf(first, id))
+                else toast(t("listingUnavailable"))
+            }
+        }
+    }
+
+    private fun cardGallery(car: JSONObject, live: Boolean, liked: Boolean, open: () -> Unit, favorite: () -> Unit): FrameLayout {
+        val gallery = if (live) listingPhotos(car).map { it.second }.distinct().take(6) else emptyList()
+        val frame = FrameLayout(this).apply { background = c(navy, 18); clipToOutline = true }
+        val photo = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = vehicleDisplayName(car)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        frame.addView(drawableIcon(R.drawable.limba_car, paper, 78), fp(78, 78, Gravity.CENTER))
+        frame.addView(photo, fp())
+        var index = 0
+        val count = text("", 12f, Color.WHITE, true).apply {
+            background = c(0xee17263e.toInt(), 12); pad(this, 9, 5)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = if (gallery.isEmpty()) View.GONE else View.VISIBLE
+        }
+        fun display() {
+            if (gallery.isEmpty()) return
+            loadListingPhoto(gallery[index], photo)
+            count.text = "${t("photoNumber")} ${index + 1} / ${gallery.size}"
+        }
+        fun step(delta: Int) {
+            if (gallery.size < 2) return
+            index = (index + delta + gallery.size) % gallery.size
+            display()
+        }
+        frame.addView(count, fp(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(px(10),0,0,px(10)) })
+        val heart = iconButton(R.drawable.limba_favorites, t("saveFavourites"), if (liked) orange else ink,
+            if (liked) selectedSurface else paper, favorite).apply { isSelected = liked }
+        frame.addView(heart, fp(48,48,Gravity.TOP or Gravity.END).apply { setMargins(0,px(10),px(10),0) })
+        if (gallery.size > 1) {
+            frame.addView(iconButton(R.drawable.ic_arrow_left, t("prevPhoto")) { step(-1) }, fp(48,48,Gravity.CENTER_VERTICAL or Gravity.START))
+            frame.addView(iconButton(R.drawable.ic_arrow_right, t("nextPhoto")) { step(1) }, fp(48,48,Gravity.CENTER_VERTICAL or Gravity.END))
+        }
+        frame.isFocusable = true
+        frame.contentDescription = vehicleDisplayName(car)
+        frame.setOnClickListener { open() }
+        frame.setOnTouchListener(object : View.OnTouchListener {
+            var x = 0f; var y = 0f; var horizontal = false
+            override fun onTouch(v: View, e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { x=e.x; y=e.y; horizontal=false; return true }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (gallery.size > 1 && kotlin.math.abs(e.x-x)>px(12) && kotlin.math.abs(e.x-x)>kotlin.math.abs(e.y-y)*1.3f) {
+                            horizontal=true; v.parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                        return true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                        if (horizontal && kotlin.math.abs(e.x-x)>=px(40)) step(if(e.x<x) 1 else -1)
+                        else if(kotlin.math.abs(e.x-x)<px(12)&&kotlin.math.abs(e.y-y)<px(12))v.performClick()
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {v.parent?.requestDisallowInterceptTouchEvent(false);return true}
+                }
+                return true
+            }
+        })
+        display()
+        return frame
+    }
+
     private fun previewCard(car: JSONObject): LinearLayout {
         val id = car.optString("id")
         val live = previewCars.none { it.optString("id") == id }
@@ -1659,33 +1749,60 @@ class MainActivity : Activity() {
         val foreground = if (isPerformance && darkMode) onAccent else ink
         val subdued = if (isPerformance && darkMode) 0xffc6d4dd.toInt() else muted
         val view = col(cardBackground).apply { background = c(cardBackground, LimbaDesign.Radius, if (isPerformance && darkMode) 0xff456276.toInt() else border); clipToOutline = true; elevation = px(3).toFloat() }
-        view.addView(listingImage(car.optString("image").takeIf { live }, vehicleDisplayName(car), 208).apply {
-            isFocusable = true
-            setOnClickListener { open() }
-        }, lp(-1, 208))
-        val content = col().apply { pad(this, 15, 12) }
-        val priceRow = row()
-        priceRow.addView(text(euro(car.optInt("price")), 26f, if (isPerformance && darkMode) 0xffffcc75.toInt() else orange, true), LinearLayout.LayoutParams(0, -2, 1f))
-        priceRow.addView(iconButton(R.drawable.limba_favorites, t("saveFavourites"), if (liked) orange else ink) {
-            if (live && cloudUser == null) {
-                showAccount()
-            } else if (live) {
-                backend.toggleFavorite(id, !liked) { error -> if (error != null) toast(error) }
-            } else {
+        val favorite = {
+            if (live && cloudUser == null) showAccount()
+            else if (live) backend.toggleFavorite(id, !liked) { error -> if (error != null) toast(error) }
+            else {
                 if (liked) previewStars.remove(id) else previewStars.add(id)
                 prefs.edit().putStringSet("previewStars", previewStars.toSet()).apply()
                 render()
             }
-        }, lp(48, 48))
+        }
+        view.addView(cardGallery(car, live, liked, open, favorite), lp(-1, 236))
+        val content = col().apply { pad(this, 15, 12) }
+        val priceRow = row()
+        priceRow.addView(text(if (car.optDouble("price").isFinite() && car.optDouble("price") > 0) euro(car.optInt("price")) else t("noInfo"),
+            26f, if (isPerformance && darkMode) 0xffffcc75.toInt() else orange, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val now = System.currentTimeMillis()
+        val created = car.optLong("createdAt")
+        val real = live && car.optString("status") == "active" && !car.optBoolean("isDemo") && !car.optBoolean("isPreview") && !id.startsWith("demo-")
+        if (real && created > 0 && created <= now && now - created <= 7L * 86400000L)
+            content.addView(text(t("cardNewListing"), 12f, orange, true))
+        val previous = dashboardNotices.firstOrNull { notice ->
+            real && notice.optString("kind") == "priceDrop" && notice.optString("listingId") == id &&
+                notice.optDouble("price") == car.optDouble("price") && notice.optDouble("previousPrice") > car.optDouble("price")
+        }?.optInt("previousPrice")
+        if (previous != null) content.addView(text(t("priceDrop") + " · " + euro(previous), 12f, orange, true))
         content.addView(priceRow)
         content.addView(text(vehicleDisplayName(car), 19f, foreground, true))
         content.addView(space(5))
-        content.addView(text("${car.optInt("year")} · ${number(car.optInt("mileage"))} km · ${car.optInt("power")} PS", 13f, subdued))
+        val specs = mutableListOf<String>()
+        if (car.optInt("year") > 0) specs.add(car.optString("year"))
+        if (car.has("mileage") && !car.isNull("mileage") && car.optDouble("mileage").isFinite() && car.optDouble("mileage") >= 0)
+            specs.add(number(car.optInt("mileage")) + " km")
+        if (car.optInt("power") > 0) specs.add(car.optString("power") + " " + t("powerUnit"))
+        if (car.optString("fuel") in setOf("petrol","diesel","hybrid","electric")) specs.add(t(car.optString("fuel")))
+        if (car.optString("transmission") in setOf("automatic","manual")) specs.add(t(car.optString("transmission")))
+        if (car.optString("condition") in setOf("new","used")) specs.add(t(if (car.optString("condition") == "new") "conditionNew" else "conditionUsed"))
+        if (specs.isNotEmpty()) content.addView(text(specs.joinToString(" · "), 13f, subdued))
         val country = car.optString("country")
         val countryFlag = countries.firstOrNull { it.first == country }?.second ?: "🌐"
         val location = "$countryFlag ${car.optString("city")} · ${countryName(country)}"
-        val seller = if (live) t(car.optString("sellerType").ifBlank { "privateSeller" }) else t("previewOnly")
+        val seller = if (live) car.optString("sellerType").takeIf { it in setOf("privateSeller","dealer") }?.let(::t) ?: t("noInfo") else t("previewOnly")
         content.addView(text("$location · $seller", 13f, subdued))
+        if (real) content.addView(text(t("sellerClaims"), 11f, subdued))
+        if (real && car.optString("sellerType") == "dealer" && car.optString("uid").isNotBlank() && car.optString("uid") != cloudUser?.uid) {
+            lateinit var verify: TextView
+            verify = btn(t("dealerProfile"), false) {
+                val uid = cloudUser?.uid
+                backend.getDealerProfile(car.optString("uid")) { result ->
+                    if (!isDestroyed && verify.isAttachedToWindow && cloudUser?.uid == uid) {
+                        verify.text = if (result.getOrNull()?.published == true) t("dealerApprovedByLimba") else t("dealerProfileUnavailable")
+                    }
+                }
+            }
+            content.addView(verify)
+        }
         car.optDouble("distanceKm").takeIf { it.isFinite() }?.let { distance ->
             val formatted = NumberFormat.getNumberInstance(Locale.forLanguageTag(locale)).format(distance)
             content.addView(text("$formatted km ${t("radiusAirDistance")}", 13f, subdued))
@@ -1719,6 +1836,7 @@ class MainActivity : Activity() {
         }
         content.addView(space(9))
         content.addView(iconText(R.drawable.limba_info, t("vehicleProfile"), open))
+        if (real && backend.ready) content.addView(btn(t("compare"), false) { quickCompare(car) }.apply { isSelected = quickCompareId == id; if (isSelected) background = c(selectedSurface, 16, orange) })
         view.addView(content)
         return view
     }
@@ -1896,8 +2014,8 @@ class MainActivity : Activity() {
         navigate("details")
     }
 
-    private fun showGarageComparison(cars: List<JSONObject>) {
-        val pair=compareVehicleIds.mapNotNull {id->cars.firstOrNull{it.optString("id")==id}}
+    private fun showGarageComparison(cars: List<JSONObject>, ids: Collection<String> = compareVehicleIds) {
+        val pair=ids.mapNotNull {id->cars.firstOrNull{it.optString("id")==id}}
         if(pair.size!=2){toast(t("selectTwo"));return}
         val col=col().apply{setPadding(px(12),px(8),px(12),px(8))}
         val head=row(navy).apply{setPadding(px(8),px(12),px(8),px(12))}
@@ -2605,14 +2723,7 @@ class MainActivity : Activity() {
         fun cars(title: String, items: List<JSONObject>) {
             if (items.isEmpty()) return
             content.addView(space(14)); content.addView(text(title, 18f, ink, true))
-            items.take(6).forEach { car ->
-                val card = col(paper).apply { background = c(paper, 20, border); pad(this, 12, 10) }
-                card.addView(listingImage(car.optString("image"), vehicleDisplayName(car), 150), lp(-1, 150))
-                card.addView(text(vehicleDisplayName(car), 16f, ink, true))
-                card.addView(text(euro(car.optInt("price")), 18f, orange, true))
-                card.addView(btn(t("vehicleDetails"), false) { openCard(car) })
-                content.addView(card); content.addView(space(8))
-            }
+            addVehicleCards(content, items.take(6))
         }
         if (personal) {
             content.addView(btn(t("notifications") + if (unreadNotificationCount > 0) " · $unreadNotificationCount" else "", false) { navigate("notifications") })
