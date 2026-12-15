@@ -67,6 +67,8 @@ try:
    form.locator('#sellModelDropdown [data-catalog-choice="Corolla"]').click()
    next_step.click()
    form.locator('[name="year"]').select_option('2020')
+   assert 'EPA/DOE' in form.locator('#engineReferenceInfo').inner_text()
+   assert ' L' in form.locator('#engineReferenceInfo').inner_text()
    form.locator('[name="mileage"]').fill('56000')
    form.locator('[name="power"]').fill('120')
    form.locator('[name="engineName"]').fill('2.0 Hybrid')

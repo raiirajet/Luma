@@ -8,7 +8,7 @@ for f in ['translations-extra.js','i18n.js','cars-i18n.js','car-brands.js','icon
  src=(base/f).read_text(encoding='utf-8')
  src=re.sub(r'^import [^\n]+\n','',src,flags=re.M)
  src=re.sub(r'^export \{[^\n]+\};?\n','',src,flags=re.M)
- src=re.sub(r'\bexport (const|function)\b',r'\1',src)
+ src=re.sub(r'\bexport (const|function|async function)\b',r'\1',src)
  if f=='cars-i18n.js':src='const oldT=t;\n'+src
  parts.append('\n/* '+f+' */\n'+src)
 script='\n'.join(parts)

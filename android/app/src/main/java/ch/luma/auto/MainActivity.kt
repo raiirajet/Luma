@@ -5004,7 +5004,7 @@ class MainActivity : Activity() {
                 if((0 until years.length()).none{years.optInt(it)==y})continue
                 results.add(listOf(row.optString(0).takeIf{it.isNotBlank()}?.plus(" L"),row.optString(1).takeIf{it.isNotBlank()}?.plus(" cyl"),row.optString(2)).filterNotNull().joinToString(" · "))
             }
-            dialogBuilder().setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\\n"))+"\\n\\n"+t("engineReferenceNote")).setPositiveButton(android.R.string.ok,null).show()
+            dialogBuilder().setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\n"))+"\n\n"+t("engineReferenceNote")).setPositiveButton(android.R.string.ok,null).show()
         })
         val optionalSpecInputs=mutableMapOf<String,EditText>()
         if(smartSpecUiEnabled()) {
