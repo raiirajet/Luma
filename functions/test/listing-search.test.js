@@ -312,3 +312,13 @@ test('Firestore Smart search finds older results beyond 300 vehicles using bound
   await assert.rejects(()=>handler(options({...criteria,sort:'priceLow',cursor:first.nextCursor})),{code:'invalid-argument'});
   console.log('PASS smart Firestore scan beyond 300 vehicles without exposing paused or preview records');
 });
+
+
+test('Smart technical criteria exclude missing specifications and preserve blank legacy filters',()=>{
+  const base={name:'Golf',filters:{make:'Volkswagen'},countries:[]};
+  assert.deepEqual(normalizeSearch(base),normalizeSearch({...base,filters:{...base.filters,rangeFrom:'',equipmentTerm:''}}));
+  const criteria=normalizeListingQuery({filters:{consumptionTo:'7,5',equipmentTerm:'Winterreifen'},countries:[]});
+  assert(matchesSearch({...fixture,consumptionL100km:7.2,equipmentText:'Winterreifen'},criteria,true));
+  assert(!matchesSearch(fixture,criteria,true));
+  assert.throws(()=>normalizeListingQuery({filters:{rangeFrom:'9999'},countries:[]}),{code:'invalid-argument'});
+});
