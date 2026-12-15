@@ -35,9 +35,9 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
  function showComparison(pair){
   const data=[
    ['make',car=>car.make],['model',car=>[car.model,car.modelExtension].filter(Boolean).join(' ')],
-   ['firstReg',car=>car.year],['mileage',car=>`${number(car.mileage)} ${T('kmUnit')}`],
-   ['power',car=>`${number(car.power)} ${T('powerUnit')}`],['fuel',car=>T(car.fuel)],
-   ['transmission',car=>T(car.transmission)],['engineName',car=>car.engineName||X('noInfo')],['engineCapacity',car=>car.engineCapacity?`${number(car.engineCapacity)} cm³`:X('noInfo')],['serviceHistory',car=>car.serviceHistory||X('noInfo')],
+   ['firstReg',car=>Number(car.year)>0?car.year:X('noInfo')],['mileage',car=>car.mileage!=null&&Number.isFinite(Number(car.mileage))&&Number(car.mileage)>=0?`${number(car.mileage)} ${T('kmUnit')}`:X('noInfo')],
+   ['power',car=>Number(car.power)>0?`${number(car.power)} ${T('powerUnit')}`:X('noInfo')],['fuel',car=>car.fuel?T(car.fuel):X('noInfo')],
+   ['transmission',car=>car.transmission?T(car.transmission):X('noInfo')],['engineName',car=>car.engineName||X('noInfo')],['engineCapacity',car=>car.engineCapacity?`${number(car.engineCapacity)} cm³`:X('noInfo')],['serviceHistory',car=>car.serviceHistory||X('noInfo')],
    ['tuningDetails',car=>car.modificationNotes||X('noInfo')],['documentNotes',car=>car.documentNotes||X('noInfo')]];
   modal(`<h2 id="modalTitle">${h(X('compare'))}</h2><div class="compare-table" role="table"><div class="compare-row compare-names"><span></span>${pair.map(car=>`<strong>${h(car.title)}<br>${price(car.price)}</strong>`).join('')}</div>${data.map(([k,fn])=>`<div class="compare-row"><span>${h(X(k)!==k?X(k):T(k))}</span>${pair.map(car=>`<strong>${h(fn(car))}</strong>`).join('')}</div>`).join('')}</div><p class="lux-disclaimer">${h(X('sellerClaims'))}</p>`);
  }
@@ -48,7 +48,7 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
    const car=candidates.find(x=>x.id===spotlightId)||candidates[0];
    spotlightId=car?.id??null;
    spot.classList.toggle('hidden',!car);
-   if(car)spot.innerHTML=`<div class="showroom-picture">${cardGallery(car)}<span class="showroom-label">${h(X('showroomBadge'))}</span></div><div class="showroom-copy"><p class="showroom-eyebrow">LIMBA SHOWROOM</p><h2>${h(car.title)}</h2><p>${flag(car.country)} ${h(car.city)} · ${number(car.mileage)} ${h(T('kmUnit'))}</p><strong>${price(car.price)}</strong><p>${h(X('showroomDesc'))}</p>${isDemo(car)?`<small>${h(F('previewOnly'))}</small>`:''}<button type="button" class="white-btn" data-open="${h(car.id)}">${h(X('openShowroom'))}</button>${candidates.length>1?`<button type="button" class="outline-btn" id="showroomNext">${h(L('showroomNext'))} · ${candidates.indexOf(car)+1}/${candidates.length}</button>`:''}</div>`;
+   if(car)spot.innerHTML=`<div class="showroom-picture">${cardGallery(car)}<span class="showroom-label">${h(X('showroomBadge'))}</span></div><div class="showroom-copy"><p class="showroom-eyebrow">LIMBA SHOWROOM</p><h2>${h(car.title)}</h2><p>${flag(car.country)} ${h(car.city)} · ${number(car.mileage)} ${h(T('kmUnit'))}</p><strong>${price(car.price)}</strong><p>${h(X('showroomDesc'))}</p>${isDemo(car)?`<small>${h(F('previewOnly'))}</small>`:''}<button type="button" class="white-btn" data-open="${h(car.id)}">${h(X('openShowroom'))}</button>${car.status==='active'?`<button type="button" class="outline-btn card-compare" data-card-compare="${h(car.id)}" aria-pressed="false">${h(X('compare'))}</button>`:''}${candidates.length>1?`<button type="button" class="outline-btn" id="showroomNext">${h(L('showroomNext'))} · ${candidates.indexOf(car)+1}/${candidates.length}</button>`:''}</div>`;
    el('showroomNext')?.addEventListener('click',()=>{spotlightId=candidates[(candidates.indexOf(car)+1)%candidates.length].id;render();el('showroomNext')?.focus({preventScroll:true});});
   }
   const performance=el('performanceGrid');
