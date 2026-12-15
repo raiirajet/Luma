@@ -44,6 +44,16 @@ with sync_playwright() as p:
         assert page.locator('#modal').is_visible()
         assert page.evaluate("document.querySelector('main').inert && document.querySelector('#siteHeader').inert")
         assert page.evaluate("document.activeElement.id==='modalClose'")
+        # Modal has no entrance animation when reduced motion is enabled.
+        assert page.locator('.modal-panel').evaluate("(e)=>e.getAnimations().every(a=>a.id!=='limba-entrance')")
+        page.keyboard.press('Shift+Tab')
+        assert page.evaluate("document.querySelector('#modal').contains(document.activeElement)")
+        page.keyboard.press('Tab')
+        assert page.evaluate("document.activeElement.id==='modalClose'")
+        # Focus from the non-tabbable heading must re-enter the active dialog.
+        page.locator('#modalTitle').evaluate("(e)=>{e.tabIndex=-1;e.focus()}")
+        page.keyboard.press('Tab')
+        assert page.evaluate("document.activeElement.id==='modalClose'")
         assert page.locator('#detailOverview #modalTitle').count()==1
         assert page.locator('#detailSpecs .spec-table').count()==1
         assert page.locator('#detailHistory .limba-passport').count()==1
@@ -61,6 +71,15 @@ with sync_playwright() as p:
         page.keyboard.press('Escape')
         assert not page.locator('#modal').is_visible()
         assert not page.evaluate("document.querySelector('main').inert")
+        assert page.evaluate("document.activeElement.matches('.card-details')")
+        # System motion preference is honoured for both transitions and skeletons.
+        assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        assert page.evaluate("(()=>{const e=document.createElement('div');e.className='car-skeleton';document.body.append(e);const v=getComputedStyle(e).animationName;e.remove();return v==='none'})()")
+        page.emulate_media(reduced_motion='no-preference')
+        page.locator('#carGrid .card-details').first.click()
+        assert page.locator('.modal-panel').evaluate("(e)=>e.getAnimations().some(a=>a.id==='limba-entrance') || getComputedStyle(e).opacity==='1'")
+        page.keyboard.press('Escape')
+        page.emulate_media(reduced_motion='reduce')
         if width <= 760:
             nav=page.locator('.mobile-nav')
             assert nav.locator('button').count()==5
