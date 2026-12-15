@@ -31,5 +31,8 @@ class LimbaClientStateTest {
         assertEquals(300.0,comparisonAnnualCost(100.0,200.0)!!,0.0)
         assertNull(comparisonAnnualCost(Double.NaN,200.0))
         assertNull(comparisonAnnualCost(-1.0,200.0))
+        assertEquals(3000.0,comparisonConsumptionCost(8.0,15000.0,2.0,600.0)!!,0.0)
+        assertNull(comparisonConsumptionCost(null,15000.0,2.0,600.0))
+        assertNull(comparisonConsumptionCost(8.0,-1.0,2.0,600.0))
     }
 }

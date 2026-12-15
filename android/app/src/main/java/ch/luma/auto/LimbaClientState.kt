@@ -186,3 +186,10 @@ internal fun comparisonAnnualCost(energy: Double?, other: Double?): Double? {
     if (energy == null || other == null || !energy.isFinite() || !other.isFinite() || energy !in 0.0..100000000.0 || other !in 0.0..100000000.0) return null
     return energy + other
 }
+
+internal fun comparisonConsumptionCost(consumption: Double?, distance: Double?, rate: Double?, other: Double?): Double? {
+    if (consumption == null || distance == null || rate == null || other == null ||
+        !consumption.isFinite() || !distance.isFinite() || !rate.isFinite() || !other.isFinite() ||
+        consumption !in 0.1..200.0 || distance !in 0.0..1000000.0 || rate !in 0.0..1000.0 || other !in 0.0..100000000.0) return null
+    return distance * consumption * rate / 100 + other
+}

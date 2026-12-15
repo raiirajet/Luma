@@ -355,7 +355,11 @@
     "compareOtherCost": "Weitere laufende Kosten pro Jahr (EUR)",
     "compareScenario": "Manuelles Szenario: eigene Annahmen, keine amtlichen Tarife oder Marktwerte.",
     "compareNoDifferences": "Keine Unterschiede bei den bekannten Angaben.",
-    "compareEmptySaved": "Keine gespeicherten Fahrzeuge verfügbar."
+    "compareEmptySaved": "Keine gespeicherten Fahrzeuge verfügbar.",
+    "compareAnnualDistance": "Jährliche Fahrleistung (km)",
+    "compareFuelRate": "Kraftstoffpreis (EUR/l)",
+    "compareElectricRate": "Strompreis (EUR/kWh)",
+    "compareAge": "Ungefähres Alter (Jahre, ab Baujahr)"
   },
   "en": {
     "messages": "Messages",
@@ -713,7 +717,11 @@
     "compareOtherCost": "Other annual running costs (EUR)",
     "compareScenario": "Manual scenario: your own assumptions, not official rates or market values.",
     "compareNoDifferences": "No differences in the known data.",
-    "compareEmptySaved": "No saved vehicles available."
+    "compareEmptySaved": "No saved vehicles available.",
+    "compareAnnualDistance": "Annual distance (km)",
+    "compareFuelRate": "Fuel price (EUR/l)",
+    "compareElectricRate": "Electricity price (EUR/kWh)",
+    "compareAge": "Approximate age (years, from model year)"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1071,7 +1079,11 @@
     "compareOtherCost": "Kosto të tjera vjetore (EUR)",
     "compareScenario": "Skenar manual: supozimet tuaja, jo tarifa zyrtare apo vlera tregu.",
     "compareNoDifferences": "Nuk ka ndryshime në të dhënat e njohura.",
-    "compareEmptySaved": "Nuk ka automjete të ruajtura."
+    "compareEmptySaved": "Nuk ka automjete të ruajtura.",
+    "compareAnnualDistance": "Distanca vjetore (km)",
+    "compareFuelRate": "Çmimi i karburantit (EUR/l)",
+    "compareElectricRate": "Çmimi i energjisë (EUR/kWh)",
+    "compareAge": "Mosha e përafërt (vite, nga viti i prodhimit)"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1374,7 +1386,11 @@
     "compareOtherCost": "Diğer yıllık kullanım giderleri (EUR)",
     "compareScenario": "Manuel senaryo: kendi varsayımlarınız, resmi tarifeler veya piyasa değerleri değil.",
     "compareNoDifferences": "Bilinen verilerde fark yok.",
-    "compareEmptySaved": "Kayıtlı araç yok."
+    "compareEmptySaved": "Kayıtlı araç yok.",
+    "compareAnnualDistance": "Yıllık mesafe (km)",
+    "compareFuelRate": "Yakıt fiyatı (EUR/l)",
+    "compareElectricRate": "Elektrik fiyatı (EUR/kWh)",
+    "compareAge": "Yaklaşık yaş (üretim yılından itibaren)"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1677,7 +1693,11 @@
     "compareOtherCost": "Άλλα ετήσια έξοδα χρήσης (EUR)",
     "compareScenario": "Χειροκίνητο σενάριο: δικές σας παραδοχές, όχι επίσημες τιμές ή αξίες αγοράς.",
     "compareNoDifferences": "Δεν υπάρχουν διαφορές στα γνωστά στοιχεία.",
-    "compareEmptySaved": "Δεν υπάρχουν αποθηκευμένα οχήματα."
+    "compareEmptySaved": "Δεν υπάρχουν αποθηκευμένα οχήματα.",
+    "compareAnnualDistance": "Ετήσια απόσταση (km)",
+    "compareFuelRate": "Τιμή καυσίμου (EUR/l)",
+    "compareElectricRate": "Τιμή ρεύματος (EUR/kWh)",
+    "compareAge": "Κατά προσέγγιση ηλικία (έτη, από το έτος κατασκευής)"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1980,7 +2000,11 @@
     "compareOtherCost": "Ostali godišnji troškovi (EUR)",
     "compareScenario": "Ručni scenario: vaše pretpostavke, ne zvanične tarife ili tržišne vrednosti.",
     "compareNoDifferences": "Nema razlika u poznatim podacima.",
-    "compareEmptySaved": "Nema sačuvanih vozila."
+    "compareEmptySaved": "Nema sačuvanih vozila.",
+    "compareAnnualDistance": "Godišnja kilometraža (km)",
+    "compareFuelRate": "Cena goriva (EUR/l)",
+    "compareElectricRate": "Cena struje (EUR/kWh)",
+    "compareAge": "Približna starost (godine, od godišta)"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2283,7 +2307,11 @@
     "compareOtherCost": "Остали годишњи трошкови (EUR)",
     "compareScenario": "Ручни сценарио: ваше претпоставке, не званичне тарифе или тржишне вредности.",
     "compareNoDifferences": "Нема разлика у познатим подацима.",
-    "compareEmptySaved": "Нема сачуваних возила."
+    "compareEmptySaved": "Нема сачуваних возила.",
+    "compareAnnualDistance": "Годишња километража (km)",
+    "compareFuelRate": "Цена горива (EUR/l)",
+    "compareElectricRate": "Цена струје (EUR/kWh)",
+    "compareAge": "Приближна старост (године, од годишта)"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2586,7 +2614,11 @@
     "compareOtherCost": "Drugi letni stroški uporabe (EUR)",
     "compareScenario": "Ročni scenarij: vaše predpostavke, ne uradne tarife ali tržne vrednosti.",
     "compareNoDifferences": "V znanih podatkih ni razlik.",
-    "compareEmptySaved": "Ni shranjenih vozil."
+    "compareEmptySaved": "Ni shranjenih vozil.",
+    "compareAnnualDistance": "Letna kilometrina (km)",
+    "compareFuelRate": "Cena goriva (EUR/l)",
+    "compareElectricRate": "Cena elektrike (EUR/kWh)",
+    "compareAge": "Približna starost (leta, od letnika)"
   },
   "hr": {
     "messages": "Poruke",
@@ -2889,7 +2921,11 @@
     "compareOtherCost": "Ostali godišnji troškovi (EUR)",
     "compareScenario": "Ručni scenarij: vaše pretpostavke, ne službene tarife ili tržišne vrijednosti.",
     "compareNoDifferences": "Nema razlika u poznatim podacima.",
-    "compareEmptySaved": "Nema spremljenih vozila."
+    "compareEmptySaved": "Nema spremljenih vozila.",
+    "compareAnnualDistance": "Godišnja kilometraža (km)",
+    "compareFuelRate": "Cijena goriva (EUR/l)",
+    "compareElectricRate": "Cijena struje (EUR/kWh)",
+    "compareAge": "Približna starost (godine, od godišta)"
   },
   "mk": {
     "messages": "Пораки",
@@ -3192,7 +3228,11 @@
     "compareOtherCost": "Други годишни трошоци (EUR)",
     "compareScenario": "Рачно сценарио: ваши претпоставки, не официјални тарифи или пазарни вредности.",
     "compareNoDifferences": "Нема разлики во познатите податоци.",
-    "compareEmptySaved": "Нема зачувани возила."
+    "compareEmptySaved": "Нема зачувани возила.",
+    "compareAnnualDistance": "Годишна километража (km)",
+    "compareFuelRate": "Цена на гориво (EUR/l)",
+    "compareElectricRate": "Цена на струја (EUR/kWh)",
+    "compareAge": "Приближна старост (години, од годината на производство)"
   },
   "bs": {
     "messages": "Poruke",
@@ -3495,7 +3535,11 @@
     "compareOtherCost": "Ostali godišnji troškovi (EUR)",
     "compareScenario": "Ručni scenarij: vaše pretpostavke, ne službene tarife ili tržišne vrijednosti.",
     "compareNoDifferences": "Nema razlika u poznatim podacima.",
-    "compareEmptySaved": "Nema sačuvanih vozila."
+    "compareEmptySaved": "Nema sačuvanih vozila.",
+    "compareAnnualDistance": "Godišnja kilometraža (km)",
+    "compareFuelRate": "Cijena goriva (EUR/l)",
+    "compareElectricRate": "Cijena struje (EUR/kWh)",
+    "compareAge": "Približna starost (godine, od godišta)"
   },
   "cnr": {
     "messages": "Poruke",
@@ -3798,7 +3842,11 @@
     "compareOtherCost": "Ostali godišnji troškovi (EUR)",
     "compareScenario": "Ručni scenario: vaše pretpostavke, ne zvanične tarife ili tržišne vrijednosti.",
     "compareNoDifferences": "Nema razlika u poznatim podacima.",
-    "compareEmptySaved": "Nema sačuvanih vozila."
+    "compareEmptySaved": "Nema sačuvanih vozila.",
+    "compareAnnualDistance": "Godišnja kilometraža (km)",
+    "compareFuelRate": "Cijena goriva (EUR/l)",
+    "compareElectricRate": "Cijena struje (EUR/kWh)",
+    "compareAge": "Približna starost (godine, od godišta)"
   },
   "bg": {
     "messages": "Съобщения",
@@ -4101,7 +4149,11 @@
     "compareOtherCost": "Други годишни разходи (EUR)",
     "compareScenario": "Ръчен сценарий: ваши допускания, не официални тарифи или пазарни стойности.",
     "compareNoDifferences": "Няма разлики в известните данни.",
-    "compareEmptySaved": "Няма запазени автомобили."
+    "compareEmptySaved": "Няма запазени автомобили.",
+    "compareAnnualDistance": "Годишен пробег (km)",
+    "compareFuelRate": "Цена на горивото (EUR/l)",
+    "compareElectricRate": "Цена на електроенергията (EUR/kWh)",
+    "compareAge": "Приблизителна възраст (години, от годината на производство)"
   },
   "ro": {
     "messages": "Mesaje",
@@ -4404,6 +4456,10 @@
     "compareOtherCost": "Alte costuri anuale (EUR)",
     "compareScenario": "Scenariu manual: ipotezele tale, nu tarife oficiale sau valori de piață.",
     "compareNoDifferences": "Nu există diferențe în datele cunoscute.",
-    "compareEmptySaved": "Nu există vehicule salvate."
+    "compareEmptySaved": "Nu există vehicule salvate.",
+    "compareAnnualDistance": "Distanță anuală (km)",
+    "compareFuelRate": "Preț combustibil (EUR/l)",
+    "compareElectricRate": "Preț electricitate (EUR/kWh)",
+    "compareAge": "Vârstă aproximativă (ani, de la anul fabricației)"
   }
 }

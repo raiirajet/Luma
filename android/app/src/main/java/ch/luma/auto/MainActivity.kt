@@ -2285,7 +2285,7 @@ class MainActivity : Activity() {
         pair.forEach { head.addView(text(vehicleDisplayName(it),13f,onAccent,true),lp(150,-2)) }
         table.addView(head)
         val fields = listOf(
-            "price" to "price", "make" to "make", "model" to "model", "firstReg" to "year", "mileage" to "mileage",
+            "price" to "price", "make" to "make", "model" to "model", "firstReg" to "year", "compareAge" to "year", "mileage" to "mileage",
             "power" to "power", "fuel" to "fuel", "transmission" to "transmission", "engineName" to "engineName", "engineCapacity" to "engineCapacity",
             "consumptionL100km" to "consumptionL100km", "electricConsumptionKwh100km" to "electricConsumptionKwh100km",
             "electricRangeKm" to "electricRangeKm", "batteryCapacityKwh" to "batteryCapacityKwh", "equipmentText" to "equipmentText",
@@ -2300,7 +2300,7 @@ class MainActivity : Activity() {
             line.addView(text(t(title),12f,muted,true),lp(130,-2))
             val values = pair.map { car ->
                 val raw = car.opt(key)
-                if (key in numeric) (raw as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= (if (key == "mileage") 0.0 else 0.001) && it <= 100000000.0 && (key != "year" || it in 1886.0..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1).toDouble()) }
+                if (key in numeric) (raw as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= (if (key == "mileage") 0.0 else 0.001) && it <= 100000000.0 && (key != "year" || it in 1886.0..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1).toDouble()) && when(key) { "consumptionL100km" -> it in 0.1..100.0; "electricConsumptionKwh100km" -> it in 0.1..200.0; "batteryCapacityKwh" -> it in 0.1..500.0; "electricRangeKm" -> it in 1.0..2000.0; else -> true } }
                 else (raw as? String)?.trim()?.takeIf { it.isNotEmpty() }
             }
             val differs = comparisonDiffers(values)
@@ -2310,7 +2310,7 @@ class MainActivity : Activity() {
                     raw == null -> t("noInfo")
                     raw is Double -> when(key) {
                         "price" -> euro(raw.toInt())
-                        "year" -> raw.toInt().toString()
+                        "year" -> if (title == "compareAge") (java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)-raw.toInt()).coerceAtLeast(0).toString() else raw.toInt().toString()
                         "mileage" -> number(raw.toInt())+" km"
                         "engineCapacity" -> number(raw.toInt())+" cm³"
                         "power" -> number(raw.toInt())+" PS"
@@ -2356,6 +2356,22 @@ class MainActivity : Activity() {
                 annual.text = if (total != null) NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(total) else t("borderInvalid")
             })
             card.addView(annual)
+            listOf(Triple("consumptionL100km","compareFuelRate",100.0),Triple("electricConsumptionKwh100km","compareElectricRate",200.0)).forEach { (key,rateKey,limit) ->
+                val consumption = (car.opt(key) as? Number)?.toDouble()
+                if (consumption != null && consumption.isFinite() && consumption in 0.1..limit) {
+                    card.addView(label(t(key)+": "+NumberFormat.getNumberInstance(Locale.forLanguageTag(locale)).format(consumption)))
+                    val fields = listOf("compareAnnualDistance",rateKey,"compareOtherCost").map { field ->
+                        editField(card,t(field),"","",true).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
+                    }
+                    val cost = text("",14f,ink,true)
+                    card.addView(btn(t("borderCalculate"),false) {
+                        val values = fields.map { it.text.toString().trim().replace(',','.').toDoubleOrNull() }
+                        val total = comparisonConsumptionCost(consumption,values[0],values[1],values[2])
+                        cost.text = if(total == null) t("borderInvalid") else NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(total)
+                    })
+                    card.addView(cost)
+                }
+            }
             card.addView(label(t("compareImport")))
             card.addView(text(t("borderDisclaimer"),12f,muted))
             val importFields = listOf("borderTransport","borderCustoms","borderTax","borderRegistration").map { key ->
