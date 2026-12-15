@@ -16,7 +16,8 @@ class LimbaClientStateTest {
         assertFalse(validStoredRadius("gn-123", 0))
     }
     @Test fun sharedFilterContract() {
-        assertEquals(18, searchFilterLengths.size)
+        assertEquals(23, searchFilterLengths.size)
+        assertTrue(smartSpecFilterKeys.all { it in searchFilterLengths })
         assertEquals(120, searchFilterLengths["keyword"])
         assertEquals(80, searchFilterLengths["engineTerm"])
         assertTrue(legacySearchFields.keys.all { it in searchFilterLengths })
