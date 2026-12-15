@@ -4735,7 +4735,13 @@ class MainActivity : Activity() {
                                 }
                             }
                             if (existing != null) backend.update(car, done)
-                            else backend.publish(car, pickedImages.toList(), draft?.id, draft?.revision ?: 0, done)
+                            else {
+                                val selected = pickedImages.toList()
+                                submit.text = t("loading") + " 0 / " + selected.size
+                                backend.publish(car, selected, draft?.id, draft?.revision ?: 0, done) { completed, total ->
+                                    if (dlg.isShowing) submit.text = t("loading") + " " + completed + " / " + total
+                                }
+                            }
                         }
                         if (draft != null) {
                             if(pendingPublish!=null)return@setOnClickListener
