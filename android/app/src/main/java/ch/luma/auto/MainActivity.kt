@@ -4336,7 +4336,7 @@ class MainActivity : Activity() {
             renderedPhotoSources = slots.map { it.second }
             for ((slot, source) in slots) {
                 val value = initial?.optJSONObject(slot.toString())
-                photoControls.addView(label("${t("photoNumber")} ${slot + 1}"))
+                photoControls.addView(label("${t("photoNumber")} ${slot + 1}" + if (slot == 0) " · " + t("photoCover") else ""))
                 photoControls.addView(ImageView(this).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     contentDescription = "${t("photoNumber")} ${slot + 1}"
@@ -4367,11 +4367,11 @@ class MainActivity : Activity() {
                         updatePickedPhotos()
                     }
                     val up = btn("↑", false) { move(-1) }.apply {
-                        contentDescription = t("prevPhoto") + " " + (slot + 1)
+                        contentDescription = t("photoMoveUp") + " " + (slot + 1)
                         isEnabled = slot > 0
                     }
                     val down = btn("↓", false) { move(1) }.apply {
-                        contentDescription = t("nextPhoto") + " " + (slot + 1)
+                        contentDescription = t("photoMoveDown") + " " + (slot + 1)
                         isEnabled = slot < pickedImages.lastIndex
                     }
                     val remove = btn(t("removeCompanyPhoto"), false) {
@@ -4381,6 +4381,78 @@ class MainActivity : Activity() {
                     actions.addView(down, LinearLayout.LayoutParams(0, px(48), 1f))
                     actions.addView(remove, LinearLayout.LayoutParams(0, px(48), 3f))
                     photoControls.addView(actions)
+                    val uri = Uri.parse(source)
+                    val uid = cloudUser?.uid
+                    val renderer = renderPickedPhotoFields
+                    fun current(): Boolean = !isDestroyed && !isFinishing && cloudUser?.uid == uid &&
+                        backend.auth?.currentUser?.uid == uid && renderer != null && renderer === renderPickedPhotoFields &&
+                        photoControls.isShown && uri in pickedImages
+                    val quality = text("", 12f, muted)
+                    photoControls.addView(quality)
+                    Thread {
+                        val dims = runCatching {
+                            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                            bounds.outWidth to bounds.outHeight
+                        }.getOrDefault(0 to 0)
+                        runOnUiThread {
+                            if (quality.isAttachedToWindow && current()) quality.text = when {
+                                dims.first <= 0 || dims.second <= 0 -> t("photoProcessingFailed")
+                                dims.first < 640 || dims.second < 480 -> t("photoLowResolution")
+                                else -> ""
+                            }
+                        }
+                    }.start()
+                    photoControls.addView(btn(t("replacePhoto"), false) {
+                        chooseManagedPhoto { replacement ->
+                            if (current() && replacement !in pickedImages) {
+                                pickedImages[pickedImages.indexOf(uri)] = replacement
+                                updatePickedPhotos()
+                            }
+                        }
+                    })
+                    var editingPhoto = false
+                    fun transform(operation: String) {
+                        if (editingPhoto || !current()) return
+                        editingPhoto = true
+                        quality.text = t("loading")
+                        Thread {
+                            var temp: File? = null
+                            val processed = runCatching {
+                                val bytes = backend.prepareListingPhoto(uri, operation)
+                                try {
+                                    val directory = File(cacheDir, "listing-photos").apply { mkdirs() }
+                                    File.createTempFile("vehicle-edit-", ".jpg", directory).also { file ->
+                                        temp = file
+                                        file.writeBytes(bytes)
+                                    }
+                                } finally { bytes.fill(0) }
+                            }
+                            runOnUiThread {
+                                editingPhoto = false
+                                val file = processed.getOrNull()
+                                if (file == null || !current()) {
+                                    temp?.delete()
+                                    if (current()) quality.text = t("photoProcessingFailed")
+                                } else {
+                                    val replacement = runCatching { FileProvider.getUriForFile(this@MainActivity, "$packageName.listing-photos", file) }.getOrNull()
+                                    if (replacement == null) { file.delete(); quality.text = t("photoProcessingFailed") }
+                                    else {
+                                        stagedCameraFiles.add(file)
+                                        pickedImages[pickedImages.indexOf(uri)] = replacement
+                                        renderedPhotoSources = renderedPhotoSources.map { if (it == source) replacement.toString() else it }
+                                        updatePickedPhotos()
+                                    }
+                                }
+                            }
+                        }.start()
+                    }
+                    photoControls.addView(btn(t("photoRotate"), false) { transform("rotate") })
+                    photoControls.addView(btn(t("photoCrop"), false) {
+                        dialogBuilder().setMessage(t("photoCrop") + "?")
+                            .setNegativeButton(t("cancel"), null)
+                            .setPositiveButton(t("saveChanges")) { _, _ -> transform("crop") }.show()
+                    })
                 }
             }
         }
