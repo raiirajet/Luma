@@ -63,6 +63,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     """)
     response = page.goto(site, wait_until="domcontentloaded")
     assert response.headers.get("content-security-policy") == policy
+    page.locator("#dashboardView").wait_for(state="visible")
+    assert page.locator("#dashboardView .car-card").count() == 0
+    page.locator("#navSearch").tap()
     page.locator("#retryListings").wait_for(state="visible")
     assert page.locator("#emptyResults").is_hidden()
 
