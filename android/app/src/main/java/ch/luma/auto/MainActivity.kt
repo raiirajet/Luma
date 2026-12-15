@@ -4131,12 +4131,12 @@ class MainActivity : Activity() {
 
     private fun saveDraftOnDevice(draft: DraftSession) {
         prefs.edit().putString(draftStorageKey(draft.uid), JSONObject().put("draftId", draft.id)
-            .put("revision", draft.revision).put("fields", draft.fields).put("dirty", draft.dirty).put("step", draft.step.coerceIn(0,5)).toString()).apply()
+            .put("revision", draft.revision).put("fields", draft.fields).put("dirty", draft.dirty).put("step", wizardResumeStep(draft.step)).toString()).apply()
     }
 
     private fun readLocalDraft(uid: String): DraftSession? = runCatching {
         val data = JSONObject(prefs.getString(draftStorageKey(uid), null) ?: return null)
-        DraftSession(uid, data.getString("draftId"), data.getLong("revision"), data.getJSONObject("fields"), data.optBoolean("dirty"), data.optInt("step").coerceIn(0,5))
+        DraftSession(uid, data.getString("draftId"), data.getLong("revision"), data.getJSONObject("fields"), data.optBoolean("dirty"), wizardResumeStep(data.optInt("step")))
     }.getOrNull()
 
     private fun remoteDraft(uid: String, data: JSONObject?): DraftSession? = data?.takeIf { it.optString("state") == "open" }?.let {
@@ -4209,7 +4209,7 @@ class MainActivity : Activity() {
         val stages = listOf(categoryStage, vehicleStage, technicalStage, equipmentStage, historyStage, photosStage, priceStage, locationStage, previewStage, publishStage)
         val steps = (1..10).map { "wizardStep$it" }
         val wizard = existing == null
-        var step = draft?.step?.coerceIn(0,5) ?: 0
+        var step = draft?.step?.let(::wizardResumeStep) ?: 0
         var reached = step
         val progress = android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply { max=10; contentDescription=t("vehicleProfile") }
         val stepControls = mutableListOf<TextView>()
@@ -4485,7 +4485,7 @@ class MainActivity : Activity() {
             stageLabel.text = if (wizard) "${step + 1} / 10 · ${t(steps[step])}" else t("vehicleProfile")
             progress.progress=step+1
             reached=maxOf(reached,step)
-            draft?.let { it.step=step.coerceIn(0,5);saveDraftOnDevice(it) }
+            draft?.let { it.step=wizardResumeStep(step);saveDraftOnDevice(it) }
             stepControls.forEachIndexed { index,control -> control.isEnabled=index<=reached && index<8;control.isSelected=index==step }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = when {
                 wizard && step < 9 -> t("draftNext")
@@ -4498,7 +4498,7 @@ class MainActivity : Activity() {
             scroll.scrollTo(0, 0)
         }
         fun validStage(index:Int):Boolean {
-            fun integer(field:EditText,min:Int,max:Int)=field.text.toString().trim().toIntOrNull()?.let{it in min..max}==true
+            fun integer(field:EditText,min:Int,max:Int)=wizardValidInteger(field.text.toString(),min,max)
             return when(index){
                 1 -> canonicalBrand(makeField.text.toString()).length in 2..35 && modelField.text.toString().trim().length in 1..65 && extension.text.toString().trim().length<=40
                 2 -> integer(year,1950,java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1) && integer(mileage,0,1500000) && integer(power,1,2000) && (engineCapacity.text.isBlank()||integer(engineCapacity,0,12000)) && engineName.text.length<=80
