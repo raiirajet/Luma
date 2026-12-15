@@ -2494,6 +2494,40 @@ class MainActivity : Activity() {
         java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Locale.forLanguageTag(locale))
             .format(java.util.Date(timestamp)) else ""
 
+    private fun showLimbaValue(car:JSONObject){
+        if(cloudUser?.isEmailVerified!=true){toast(t("valueSignIn"));return}
+        val owner=cloudUser?.uid?:return
+        val content=col().apply{pad(this,18,12)}
+        content.addView(label(t("valueDisclaimer")))
+        val result=col();content.addView(result);result.addView(label(t("loading")))
+        val dialog=dialogBuilder().setTitle("Limba Value").setView(ScrollView(this).apply{addView(content)}).setPositiveButton(t("cancel"),null).show()
+        backend.getLimbaValue(car.optString("id")){row->
+            if(!dialog.isShowing||cloudUser?.uid!=owner)return@getLimbaValue
+            result.removeAllViews()
+            fun line(value:String){result.addView(label(value))}
+            if(row==null||row.optString("source")!="limba-asking-prices"||row.optLong("asOf")<=0||row.optInt("count",-1) !in 0..80){line(t("featureUnavailable"));return@getLimbaValue}
+            val count=row.optInt("count")
+            if(row.optString("status")=="insufficient"){
+                line(t("valueInsufficient"));line(t("valueSample")+": "+count);line(t("valueUpdated")+": "+shortDate(row.optLong("asOf")));return@getLimbaValue
+            }
+            val low=row.optInt("lower");val high=row.optInt("upper");val median=row.optInt("median")
+            val category=when(row.optString("classification")){"below"->"valueBelow";"typical"->"valueTypical";"above"->"valueAbove";else->null}
+            val quality=when(row.optString("quality")){"moderate"->"valueModerate";"limited"->"valueLimited";else->null}
+            val scope=when(row.optString("scope")){"regional"->"valueRegional";"national"->"valueNational";else->null}
+            if(row.optString("status")!="ok"||count<6||low !in 1..999999999||median !in low..999999999||high !in median..999999999||category==null||quality==null||scope==null||
+               row.optLong("oldestAt")<=0||row.optLong("newestAt")<row.optLong("oldestAt")||row.optLong("newestAt")>row.optLong("asOf")){
+                line(t("featureUnavailable"));return@getLimbaValue
+            }
+            result.addView(text(t(category),20f,ink,true))
+            line(t("valueRange")+": "+euro(low)+" – "+euro(high));line(t("valueMedian")+": "+euro(median))
+            line(t("valueSample")+": "+count+" · "+t(scope));line(t("valueQuality")+": "+t(quality))
+            line(t("valueUpdated")+": "+shortDate(row.optLong("asOf")))
+            line(t("valueDates")+": "+shortDate(row.optLong("oldestAt"))+" – "+shortDate(row.optLong("newestAt")))
+            if(row.optBoolean("truncated"))line(t("valueCapped"))
+            line(t("valueMethod"))
+        }
+    }
+
     private fun showVehiclePriceAlert(car: JSONObject) {
         val owner=requireOnlineAccount(verified=true)?.uid?:return
         val id=car.optString("id")
@@ -3538,6 +3572,12 @@ class MainActivity : Activity() {
         showVehiclePassport(history,car,selectPhoto,includeBattery=false)
         if(live && backend.ready) {
             history.addView(btn(t("priceHistory"),false){showPriceHistory(car)})
+            if(!car.optBoolean("isDemo")&&!car.optBoolean("isPreview")&&!car.optString("id").startsWith("demo-")){
+                val owner=cloudUser?.uid
+                backend.readLimbaValueAvailability{available->
+                    if(available&&cloudUser?.uid==owner&&history.isAttachedToWindow)history.addView(btn("Limba Value",false){showLimbaValue(car)})
+                }
+            }
             if(cloudUser?.isEmailVerified==true && car.optString("uid")!=cloudUser?.uid) history.addView(btn(t("priceAlertVehicle"),false){showVehiclePriceAlert(car)})
         }
         val description = section(t("vehicleDescription"))

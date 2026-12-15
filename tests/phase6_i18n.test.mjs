@@ -52,3 +52,6 @@ for(const locale of Object.keys(native))for(const key of ["priceAlertVehicle","p
 console.log('PASS 9 price alert labels x 14 locales');
 
 for(const locale of Object.keys(native))for(const key of ["radarPause","radarResume","radarPaused","radarResumed"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native))for(const key of ["valueCheck","valueDisclaimer","valueSignIn","valueInsufficient","valueBelow","valueTypical","valueAbove","valueRange","valueMedian","valueSample","valueRegional","valueNational","valueQuality","valueModerate","valueLimited","valueUpdated","valueDates","valueCapped","valueMethod"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS Limba Value labels in 14 locales');

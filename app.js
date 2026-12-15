@@ -758,7 +758,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  <div class="detail-overview" id="detailOverview">${overview}${gallery}</div>
  <nav class="detail-section-nav" aria-label="${h(T('vehicleDetails'))}">${nav.map(([id,label])=>`<button type="button" class="outline-btn" data-detail-section="${id}">${h(label)}</button>`).join('')}</nav>
  ${section('detailSpecs',T('technicalData'),`<div id="specsHeading" class="spec-table">${specs||h(X('noInfo'))}</div>${marketUI.batteryReport(x)}`)}
- ${section('detailHistory',L('detailConditionHistory'),`<div class="spec-table">${historyFacts}</div>${luxUI.passport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div><div id="vehiclePriceAlert"></div></section>`}`)}
+ ${section('detailHistory',L('detailConditionHistory'),`<div class="spec-table">${historyFacts}</div>${luxUI.passport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div><div id="vehiclePriceAlert"></div><section id="listingValue" class="market-listing-section"></section></section>`}`)}
  ${section('detailDescription',T('vehicleDescription'),`<p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||X('noInfo')))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}`)}
  ${section('detailSeller',L('detailSeller'),`<div class="detail-seller-summary"><img src="assets/limba/icons/profile.png" alt="" class="detail-seller-avatar"><div><strong>${h(seller)}</strong><p>${h([x.city,x.country?countryLabel(x.country):''].filter(Boolean).join(', '))}</p><small>${h(X('sellerClaims'))}</small></div></div><div id="detailDealerPanel" class="listing-dealer"></div>${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}`)}
  <section class="detail-section"><h3>Limba Borderless</h3><div class="spec-table"><div><small>${h(L('customsInListingCountry'))}</small><strong>${h(customsLabel(x))}</strong></div></div>${detailKnownNumber(x.price,1)!==null?luxUI.borderless(x):''}</section>
@@ -769,6 +769,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  $('modal').querySelector('.modal-panel').classList.add('market-detail');
  marketUI.loadPrices(x);
  void marketUI.attachVehiclePriceAlert(x);
+ marketUI.attachLimbaValue(x);
  if(caps.dealer)dealerUI.attachListing(x,$('detailDealerPanel'));
  if(caps.report){
   const panel=document.createElement('div');panel.className='listing-report';

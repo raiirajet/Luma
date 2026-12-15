@@ -64,6 +64,13 @@ export function priceChartGeometry(events) {
  return {low,high,points:p.map(e=>[12+296*(e.time-p[0].time)/(p.at(-1).time-p[0].time),span?100-88*(e.price-low)/span:56])};
 }
 
+export function validValueResult(row) {
+ if(row?.source!=='limba-asking-prices'||!Number.isSafeInteger(row.asOf)||row.asOf<=0||!Number.isInteger(row.count)||row.count<0||row.count>80)return false;
+ if(row.status==='insufficient')return true;
+ return row.status==='ok'&&row.count>=6&&['below','typical','above'].includes(row.classification)&&['limited','moderate'].includes(row.quality)&&['regional','national'].includes(row.scope)&&
+ ['lower','upper','median','listingPrice'].every(k=>Number.isSafeInteger(row[k])&&row[k]>0&&row[k]<=999999999)&&row.lower<=row.median&&row.median<=row.upper&&
+ Number.isSafeInteger(row.oldestAt)&&Number.isSafeInteger(row.newestAt)&&row.oldestAt>0&&row.oldestAt<=row.newestAt&&row.newestAt<=row.asOf&&typeof row.truncated==='boolean';
+}
 export function createLimbaMarketplace(api) {
  const {el, state, h, price, number, L, F, W, X, modal, toast, openAuth, openListing, renderSavedSearches, queueContact} = api;
  let accountStops = [];
@@ -567,6 +574,39 @@ export function createLimbaMarketplace(api) {
   }catch{if(current())target.textContent=L('featureUnavailable');}
  }
 
+ function attachLimbaValue(car) {
+  const target=el('listingValue');const uid=state.user?.uid;
+  if(!target||!state.fb||car.isDemo||car.isPreview||String(car.id).startsWith('demo-'))return;
+  const current=()=>target.isConnected&&state.user?.uid===uid;
+  const m=state.fb.modules;
+  void (async()=>{
+   try{
+    const release=await m.getDocFromServer(documentRef('marketplaceRelease','v1_9'));
+    if(!current()||release.data()?.limbaValueEnabled!==true)return;
+    target.innerHTML=`<h3>Limba Value</h3><p>${h(L('valueDisclaimer'))}</p><button type="button" class="outline-btn">${h(L('valueCheck'))}</button><div role="status" aria-live="polite"></div>`;
+    const button=target.querySelector('button'),result=target.querySelector('[role=status]');
+    button.onclick=async()=>{
+     if(!current())return;
+     if(!canUseAccount()||state.user.emailVerified!==true){result.textContent=L('valueSignIn');return;}
+     button.disabled=true;result.textContent=L('loading');
+     try{
+      const row=await call('getLimbaValue',{listingId:car.id});
+      if(!current())return;
+      if(!validValueResult(row)){result.textContent=L('featureUnavailable');return;}
+      const day=ts=>new Date(ts).toLocaleDateString();
+      if(row.status==='insufficient'){
+       result.textContent=L('valueInsufficient')+' · '+L('valueSample')+': '+row.count+' · '+L('valueUpdated')+': '+day(row.asOf);
+       return;
+      }
+      const category={below:'valueBelow',typical:'valueTypical',above:'valueAbove'}[row.classification];
+      result.innerHTML=`<p><strong>${h(L(category))}</strong></p><p>${h(L('valueRange'))}: <strong>${h(price(row.lower))} – ${h(price(row.upper))}</strong></p><p>${h(L('valueMedian'))}: ${h(price(row.median))}</p><p>${h(L('valueSample'))}: ${row.count} · ${h(L(row.scope==='regional'?'valueRegional':'valueNational'))}</p><p>${h(L('valueQuality'))}: ${h(L(row.quality==='moderate'?'valueModerate':'valueLimited'))}</p><p>${h(L('valueUpdated'))}: ${h(day(row.asOf))} · ${h(L('valueDates'))}: ${h(day(row.oldestAt))} – ${h(day(row.newestAt))}</p>${row.truncated?`<p>${h(L('valueCapped'))}</p>`:''}<p>${h(L('valueMethod'))}</p>`;
+     }catch{if(current())result.textContent=L('featureUnavailable');}
+     finally{if(current())button.disabled=false;}
+    };
+   }catch{if(current())target.textContent=L('featureUnavailable');}
+  })();
+ }
+
  async function loadPrices(car) {
   const target = el('listingPriceHistory');
   if (!target || !state.fb || car.isDemo || car.isPreview) return;
@@ -633,5 +673,5 @@ export function createLimbaMarketplace(api) {
  }
 
  return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
-  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, startChat, loadPrices, attachVehiclePriceAlert, photoFields, photoSummary, batteryFields, batteryReport};
+  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, startChat, loadPrices, attachVehiclePriceAlert, attachLimbaValue, photoFields, photoSummary, batteryFields, batteryReport};
 }

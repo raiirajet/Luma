@@ -596,6 +596,19 @@ class LimbaFirebase(private val activity: Activity) {
         },done)
     }
 
+    fun readLimbaValueAvailability(done:(Boolean)->Unit){
+        val owner=auth?.currentUser?.uid
+        val ref=db?.document("marketplaceRelease/v1_9")?:return done(false)
+        ref.get(Source.SERVER).addOnCompleteListener{task->if(!closed&&auth?.currentUser?.uid==owner)done(task.isSuccessful&&task.result.getBoolean("limbaValueEnabled")==true)}
+    }
+    fun getLimbaValue(id:String,done:(JSONObject?)->Unit){
+        val owner=auth?.currentUser?.uid?:return done(null)
+        if(!isDocumentId(id))return done(null)
+        val task=callFeature("getLimbaValue",mapOf("listingId" to id))?:return done(null)
+        task.addOnSuccessListener{if(!closed&&auth?.currentUser?.uid==owner)done(toJsonValue(it.data) as? JSONObject)}
+            .addOnFailureListener{if(!closed&&auth?.currentUser?.uid==owner)done(null)}
+    }
+
     fun listPriceHistory(listingId: String, done: (List<JSONObject>, String?) -> Unit) {
         val service = db ?: return done(emptyList(), "Firestore unavailable")
         if (!isDocumentId(listingId)) return done(emptyList(), "Listing unavailable")
