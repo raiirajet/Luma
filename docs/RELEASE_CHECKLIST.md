@@ -1,9 +1,17 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.8
+
+- [x] Zehn-Schritte-Assistent mit Fortschritt, Validierung, Entwurf, Resume, Vorschau und transaktionaler Veröffentlichung implementiert.
+- [x] Vorherige [Web-QA 1.7](https://github.com/raiirajet/Luma/actions/runs/49535636849) und korrigierte [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544139296) bestanden.
+- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49544428341) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544443151) bestätigen.
+- [ ] Geräte-, Neustart-, Live-Firebase-, Upload-/Parallelitätsabnahme; sichere Pipeline-Freigabe prüfen. Fotos nach Neustart erneut wählen; ein aktueller Entwurf je Konto.
+- [Bericht](LIMBA_3_LISTING_WIZARD.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.7
 
 - [x] Persönliches Dashboard und 13 einklappbare Einstellungskategorien für Android/Web/PWA mit vorhandenen Daten/Funktionen und serverrollenbasiertem Adminzugriff implementiert.
 - [x] Erste [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49534782955) bestanden; bestehende Web-Regressionen an tatsächlichen Accordion-Bedienablauf angepasst und neue Node-/JUnit-/Browser-/Sprachtests eingecheckt.
 - [x] Aktuelle [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49535317816) und neue Web-Profil-/Layout-/PWA-Tests bestanden.
-- [ ] Abschliessende [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49535636849) nach Korrektur der Accordion-Testnavigation bestätigen.
+- [x] Abschliessende [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49535636849) nach Korrektur der Accordion-Testnavigation bestanden.
 - [ ] Tatsächliche Geräte-/TalkBack-/Push-/Live-Firebase-/Admin-/visuelle Abnahme; persönliche Profilbilder, eigene Fahrzeuge und Termine nicht vortäuschen, später abgesichert entwickeln.
 - [Bericht](LIMBA_3_PERSONAL_DASHBOARD.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
 
