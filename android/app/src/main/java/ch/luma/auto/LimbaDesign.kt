@@ -1,11 +1,19 @@
 package ch.luma.auto
 
-/** Shared semantic palette (mirrored in the Phase 4 block in styles.css). */
+/** Shared semantic palette (mirrored in the Limba Air block in styles.css). */
 internal object LimbaDesign {
     val Accent = 0xffb74410.toInt()
     const val White = -1
     const val Radius = 24
     const val Touch = 48
+    const val ControlRadius = 16
+    const val Spacing = 8
+    const val Padding = 16
+    const val BodyText = 14f
+    const val LabelText = 12f
+    const val InputText = 15f
+    fun inputSurface(dark: Boolean) = if (dark) surface(true) else background(false)
+    fun controlBorder(dark: Boolean) = if (dark) 0xff8297a9.toInt() else 0xff78879b.toInt()
     fun ink(dark: Boolean) = if (dark) 0xffeff5fa.toInt() else 0xff17263e.toInt()
     fun surface(dark: Boolean) = if (dark) 0xff182632.toInt() else White
     fun background(dark: Boolean) = if (dark) 0xff0f1a24.toInt() else 0xfff5f6fb.toInt()
