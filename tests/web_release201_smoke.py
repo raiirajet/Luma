@@ -1,10 +1,11 @@
 """Actual new web media form and admin panel; server responses are doubles."""
 from pathlib import Path
 import sys
+import base64
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root))
 from qa_browser import launch_chromium
-source=(root/'app.js').read_text();fn=source[source.index('async function openPhotoReplacement('):source.index('async function openPhotoOrder(')]
+source=(root/'app.js').read_text();fn=source[source.index('async function sanitizedListingPhoto('):source.index('async function openPhotoOrder(')]
 privacy=(root/'limba-privacy-ui.js').read_text().replace('export function','function',1)
 fixture='''
 const state={view:'mine',user:{uid:'alice'}},photoReplacementEnabled=true,calls=[];
@@ -36,7 +37,7 @@ with sync_playwright() as p:
   page=browser.new_page(viewport={'width':w,'height':h});page.route('**/*',lambda r:r.abort());errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.set_content('<main id="modal"></main>');page.add_script_tag(content=fixture+fn+"\nvoid openPhotoReplacement('car');")
   form=page.locator('#replacePhotoForm');form.locator('[name=operation]').select_option('add');assert form.locator('[name=slot]').is_disabled();assert page.locator('#replacePhotoThumb').is_hidden()
-  form.locator('[name=file]').set_input_files({'name':'fixture.jpg','mimeType':'image/jpeg','buffer':b'fixture'});form.locator('button').click();form.wait_for(state='detached');assert page.evaluate("calls[0][1].operation==='add'&&calls[0][1].slot===2")
+  form.locator('[name=file]').set_input_files({'name':'fixture.jpg','mimeType':'image/jpeg','buffer':base64.b64decode(page.evaluate("""() => {const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,800,600);return c.toDataURL('image/jpeg').split(',')[1]}"""))});form.locator('button').click();form.wait_for(state='detached');assert page.evaluate("calls[0][1].operation==='add'&&calls[0][1].slot===2")
   page.evaluate("void openPhotoReplacement('car')");form.locator('[name=operation]').select_option('remove');assert form.locator('[name=file]').is_disabled();page.once('dialog',lambda d:d.dismiss());form.locator('button').click();assert page.evaluate('calls.length')==1
   page.once('dialog',lambda d:d.accept());form.locator('button').click();form.wait_for(state='detached');assert page.evaluate("calls[1][1].operation==='remove'&&!('base64' in calls[1][1])")
   page.evaluate("listing.images=['https://example.test/a.jpg'];void openPhotoReplacement('car')");assert form.locator('option[value=remove]').count()==0;page.evaluate("listing.images=Array.from({length:6},(_,i)=>'https://example.test/'+i+'.jpg');void openPhotoReplacement('car')");assert form.locator('option[value=add]').count()==0
