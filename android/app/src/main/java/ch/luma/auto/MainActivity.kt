@@ -91,7 +91,7 @@ class MainActivity : Activity() {
     }
     private val prefs by lazy { getSharedPreferences("luma_native_v1", MODE_PRIVATE) }
     private var locale = "de"
-    private var screen = "home"
+    private var screen = "discover"
     private val navigationHistory = java.util.ArrayDeque<String>()
     private var backFromDetail = "home"
     private var starred = false
@@ -162,6 +162,11 @@ class MainActivity : Activity() {
     private var navigationNotificationRegistration: ListenerRegistration? = null
     private var unreadChatCount = 0
     private var unreadNotificationCount = 0
+    private var dashboardNotices = emptyList<JSONObject>()
+    private val dashboardRecent = mutableListOf<String>()
+    private var dashboardViewport: ScrollView? = null
+    private var dashboardScrollY = 0
+    private fun dashboardPersonal(): Boolean = cloudUser?.uid?.let { prefs.getBoolean("homePersonal:$it", false) } == true
     private var chatBadgeView: TextView? = null
     private var notificationBadgeView: TextView? = null
     private var chatNavigationCell: View? = null
@@ -188,6 +193,7 @@ class MainActivity : Activity() {
         navigationNotificationRegistration = null
         unreadChatCount = 0
         unreadNotificationCount = 0
+        dashboardNotices = emptyList()
         updateNavigationBadges()
     }
 
@@ -203,11 +209,14 @@ class MainActivity : Activity() {
                 sender.isNotBlank() && sender != uid && thread.optLong("messageSequence") > thread.optLong(key)
             }
             updateNavigationBadges()
+            if (screen == "discover") renderDiscover()
         }
         navigationNotificationRegistration = backend.watchNotifications { items, error ->
             if (isDestroyed || cloudUser?.uid != uid || generation != navigationBadgeGeneration) return@watchNotifications
-            unreadNotificationCount = if (error != null) 0 else items.count { !it.optBoolean("read") }
+            dashboardNotices = if (error == null) items else emptyList()
+            unreadNotificationCount = dashboardNotices.count { !it.optBoolean("read") }
             updateNavigationBadges()
+            if (screen == "discover") renderDiscover()
         }
     }
 
@@ -331,7 +340,7 @@ class MainActivity : Activity() {
         pendingContact = savedInstanceState?.getString("pendingContact")
         pendingContactUid = savedInstanceState?.getString("pendingContactUid")
         pendingPushIntent = intent
-        screen = savedInstanceState?.getString("screen")?.takeIf { it in limbaScreens } ?: "home"
+        screen = savedInstanceState?.getString("screen")?.takeIf { it in limbaScreens } ?: "discover"
         savedInstanceState?.getStringArrayList("navigationHistory").orEmpty().filter { it in limbaScreens }.takeLast(50).forEach(navigationHistory::addLast)
         listingsLoaded = !backend.ready
         if (priceCurrency != "EUR") loadExchangeRates()
@@ -352,6 +361,8 @@ class MainActivity : Activity() {
                 if (isDestroyed || isFinishing) return@watchAuth
                 val accountChanged = cloudUser?.uid != user?.uid
                 if (accountChanged) {
+                    dashboardRecent.clear()
+                    dashboardScrollY = 0
                     clearMediaAction()
                     clearPrivacyExport()
                     adminGeneration++
@@ -426,6 +437,7 @@ class MainActivity : Activity() {
                     backend.watchSavedSearches(it.uid) { searches, _ ->
                         cloudSearches = searches
                         if (screen == "searches") renderSavedSearches()
+                        if (screen == "discover") renderDiscover()
                     }?.let(searchRegistrations::add)
                     backend.watchSavedSearchAlerts { alerts, error ->
                         searchAlerts = alerts
@@ -456,7 +468,7 @@ class MainActivity : Activity() {
                 } else backend.watchPublic({ cars ->
                     listingsLoaded = true
                     cloudCars.clear();cloudCars.addAll(cars)
-                    if (screen in listOf("home", "favorites", "performance", "swipe")) render()
+                    if (screen in listOf("home", "discover", "favorites", "performance", "swipe")) render()
                 }, { error -> listingsLoaded = true; toast(error); render() })
             }
         }
@@ -656,8 +668,8 @@ class MainActivity : Activity() {
             if (screen == "details") activePreviewCar = null
             screen = navigationHistory.removeLast()
             render()
-        } else if (screen != "home") {
-            screen = "home"
+        } else if (screen != "discover") {
+            screen = "discover"
             render()
         } else super.onBackPressed()
     }
@@ -665,6 +677,7 @@ class MainActivity : Activity() {
         screenRegistration?.remove()
         screenRegistration = null
         searchViewport = null
+        dashboardViewport = null
         redrawSearchResults = null
         currentNavigationBar = null
         chatBadgeView = null; notificationBadgeView = null
@@ -1386,7 +1399,7 @@ class MainActivity : Activity() {
     private fun openCard(car: JSONObject) {
         val from = screen
         val id = car.optString("id")
-        if (backend.ready && from in listOf("home", "swipe", "performance", "favorites")) {
+        if (backend.ready && from in listOf("home", "discover", "swipe", "performance", "favorites")) {
             backend.fetchServerListing(id) { fresh, _ ->
                 if (isDestroyed || screen != from) return@fetchServerListing
                 if (fresh?.optString("status") != "active") toast(t("listingUnavailable"))
@@ -1501,7 +1514,7 @@ class MainActivity : Activity() {
                 val target = searchScrollY
                 redrawSearchResults?.invoke()
                 searchViewport?.let { scroll -> scroll.post { if (searchViewport === scroll) scroll.scrollTo(0, target) } }
-            } else if (screen in setOf("performance", "swipe")) render()
+            } else if (screen in setOf("performance", "swipe", "discover")) render()
         }
     }
 
@@ -1865,6 +1878,13 @@ class MainActivity : Activity() {
         backFromDetail = from
         detailPhotoIndex = 0
         val car = activePreviewCar
+        if (dashboardPersonal() && car?.optString("status") == "active") {
+            val id = car.optString("id")
+            if (id.isNotBlank() && !id.startsWith("demo-") && !car.optBoolean("isPreview") && !car.optBoolean("isDemo")) {
+                dashboardRecent.remove(id); dashboardRecent.add(0, id)
+                while (dashboardRecent.size > 20) dashboardRecent.removeAt(dashboardRecent.lastIndex)
+            }
+        }
         if (cloudUser != null && car?.optString("sellerType") == "dealer") {
             backend.recordDealerListingView(car.optString("id"))
         }
@@ -2456,6 +2476,17 @@ class MainActivity : Activity() {
             }
         }
         content.addView(spinner,lp(-1,52));content.addView(space(12))
+        cloudUser?.uid?.let { uid ->
+            content.addView(CheckBox(this).apply {
+                text = t("homePersonalize"); setTextColor(ink); isChecked = dashboardPersonal(); minimumHeight = px(48)
+                setOnCheckedChangeListener { _, checked ->
+                    if (cloudUser?.uid == uid) {
+                        prefs.edit().putBoolean("homePersonal:$uid", checked).apply()
+                        if (!checked) dashboardRecent.clear()
+                    }
+                }
+            })
+        }
         picker(content, t("appearance"), listOf("system" to t("themeSystem"), "light" to t("themeLight"), "dark" to t("themeDark")),
             prefs.getString("appearance", "light").orEmpty()) { preference ->
             if (preference != prefs.getString("appearance", "light")) {
@@ -2501,22 +2532,109 @@ class MainActivity : Activity() {
 
     private fun renderDiscover() {
         val main = container()
-        toolbar(main, t("homeNav"), ::goBack)
-        val content = col().apply { pad(this, 18, 16) }
-        content.addView(text(t("homeNav"), 24f, ink, true))
-        content.addView(space(12))
-        content.addView(iconText(R.drawable.limba_search, t("searchNav"), { navigate("home") }))
-        content.addView(space(8))
-        content.addView(iconText(R.drawable.limba_favorites, t("garage"), { navigate("favorites") }).apply {
-            (getChildAt(0) as? ImageView)?.let { image ->
-                LimbaExperienceIcons.drawable("garage")?.let(image::setImageDrawable)
-            }
+        toolbar(main, t("homeNav"))
+        val content = col().apply { pad(this, 16, 12) }
+        val personal = dashboardPersonal()
+        val real = (if (listingSearchEnabled) searchResults else cloudCars).filter {
+            it.optString("status") == "active" && it.optString("category") == "vehicles" &&
+                it.optString("id").isNotBlank() && !it.optString("id").startsWith("demo-") &&
+                !it.optBoolean("isDemo") && !it.optBoolean("isPreview") && it.optDouble("price").isFinite() && it.optDouble("price") > 0
+        }.distinctBy { it.optString("id") }
+        val newest = real.filter { it.optLong("createdAt") > 0 }.sortedByDescending { it.optLong("createdAt") }.take(6)
+        val hero = col(paper).apply { background = c(paper, 24, border); pad(this, 16, 16) }
+        val welcome = row()
+        welcome.addView(text(t("homeWelcome"), 24f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (cloudUser != null) welcome.addView(iconButton(R.drawable.limba_profile, t("accountNav")) { navigate("account") }, lp(48, 48))
+        hero.addView(welcome)
+        if (personal) cloudUser?.displayName?.trim()?.take(70)?.takeIf { it.isNotBlank() }?.let { hero.addView(text(it, 15f, muted)) }
+        val query = input(keyword, t("searchTerms"))
+        hero.addView(query)
+        hero.addView(space(8))
+        hero.addView(btn(t("searchNav")) {
+            keyword = query.text.toString().trim().take(100)
+            searchScrollY = 0; persistSearchState(); resetSearchPage(); navigate("home")
         })
-        content.addView(space(8))
-        content.addView(iconText(R.drawable.limba_vehicle_cards, "Swipe", { navigate("swipe") }))
-        content.addView(space(8))
-        content.addView(iconText(R.drawable.limba_car, t("performance"), { navigate("performance") }))
-        body(main, content)
+        content.addView(hero)
+        content.addView(space(12))
+        fun tile(name: String, glyph: String, index: Int, action: () -> Unit): View = col().apply {
+            gravity = Gravity.CENTER; minimumHeight = px(90); pad(this, 7, 10)
+            background = actionBackground(LimbaDesign.pastel(darkMode, index % 4), border, 22)
+            isClickable = true; isFocusable = true; contentDescription = name; actionRole(this)
+            addView(ImageView(this@MainActivity).apply {
+                setImageDrawable(LimbaExperienceIcons.drawable(glyph)); scaleType = ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, lp(40, 40))
+            addView(text(name, 12f, ink, true).apply { gravity = Gravity.CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+            setOnClickListener { action() }
+        }
+        val tiles = mutableListOf<Pair<String, Pair<String, () -> Unit>>>(
+            t("openShowroom") to ("showroom" to { navigate("home") }),
+            "Limba Drive" to ("drive" to { navigate("swipe") }),
+            t("garage") to ("garage" to { navigate("favorites") }),
+            t("performance") to ("performance" to { navigate("performance") })
+        )
+        if (newest.isNotEmpty()) tiles.add("Limba Borderless" to ("borderless" to { openCard(newest.first()) }))
+        tiles.chunked(2).forEachIndexed { rowIndex, items ->
+            val line = row()
+            items.forEachIndexed { i, item ->
+                line.addView(tile(item.first, item.second.first, rowIndex * 2 + i, item.second.second),
+                    LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = px(8) })
+            }
+            if (items.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            content.addView(line); content.addView(space(8))
+        }
+        fun cars(title: String, items: List<JSONObject>) {
+            if (items.isEmpty()) return
+            content.addView(space(14)); content.addView(text(title, 18f, ink, true))
+            items.take(6).forEach { car ->
+                val card = col(paper).apply { background = c(paper, 20, border); pad(this, 12, 10) }
+                card.addView(listingImage(car.optString("image"), vehicleDisplayName(car), 150), lp(-1, 150))
+                card.addView(text(vehicleDisplayName(car), 16f, ink, true))
+                card.addView(text(euro(car.optInt("price")), 18f, orange, true))
+                card.addView(btn(t("vehicleDetails"), false) { openCard(car) })
+                content.addView(card); content.addView(space(8))
+            }
+        }
+        if (personal) {
+            content.addView(btn(t("notifications") + if (unreadNotificationCount > 0) " · $unreadNotificationCount" else "", false) { navigate("notifications") })
+            content.addView(btn(t("messages") + if (unreadChatCount > 0) " · $unreadChatCount" else "", false) { navigate("messages") })
+            content.addView(btn(t("homeRadar"), false) { navigate("searches") })
+            if (cloudSearches.isNotEmpty()) {
+                content.addView(space(12)); content.addView(text(t("yourSavedSearch"), 18f, ink, true))
+                cloudSearches.take(5).forEach { saved ->
+                    content.addView(btn(saved.optString("name").ifBlank { t("yourSavedSearch") }, false) { applySavedSearch(saved) })
+                }
+                cloudSearches.mapNotNull { it.optJSONObject("filters")?.optString("body") }
+                    .filter { it in setOf("suv","sedan","wagon","hatchback","coupe") }.distinct().forEach { category ->
+                        content.addView(btn(t(category), false) {
+                            body = category; searchScrollY = 0; persistSearchState(); resetSearchPage(); navigate("home")
+                        })
+                    }
+            }
+            val byId = real.associateBy { it.optString("id") }
+            cars(t("homeRecent"), dashboardRecent.mapNotNull(byId::get))
+            val matches = real.filter { car -> cloudSearches.any { saved ->
+                val filters = saved.optJSONObject("filters") ?: return@any false
+                val fields = listOf("make","body","fuel").filter { filters.optString(it).isNotBlank() }
+                val countries = jsonStrings(saved.optJSONArray("countries"))
+                fields.isNotEmpty() && fields.all { filters.optString(it).trim().equals(car.optString(it).trim(), true) } &&
+                    (countries.isEmpty() || car.optString("country") in countries)
+            } }.sortedByDescending { it.optLong("createdAt") }
+            cars(t("homeMatches"), matches)
+            cars(t("priceDrop"), real.filter { car ->
+                car.optString("id") in cloudStars && dashboardNotices.any { notice ->
+                    notice.optString("kind") == "priceDrop" && notice.optString("listingId") == car.optString("id") &&
+                        notice.optDouble("price") == car.optDouble("price") && notice.optDouble("previousPrice") > car.optDouble("price")
+                }
+            })
+        } else if (cloudUser != null) content.addView(btn(t("homeEnable"), false) { navigate("settings") })
+        if (newest.isNotEmpty()) content.addView(text(t("homeAvailable"), 12f, muted))
+        cars(t("homeNew"), newest)
+        val viewport = body(main, content)
+        dashboardViewport = viewport
+        val target = dashboardScrollY
+        viewport.post { if (dashboardViewport === viewport) viewport.scrollTo(0, target) }
+        viewport.setOnScrollChangeListener { _, _, y, _, _ -> if (dashboardViewport === viewport) dashboardScrollY = y }
         navigation(main)
     }
 
