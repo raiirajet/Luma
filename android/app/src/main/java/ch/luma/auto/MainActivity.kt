@@ -975,7 +975,7 @@ class MainActivity : Activity() {
             private val smartFilter=object:android.widget.Filter(){
                 override fun performFiltering(constraint:CharSequence?):FilterResults {
                     val found=smartCatalogSuggestions(constraint?.toString().orEmpty(),source)
-                    return FilterResults().apply{values=found;count=found.size}
+                    return FilterResults().apply{this.values=found;this.count=found.size}
                 }
                 override fun publishResults(constraint:CharSequence?,results:FilterResults?){
                     val found=(results?.values as? List<*>)?.filterIsInstance<String>().orEmpty()
