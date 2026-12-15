@@ -347,7 +347,7 @@ function syncDetailFavorite(id){const button=$('detailLike');if(button){button.s
 function syncQuickCompare(){
  document.querySelectorAll('[data-card-compare]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cardCompare===quickCompareId)));
 }
-async function quickCompare(id,guard=()=>true){
+async function quickCompare(id,guard=()=>true,returnListing=null){
  if(quickCompareId===id){quickCompareId=null;quickCompareGeneration++;syncQuickCompare();return;}
  if(!quickCompareId){quickCompareId=id;syncQuickCompare();toast(X('selectTwo'));return;}
  const first=quickCompareId,uid=state.user?.uid,view=state.view,generation=++quickCompareGeneration;
@@ -356,6 +356,7 @@ async function quickCompare(id,guard=()=>true){
   if(generation!==quickCompareGeneration||uid!==state.user?.uid||view!==state.view||!guard())return;
   if(pair.some(car=>!car||car.status!=='active'||(!offlinePreview&&isDemo(car))))throw Error('unavailable');
   quickCompareId=null;syncQuickCompare();luxUI.showComparison(pair);
+  if(returnListing){const back=document.createElement('button');back.type='button';back.className='outline-btn detail-back';back.textContent=L('backToAd');back.addEventListener('click',()=>void openListing(returnListing,{fromHistory:true,fresh:true}));$('modalContent').prepend(back);}
  }catch{if(generation===quickCompareGeneration){quickCompareId=null;syncQuickCompare();toast(L('listingUnavailable'));}}
 }
 function carCard(car, {performance = false} = {}) {
@@ -631,7 +632,7 @@ function modal(content){
  marketUI.stopPanel();$('modal').querySelector('.modal-panel').classList.remove('market-detail');
  listingWizard?.destroy();listingWizard=null;
  if(wasClosed)modalReturnFocus=document.activeElement;
- $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modalClose').focus();setModalBackgroundInert(true);
+ $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modal').querySelector('.modal-panel').scrollTop=0;$('modalClose').focus();setModalBackgroundInert(true);
  if(wasClosed&&!detailModalOpening)history.pushState({lumaView:state.view,lumaSearchTab:mobileSearchSelected,lumaModal:true},'',location.pathname+location.search);
 }
 function closeModal({fromHistory=false,replaceHistory=false}={}){
@@ -1591,7 +1592,7 @@ wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('languag
  $('advancedToggle').focus({preventScroll:true});
  $('advancedToggle').scrollIntoView({behavior:'smooth',block:'center'});
 });$('clearAll').addEventListener('click',resetFilters);$('sort').addEventListener('change',e=>{state.sort=e.target.value;searchChanged()});Object.keys(state.filters).forEach(id=>$(id)?.addEventListener(['keyword','priceTo','priceFrom','mileageFrom','mileageTo','powerFrom','powerTo','engineTerm','capacityFrom','capacityTo','make','model'].includes(id)?'input':'change',e=>setFilter(id,e.target.value)));
- document.addEventListener('click',e=>{const step=e.target.closest('[data-card-step]');if(step){e.preventDefault();return stepCardPhoto(step.closest('.card-gallery'),Number(step.dataset.cardStep));}const gallery=e.target.closest('.card-gallery');if(gallery&&gallery===suppressGalleryClick){suppressGalleryClick=null;e.preventDefault();return;}const dealer=e.target.closest('[data-card-dealer]');if(dealer){e.preventDefault();return void verifyCardDealer(dealer);}const comparison=e.target.closest('[data-card-compare]');if(comparison){e.preventDefault();return void quickCompare(comparison.dataset.cardCompare,()=>comparison.id!=='detailCompare'||comparison.isConnected);}const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);const replacement=e.target.closest('[data-replace-photo]');if(replacement)return void openPhotoReplacement(replacement.dataset.replacePhoto);const reorder=e.target.closest('[data-reorder]');if(reorder)return void openPhotoOrder(reorder.dataset.reorder);
+ document.addEventListener('click',e=>{const step=e.target.closest('[data-card-step]');if(step){e.preventDefault();return stepCardPhoto(step.closest('.card-gallery'),Number(step.dataset.cardStep));}const gallery=e.target.closest('.card-gallery');if(gallery&&gallery===suppressGalleryClick){suppressGalleryClick=null;e.preventDefault();return;}const dealer=e.target.closest('[data-card-dealer]');if(dealer){e.preventDefault();return void verifyCardDealer(dealer);}const comparison=e.target.closest('[data-card-compare]');if(comparison){e.preventDefault();return void quickCompare(comparison.dataset.cardCompare,()=>comparison.id!=='detailCompare'||comparison.isConnected,comparison.id==='detailCompare'?comparison.dataset.cardCompare:null);}const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);const replacement=e.target.closest('[data-replace-photo]');if(replacement)return void openPhotoReplacement(replacement.dataset.replacePhoto);const reorder=e.target.closest('[data-reorder]');if(reorder)return void openPhotoOrder(reorder.dataset.reorder);
  const status=e.target.closest('[data-status-id]');if(status)return updateListingStatus(status.dataset.statusId,status.dataset.status);
  const del=e.target.closest('[data-delete]');if(del)return removeListing(del.dataset.delete);const apply=e.target.closest('[data-apply]');if(apply){const item=state.searches[Number(apply.dataset.apply)];if(item){const restored=normalizeStoredSearch(item);state.filters=restored.filters;state.countries=Array.isArray(item.countries)?item.countries.filter(code=>COUNTRIES.some(([valid])=>valid===code)):[];state.radius=restored.radius;state.radiusName='';void saveCountries({notify:false});renderInputs();renderRadius();showView('home');restoreAnchorPending=false;$('resultsSection').scrollIntoView({behavior:'smooth'})}return}const drop=e.target.closest('[data-drop]');if(drop){drop.disabled=true;void dropSearch(Number(drop.dataset.drop))}});
  document.addEventListener('keydown',e=>{const card=e.target.closest?.('[data-open]');if(card&&(e.key==='Enter'||e.key===' ')&&!e.target.closest('button,a,input,select,textarea')){e.preventDefault();void openListing(card.dataset.open,{guard:()=>card.isConnected})}});
