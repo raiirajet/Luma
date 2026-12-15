@@ -423,6 +423,7 @@ function renderAll(){
  }).join(''):`<div class="empty-panel"><h3>${h(T('noOwnCars'))}</h3></div>`;
  renderSearchCountries();renderSavedSearches();
  luxUI.render();
+ syncQuickCompare();
  if (state.view === 'performance') {
   if (pending && !$('performanceGrid').querySelector('[data-open]')) $('performanceGrid').innerHTML = skeletonCards();
   $('loadMorePerformance').classList.toggle('hidden', !searching || (!marketplaceSearch.hasMore && !failed));
@@ -586,6 +587,7 @@ function renderSwipe(pending = marketplaceSearch.pending) {
  if(drivePhotoId!==car.id){drivePhotoId=car.id;drivePhotoIndex=0;}
  drivePhotoIndex=Math.min(drivePhotoIndex,Math.max(0,photos.length-1));
  $('drivePhotoControls').innerHTML=(photos.length>1?'<button type="button" data-drive-step="-1" aria-label="'+h(L('prevPhoto'))+'">'+icon('arrow_left')+'</button>':'')+(photos.length?'<span role="status">'+h(L('photoNumber'))+' '+(drivePhotoIndex+1)+' / '+photos.length+'</span>':'')+(photos.length>1?'<button type="button" data-drive-step="1" aria-label="'+h(L('nextPhoto'))+'">'+icon('arrow_right')+'</button>':'');
+ if(car.status==='active'&&!isDemo(car))$('drivePhotoControls').insertAdjacentHTML('beforeend','<button type="button" data-card-compare="'+h(car.id)+'" aria-pressed="'+String(quickCompareId===car.id)+'" aria-label="'+h(X('compare'))+'">'+icon('comparison')+'</button>');
  $('drivePhotoControls').querySelectorAll('[data-drive-step]').forEach(b=>b.onclick=()=>{drivePhotoIndex=(drivePhotoIndex+Number(b.dataset.driveStep)+photos.length)%photos.length;renderSwipe();$('drivePhotoControls').querySelector('[data-drive-step="'+b.dataset.driveStep+'"]')?.focus({preventScroll:true});});
  $('swipeCard').innerHTML = `<img src="${h(photos[drivePhotoIndex] || 'assets/limba/icons/car.png')}" alt="${h(car.title)}" draggable="false">
   <div class="swipe-shade"></div><div class="swipe-details"><span class="swipe-demo-badge">${h(isDemo(car) ? F('previewOnly') : T('carsNav'))} · ${state.swipeIndex + 1}/${cars.length}</span>
