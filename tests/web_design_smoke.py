@@ -21,6 +21,21 @@ with sync_playwright() as p:
         for theme in ['light','dark','system']:
             page.evaluate('(theme)=>setTheme(theme)',theme)
             assert page.locator('html').get_attribute('data-theme') == (None if theme=='system' else theme)
+        # A system-light client must render the same surfaces as explicit light.
+        page.emulate_media(color_scheme='light', reduced_motion='reduce')
+        page.evaluate("setTheme('light')")
+        light_hero=page.locator('.market-hero').evaluate('(e)=>getComputedStyle(e).backgroundImage')
+        assert 'gradient' in light_hero
+        page.evaluate("setTheme('system')")
+        assert page.locator('html').get_attribute('data-theme') is None
+        assert page.locator('.market-hero').evaluate('(e)=>getComputedStyle(e).backgroundImage')==light_hero
+        assert page.locator('meta[name="theme-color"]').get_attribute('content')=='#f5f6fb'
+        page.emulate_media(color_scheme='dark', reduced_motion='reduce')
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()")=='#182632'
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--selection').trim()")=='#233b50'
+        page.evaluate("setTheme('light')")
+        assert page.locator('.market-hero').evaluate('(e)=>getComputedStyle(e).backgroundImage')==light_hero
+        assert page.locator('#carGrid .card-details').first.evaluate('(e)=>parseFloat(getComputedStyle(e).minHeight)')>=48
         page.evaluate("setTheme('dark')")
         assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()")=='#182632'
         assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.car-card')).transitionDuration)<.001")
