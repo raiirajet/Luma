@@ -1,3 +1,14 @@
+## Branch-Umstellung 15.12.2026 – main
+
+- [x] Alter main (03f1ec8) unter `backup/main-before-limba-3-2026-12-15` gesichert.
+- [x] 410 Commits / 84 geänderte Dateien vollständig per Fast-Forward übernommen; GitHub-Vergleich unmittelbar nach Übernahme identisch (a2dfa52).
+- [x] Sieben eingecheckte Workflows geprüft: APK, Pages und Firebase-Produktion nur manuell; Android-QA ohne APK, Firebase-QA mit demo-limba-Emulator.
+- [x] Alle 391 historischen Runs des Entwicklungsbranches sowie 158 main-Runs zum Abrufzeitpunkt (inkl. Codespaces-Prebuild in Arbeit) anhand Status geprüft; historische Fehler bleiben sichtbar, aktuelle fachliche QA vor Übernahme grün.
+- [x] Entwicklerregeln in AGENTS.md; alle drei QA-Workflows bei jedem Push auf main, PR- und manuelle QA weiterhin möglich.
+- [ ] Neue QA auf finalem main-Commit erfolgreich bestätigen: Android, Web/PWA, Firebase-Emulator. Keine APK / kein produktiver Deploy / keine Versionserhöhung.
+- [ ] Produktionsabnahme: Abweichende Storage-Regeln, IAM/OIDC und Live-Index erst mit gesonderter Freigabe klären; keine produktive Änderung in diesem Arbeitsblock.
+- [ ] Codespaces-Prebuild/Template-Upload separat untersuchen; externe Pages-/Deployment- und Repository-Einstellungen nicht vollständig einsehbar. Geräte-, TalkBack-, WCAG-, Staging-, FCM-, Kosten- und Performance-Abnahme weiterhin offen.
+
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.5 Limba Value
 
 - [x] Masterprompt 2.5 geprüft; serverseitige Bewertung aus echten Angebotspreisen, keine geschätzten Werte ohne hinreichende Vergleichsgrundlage.
@@ -6,7 +17,8 @@
 - [x] Android/Web/PWA Fahrzeugdetail, 19 Texte in 14 Sprachen, strikte Client-Validierung.
 - [x] Abschluss-CI 2.4 und [Firebase 49593635497](https://github.com/raiirajet/Luma/actions/runs/49593635497) grün (34/34 Functions-Tests).
 - [x] [Android 49593937446](https://github.com/raiirajet/Luma/actions/runs/49593937446) und [Web 49593937837](https://github.com/raiirajet/Luma/actions/runs/49593937837) erfolgreich.
-- [ ] Ergänzende Abschluss-CI c0abe8d [Firebase 49594431232](https://github.com/raiirajet/Luma/actions/runs/49594431232), [Android 49594431119](https://github.com/raiirajet/Luma/actions/runs/49594431119), [Web 49594431129](https://github.com/raiirajet/Luma/actions/runs/49594431129) beim Abruf laufend. Live-Index, Staging, reale Datenqualität und Geräte-/Kosten-/Performance-Abnahme offen. Separates Antriebsfeld, Bewertung auf Fahrzeugkarten und frühere offene Abnahmeblocker nicht abgeschlossen. [Bericht](LIMBA_3_VALUE.md).
+- [x] Ergänzende Abschluss-CI c0abe8d [Firebase 49594431232](https://github.com/raiirajet/Luma/actions/runs/49594431232), [Android 49594431119](https://github.com/raiirajet/Luma/actions/runs/49594431119), [Web 49594431129](https://github.com/raiirajet/Luma/actions/runs/49594431129) erfolgreich bestätigt.
+- [ ] Live-Index, Staging, reale Datenqualität und Geräte-/Kosten-/Performance-Abnahme offen. Separates Antriebsfeld, Bewertung auf Fahrzeugkarten und frühere offene Abnahmeblocker nicht abgeschlossen. [Bericht](LIMBA_3_VALUE.md).
 - [x] Version 2.0.3 / Build 28 unverändert; keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.4 Preisalarme 2.0

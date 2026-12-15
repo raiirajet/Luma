@@ -1,7 +1,7 @@
 name: Limba Android QA (no APK)
 on:
   push:
-    paths: ['android/**', '.github/workflows/android-qa.yml', 'scripts/check_phase1.py', 'README.md', 'CHANGELOG.md']
+    branches: [main]
   pull_request:
     paths: ['android/**', '.github/workflows/android-qa.yml', 'scripts/check_phase1.py', 'README.md', 'CHANGELOG.md']
   workflow_dispatch:

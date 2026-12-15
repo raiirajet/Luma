@@ -34,37 +34,7 @@ on:
       - 'tests/*.test.cjs'
       - 'android/app/src/main/assets/brands.json'
   push:
-    paths:
-      - '*.js'
-      - '*.py'
-      - 'requirements-qa.txt'
-      - '*.html'
-      - 'styles.css'
-      - 'firebase.json'
-      - 'tests/web_security.py'
-      - 'tests/web_storage_smoke.py'
-      - 'tests/web_privacy_smoke.py'
-      - 'tests/web_photo_order_smoke.py'
-      - 'tests/web_release199_smoke.py'
-      - 'tests/web_design_smoke.py'
-      - 'tests/web_phase5_smoke.py'
-      - 'functions/chat.js'
-      - 'tests/web_pwa.py'
-      - 'manifest.webmanifest'
-      - 'offline.css'
-      - 'pwa-icon-192.png'
-      - 'functions/listing-badges.mjs'
-      - 'assets/**'
-      - 'shared/borderless/**'
-      - 'android/app/src/main/assets/release-i18n.json'
-      - 'scripts/**'
-      - 'android/app/src/main/java/ch/luma/auto/LimbaClientState.kt'
-      - 'functions/search.js'
-      - '.github/workflows/web-qa.yml'
-      - 'tests/web_*.py'
-      - 'tests/*.test.mjs'
-      - 'tests/*.test.cjs'
-      - 'android/app/src/main/assets/brands.json'
+    branches: [main]
   workflow_call:
     inputs:
       checkout_ref:

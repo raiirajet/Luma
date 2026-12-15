@@ -11,14 +11,7 @@ on:
       - '.github/workflows/firebase-rules.yml'
       - 'tests/firebase_rules.test.mjs'
   push:
-    paths:
-      - 'firebase.json'
-      - 'firestore.rules'
-      - 'storage.rules'
-      - 'firestore.indexes.json'
-      - 'functions/**'
-      - '.github/workflows/firebase-rules.yml'
-      - 'tests/firebase_rules.test.mjs'
+    branches: [main]
   workflow_call:
   workflow_dispatch:
 
