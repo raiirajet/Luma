@@ -31,7 +31,7 @@ const backend=readFileSync(new URL('../functions/search.js',import.meta.url),'ut
 const androidLengths=Object.fromEntries([...kotlin.match(/searchFilterLengths = mapOf\(([\s\S]*?)\n\)/)[1].matchAll(/"(\w+)" to (\d+)/g)].map(([,k,v])=>[k,Number(v)]));
 const backendLengths=Object.fromEntries([...backend.match(/const FILTER_LENGTHS = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): (\d+)/g)].map(([,k,v])=>[k,Number(v)]));
 assert.deepEqual(androidLengths,SEARCH_FILTER_LENGTHS); assert.deepEqual(backendLengths,SEARCH_FILTER_LENGTHS);
-console.log('PASS client persistence, search normalization, and web/Android/backend filter contract (18 fields)');
+console.log('PASS client persistence, search normalization, and web/Android/backend filter contract (23 fields)');
 
 // Home derivation uses only real-shaped active records and explicit local personalization.
 const vehicle=(id,extra={})=>({id,status:'active',category:'vehicles',price:10000,createdAt:123,make:'VW',body:'hatchback',fuel:'petrol',country:'HR',...extra});
@@ -104,3 +104,12 @@ assert.equal(wizardResumeStep(9),5);assert.equal(wizardResumeStep(-1),0);assert.
 assert.equal(draftAlreadyPublished({draftId:'same',state:'published',listingId:'listing'},'same'),true);
 assert.equal(draftAlreadyPublished({draftId:'other',state:'published',listingId:'listing'},'same'),false);
 console.log('PASS ten-step listing mapping, numeric validation and published-draft guard');
+
+import {activeFilterCount,searchCountState,validFilterRanges} from '../limba-client-state.js';
+assert.equal(activeFilterCount({make:'VW',model:' ',priceTo:'0'},['AL','AL','HR'],{placeId:'gn-1',km:50}),5);
+assert.equal(activeFilterCount(blankFilters,[],null),0);
+for(const key of ['pending','failed','hasMore','limited'])assert.equal(searchCountState({[key]:true}),'loaded');
+assert.equal(searchCountState({}),'complete');
+assert(validFilterRanges({priceFrom:'1000',priceTo:'2000',mileageFrom:'0'}));
+for(const filters of [{priceFrom:'2000',priceTo:'1000'},{yearFrom:'1949'},{powerTo:'2001'},{mileageTo:'1e3'},{capacityTo:'-1'}])assert(!validFilterRanges(filters));
+console.log('PASS filter count, truthful partial totals and invalid ranges');
