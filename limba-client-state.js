@@ -53,3 +53,22 @@ export function normalizeSavedSearches(value){
   return result;
  });
 }
+
+// Dashboard never introduces sample, owned-private, inactive or unverified-price records.
+export function dashboardListings(pool, {personal=false, recent=[], searches=[], favorites=[], notices=[]}={}) {
+ const real=[...new Map(pool.filter(car=>car?.status==='active'&&car.category==='vehicles'&&typeof car.id==='string'&&car.id&&!car.id.startsWith('demo-')&&!car.isDemo&&!car.isPreview&&Number.isFinite(Number(car.price))&&Number(car.price)>0).map(car=>[car.id,car])).values()];
+ const time=car=>Number(car.createdAt)||0;
+ const newest=real.filter(car=>time(car)>0).sort((a,b)=>time(b)-time(a)).slice(0,6);
+ if(!personal)return {newest,recent:[],matches:[],drops:[],categories:[]};
+ const byId=new Map(real.map(car=>[car.id,car]));
+ // Only exact positive make/body/fuel preferences; do not claim full saved-search matching.
+ const fields=['make','body','fuel'];
+ const norm=v=>String(v||'').trim().toLowerCase();
+ const categories=[...new Set(searches.map(s=>s?.filters?.body).filter(v=>['suv','sedan','wagon','hatchback','coupe'].includes(v)))];
+ const matches=real.filter(car=>searches.some(s=>{
+  const f=s?.filters||{};const chosen=fields.filter(k=>norm(f[k]));
+  return chosen.length>0&&chosen.every(k=>norm(f[k])===norm(car[k]))&&(!s.countries?.length||s.countries.includes(car.country));
+ })).sort((a,b)=>time(b)-time(a)).slice(0,6);
+ const drops=real.filter(car=>favorites.includes(car.id)&&notices.some(n=>n.kind==='priceDrop'&&n.listingId===car.id&&Number(n.price)===Number(car.price)&&Number(n.previousPrice)>Number(car.price))).slice(0,6);
+ return {newest,recent:[...new Set(recent)].map(id=>byId.get(id)).filter(Boolean).slice(0,6),matches,drops,categories};
+}
