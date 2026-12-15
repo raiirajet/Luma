@@ -10,6 +10,13 @@ class LimbaSmartSearchTest {
         assertFalse(smartTextMatch("Golf diesel","Golf petrol"))
         assertEquals(smartTokens("GT-R"),smartTokens("GTR"))
     }
+    @Test fun technicalNumbersRejectMissingAndInvalid() {
+        assertEquals(17.5,smartSpecNumber("17,5",0.1,200.0)!!,0.001)
+        assertNull(smartSpecNumber("",0.1,200.0))
+        assertNull(smartSpecNumber("NaN",0.1,200.0))
+        assertNull(smartSpecNumber("201",0.1,200.0))
+        assertNull(smartSpecNumber("1e1",0.1,200.0))
+    }
     @Test fun historyIsBoundedAndDeduplicated() {
         assertEquals(listOf("Golf","Audi"),smartSearchHistory(listOf("Audi","Golf")," Golf "))
         assertEquals(12,smartSearchHistory((1..20).map{ "car $it" },"new").size)
