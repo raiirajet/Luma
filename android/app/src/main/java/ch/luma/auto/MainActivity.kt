@@ -4218,7 +4218,7 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         }
         content.addView(stageLabel)
-        val draftStatus = text("", 13f, muted)
+        val draftStatus = text("", 13f, muted).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         if (draft != null) content.addView(draftStatus)
         val categoryStage = col()
         val vehicleStage = col()
@@ -4230,6 +4230,13 @@ class MainActivity : Activity() {
         val locationStage = col()
         val previewStage = col()
         val publishStage = col()
+        val uploadProgress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            visibility = View.GONE; contentDescription = t("photoNumber")
+        }
+        val uploadStatus = text("", 14f, muted).apply {
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         val stages = listOf(categoryStage, vehicleStage, technicalStage, equipmentStage, historyStage, photosStage, priceStage, locationStage, previewStage, publishStage)
         val steps = (1..10).map { "wizardStep$it" }
         val wizard = existing == null
@@ -4245,6 +4252,8 @@ class MainActivity : Activity() {
         categoryStage.addView(text(t("vehicleProfile"),16f,ink,true))
         locationStage.addView(text(t("wizardContact"),13f,muted))
         publishStage.addView(text(t("wizardConfirm"),18f,ink,true))
+        publishStage.addView(uploadProgress, lp(-1, -2))
+        publishStage.addView(uploadStatus)
         val makeList=mutableListOf<String>()
         brands.optJSONArray("makes")?.let {arr->for(i in 0 until arr.length())makeList.add(arr.optString(i))}
         col.addView(label(t("make")+" *"))
@@ -4785,11 +4794,15 @@ class MainActivity : Activity() {
                     }
                     if (wizard && step == 7) {
                         previewStage.removeAllViews()
-                        pickedImages.firstOrNull()?.let { photo ->
+                        pickedImages.forEachIndexed { index, photo ->
+                            val caption = photoFields[index]?.second?.text?.toString().orEmpty()
+                            val photoLabel = t("photoNumber") + " " + (index + 1) + if (index == 0) " · " + t("photoCover") else ""
                             previewStage.addView(ImageView(this).apply {
                                 scaleType = ImageView.ScaleType.CENTER_CROP
+                                contentDescription = photoLabel
                                 com.bumptech.glide.Glide.with(this@MainActivity).load(photo).diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE).skipMemoryCache(true).centerCrop().into(this)
                             }, lp(-1, 212))
+                            previewStage.addView(text(listOf(photoLabel, caption).filter { it.isNotBlank() }.joinToString(" · "), 13f, muted))
                         }
                         previewStage.addView(text(fullTitle, 23f, ink, true))
                         previewStage.addView(text(euro(eur), 21f, orange, true))
@@ -4822,6 +4835,8 @@ class MainActivity : Activity() {
                                 if (dlg.isShowing) {
                                     submit.isEnabled = true
                                     cancel.isEnabled = true
+                                    uploadProgress.visibility = View.GONE
+                                    uploadStatus.visibility = View.GONE
                                     dlg.setCancelable(true)
                                     if (error != null) { stopAutosave=false;showStep(dlg);toast(error) } else {
                                         stopAutosave = true
@@ -4833,9 +4848,17 @@ class MainActivity : Activity() {
                             if (existing != null) backend.update(car, done)
                             else {
                                 val selected = pickedImages.toList()
-                                submit.text = t("loading") + " 0 / " + selected.size
+                                submit.text = t("loading")
+                                uploadProgress.max = selected.size
+                                uploadProgress.progress = 0
+                                uploadProgress.visibility = View.VISIBLE
+                                uploadStatus.text = t("loading") + " 0 / " + selected.size
+                                uploadStatus.visibility = View.VISIBLE
                                 backend.publish(car, selected, draft?.id, draft?.revision ?: 0, done) { completed, total ->
-                                    if (dlg.isShowing) submit.text = t("loading") + " " + completed + " / " + total
+                                    if (dlg.isShowing) {
+                                        uploadProgress.setProgress(completed, motionEnabled())
+                                        uploadStatus.text = t("loading") + " " + completed + " / " + total
+                                    }
                                 }
                             }
                         }
