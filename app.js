@@ -13,7 +13,7 @@ import {searchLabel} from './search-filters-i18n.js';
 import {CAR_MAKES,normalizeMake,resolveCarMake,validCarMake,modelSuggestions} from './car-brands.js';
 import {createWebMarketplaceSearch} from './limba-web-search.js';
 import {mountListingWizard} from './limba-drafts.js';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities} from './limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed} from './limba-client-state.js';
 import {listingBadges} from './functions/listing-badges.mjs';
 
 const $=id=>document.getElementById(id);
@@ -35,6 +35,7 @@ const DEMO=offlinePreview?[{
 function restore(name,fallback){try{return restoreClientValue(window.localStorage,name,fallback)}catch{return fallback}}
 function persist(name,val){try{persistClientValue(window.localStorage,name,val)}catch{}}
 let dashboardRecent=[];
+let profileRoleGeneration=0,profileRoles=null,profileRolesUid=null;
 let quickCompareId=null;
 let quickCompareGeneration=0;
 let drivePhotoId=null,drivePhotoIndex=0;
@@ -71,6 +72,8 @@ function switchAccount(user){
  state.user=user;
  if(previousUid!==user?.uid){
   dashboardRecent=[];
+  profileRoleGeneration++;profileRoles=null;profileRolesUid=null;
+  $('settingsCatAdmin').hidden=true;$('settingsCatAdmin').open=false;$('settingsCatDealers').open=false;
   quickCompareId=null;quickCompareGeneration++;drivePhotoId=null;drivePhotoIndex=0;
   if($('dashboardKeyword'))$('dashboardKeyword').value='';
   loadSearchState(user?.uid);
@@ -85,7 +88,8 @@ function switchAccount(user){
  state.favorites=restore(suffix+'favorites',[]).filter(x=>!String(x).startsWith('demo-')||(offlinePreview&&x==='demo-nissan-gtr'));
  state.searches=restore(suffix+'searches',[]);
  state.countries=restore(suffix+'countries',[]);
- dashboardAccountSwitching=false;renderDashboard();
+ dashboardAccountSwitching=false;renderDashboard();renderProfile();
+ if(['settings','account'].includes(state.view))void refreshProfileRoles();
 }
 let legacyAtLimit=false;
 let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
@@ -149,6 +153,7 @@ function displayPrice(amount) {
 async function changeCurrency(value) {
  if (!displayCurrencies.includes(value)) return;
  currency = value;
+ $('displayCurrency').value=value;$('settingsCurrency').value=value;
  currencyError = false;
  persist('displayCurrency', value);
  renderAll();
@@ -181,6 +186,7 @@ function renderCurrencyStatus() {
  const rate = rateTable[currency];
  $('exchangeRateStatus').textContent = currency === 'EUR' ? '' : validRate(rate) ?
   L('rateReference') + ' ' + rate.date + ' · Frankfurter' : L(currencyError ? 'rateUnavailable' : 'loading');
+ $('settingsCurrency').value=currency;$('settingsCurrencyStatus').textContent=$('exchangeRateStatus').textContent;
 }
 function customsLabel(listing) {
  if (listing.customsCountry !== listing.country) return L('customsUnknown');
@@ -197,7 +203,7 @@ const toast=(msg)=>{$('toast').textContent=msg;$('toast').classList.add('visible
 const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast});
 const marketUI=createLimbaMarketplace({el:$,state,h,price,number,L,T,F,W,X,modal,toast,openAuth,openListing,renderSavedSearches,queueContact,onHomeData:()=>{if(!dashboardAccountSwitching)renderAll();}});
 const privacyUI=createPrivacyUI({state,el:$,modal,toast,call:callSecureMarketplace,openAuth,L});
-const dealerUI=createDealerAccountUI({el:$,state,h,L,T,modal,toast,openAuth,carCard,openListing,countryLabel,COUNTRIES,number,callSecureMarketplace});
+const dealerUI=createDealerAccountUI({el:$,state,h,L,T,modal,toast,openAuth,carCard,openListing,countryLabel,COUNTRIES,number,callSecureMarketplace,onProfileChange:renderProfile});
 let searchAnchor, restoreAnchorPending=false, lastResultMarkup;
 let pendingContact;
 try{
@@ -385,7 +391,38 @@ function carCard(car, {performance = false} = {}) {
 function skeletonCards(count = 4) {
  return '<div class="car-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div>'.repeat(count);
 }
+function renderProfile(){
+ if(dashboardAccountSwitching||!$('profileName'))return;
+ const user=state.user,real=Boolean(user&&!user.isPreview);
+ const data=profileOverview(user,state.listings,state.favorites,state.searches,marketUI.homeData());
+ $('profileName').textContent=data.name||L('profileGuest');
+ $('profileEmail').textContent=data.email;
+ $('profileVerification').textContent=user?(user.isPreview?F('previewNotSynced'):T(data.verified?'verifiedBadge':'notVerified')):'';
+ const dealer=real?dealerUI.profileStatus():'';
+ const dealerLabel=dealer==='privateSeller'?T(dealer):dealer?L(dealer):'';
+ $('profileDealerStatus').textContent=dealerLabel;$('settingsDealerStatus').textContent=dealerLabel;
+ $('settingsCatDealers').hidden=!real;
+ $('profilePrivacy').classList.toggle('hidden',!real);$('settingsPrivacyAccount').classList.toggle('hidden',!real);
+ const admin=real&&profileRolesUid===user.uid&&profileAdminAllowed(profileRoles);
+ $('profileAdmin').classList.toggle('hidden',!admin);$('settingsCatAdmin').hidden=!admin;if(!admin)$('settingsCatAdmin').open=false;
+ $('profileLoadedNote').hidden=!user;
+ for(const [id,count] of [['profileMineCount',data.own],['profileFavoritesCount',data.favorites],['profileSearchCount',data.searches],['profileChatCount',data.chats],['profileNotificationCount',data.notifications]]){
+  const el=$(id);el.hidden=!(Number.isInteger(count)&&count>0);el.textContent=el.hidden?'':number(count);
+ }
+ $('settingsCountrySummary').textContent=state.countries.map(countryLabel).join(' · ');
+ $('accountSignIn').textContent=user?L('profileDetails'):T('login');
+}
+async function refreshProfileRoles(){
+ const user=state.user;if(!user||user.isPreview||!user.emailVerified||!state.fb)return;
+ const generation=++profileRoleGeneration,uid=user.uid;
+ profileRoles=null;profileRolesUid=null;renderProfile();
+ try{const roles=await callSecureMarketplace('getPrivacyRoles',{});if(generation===profileRoleGeneration&&state.user?.uid===uid){profileRoles=roles;profileRolesUid=uid;renderProfile();}}catch{/* no admin shortcut without server confirmation */}
+}
+function openSettingsCategory(id,focusId){
+ showView('settings');const panel=$(id);if(panel&&!panel.hidden){panel.open=true;$(focusId)?.focus();}
+}
 function renderAll(){
+ renderProfile();
  if($('detailLike')?.dataset.favoriteId)syncDetailFavorite($('detailLike').dataset.favoriteId);
  renderDashboard();
  const arr=filtered(), searching=marketplaceSearch.enabled;
@@ -545,6 +582,7 @@ function showView(view,{fromHistory=false,searchTab=false}={}){
  if(changed&&view==='swipe') tutorialOffered=false;
  if(changed&&view==='favorites'&&state.fb){favoriteCars.clear();void hydrateFavorites(accountLoad,{refresh:true});}
  renderAll();
+ if(changed&&['settings','account'].includes(view))void refreshProfileRoles();
 }
 let tutorialOffered = false;
 function showTutorial() {
@@ -1350,7 +1388,7 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
     if(generation!==accountLoad||state.user?.uid!==user.uid||!snapshot.exists()||snapshot.metadata.hasPendingWrites)return;
     state.searches=normalizeSavedSearches(snapshot.data().items);
     persistAccount('searches',state.searches);
-    renderSavedSearches();renderDashboard();
+    renderSavedSearches();renderDashboard();renderProfile();
    },err=>console.warn('saved searches',err));
    const ownQuery=db.query(db.collection(state.fb.db,'listings'),db.where('uid','==',user.uid),db.limit(100));
    unsubscribeOwned=db.onSnapshot(ownQuery,snapshot=>{
@@ -1409,10 +1447,10 @@ function wireMarketplace(){
  $('retryListings').addEventListener('click',retryListingLoad);
  $('headerSell').addEventListener('click',()=>openSell());
  for (const id of ['menuSavedSearches','mobileSavedSearches']) $(id).addEventListener('click',()=>{
-  showView('settings');
-  $('savedSearchesList').focus();
+  openSettingsCategory('settingsCatCountries','savedSearchesList');
  });
  $('displayCurrency').addEventListener('change',event=>void changeCurrency(event.target.value));
+ $('settingsCurrency').addEventListener('change',event=>void changeCurrency(event.target.value));
  $('countryQuick').addEventListener('click',event=>{
   const button=event.target.closest('[data-country-quick]');
   if(!button)return;
@@ -1464,12 +1502,15 @@ function wireMarketplace(){
  const theme=restore('theme','light');
  setTheme(['light','dark','system'].includes(theme)?theme:'light');
  $('settingsNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
- for(const id of ['accountSignIn','settingsAccount'])$(id).addEventListener('click',openAuth);
+ for(const id of ['accountSignIn','settingsAccount','settingsSecurityAccount','settingsDealerAccount'])$(id).addEventListener('click',openAuth);
+ $('profileNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
+ $('settingsAlerts').addEventListener('click',()=>openSettingsCategory('settingsCatCountries','savedSearchesList'));
+ for(const id of ['profilePrivacy','settingsPrivacyAccount'])$(id).addEventListener('click',()=>privacyUI.open());
+ for(const id of ['profileAdmin','settingsAdmin'])$(id).addEventListener('click',()=>{if(state.user?.uid===profileRolesUid&&profileAdminAllowed(profileRoles))privacyUI.open();});
  $('settingsPrivacy').addEventListener('click',()=>$('footerPrivacy').click());
  $('settingsSafety').addEventListener('click',()=>$('footerSafety').click());
  $('settingsCountries').addEventListener('click',()=>{
-  showView('home');
-  requestAnimationFrame(()=>{$('searchCountryToggle').focus();$('searchCountryToggle').click()});
+  openSearchCountries($('settingsCountries'));
  });
  wireRadius();renderRadius();
 
@@ -1574,8 +1615,8 @@ function wire(){
   if(e.target.closest('#dashboardBrowse'))showView('home',{searchTab:true});
   else if(e.target.closest('#dashboardNotices'))marketUI.openInbox('notifications');
   else if(e.target.closest('#dashboardChats'))marketUI.openInbox();
-  else if(e.target.closest('#dashboardRadar')){showView('settings');$('savedSearchesList').focus();}
-  else if(e.target.closest('#dashboardEnable')){showView('settings');$('homePersonalization').focus();}
+  else if(e.target.closest('#dashboardRadar')){openSettingsCategory('settingsCatCountries','savedSearchesList');}
+  else if(e.target.closest('#dashboardEnable')){openSettingsCategory('settingsCatPrivacy','homePersonalization');}
   else {const category=e.target.closest('[data-home-category]');if(category){$('body').value=category.dataset.homeCategory;setFilter('body',category.dataset.homeCategory);showView('home',{searchTab:true});}}
  });
  window.visualViewport?.addEventListener('resize',syncKeyboardNavigation);
