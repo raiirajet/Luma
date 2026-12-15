@@ -70,8 +70,24 @@ with sync_playwright() as p:
         assert page.locator('#dashboardProfile').is_hidden()
         assert page.locator('#dashboardBorderless').is_hidden()
         # Explicitly synthetic isolated fixtures: never shipped as application data.
-        page.evaluate("""() => { serverActive=[{id:'qa-real',category:'vehicles',status:'active',title:'QA Golf',make:'Volkswagen',model:'Golf',body:'hatchback',fuel:'petrol',price:10000,createdAt:Date.now(),country:'HR',city:'Zagreb'}];renderDashboard(); }""")
+        page.evaluate("""() => { serverActive=[{id:'qa-real',category:'vehicles',status:'active',title:'QA Golf',make:'Volkswagen',model:'Golf',body:'hatchback',fuel:'petrol',price:10000,createdAt:Date.now(),country:'HR',city:'Zagreb',condition:'used',transmission:'automatic',mileage:12345,year:2022,power:150,images:['https://example.test/a.jpg','https://example.test/b.jpg','javascript:bad','https://example.test/a.jpg']}];renderDashboard(); }""")
         assert page.locator('#dashboardView .car-card').count()==1
+        gallery=page.locator('#dashboardView .card-gallery')
+        assert '1 / 2' in gallery.locator('.card-photo-count').inner_text()
+        assert page.locator('#dashboardView .card-new').count()==1
+        assert page.locator('#dashboardView .card-reduction').count()==0
+        assert page.locator('#dashboardView .car-specs span').count()==6
+        gallery.locator('[data-card-step="1"]').click()
+        assert '2 / 2' in gallery.locator('.card-photo-count').inner_text()
+        assert gallery.locator(':scope > img').get_attribute('src')=='https://example.test/b.jpg'
+        gallery.locator('[data-card-step="-1"]').click()
+        assert '1 / 2' in gallery.locator('.card-photo-count').inner_text()
+        gallery.scroll_into_view_if_needed()
+        bounds=gallery.bounding_box()
+        x=bounds['x']+bounds['width']*.64; y=bounds['y']+bounds['height']*.35
+        page.mouse.move(x,y); page.mouse.down(); page.mouse.move(x-65,y,steps=6); page.mouse.up()
+        assert '2 / 2' in gallery.locator('.card-photo-count').inner_text()
+        assert page.locator('#modal').is_hidden()
         page.evaluate("""() => {state.user={uid:'qa-home-user',displayName:'QA name'};state.searches=[{name:'QA saved search',filters:{make:'Volkswagen'},countries:[]}];persistAccount('homePersonal',true);dashboardRecent=['qa-real'];renderDashboard();}""")
         assert page.locator('#dashboardName').inner_text()=='QA name'
         assert page.locator('#dashboardView [data-apply]').count()==1
