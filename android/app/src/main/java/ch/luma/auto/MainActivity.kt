@@ -969,7 +969,24 @@ class MainActivity : Activity() {
         listOf(car.optString("make"),car.optString("model"),car.optString("modelExtension"))
             .filter { it.isNotBlank() }.joinToString(" ")
 
-    private fun autoComplete(value: String, hint: String, suggestions: List<String>, callback: (String) -> Unit): AutoCompleteTextView {
+    private fun smartCatalogAdapter(values:List<String>):ArrayAdapter<String> {
+        val source=values.toList()
+        return object:ArrayAdapter<String>(fieldTheme(),android.R.layout.simple_dropdown_item_1line,source.toMutableList()){
+            private val smartFilter=object:android.widget.Filter(){
+                override fun performFiltering(constraint:CharSequence?):FilterResults {
+                    val found=smartCatalogSuggestions(constraint?.toString().orEmpty(),source)
+                    return FilterResults().apply{values=found;count=found.size}
+                }
+                override fun publishResults(constraint:CharSequence?,results:FilterResults?){
+                    val found=(results?.values as? List<*>)?.filterIsInstance<String>().orEmpty()
+                    setNotifyOnChange(false);clear();addAll(found);notifyDataSetChanged()
+                }
+            }
+            override fun getFilter():android.widget.Filter=smartFilter
+        }
+    }
+
+    private fun autoComplete(value: String, hint: String, suggestions: List<String>, smart:Boolean=false, callback: (String) -> Unit): AutoCompleteTextView {
         val field = AutoCompleteTextView(this).apply {
             setSingleLine(true); setTextSize(15f); setTextColor(ink); setHintTextColor(muted)
             setHint(hint); setText(value); threshold = 0
@@ -982,7 +999,7 @@ class MainActivity : Activity() {
                 addState(intArrayOf(), c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, LimbaDesign.controlBorder(darkMode)))
             }
             minimumHeight = px(LimbaDesign.Touch)
-            setAdapter(ArrayAdapter(fieldTheme(), android.R.layout.simple_dropdown_item_1line, suggestions))
+            setAdapter(if(smart)smartCatalogAdapter(suggestions) else ArrayAdapter(fieldTheme(), android.R.layout.simple_dropdown_item_1line, suggestions))
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) post { showDropDown() } else callback(text.toString().trim()) }
             setOnClickListener { showDropDown() }
             setOnTouchListener { _, event ->
@@ -1324,11 +1341,11 @@ class MainActivity : Activity() {
         val makes = brands.optJSONArray("makes")
         val makeItems = mutableListOf<String>()
         if (makes != null) for (i in 0 until makes.length()) makeItems.add(makes.optString(i))
-        val makeField = autoComplete(make, t("allMakes"), makeItems) { make = it }
+        val makeField = autoComplete(make, t("allMakes"), makeItems,smart=true) { make = it }
         val modelArr = brands.optJSONObject("models")?.optJSONArray(canonicalBrand(make))
         val models = mutableListOf<String>()
         if (modelArr != null) for (i in 0 until modelArr.length()) models.add(modelArr.optString(i))
-        val modelField = autoComplete(model, t("allModels"), models) { model = it }
+        val modelField = autoComplete(model, t("allModels"), models,smart=true) { model = it }
         compactSearchPair(form, t("make"), makeField, t("model"), modelField)
         makeField.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -1338,7 +1355,7 @@ class MainActivity : Activity() {
                 if (arr != null) for (i in 0 until arr.length()) choices.add(arr.optString(i))
                 // Only reset the selected model after an actual make change.
                 if (s.toString().trim() != make && modelField.text.isNotBlank()) modelField.setText("")
-                modelField.setAdapter(ArrayAdapter(fieldTheme(), android.R.layout.simple_dropdown_item_1line, choices))
+                modelField.setAdapter(smartCatalogAdapter(choices))
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
@@ -1352,7 +1369,7 @@ class MainActivity : Activity() {
         val keywordLabel = label(t("searchTerms"))
         form.addView(keywordLabel)
         val suggestions = (recentSmartSearches() + cloudCars.map { vehicleDisplayName(it) }).filter { it.isNotBlank() }.distinct().take(150)
-        val keywordField = autoComplete(keyword, t("keywordExample"), suggestions) { }.apply { id = View.generateViewId() }
+        val keywordField = autoComplete(keyword, t("keywordExample"), suggestions,smart=true) { }.apply { id = View.generateViewId() }
         keywordLabel.labelFor = keywordField.id
         form.addView(keywordField, lp(-1,-2))
         if (recentSmartSearches().isNotEmpty()) form.addView(btn(t("clearSearchHistory"),false) {
@@ -2049,7 +2066,7 @@ class MainActivity : Activity() {
         val hpStart=editField(engineGroup,t("powerFrom"),minPower,t("minHp"),true)
         val hpEnd=editField(engineGroup,t("powerTo"),maxPower,t("maxHp"),true)
         val motorLabel=label(t("engineTerm"));engineGroup.addView(motorLabel)
-        val motor=autoComplete(engineQuery,t("engineInfo"),(listOf("TDI","TSI","TFSI","dCi","HDi","V6","V8","V12","eHybrid")+cloudCars.map { it.optString("engineName") }).filter { it.isNotBlank() }.distinct().take(150)){}.apply { id=View.generateViewId() }
+        val motor=autoComplete(engineQuery,t("engineInfo"),(listOf("TDI","TSI","TFSI","dCi","HDi","V6","V8","V12","eHybrid")+cloudCars.map { it.optString("engineName") }).filter { it.isNotBlank() }.distinct().take(150),smart=true){}.apply { id=View.generateViewId() }
         motorLabel.labelFor=motor.id;engineGroup.addView(motor,lp(-1,-2))
         val capacityStart=editField(engineGroup,t("capacityFrom"),minCapacity,"cm³",true)
         val capacityEnd=editField(engineGroup,t("capacityTo"),maxCapacity,"cm³",true)
