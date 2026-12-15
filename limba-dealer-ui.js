@@ -234,7 +234,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
   async function openPublic(uid, fromAd = null) {
     if (!state.fb || !uid || uid.length > 128 || uid.includes('/')) return;
     modal(`<h2 id="modalTitle">${h(L('dealerProfile'))}</h2><p id="dealerPublicLoading" role="status">${h(L('loading'))}</p>`);
-    const anchor = el('dealerPublicLoading');
+    const anchor = el('dealerPublicLoading'), viewer = state.user?.uid;
     const { db, modules: m } = state.fb;
     let profile;
     try {
@@ -242,8 +242,8 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     } catch {
       // The authorization check also hides unpublished profiles from visitors.
     }
-    if (!anchor.isConnected) return;
-    if (!profile?.published) { anchor.textContent = L('dealerProfileUnavailable'); return; }
+    if (!anchor.isConnected || state.user?.uid !== viewer) return;
+    if (!profile?.published || (viewer === uid && application?.status !== 'approved')) { anchor.textContent = L('dealerProfileUnavailable'); return; }
     const website = validWebsite(profile.website);
     modal(`${fromAd ? `<button type="button" class="detail-back outline-btn" id="dealerBackToListing">${h(L('backToAd'))}</button>` : ''}
       <h2 id="modalTitle">${h(profile.companyName)}</h2>
@@ -255,7 +255,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       <div id="dealerPublicMedia" class="detail-actions"></div><h3>${h(L('dealerStock'))}</h3><div id="dealerStockGrid" class="car-grid dealer-stock-grid"></div>
       <p id="dealerStockStatus" role="status"></p><button type="button" id="dealerStockMore" class="outline-btn hidden">${h(L('loadMore'))}</button>`);
     const mediaAnchor=el('dealerPublicMedia');
-    if(state.dealerMediaEnabled)void m.getDocFromServer(m.doc(db,'dealerMedia',uid)).then(s=>{if(mediaAnchor?.isConnected)mediaAnchor.innerHTML=mediaSlots.map(slot=>mediaImage(s.data(),slot)).join('');}).catch(()=>{});
+    if(state.dealerMediaEnabled)void m.getDocFromServer(m.doc(db,'dealerMedia',uid)).then(s=>{if(mediaAnchor?.isConnected&&state.user?.uid===viewer)mediaAnchor.innerHTML=mediaSlots.map(slot=>mediaImage(s.data(),slot)).join('');}).catch(()=>{});
     el('dealerBackToListing')?.addEventListener('click', () => openListing(fromAd, { fromHistory: true }));
     el('dealerShare').addEventListener('click', async () => {
       const url = `${location.origin}${location.pathname}#dealer=${encodeURIComponent(uid)}`;
@@ -275,9 +275,9 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
         const query = m.query(m.collection(db, 'listings'), m.where('uid', '==', uid), m.where('status', '==', 'active'),
           m.where('sellerType', '==', 'dealer'), m.orderBy(m.documentId()), ...(cursor ? [m.startAfter(cursor)] : []), m.limit(pageSize));
         const rows = await m.getDocsFromServer(query);
-        if (!grid.isConnected) return;
+        if (!grid.isConnected || state.user?.uid !== viewer) return;
         if (!rows.empty) cursor = rows.docs.at(-1);
-        grid.insertAdjacentHTML('beforeend', rows.docs.filter(row => row.data().category === 'vehicles').map(row => carCard({ ...row.data(), id: row.id })).join(''));
+        grid.insertAdjacentHTML('beforeend', rows.docs.filter(row => row.data().category === 'vehicles').map(row => carCard({ ...row.data(), id: row.id, createdAt: row.data().createdAt?.toMillis?.() || 0 })).join(''));
         status.textContent = grid.children.length ? '' : L('dealerStockEmpty');
         more.classList.toggle('hidden', rows.size < pageSize);
       } catch {
@@ -300,12 +300,18 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       dealerViews.add(viewKey);
       void callSecureMarketplace('recordDealerListingView', { listingId: listing.id }).catch(() => dealerViews.delete(viewKey));
     }
-    if (!state.fb || !listing.uid) return;
-    void state.fb.modules.getDocFromServer(profileRef(listing.uid)).then(snapshot => {
+    if (!state.fb || !listing.uid || !panel) return;
+    const {db,modules:m}=state.fb;
+    const current=()=>panel.isConnected&&state.user?.uid===uid;
+    void m.getDocFromServer(profileRef(listing.uid)).then(snapshot => {
       const profile = snapshot.data();
-      if (!panel.isConnected || !profile?.published) return;
-      panel.innerHTML = `<button class="outline-btn" type="button">${h(profile.companyName)} · ${h(L('dealerApprovedPublic'))}</button>`;
+      if (!current() || !profile?.published || (listing.uid===uid&&application?.status!=='approved')) return;
+      panel.innerHTML = `<div class="detail-dealer-card"><div id="detailDealerLogo"></div><div><strong>${h(profile.companyName)}</strong><p class="dealer-badge">${h(L('dealerApprovedPublic'))}</p><p>${h([profile.city,profile.country?countryLabel(profile.country):''].filter(Boolean).join(', '))}</p></div><button class="outline-btn" type="button">${h(L('dealerStock'))}</button></div>`;
       panel.querySelector('button').addEventListener('click', () => void openPublic(listing.uid, listing.id));
+      const logo=panel.querySelector('#detailDealerLogo');
+      if(state.dealerMediaEnabled)void m.getDocFromServer(m.doc(db,'dealerMedia',listing.uid)).then(s=>{
+        if(current()&&logo?.isConnected){logo.innerHTML=mediaImage(s.data(),'logo');const img=logo.querySelector('img');if(img){img.className='detail-dealer-logo';img.removeAttribute('width');img.removeAttribute('height');}}
+      }).catch(()=>{});
     }).catch(() => {});
   }
 
