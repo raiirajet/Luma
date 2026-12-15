@@ -12,7 +12,7 @@ const known=(value,min,max)=>Number.isSafeInteger(value)&&value>=min&&value<=max
 const tokens=value=>new Set(norm(value).split(/[,;\s]+/u).filter(Boolean));
 function overlap(a,b){const x=tokens(a),y=tokens(b);return x.size&&y.size?[...x].filter(k=>y.has(k)).length/new Set([...x,...y]).size:null;}
 function qualified(id,row,now){
- return publicSearchListing(id,row)&&typeof row.uid==='string'&&row.uid.length>0&&price(row.price)&&
+ return publicSearchListing(id,row)&&typeof row.uid==='string'&&/^[^/]{1,128}$/.test(row.uid)&&price(row.price)&&
  known(row.year,1950,new Date(now).getUTCFullYear()+1)&&known(row.mileage,0,1500000)&&known(row.power,1,2000)&&
  ['new','used'].includes(row.condition)&&['yes','no'].includes(row.accidentStatus)&&
  ['make','model','country','fuel','transmission','body','sellerType'].every(k=>norm(row[k]))&&
@@ -69,7 +69,10 @@ function limbaValueHandler(db,clock=Date.now){
   // Only one bounded quota record per account, covered by existing data export/deletion.
   const quota=db.doc('users/'+uid+'/data/valueQuota');
   await db.runTransaction(async tx=>{
-   const old=await tx.get(quota),window=Math.floor(now/3600000),count=old.get('window')===window?(old.get('count')||0):0;
+   const [old,gate,account]=await tx.getAll(quota,flag.ref,restriction.ref);
+   if(gate.get('limbaValueEnabled')!==true)throw new HttpsError('failed-precondition','Value unavailable.');
+   if(account.get('active')===true)throw new HttpsError('permission-denied','Account restricted.');
+   const window=Math.floor(now/3600000),count=old.get('window')===window?(old.get('count')||0):0;
    if(count>=5)throw new HttpsError('resource-exhausted','Value request limit reached.');
    tx.set(quota,{window,count:count+1});
   });
@@ -78,11 +81,21 @@ function limbaValueHandler(db,clock=Date.now){
    .where('make','==',row.make).where('model','==',row.model).where('country','==',row.country)
    .orderBy('createdAt','desc').orderBy(FieldPath.documentId(),'desc').limit(MAX_SCAN+1).get();
   const candidates=snapshot.docs.slice(0,MAX_SCAN).filter(x=>x.id!==id&&x.get('uid')!==row.uid&&qualified(x.id,x.data(),now)&&comparable(row,x.data()));
-  const checks=candidates.length?await db.getAll(...candidates.map(x=>db.doc('listingModeration/'+x.id))):[];
-  const [latest,latestHold,latestFlag]=await db.getAll(subject.ref,hold.ref,flag.ref);
-  if(latestHold.exists||!publicSearchListing(id,latest.data())||latestFlag.get('limbaValueEnabled')!==true)throw new HttpsError('failed-precondition','Value unavailable.');
+  // Revalidate listing state and seller restrictions before aggregation; no private records leave the server.
+  const rows=[];
+  for(let offset=0;offset<candidates.length;offset+=20){
+   const batch=candidates.slice(offset,offset+20);
+   const checks=await db.getAll(...batch.flatMap(x=>[x.ref,db.doc('listingModeration/'+x.id),db.doc('accountRestrictions/'+x.get('uid'))]));
+   for(let i=0;i<batch.length;i++){
+    const [live,moderation,seller]=checks.slice(i*3,i*3+3);
+    if(!moderation.exists&&seller.get('active')!==true&&live.updateTime?.isEqual(batch[i].updateTime)&&qualified(live.id,live.data(),now))rows.push({id:live.id,row:live.data()});
+   }
+  }
+  const [latest,latestHold,latestFlag,latestRestriction,subjectSeller]=await db.getAll(subject.ref,hold.ref,flag.ref,restriction.ref,db.doc('accountRestrictions/'+row.uid));
+  if(latestRestriction.get('active')===true)throw new HttpsError('permission-denied','Account restricted.');
+  if(subjectSeller.get('active')===true||latestHold.exists||!publicSearchListing(id,latest.data())||latestFlag.get('limbaValueEnabled')!==true)throw new HttpsError('failed-precondition','Value unavailable.');
   if(!latest.updateTime?.isEqual(subject.updateTime))throw new HttpsError('aborted','Listing changed. Retry.');
-  return estimateValue(id,row,candidates.filter((_,i)=>!checks[i].exists).map(x=>({id:x.id,row:x.data()})),now,{truncated:snapshot.size>MAX_SCAN});
+  return estimateValue(id,row,rows,now,{truncated:snapshot.size>MAX_SCAN});
  };
 }
 module.exports={limbaValueHandler,estimateValue,qualified,comparable};

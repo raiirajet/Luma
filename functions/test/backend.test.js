@@ -248,6 +248,8 @@ test('Limba Value excludes private, held, stale, duplicate seller and unsuitable
  await db.doc('listings/demo-fake').set({...subject,uid:'demo',price:1});
  await db.doc('listings/stale').set({...subject,uid:'old',price:1,createdAt:new Date(now-91*86400000)});
  await db.doc('listings/mismatch').set({...subject,uid:'different',fuel:'diesel',price:1});
+ await db.doc('listings/restricted-seller').set({...subject,uid:'restricted-seller',price:1});
+ await db.doc('accountRestrictions/restricted-seller').set({active:true});
  const result=await invoke(req);assert.equal(result.status,'ok');assert.equal(result.count,7);assert.equal(result.lower,11000);assert.equal(result.upper,15000);assert.equal(result.classification,'typical');
  assert.equal(result.source,'limba-asking-prices');assert(!JSON.stringify(result).includes('seller0'));
  for(let i=0;i<3;i++)await invoke(req);
