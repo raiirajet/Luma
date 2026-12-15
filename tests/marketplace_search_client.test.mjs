@@ -41,3 +41,14 @@ scoped.more();pending[2].resolve({items:[],nextCursor:'y'});await flush();
 scoped.more();pending[3].resolve({items:[],nextCursor:'x'});await flush();
 assert(scoped.failed);
 console.log('PASS smart aliases, typo, exact numeric tokens, immutable criteria and cyclic cursors');
+
+import {matchesSmartSpecs,smartSpecNumber} from '../functions/smart-search.mjs';
+assert.equal(smartSpecNumber('12,5',0.1,200),12.5);
+assert.equal(smartSpecNumber('Infinity',0.1,200),null);
+assert.equal(smartSpecNumber('0',0.1,200),null);
+assert(matchesSmartSpecs({equipmentText:'Sitzheizung',batteryCapacityKwh:80,electricRangeKm:420,electricConsumptionKwh100km:17},{equipmentTerm:'Sitzheizung',batteryCapacityFrom:'75',rangeFrom:'400',electricConsumptionTo:'18'}));
+assert(!matchesSmartSpecs({}, {rangeFrom:'400'}));
+assert(!matchesSmartSpecs({electricRangeKm:'420'}, {rangeFrom:'400'}));
+assert(!matchesSmartSpecs({electricRangeKm:399}, {rangeFrom:'400'}));
+assert(!matchesSmartSpecs({consumptionL100km:8}, {consumptionTo:'7'}));
+console.log('PASS Smart technical filters: units, bounds and missing data');
