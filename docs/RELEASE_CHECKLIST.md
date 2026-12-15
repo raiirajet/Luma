@@ -2,7 +2,7 @@
 
 - [x] Gemeinsame Design-Tokens, System-Light-Parität, zentrale native Controls, PWA-Farben und generische Offline-Ansicht im Quellcode umgesetzt.
 - [x] 4/4 neue Node-Tests lokal bestanden; separate Kotlin/JVM-Tokenprüfung erfolgreich (Git-Blob-Abgleich).
-- [ ] Vollständige Android-QA und Web-QA abschliessen; neue JUnit-/Playwright-Tests und PWA-Regressionen prüfen.
+- [x] [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49516836919) und [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49516828827) für die jeweiligen Implementierungs-/Test-Commits erfolgreich; neue JUnit-/Playwright-Tests und PWA-Regressionen in den regulären QA-Abläufen enthalten.
 - [ ] Alle Legacy-Ansichten, Icons, Navigation, WCAG, Screenshots und Geräteprüfung im weiteren Phasenverlauf abschliessen.
 - [Designbericht](LIMBA_3_DESIGN_SYSTEM.md). Version 2.0.3 / Build 28, keine APK, kein Deploy, kein Merge.
 
