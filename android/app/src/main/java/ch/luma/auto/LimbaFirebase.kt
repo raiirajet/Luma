@@ -449,6 +449,27 @@ class LimbaFirebase(private val activity: Activity) {
         }
     }
 
+    fun readVehiclePriceAlert(id:String,done:(JSONObject?,Boolean,Boolean,String?)->Unit) {
+        val uid=auth?.currentUser?.uid ?: return done(null,false,false,"Sign in required")
+        if(!isDocumentId(id))return done(null,false,false,"Listing unavailable")
+        val service=db?:return done(null,false,false,"Firestore unavailable")
+        service.document("users/$uid/favorites/$id").get(Source.SERVER).addOnSuccessListener { favorite ->
+            if(closed||auth?.currentUser?.uid!=uid)return@addOnSuccessListener
+            service.document("marketplaceRelease/v1_9").get(Source.SERVER).addOnSuccessListener { flag ->
+                if(!closed&&auth?.currentUser?.uid==uid)done((favorite.get("priceAlert") as? Map<*,*>)?.let{toJsonValue(it) as JSONObject},favorite.exists(),flag.getBoolean("priceAlertsEnabled")==true&&flag.getBoolean("priceAlertsV2Enabled")==true,null)
+            }.addOnFailureListener{if(!closed&&auth?.currentUser?.uid==uid)done(null,false,false,it.localizedMessage)}
+        }.addOnFailureListener{if(!closed&&auth?.currentUser?.uid==uid)done(null,false,false,it.localizedMessage)}
+    }
+
+    fun saveVehiclePriceAlert(id:String,enabled:Boolean,target:Int?,percent:Int?,availableAgain:Boolean,done:(String?)->Unit) {
+        val uid=auth?.currentUser?.uid?:return done("Sign in required")
+        val data=mutableMapOf<String,Any>("listingId" to id,"enabled" to enabled,"availableAgain" to availableAgain)
+        target?.let{data["targetPrice"]=it};percent?.let{data["minPercent"]=it}
+        val task=callFeature("setVehiclePriceAlert",data)?:return done("Firebase unavailable")
+        task.addOnSuccessListener{if(!closed&&auth?.currentUser?.uid==uid)done(if((it.data as? Map<*,*>)?.get("saved")==true)null else "Price alert unavailable")}
+            .addOnFailureListener{if(!closed&&auth?.currentUser?.uid==uid)done(it.localizedMessage?:"Firebase request failed")}
+    }
+
     fun readPriceAlertPreference(done: (Boolean, Boolean, String?) -> Unit) {
         val uid = auth?.currentUser?.uid ?: return done(false, false, "Sign in required")
         val ref = accountCollection("data")?.document("priceAlerts") ?: return done(false, false, "Firestore unavailable")

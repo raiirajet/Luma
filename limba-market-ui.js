@@ -54,6 +54,16 @@ export function savedSearchKey(item, keys) {
  return JSON.stringify(key);
 }
 
+// Draw only recorded price events, not estimated prices or interpolated dates.
+export function recordedPricePoints(events) {
+ return events.map(e=>({time:e.changedAt?.toMillis?.(),price:e.price})).filter(e=>Number.isFinite(e.time)&&e.time>0&&Number.isSafeInteger(e.price)&&e.price>0).sort((a,b)=>a.time-b.time);
+}
+export function priceChartGeometry(events) {
+ const p=recordedPricePoints(events);if(p.length<2||p[0].time===p.at(-1).time)return null;
+ const low=Math.min(...p.map(e=>e.price)),high=Math.max(...p.map(e=>e.price)),span=high-low;
+ return {low,high,points:p.map(e=>[12+296*(e.time-p[0].time)/(p.at(-1).time-p[0].time),span?100-88*(e.price-low)/span:56])};
+}
+
 export function createLimbaMarketplace(api) {
  const {el, state, h, price, number, L, F, W, X, modal, toast, openAuth, openListing, renderSavedSearches, queueContact} = api;
  let accountStops = [];
@@ -294,7 +304,7 @@ export function createLimbaMarketplace(api) {
   if (!notifications) return;
   target.innerHTML = notifications.length ? notifications.map(item =>
    `<button type="button" class="market-list-row ${item.read ? '' : 'market-unread'}" data-notice="${h(item.id)}">
-    <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.searchName)}</span>
+    <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.kind==='availableAgain'?L('priceAvailableAgain'):item.searchName)}</span>
     <small>${h(dateText(item.createdAt))}</small></button>`).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
   target.onclick = async event => {
    const row = event.target.closest('[data-notice]');
@@ -525,6 +535,31 @@ export function createLimbaMarketplace(api) {
   });
  }
 
+ async function attachVehiclePriceAlert(car) {
+  const target=el('vehiclePriceAlert');const uid=state.user?.uid;
+  if(!target||!canUseAccount()||!state.user.emailVerified||car.uid===uid||car.isDemo||car.isPreview||String(car.id).startsWith('demo-'))return;
+  const m=state.fb.modules,current=()=>target.isConnected&&state.user?.uid===uid;
+  target.textContent=L('loading');
+  try{
+   const [favorite,flag,pref]=await Promise.all([m.getDocFromServer(documentRef('users',uid,'favorites',car.id)),m.getDocFromServer(documentRef('marketplaceRelease','v1_9')),m.getDocFromServer(documentRef('users',uid,'data','priceAlerts'))]);
+   if(!current())return;
+   if(!favorite.exists()){target.textContent=L('priceSaveFirst');return;}
+   const config=favorite.data()?.priceAlert, available=flag.data()?.priceAlertsEnabled===true&&flag.data()?.priceAlertsV2Enabled===true;
+   if(!available&&!config){target.textContent=L('featureUnavailable');return;}
+   target.innerHTML=`<form class="vehicle-price-form"><h4>${h(L('priceAlertVehicle'))}</h4><p>${h(L('priceMasterConsent'))} · ${h(L(pref.data()?.enabled===true?'searchAlertOn':'searchAlertOff'))}</p><label><input type="checkbox" name="enabled" ${config?.enabled?'checked':''}> ${h(L('priceDrop'))}</label><label>${h(L('priceTarget'))}<input name="targetPrice" type="number" min="1" max="999999999" step="1" value="${Number.isSafeInteger(config?.targetPrice)?config.targetPrice:''}"></label><label>${h(L('pricePercent'))}<input name="minPercent" type="number" min="1" max="100" step="1" value="${Number.isSafeInteger(config?.minPercent)?config.minPercent:''}"></label><label><input type="checkbox" name="availableAgain" ${config?.availableAgain?'checked':''}> ${h(L('priceAvailableAgain'))}</label><button class="outline-btn" type="submit">${h(L('priceSaveAlert'))}</button><small role="status"></small></form>`;
+   const form=target.querySelector('form'),fields=form.elements,status=form.querySelector('[role=status]');
+   form.onsubmit=async event=>{
+    event.preventDefault();if(!current()||!form.reportValidity())return;
+    const data={listingId:car.id,enabled:fields.enabled.checked,availableAgain:fields.availableAgain.checked,targetPrice:fields.targetPrice.value===''?null:Number(fields.targetPrice.value),minPercent:fields.minPercent.value===''?null:Number(fields.minPercent.value)};
+    if(!available&&(data.enabled||data.availableAgain)){status.textContent=L('featureUnavailable');return;}
+    const controls=[...form.elements];controls.forEach(x=>x.disabled=true);
+    try{const result=await call('setVehiclePriceAlert',data);if(current())status.textContent=L(result?.saved===true?'priceAlertSaved':'featureUnavailable');}
+    catch{if(current())status.textContent=L('featureUnavailable');}
+    finally{if(current())controls.forEach(x=>x.disabled=false);}
+   };
+  }catch{if(current())target.textContent=L('featureUnavailable');}
+ }
+
  async function loadPrices(car) {
   const target = el('listingPriceHistory');
   if (!target || !state.fb || car.isDemo || car.isPreview) return;
@@ -533,8 +568,10 @@ export function createLimbaMarketplace(api) {
    const results = await m.getDocsFromServer(m.query(collection('listings', car.id, 'priceHistory'),
     m.orderBy('changedAt', 'desc'), m.limit(50)));
    if (!target.isConnected) return;
+   const chart=priceChartGeometry(results.docs.map(doc=>doc.data()));
+   const graph=chart?`<figure class="price-chart"><figcaption>${h(L('priceTrend'))} · ${h(price(chart.low))} – ${h(price(chart.high))}</figcaption><svg viewBox="0 0 320 112" role="img" aria-label="${h(L('priceTrend'))}"><polyline points="${chart.points.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>${chart.points.map(([x,y])=>`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2" fill="currentColor"/>`).join('')}</svg></figure>`:'';
    target.innerHTML = results.empty ? `<p>${h(L('priceHistoryEmpty'))}</p>` :
-    `<ol class="price-history-list">${results.docs.map(doc => {
+    graph+`<ol class="price-history-list">${results.docs.map(doc => {
      const entry = doc.data();
      const delta=Number.isFinite(entry.price)&&Number.isFinite(entry.previousPrice)?entry.price-entry.previousPrice:0;
      const change=delta?` · ${delta>0?'+':'−'}${price(Math.abs(delta))}`:'';
@@ -589,5 +626,5 @@ export function createLimbaMarketplace(api) {
  }
 
  return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
-  toggleAlert, toggleRadarPrice, setRadarInterval, startChat, loadPrices, photoFields, photoSummary, batteryFields, batteryReport};
+  toggleAlert, toggleRadarPrice, setRadarInterval, startChat, loadPrices, attachVehiclePriceAlert, photoFields, photoSummary, batteryFields, batteryReport};
 }

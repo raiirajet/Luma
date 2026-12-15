@@ -94,3 +94,5 @@ test('per-vehicle rules require prior consent, EUR target and percentage togethe
  assert(eligibleAvailability({...before,status:'paused'},after));assert(!eligibleAvailability({...before,status:'paused'},{...after,uid:'other'}));
  assert(!matchesPriceSettings({...jobData,kind:'availableAgain'},null,true));assert(matchesPriceSettings({...jobData,kind:'availableAgain'},{...settings,availableAgain:true},true));
 });
+
+test('chart shows recorded prices at actual chronological offsets only',async()=>{const {priceChartGeometry}=await import('../limba-market-ui.js');assert.equal(priceChartGeometry([]),null);assert.equal(priceChartGeometry([{price:20,changedAt:stamp(5)}]),null);const g=priceChartGeometry([{price:10,changedAt:stamp(100)},{price:30,changedAt:stamp(10)},{price:20,changedAt:stamp(40)},{price:0,changedAt:stamp(80)}]);assert.equal(g.low,10);assert.equal(g.high,30);assert.equal(g.points.length,3);assert.equal(g.points[0][0],12);assert.equal(g.points[2][0],308);assert(g.points[1][0]<160);});

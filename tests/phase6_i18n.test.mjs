@@ -47,3 +47,6 @@ console.log('PASS 5 Radar labels x 14 locales with native/web parity');
 
 for(const locale of Object.keys(native))for(const key of ["radarIntro","radarFrequency","radarImmediate","radarHourly","radarDaily","radarFrequencySaved","pushPriceDrops","pushPriceBody"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log('PASS 8 Radar delivery labels x 14 locales');
+
+for(const locale of Object.keys(native))for(const key of ["priceAlertVehicle","priceTarget","pricePercent","priceAvailableAgain","priceSaveAlert","priceAlertSaved","priceSaveFirst","priceMasterConsent","priceTrend"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS 9 price alert labels x 14 locales');

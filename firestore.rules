@@ -601,7 +601,10 @@ service cloud.firestore {
 
     match /users/{uid}/favorites/{listingId} {
       allow read: if isOwner(uid);
-      allow create, update: if accountCanWrite() && isOwner(uid)
+      allow create: if accountCanWrite() && isOwner(uid)
+        && isValidFavorite(request.resource.data, listingId);
+      // Older clients may refresh plain favorites but must not erase server-owned alert preferences.
+      allow update: if accountCanWrite() && isOwner(uid) && !resource.data.keys().hasAny(['priceAlert'])
         && isValidFavorite(request.resource.data, listingId);
       allow delete: if accountCanWrite() && isOwner(uid);
     }

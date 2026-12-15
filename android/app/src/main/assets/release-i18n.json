@@ -308,7 +308,16 @@
     "radarDaily": "Max. einmal pro Tag",
     "radarFrequencySaved": "Häufigkeit gespeichert",
     "pushPriceDrops": "Push für Preisreduktionen",
-    "pushPriceBody": "Öffne Limba, um eine Preisänderung anzusehen."
+    "pushPriceBody": "Öffne Limba, um eine Preisänderung anzusehen.",
+    "priceAlertVehicle": "Fahrzeug-Preisalarm",
+    "priceTarget": "Zielpreis (EUR, optional)",
+    "pricePercent": "Mindestpreissenkung (%, optional)",
+    "priceAvailableAgain": "Wieder verfügbar",
+    "priceSaveAlert": "Alarm speichern",
+    "priceAlertSaved": "Preisalarm gespeichert",
+    "priceSaveFirst": "Zuerst Fahrzeug in Favoriten speichern.",
+    "priceMasterConsent": "Benötigt zusätzlich globale Preisalarm-Einwilligung. Wenn beide Grenzen gesetzt sind, müssen beide zutreffen.",
+    "priceTrend": "Aufgezeichneter Preisverlauf"
   },
   "en": {
     "messages": "Messages",
@@ -619,7 +628,16 @@
     "radarDaily": "At most once a day",
     "radarFrequencySaved": "Frequency saved",
     "pushPriceDrops": "Price drop push alerts",
-    "pushPriceBody": "Open Limba to view a price update."
+    "pushPriceBody": "Open Limba to view a price update.",
+    "priceAlertVehicle": "Vehicle price alert",
+    "priceTarget": "Target price (EUR, optional)",
+    "pricePercent": "Minimum price reduction (%, optional)",
+    "priceAvailableAgain": "Available again",
+    "priceSaveAlert": "Save alert",
+    "priceAlertSaved": "Price alert saved",
+    "priceSaveFirst": "Save the vehicle to favorites first.",
+    "priceMasterConsent": "Also requires global price alert consent. If both limits are set, both must match.",
+    "priceTrend": "Recorded price trend"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -930,7 +948,16 @@
     "radarDaily": "Maks. një herë në ditë",
     "radarFrequencySaved": "Shpeshtësia u ruajt",
     "pushPriceDrops": "Push për uljet e çmimeve",
-    "pushPriceBody": "Hap Limba për të parë ndryshimin e çmimit."
+    "pushPriceBody": "Hap Limba për të parë ndryshimin e çmimit.",
+    "priceAlertVehicle": "Alarm çmimi për automjetin",
+    "priceTarget": "Çmimi i synuar (EUR, opsional)",
+    "pricePercent": "Ulja minimale (%, opsionale)",
+    "priceAvailableAgain": "Sërish në dispozicion",
+    "priceSaveAlert": "Ruaj alarmin",
+    "priceAlertSaved": "Alarmi u ruajt",
+    "priceSaveFirst": "Ruaje automjetin te të preferuarat.",
+    "priceMasterConsent": "Kërkon edhe pëlqimin e përgjithshëm. Të dy kufijtë e vendosur duhet të plotësohen.",
+    "priceTrend": "Historiku i regjistruar i çmimit"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1186,7 +1213,16 @@
     "radarDaily": "Günde en fazla bir",
     "radarFrequencySaved": "Sıklık kaydedildi",
     "pushPriceDrops": "Fiyat düşüşü push bildirimleri",
-    "pushPriceBody": "Fiyat değişikliğini görmek için Limba’yı aç."
+    "pushPriceBody": "Fiyat değişikliğini görmek için Limba’yı aç.",
+    "priceAlertVehicle": "Araç fiyat alarmı",
+    "priceTarget": "Hedef fiyat (EUR, isteğe bağlı)",
+    "pricePercent": "En düşük indirim (%, isteğe bağlı)",
+    "priceAvailableAgain": "Tekrar mevcut",
+    "priceSaveAlert": "Alarmı kaydet",
+    "priceAlertSaved": "Fiyat alarmı kaydedildi",
+    "priceSaveFirst": "Önce aracı favorilere ekleyin.",
+    "priceMasterConsent": "Genel fiyat alarmı onayı da gerekir. İki sınır girilirse ikisi de sağlanmalıdır.",
+    "priceTrend": "Kaydedilen fiyat geçmişi"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1442,7 +1478,16 @@
     "radarDaily": "Έως μία φορά την ημέρα",
     "radarFrequencySaved": "Η συχνότητα αποθηκεύτηκε",
     "pushPriceDrops": "Push για μειώσεις τιμών",
-    "pushPriceBody": "Άνοιξε το Limba για την αλλαγή τιμής."
+    "pushPriceBody": "Άνοιξε το Limba για την αλλαγή τιμής.",
+    "priceAlertVehicle": "Ειδοποίηση τιμής οχήματος",
+    "priceTarget": "Τιμή στόχος (EUR, προαιρετικά)",
+    "pricePercent": "Ελάχιστη μείωση (%, προαιρετικά)",
+    "priceAvailableAgain": "Ξανά διαθέσιμο",
+    "priceSaveAlert": "Αποθήκευση ειδοποίησης",
+    "priceAlertSaved": "Η ειδοποίηση αποθηκεύτηκε",
+    "priceSaveFirst": "Αποθήκευσε πρώτα το όχημα στα αγαπημένα.",
+    "priceMasterConsent": "Απαιτείται και γενική συγκατάθεση. Αν οριστούν δύο όρια, πρέπει να ισχύουν και τα δύο.",
+    "priceTrend": "Καταγεγραμμένη πορεία τιμής"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1698,7 +1743,16 @@
     "radarDaily": "Najviše jednom dnevno",
     "radarFrequencySaved": "Učestalost sačuvana",
     "pushPriceDrops": "Push za sniženja cena",
-    "pushPriceBody": "Otvori Limba za promenu cene."
+    "pushPriceBody": "Otvori Limba za promenu cene.",
+    "priceAlertVehicle": "Alarm cene vozila",
+    "priceTarget": "Ciljna cena (EUR, opciono)",
+    "pricePercent": "Najmanje sniženje (%, opciono)",
+    "priceAvailableAgain": "Ponovo dostupno",
+    "priceSaveAlert": "Sačuvaj alarm",
+    "priceAlertSaved": "Alarm cene sačuvan",
+    "priceSaveFirst": "Prvo sačuvaj vozilo u omiljene.",
+    "priceMasterConsent": "Potrebna je i opšta saglasnost. Ako su postavljene obe granice, obe moraju važiti.",
+    "priceTrend": "Zabeleženo kretanje cene"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1954,7 +2008,16 @@
     "radarDaily": "Највише једном дневно",
     "radarFrequencySaved": "Учесталост сачувана",
     "pushPriceDrops": "Push за снижења цена",
-    "pushPriceBody": "Отвори Limba за промену цене."
+    "pushPriceBody": "Отвори Limba за промену цене.",
+    "priceAlertVehicle": "Аларм цене возила",
+    "priceTarget": "Циљна цена (EUR, опционо)",
+    "pricePercent": "Најмање снижење (%, опционо)",
+    "priceAvailableAgain": "Поново доступно",
+    "priceSaveAlert": "Сачувај аларм",
+    "priceAlertSaved": "Аларм цене сачуван",
+    "priceSaveFirst": "Прво сачувај возило у омиљене.",
+    "priceMasterConsent": "Потребна је и општа сагласност. Ако су постављене обе границе, обе морају важити.",
+    "priceTrend": "Забележено кретање цене"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2210,7 +2273,16 @@
     "radarDaily": "Največ enkrat na dan",
     "radarFrequencySaved": "Pogostost shranjena",
     "pushPriceDrops": "Potisna obvestila o znižanjih",
-    "pushPriceBody": "Odpri Limba za spremembo cene."
+    "pushPriceBody": "Odpri Limba za spremembo cene.",
+    "priceAlertVehicle": "Cenovni alarm za vozilo",
+    "priceTarget": "Ciljna cena (EUR, neobvezno)",
+    "pricePercent": "Najmanjše znižanje (%, neobvezno)",
+    "priceAvailableAgain": "Znova na voljo",
+    "priceSaveAlert": "Shrani alarm",
+    "priceAlertSaved": "Cenovni alarm shranjen",
+    "priceSaveFirst": "Najprej shrani vozilo med priljubljene.",
+    "priceMasterConsent": "Potrebno je tudi splošno soglasje. Če sta nastavljeni obe meji, morata veljati obe.",
+    "priceTrend": "Zabeležen potek cene"
   },
   "hr": {
     "messages": "Poruke",
@@ -2466,7 +2538,16 @@
     "radarDaily": "Najviše jednom dnevno",
     "radarFrequencySaved": "Učestalost spremljena",
     "pushPriceDrops": "Push za sniženja cijena",
-    "pushPriceBody": "Otvori Limba za promjenu cijene."
+    "pushPriceBody": "Otvori Limba za promjenu cijene.",
+    "priceAlertVehicle": "Alarm cijene vozila",
+    "priceTarget": "Ciljna cijena (EUR, izborno)",
+    "pricePercent": "Najmanje sniženje (%, izborno)",
+    "priceAvailableAgain": "Ponovno dostupno",
+    "priceSaveAlert": "Spremi alarm",
+    "priceAlertSaved": "Alarm cijene spremljen",
+    "priceSaveFirst": "Prvo spremi vozilo u favorite.",
+    "priceMasterConsent": "Potrebna je i opća suglasnost. Ako su postavljene obje granice, obje moraju vrijediti.",
+    "priceTrend": "Zabilježeno kretanje cijene"
   },
   "mk": {
     "messages": "Пораки",
@@ -2722,7 +2803,16 @@
     "radarDaily": "Најмногу еднаш дневно",
     "radarFrequencySaved": "Зачестеноста е зачувана",
     "pushPriceDrops": "Push за намалувања на цени",
-    "pushPriceBody": "Отвори Limba за промена на цената."
+    "pushPriceBody": "Отвори Limba за промена на цената.",
+    "priceAlertVehicle": "Аларм за цена на возило",
+    "priceTarget": "Целна цена (EUR, изборно)",
+    "pricePercent": "Минимално намалување (%, изборно)",
+    "priceAvailableAgain": "Повторно достапно",
+    "priceSaveAlert": "Зачувај аларм",
+    "priceAlertSaved": "Алармот е зачуван",
+    "priceSaveFirst": "Прво зачувај го возилото во омилени.",
+    "priceMasterConsent": "Потребна е и општа согласност. Ако се поставени двете граници, двете мора да важат.",
+    "priceTrend": "Забележано движење на цената"
   },
   "bs": {
     "messages": "Poruke",
@@ -2978,7 +3068,16 @@
     "radarDaily": "Najviše jednom dnevno",
     "radarFrequencySaved": "Učestalost sačuvana",
     "pushPriceDrops": "Push za sniženja cijena",
-    "pushPriceBody": "Otvori Limba za promjenu cijene."
+    "pushPriceBody": "Otvori Limba za promjenu cijene.",
+    "priceAlertVehicle": "Alarm cijene vozila",
+    "priceTarget": "Ciljna cijena (EUR, opcionalno)",
+    "pricePercent": "Najmanje sniženje (%, opcionalno)",
+    "priceAvailableAgain": "Ponovo dostupno",
+    "priceSaveAlert": "Sačuvaj alarm",
+    "priceAlertSaved": "Alarm cijene sačuvan",
+    "priceSaveFirst": "Prvo sačuvaj vozilo u favorite.",
+    "priceMasterConsent": "Potrebna je i opća saglasnost. Ako su postavljene obje granice, obje moraju važiti.",
+    "priceTrend": "Zabilježeno kretanje cijene"
   },
   "cnr": {
     "messages": "Poruke",
@@ -3234,7 +3333,16 @@
     "radarDaily": "Najviše jednom dnevno",
     "radarFrequencySaved": "Učestalost sačuvana",
     "pushPriceDrops": "Push za sniženja cijena",
-    "pushPriceBody": "Otvori Limba za promjenu cijene."
+    "pushPriceBody": "Otvori Limba za promjenu cijene.",
+    "priceAlertVehicle": "Alarm cijene vozila",
+    "priceTarget": "Ciljna cijena (EUR, opcionalno)",
+    "pricePercent": "Najmanje sniženje (%, opcionalno)",
+    "priceAvailableAgain": "Ponovo dostupno",
+    "priceSaveAlert": "Sačuvaj alarm",
+    "priceAlertSaved": "Alarm cijene sačuvan",
+    "priceSaveFirst": "Prvo sačuvaj vozilo u omiljene.",
+    "priceMasterConsent": "Potrebna je i opšta saglasnost. Ako su postavljene obje granice, obje moraju važiti.",
+    "priceTrend": "Zabilježeno kretanje cijene"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3490,7 +3598,16 @@
     "radarDaily": "Най-много веднъж на ден",
     "radarFrequencySaved": "Честотата е запазена",
     "pushPriceDrops": "Push за намаления на цени",
-    "pushPriceBody": "Отвори Limba за промяната на цената."
+    "pushPriceBody": "Отвори Limba за промяната на цената.",
+    "priceAlertVehicle": "Аларма за цена на автомобил",
+    "priceTarget": "Целева цена (EUR, по избор)",
+    "pricePercent": "Минимално намаление (%, по избор)",
+    "priceAvailableAgain": "Отново наличен",
+    "priceSaveAlert": "Запази алармата",
+    "priceAlertSaved": "Алармата е запазена",
+    "priceSaveFirst": "Първо запази автомобила в любими.",
+    "priceMasterConsent": "Нужно е и общо съгласие. Ако са зададени две граници, и двете трябва да са изпълнени.",
+    "priceTrend": "Записана динамика на цената"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3746,6 +3863,15 @@
     "radarDaily": "Cel mult o dată pe zi",
     "radarFrequencySaved": "Frecvența salvată",
     "pushPriceDrops": "Push pentru reduceri de preț",
-    "pushPriceBody": "Deschide Limba pentru modificarea prețului."
+    "pushPriceBody": "Deschide Limba pentru modificarea prețului.",
+    "priceAlertVehicle": "Alertă de preț pentru vehicul",
+    "priceTarget": "Preț țintă (EUR, opțional)",
+    "pricePercent": "Reducere minimă (%, opțional)",
+    "priceAvailableAgain": "Disponibil din nou",
+    "priceSaveAlert": "Salvează alerta",
+    "priceAlertSaved": "Alerta de preț a fost salvată",
+    "priceSaveFirst": "Salvează mai întâi vehiculul la favorite.",
+    "priceMasterConsent": "Este necesar și acordul general. Dacă sunt stabilite ambele limite, ambele trebuie îndeplinite.",
+    "priceTrend": "Evoluția înregistrată a prețului"
   }
 }

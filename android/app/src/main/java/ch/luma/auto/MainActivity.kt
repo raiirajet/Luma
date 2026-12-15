@@ -2472,6 +2472,40 @@ class MainActivity : Activity() {
         java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Locale.forLanguageTag(locale))
             .format(java.util.Date(timestamp)) else ""
 
+    private fun showVehiclePriceAlert(car: JSONObject) {
+        val owner=requireOnlineAccount(verified=true)?.uid?:return
+        val id=car.optString("id")
+        val content=col().apply{pad(this,18,12)}
+        content.addView(text(t("loading"),14f,muted))
+        val dialog=dialogBuilder().setTitle(t("priceAlertVehicle")).setView(ScrollView(this).apply{addView(content)})
+            .setNegativeButton(t("cancel"),null).show()
+        backend.readVehiclePriceAlert(id){config,saved,available,error->
+            if(!dialog.isShowing||cloudUser?.uid!=owner)return@readVehiclePriceAlert
+            content.removeAllViews()
+            if(error!=null||!saved||(!available&&config==null)){
+                content.addView(label(t(if(error!=null||!available&&saved)"featureUnavailable" else "priceSaveFirst")));return@readVehiclePriceAlert
+            }
+            content.addView(label(t("priceMasterConsent")))
+            val enabled=CheckBox(this).apply{text=t("priceDrop");setTextColor(ink);isChecked=config?.optBoolean("enabled")==true}
+            val target=input(config?.optInt("targetPrice",0)?.takeIf{it>0}?.toString().orEmpty(),t("priceTarget"),true)
+            val percent=input(config?.optInt("minPercent",0)?.takeIf{it>0}?.toString().orEmpty(),t("pricePercent"),true)
+            val again=CheckBox(this).apply{text=t("priceAvailableAgain");setTextColor(ink);isChecked=config?.optBoolean("availableAgain")==true}
+            content.addView(enabled);content.addView(label(t("priceTarget")));content.addView(target);content.addView(label(t("pricePercent")));content.addView(percent);content.addView(again)
+            lateinit var save:TextView
+            save=btn(t("priceSaveAlert"),true){
+                val raw=target.text.toString().trim();val pct=percent.text.toString().trim()
+                val price=raw.toIntOrNull();val reduction=pct.toIntOrNull()
+                if(cloudUser?.uid!=owner||!dialog.isShowing)return@btn
+                if((raw.isNotEmpty()&&(price==null||price !in 1..999999999))||(pct.isNotEmpty()&&(reduction==null||reduction !in 1..100))){toast(t("filterInvalid"));return@btn}
+                if(!available&&(enabled.isChecked||again.isChecked)){toast(t("featureUnavailable"));return@btn}
+                save.isEnabled=false
+                backend.saveVehiclePriceAlert(id,enabled.isChecked,price,reduction,again.isChecked){failure->
+                    if(cloudUser?.uid==owner&&dialog.isShowing){save.isEnabled=true;toast(t(if(failure==null)"priceAlertSaved" else "featureUnavailable"));if(failure==null)dialog.dismiss()}
+                }
+            };content.addView(save)
+        }
+    }
+
     private fun showPriceHistory(car: JSONObject) {
         val content = col().apply { pad(this, 18, 12) }
         content.addView(text(t("loading"), 14f, muted))
@@ -2482,6 +2516,20 @@ class MainActivity : Activity() {
             content.removeAllViews()
             if (error != null || events.isEmpty()) {
                 content.addView(text(t(if (error != null) "featureUnavailable" else "priceHistoryEmpty"), 14f, muted))
+            }
+            val points=events.mapNotNull{e->val time=e.optLong("changedAt");val value=e.optLong("price");if(time>0&&value in 1..999999999L)time to value else null}.sortedBy{it.first}
+            if(points.size>=2&&points.first().first<points.last().first){
+                val low=points.minOf{it.second};val high=points.maxOf{it.second}
+                content.addView(label(t("priceTrend")+" · "+euro(low.toInt())+" – "+euro(high.toInt())))
+                content.addView(object:View(this){
+                    init{contentDescription=t("priceTrend");importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES}
+                    override fun onDraw(canvas:android.graphics.Canvas){
+                        super.onDraw(canvas);val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=orange;strokeWidth=px(2).toFloat()}
+                        val margin=px(10).toFloat();val dx=(width-2*margin).coerceAtLeast(1f);val dy=(height-2*margin).coerceAtLeast(1f)
+                        val span=high-low;var last:Pair<Float,Float>?=null
+                        for((time,value)in points){val x=margin+dx*((time-points.first().first).toDouble()/(points.last().first-points.first().first)).toFloat();val y=if(span==0L)height/2f else margin+dy*(1-((value-low).toDouble()/span).toFloat());last?.let{canvas.drawLine(it.first,it.second,x,y,paint)};canvas.drawCircle(x,y,px(2).toFloat(),paint);last=x to y}
+                    }
+                },lp(-1,120))
             }
             for (event in events) {
                 content.addView(text(shortDate(event.optLong("changedAt")), 12f, muted))
@@ -2549,7 +2597,7 @@ class MainActivity : Activity() {
                     pad(this, 14, 12)
                 }
                 panel.addView(text(title, 17f, ink, true))
-                val notice = if (item.optString("kind") == "priceDrop") "${t("priceDrop")}: ${euro(item.optInt("previousPrice"))} → ${euro(item.optInt("price"))}" else item.optString("searchName")
+                val notice = if (item.optString("kind") == "priceDrop") "${t("priceDrop")}: ${euro(item.optInt("previousPrice"))} → ${euro(item.optInt("price"))}" else if(item.optString("kind")=="availableAgain") t("priceAvailableAgain") else item.optString("searchName")
                 panel.addView(text(listOf(notice, shortDate(item.optLong("createdAt")))
                     .filter { it.isNotBlank() }.joinToString(" · "), 13f, muted))
                 panel.addView(space(8))
@@ -3465,7 +3513,10 @@ class MainActivity : Activity() {
             t("accidentCar") to t(when(value("accidentStatus")){"yes"->"accidentYes";"no"->"accidentNo";else->"accidentUnknown"}),
             t("conditionShort") to value("conditionNote")))
         showVehiclePassport(history,car,selectPhoto,includeBattery=false)
-        if(live && backend.ready) history.addView(btn(t("priceHistory"),false){showPriceHistory(car)})
+        if(live && backend.ready) {
+            history.addView(btn(t("priceHistory"),false){showPriceHistory(car)})
+            if(cloudUser?.isEmailVerified==true && car.optString("uid")!=cloudUser?.uid) history.addView(btn(t("priceAlertVehicle"),false){showVehiclePriceAlert(car)})
+        }
         val description = section(t("vehicleDescription"))
         description.addView(text(value("description").ifBlank { t("noInfo") },14f,ink))
         val sellerPanel = section(t("detailSeller"))
