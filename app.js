@@ -1108,6 +1108,7 @@ function openPreviewAuth(){
 let sellCatalogChooser=null;
 // Re-encode live uploads instead of forwarding source EXIF/GPS metadata.
 async function sanitizedListingPhoto(file,operation='none'){
+ if(!file||file.size<1||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Invalid source photo');
  const bitmap=await createImageBitmap(file);
  try{
   if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error('Invalid image dimensions');
@@ -1208,7 +1209,7 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
     for(const [operation,key] of [['rotate','photoRotate'],['crop','photoCrop']])action(L(key),L(key),false,async()=>{
      if(operation==='crop'&&!window.confirm(L(key)+'?'))return;
      const controls=[...actions.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
-     try{const blob=await sanitizedListingPhoto(source,operation);if(!row.isConnected||selected[index]!==source)return;
+     try{const blob=await sanitizedListingPhoto(source,operation);if(!row.isConnected||selected[index]!==source||row.closest('[inert], [hidden]')){controls.forEach((b,i)=>b.disabled=i===0&&index===0||i===1&&index===selected.length-1);return;}
       const edited=new File([blob],source.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
       snapshot();captions.set(edited,captions.get(source));const next=[...selected];next[index]=edited;apply(next);
      }catch{if(row.isConnected){quality.textContent=L('photoProcessingFailed');controls.forEach((b,i)=>b.disabled=i===0&&index===0||i===1&&index===selected.length-1);}}
@@ -1223,11 +1224,11 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
   }
   function chooseFiles(multiple,onFiles){
    const picker=document.createElement('input');picker.type='file';picker.accept=photos.accept;picker.multiple=multiple;
-   picker.addEventListener('change',()=>{if(form.isConnected)onFiles([...picker.files]);},{once:true});picker.click();
+   picker.addEventListener('change',()=>{if(form.isConnected&&!photoFields.closest('[inert], [hidden]'))onFiles([...picker.files]);},{once:true});picker.click();
   }
   function apply(next){
    if(!form.isConnected)return;
-   if(next.length>limit){form.querySelector('#sellNote').textContent=T('fileError');return;}
+   if(next.length>limit||next.some(file=>file.size<1||file.size>(limit===1?800000:5*1024*1024)||!['image/jpeg','image/png','image/webp'].includes(file.type))){form.querySelector('#sellNote').textContent=T('fileError');return;}
    snapshot();
    try{const transfer=new DataTransfer();next.forEach(file=>transfer.items.add(file));photos.files=transfer.files;}
    catch{form.querySelector('#sellNote').textContent=L('featureUnavailable');return;}
@@ -1235,7 +1236,14 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
    photos.setCustomValidity('');renderSelection();
   }
   photos.addEventListener('change',()=>{
-   snapshot();selected=Array.from(photos.files||[]);for(const file of captions.keys())if(!selected.includes(file))captions.delete(file);renderSelection();
+   const incoming=Array.from(photos.files||[]);
+   const invalid=incoming.length>limit||incoming.some(file=>file.size<1||file.size>(limit===1?800000:5*1024*1024)||!['image/jpeg','image/png','image/webp'].includes(file.type));
+   if(invalid){
+    try{const transfer=new DataTransfer();selected.forEach(file=>transfer.items.add(file));photos.files=transfer.files;}
+    catch{photos.value='';selected=[];captions.clear();renderSelection();}
+    form.querySelector('#sellNote').textContent=T('fileError');return;
+   }
+   snapshot();selected=incoming;for(const file of captions.keys())if(!selected.includes(file))captions.delete(file);renderSelection();
   });
   photoFields.addEventListener('dragover',event=>{if(event.dataTransfer?.types.includes('Files'))event.preventDefault();});
   photoFields.addEventListener('drop',event=>{if(!event.dataTransfer?.files.length)return;event.preventDefault();apply([...selected,...event.dataTransfer.files]);});
