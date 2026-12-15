@@ -1,8 +1,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {parseSearch,selectedFilters,publicFacts,modelProposal,reserve}=require('./limba-ai');
-test('explicit limits and unsupported drivetrain',()=>{
- assert.deepEqual(parseSearch("sportlicher SUV mit Allrad, maximal 80'000 km, unter 35'000 Euro"),{body:'suv',mileageTo:'80000',priceTo:'35000'});
+test('explicit limits and seller-equipment drivetrain token',()=>{
+ assert.deepEqual(parseSearch("sportlicher SUV mit Allrad, maximal 80'000 km, unter 35'000 Euro"),{body:'suv',mileageTo:'80000',priceTo:'35000',equipmentTerm:'Allrad'});
  assert.deepEqual(parseSearch('BMW or Audi'),{});
  assert.deepEqual(parseSearch('phone 123456789'),{});
  assert.deepEqual(parseSearch('under 35000 EUR diesel automatic'),{fuel:'diesel',transmission:'automatic',priceTo:'35000'});
@@ -47,4 +47,12 @@ test('fact questions select only recognized data, never guess missing facts',()=
  assert.deepEqual(questionFields('What is the warranty?'),['warrantyStatus']);
  assert.deepEqual(questionFields('Ποια είναι η τιμή;'),['price']);
  assert.deepEqual(questionFields('tell me something new'),[]);
+});
+
+test('technical filters preserve explicit units and do not infer vague efficiency',()=>{
+ assert.deepEqual(parseSearch('SUV maximal 6,5 l/100 km mindestens 150 PS unter 35000 EUR'),{body:'suv',priceTo:'35000',consumptionTo:'6.5',powerFrom:'150'});
+ assert.deepEqual(parseSearch('electric at least 65 kWh under 19 kWh/100 km'),{fuel:'electric',batteryCapacityFrom:'65',electricConsumptionTo:'19'});
+ assert.deepEqual(parseSearch('SUV niedriger Verbrauch'),{body:'suv'});
+ assert.deepEqual(parseSearch('без дизел'),{});
+ assert.deepEqual(parseSearch('автоматик до 30000 eur'),{transmission:'automatic',priceTo:'30000'});
 });

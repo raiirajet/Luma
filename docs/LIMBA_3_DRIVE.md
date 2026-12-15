@@ -9,3 +9,7 @@
 
 
 - Web-Zwischenläufe 49609117620 (doppelte Testvariable) und 49609612058 (IDs als Objekte behandelt) korrigiert; Deck nutzt direkt IDs, Duplikate und entfernte Inserate ausgeschlossen. Android/Firebase des Kernstands 568ecce grün. Kontowechsel schliesst Drive-Einstellungen; Undo stellt nur den betroffenen Historieneintrag wieder her. Abschluss-QA ausstehend.
+
+### Nachtrag 2.8 – KI und Regression
+
+Limba AI erkennt zusätzlich ausdrückliche Leistungs-, Hubraum-, Batterie- und Verbrauchsgrenzen mit Einheiten sowie erkannte Allrad-Begriffe ausschliesslich als Verkäufer-Ausstattungstextfilter (kein verifiziertes Antriebsfeld). Mehrsprachige Alias-/Negationsbehandlung ergänzt; keine freie Interpretation oder externe Aktivierung. Explizite Filter dürfen durch das externe Modell nicht stillschweigend entfernt werden. Drive-UI-Browserfixture und Datenschutzexport/-Löschantrag-Regression ergänzt. Empfehlungen aus geladenen Daten, keine vollständige Marktabdeckung; bezahlte Platzierungen nicht implementiert/aktiviert. Abschluss-CI gesondert prüfen.

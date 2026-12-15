@@ -1601,10 +1601,11 @@ class MainActivity : Activity() {
 
     private fun openCard(car: JSONObject) {
         val from = screen
+        val owner = cloudUser?.uid
         val id = car.optString("id")
         if (backend.ready && from in listOf("home", "discover", "swipe", "performance", "favorites")) {
             backend.fetchServerListing(id) { fresh, _ ->
-                if (isDestroyed || screen != from) return@fetchServerListing
+                if (isDestroyed || screen != from || cloudUser?.uid != owner) return@fetchServerListing
                 if (fresh?.optString("status") != "active") toast(t("listingUnavailable"))
                 else { activePreviewCar = fresh; openDetails(from) }
             }
@@ -3451,7 +3452,7 @@ class MainActivity : Activity() {
                         if(selected=="search"){
                             line(translated("aiPartial"));line(translated("aiSample"))
                             val filters=data.optJSONObject("filters")?:JSONObject()
-                            val allowed=setOf("body","fuel","transmission","make","priceFrom","priceTo","mileageFrom","mileageTo")
+                            val allowed=setOf("body","fuel","transmission","make","priceFrom","priceTo","mileageFrom","mileageTo","equipmentTerm","consumptionTo","electricConsumptionTo","batteryCapacityFrom","powerFrom","powerTo","capacityFrom","capacityTo")
                             if(filters.keys().asSequence().any{it !in allowed||filters.opt(it) !is String}){line(t("featureUnavailable"));return@runLimbaAi}
                             for(key in filters.keys())line(translated(key)+": "+filters.optString(key))
                             if(filters.length()>0)result.addView(btn(translated("aiApply"),false){if(current()){useSearchFilters(filters);persistSearchState();dialog.dismiss();navigate("home")}})

@@ -93,6 +93,7 @@ jobs:
             tests/web_storage_smoke.py \
             tests/web_privacy_smoke.py \
             tests/web_comparison_smoke.py \
+            tests/web_drive_smoke.py \
             tests/web_photo_order_smoke.py \
             tests/web_release199_smoke.py \
             tests/web_release201_smoke.py \

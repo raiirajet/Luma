@@ -16,7 +16,7 @@ with sync_playwright() as p:
         page.add_script_tag(content=module+'''
         const state={locale:'de',user:{uid:'alice'}}; const calls=[];
         const el=id=>document.getElementById(id);const modal=html=>el('modal').innerHTML=html;
-        let comparison=['v1','v2'];const ui=createPrivacyUI({state,el,modal,toast:()=>{},openAuth:()=>{},localComparison:()=>comparison,clearLocalComparison:()=>{comparison=[];return true},call:async(name,data)=>{
+        let comparison=['v1','v2'];let drive={favorites:true,searches:false,swipes:true,history:[{id:'v1',kind:'skip',at:1700000000000}]};const ui=createPrivacyUI({state,el,modal,toast:()=>{},openAuth:()=>{},localComparison:()=>comparison,clearLocalComparison:()=>{comparison=[];return true},localDrive:()=>drive,clearLocalDrive:()=>{drive={};},call:async(name,data)=>{
           calls.push([name,data]);
           if(name==='getDeletionStatus')return {status:'none'};
           if(name==='getPrivacyRoles')return {moderator:false,privacyAdmin:false};
@@ -29,11 +29,12 @@ with sync_playwright() as p:
         assert page.locator('#privacyAdminPanel [data-queue]').count()==0
         with page.expect_download() as download:
             page.locator('#privacyExport').click()
-        payload=json.loads(Path(download.value.path()).read_text());assert payload['data']['account'][0]['id']=='alice';assert payload['data']['localComparisonIds']==['v1','v2']
+        payload=json.loads(Path(download.value.path()).read_text());assert payload['data']['account'][0]['id']=='alice';assert payload['data']['localComparisonIds']==['v1','v2'];assert payload['data']['localDrivePreferences']['history'][0]['id']=='v1'
         page.once('dialog',lambda dialog:dialog.accept());page.locator('#privacyDelete').click()
         page.locator('#privacyStatus').get_by_text('Eingegangen').wait_for()
         assert page.evaluate("calls.some(([n,d])=>n==='requestAccountDeletion'&&d.confirm==='DELETE_ACCOUNT')")
         assert page.evaluate('comparison.length')==0
+        assert page.evaluate('Object.keys(drive).length')==0
         assert not errors,errors
         print(f'PASS privacy UI mock export/download and deletion request {width}x{height}')
         page.close()

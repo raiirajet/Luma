@@ -11,12 +11,36 @@ const alias = {
 };
 const makes={vw:'Volkswagen',volkswagen:'Volkswagen',audi:'Audi',bmw:'BMW',mercedes:'Mercedes-Benz',toyota:'Toyota',skoda:'Škoda','škoda':'Škoda',seat:'SEAT',ford:'Ford',opel:'Opel',renault:'Renault',peugeot:'Peugeot',fiat:'Fiat',hyundai:'Hyundai',kia:'Kia',nissan:'Nissan',tesla:'Tesla',byd:'BYD',volvo:'Volvo',honda:'Honda',mazda:'Mazda',dacia:'Dacia',porsche:'Porsche'};
 const rangeBounds={priceTo:999999999,mileageTo:1500000,priceFrom:999999999,mileageFrom:1500000};
+const moreAliases={
+ body:{limuzina:'sedan',лимузина:'sedan',комби:'wagon',κουπέ:'coupe',kabriolet:'coupe',хечбек:'hatchback',хэтчбек:'hatchback',hecbek:'hatchback'},
+ fuel:{nafta:'diesel',dizell:'diesel',πετρέλαιο:'diesel',дизелов:'diesel',benzine:'petrol',бензинов:'petrol',βενζίνη:'petrol',električni:'electric',elektricni:'electric',elektrikë:'electric',електричен:'electric',ηλεκτρικό:'electric',electrică:'electric',hibridni:'hybrid',хибриден:'hybrid',υβριδικό:'hybrid'},
+ transmission:{automatikë:'automatic',automatikas:'automatic',automată:'automatic',automata:'automatic',автоматична:'automatic',аутоматик:'automatic',автоматско:'automatic',automatico:'automatic',χειροκίνητο:'manual',manuală:'manual',ручни:'manual',рачен:'manual',ръчна:'manual',manuelni:'manual'}
+};
+const positiveTerms={equipmentTerm:{allrad:'Allrad',awd:'AWD',4x4:'4x4',quattro:'quattro',xdrive:'xDrive',4matic:'4MATIC'}};
+function technicalFilters(lower){
+ // Explicit limit and unit required. Decimal consumption is not a price; no vague low-consumption inference.
+ const candidates={};
+ const pattern=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(kwh\s*\/\s*100\s*km|l\s*\/\s*100\s*km|kwh|ps|hp|cm³|ccm|cc)(?=$|[^\p{L}\p{N}])/giu;
+ for(const m of lower.matchAll(pattern)){
+  const v=Number(m[2].replace(',','.')),unit=m[3].replace(/\s/g,'');
+  const min=/^(min|mindestens|ab$|at least|from|en az|от$|de la)/u.test(m[1]);
+  let key,lo,hi;
+  if(unit==='l/100km'&&!min){key='consumptionTo';lo=.1;hi=100;}
+  else if(unit==='kwh/100km'&&!min){key='electricConsumptionTo';lo=.1;hi=200;}
+  else if(unit==='kwh'&&min){key='batteryCapacityFrom';lo=.1;hi=500;}
+  else if(['ps','hp'].includes(unit)){key=min?'powerFrom':'powerTo';lo=1;hi=2000;if(!Number.isInteger(v))continue;}
+  else if(['cm³','ccm','cc'].includes(unit)){key=min?'capacityFrom':'capacityTo';lo=1;hi=12000;if(!Number.isInteger(v))continue;}
+  if(key&&Number.isFinite(v)&&v>=lo&&v<=hi){if(!candidates[key])candidates[key]=new Set();candidates[key].add(String(v));}
+ }
+ return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));
+}
 function parseSearch(text){
  const lower=text.normalize('NFKC').toLowerCase();
  const words=lower.match(/[\p{L}\p{N}]+/gu)||[];
  const filters={};
  for(const [field,values] of Object.entries(alias)){
-  const matched=[...new Set(words.filter(w=>Object.hasOwn(values,w)).map(w=>values[w]))];
+  const options={...values,...moreAliases[field]};
+  const matched=[...new Set(words.filter(w=>Object.hasOwn(options,w)).map(w=>options[w]))];
   if(matched.length===1)filters[field]=matched[0];
  }
  const brands=[...new Set(words.filter(w=>Object.hasOwn(makes,w)).map(w=>makes[w]))];
@@ -32,9 +56,13 @@ function parseSearch(text){
   }
  }
  for(const [key,values] of Object.entries(candidates))if(values.size===1)filters[key]=[...values][0];
- for(const prefix of ['price','mileage'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){delete filters[prefix+'From'];delete filters[prefix+'To'];}
+ Object.assign(filters,technicalFilters(lower));
+ // Drivetrain is not a verified field. A recognized token is an equipment-text filter only.
+ const equipment=[...new Set(words.filter(w=>Object.hasOwn(positiveTerms.equipmentTerm,w)).map(w=>positiveTerms.equipmentTerm[w]))];
+ if(equipment.length===1)filters.equipmentTerm=equipment[0];
+ for(const prefix of ['price','mileage','power','capacity'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){delete filters[prefix+'From'];delete filters[prefix+'To'];}
  // Negation/alternative logic is not understood: decline rather than invert a constraint.
- if(/\b(?:nicht|kein(?:e|en)?|ohne|not|without|except|no|or|oder|sans|bez|ili|ne|degil)\b/iu.test(lower))return {};
+ if(words.some(w=>['nicht','kein','keine','keinen','ohne','not','without','except','no','or','oder','sans','bez','ili','ne','degil','değil','нет','без','или','не','χωρίς','ή','fără','sau','pa','ose'].includes(w)))return {};
  return filters;
 }
 function selectedFilters(candidates,result){

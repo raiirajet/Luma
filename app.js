@@ -459,7 +459,7 @@ function openLimbaAi(listingId=null){
    p(txt('aiSource'));if(selected==='search'){
     p(txt('aiPartial'));p(txt('aiSample'));
     const filters=normalizeStoredSearch({filters:data.filters}).filters;
-    const known=['body','fuel','transmission','make','priceFrom','priceTo','mileageFrom','mileageTo'];
+    const known=['body','fuel','transmission','make','priceFrom','priceTo','mileageFrom','mileageTo','equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','powerFrom','powerTo','capacityFrom','capacityTo'];
     if(!data.filters||Object.keys(data.filters).some(k=>!known.includes(k)||typeof data.filters[k]!=='string'||filters[k]!==data.filters[k]))throw Error('invalid filters');
     for(const key of known)if(filters[key])p((L(key)!==key?L(key):T(key))+' : '+filters[key]);
     if(Object.keys(data.filters).length){
@@ -718,7 +718,7 @@ function driveOwner(){return state.user?.uid&&!state.user.isPreview?state.user.u
 function drivePrefs(uid=driveOwner()){const raw=uid?restore('user:'+uid+':drivePreferences',{}):{};const clean=normalizeDrivePrefs(raw);if(uid&&JSON.stringify(raw.history||[])!==JSON.stringify(clean.history))persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',clean);return clean;}
 function activeDrivePrefs(){return driveEnabled?drivePrefs():normalizeDrivePrefs({});}
 function storeDrivePrefs(uid,prefs){if(!uid||driveOwner()!==uid)return false;return persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',normalizeDrivePrefs(prefs));}
-function resetDriveSession(){driveOrder=[];driveUndo=[];driveCurrentId=null;driveContext='';state.swipeIndex=0;advanceSwipeAfterPage=false;}
+function resetDriveSession(){driveOrder=[];driveUndo=[];driveRows=new Map();driveCurrentId=null;driveContext='';state.swipeIndex=0;advanceSwipeAfterPage=false;}
 function recordDrive(car,kind){const uid=driveOwner();if(!uid||!driveEnabled)return;const p=drivePrefs(uid);if(p.swipes&&driveReal(car))storeDrivePrefs(uid,driveRecord(p,car,kind));}
 function rankDrive(pool){return driveRank(pool,{prefs:activeDrivePrefs(),favorites:state.favorites,searches:state.searches,references:[...favoriteCars.values(),...pool]});}
 function driveCandidates(){
@@ -977,7 +977,7 @@ async function openListing(id,{guard=()=>true,fromHistory=false,focusSpecs=false
  try{
   const listing=await fetchListing(id,{fresh:fresh||!offlinePreview});
   if(!guard())return;
-  if(!listing||(state.view==='dashboard'&&(listing.status!=='active'||isDemo(listing))))throw Error('Listing unavailable');
+  if(!listing||((state.view==='dashboard'||(state.view==='swipe'&&driveEnabled&&!offlinePreview))&&(listing.status!=='active'||isDemo(listing))))throw Error('Listing unavailable');
   recordDrive(listing,state.view==='swipe'?'interest':'view');
   if(dashboardPersonal()&&!isDemo(listing)&&listing.status==='active'){dashboardRecent=[id,...dashboardRecent.filter(v=>v!==id)].slice(0,20);renderDashboard();}
   showDetails(id,{fromHistory,listing,focusSpecs});
