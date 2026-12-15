@@ -144,6 +144,8 @@ class MainActivity : Activity() {
     private var searchKey = ""
     private var searchGeneration = 0
     private var searchLoading = false
+    private var legacySearchFailure = false
+    private val expandedFilterGroups = mutableSetOf("filterGroupVehicle","filterGroupPrice","filterGroupEngine","filterGroupEfficiency")
     private var searchFailure = false
     private var searchCursor: String? = null
     private val seenSearchCursors = mutableSetOf<String>()
@@ -574,9 +576,10 @@ class MainActivity : Activity() {
                     render()
                 } else backend.watchPublic({ cars ->
                     listingsLoaded = true
+                    legacySearchFailure=false
                     cloudCars.clear();cloudCars.addAll(cars)
                     if (screen in listOf("home", "discover", "favorites", "performance", "swipe")) render()
-                }, { error -> listingsLoaded = true; toast(error); render() })
+                }, { error -> listingsLoaded = true; legacySearchFailure=true; toast(error); render() })
             }
         }
         render()
@@ -1366,7 +1369,7 @@ class MainActivity : Activity() {
             applySearch()
         })
         form.addView(space(8))
-        form.addView(iconText(R.drawable.limba_filter, t("moreFilters"), {
+        form.addView(iconText(R.drawable.limba_filter, "${t("moreFilters")} (${activeSearchFilterCount()})", {
             captureFields(); showAdvanced()
         }))
         if (listingSearchEnabled) {
@@ -1381,7 +1384,7 @@ class MainActivity : Activity() {
             })
         }
         val actions = row()
-        actions.addView(btn(t("resetFilters"), false) { clearFilters(); applySearch() }, LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(btn(t("resetFilters"), false) { clearFilters(); activeCountry.clear(); persistSearchCountries(); applySearch() }, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(spaceHorizontal(8))
         actions.addView(btn(t("saveSearch"), false) { captureFields(); saveSearch() }, LinearLayout.LayoutParams(0, -2, 1f))
         form.addView(space(8)); form.addView(actions)
@@ -1400,7 +1403,11 @@ class MainActivity : Activity() {
             controls.addView(btn(t("sortListings"), false) { captureFields(); chooseListingSort() }, lp(-2, -2))
             results.addView(controls)
             results.addView(space(5))
-            if (total > 0) results.addView(text("$total ${if (searchCursor != null || (!listingSearchEnabled && cloudCars.size >= 300)) permissionText("Fahrzeuge geladen", "vehicles loaded") else t("searchResultCount")}", 12f, orange, true))
+            val incomplete=searchLoading||searchFailure||!listingsLoaded||legacySearchFailure||searchCursor!=null||(!listingSearchEnabled&&cloudCars.size>=300)
+            val invalid=!validSearchFilterRanges(searchFilters())
+            if (!invalid&&(total>0||!incomplete)) results.addView(text("$total ${t(if(incomplete) "loadedResults" else "searchResultCount")}",12f,orange,true).apply { accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE })
+            if(invalid) results.addView(text(t("filterInvalid"),14f,muted))
+            results.addView(text("${t("activeFilters")} (${activeSearchFilterCount()})",13f,muted,true))
             if (!listingSearchEnabled && cloudCars.size >= 300) results.addView(text(permissionText("Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.", "Limited legacy search – more vehicles may exist."), 12f, muted))
             val sellerSegments = row()
             for ((value, label) in listOf("" to "allSeller", "privateSeller" to "privateSeller", "dealer" to "dealer")) {
@@ -1426,6 +1433,9 @@ class MainActivity : Activity() {
             when {
                 searchLoading -> results.addView(text(t("loading"), 14f, muted))
                 searchFailure -> results.addView(btn(t("retrySearch"), false) { resetSearchPage(); applySearch() })
+                legacySearchFailure -> results.addView(text(t("searchLoadError"),14f,muted))
+                invalid -> Unit
+                !listingSearchEnabled && cloudCars.size>=300 -> Unit
                 searchCursor != null -> results.addView(btn(t("loadMoreResults"), false) { refreshServerSearch(true, searchCursor) })
                 total == 0 -> {
                     emptyState(results, t("emptyCars"))
@@ -1467,6 +1477,7 @@ class MainActivity : Activity() {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         handler.removeCallbacks(applyLocal)
+                        captureFields(); persistSearchState()
                         if (listingSearchEnabled) { resetSearchPage(); searchLoading = true; refreshResults() }
                         handler.postDelayed(applyLocal, 300)
                     }
@@ -1652,6 +1663,7 @@ class MainActivity : Activity() {
 
     private fun refreshServerSearch(force: Boolean = false, cursor: String? = null) {
         if (!listingSearchEnabled) return
+        if(!validSearchFilterRanges(searchFilters())) { resetSearchPage(); redrawSearchResults?.invoke(); return }
         val filters = searchFilters().mapValues { (key, value) -> value.trim().take(searchFilterLengths.getValue(key)) }
         val radius = searchPlace?.let { LimbaRadius(it.id, radiusKm) }
         val key = listOf(filters, activeCountry.sorted(), sortOrder, radius).toString()
@@ -1697,6 +1709,7 @@ class MainActivity : Activity() {
         renderHome()
     }
 
+    private fun activeSearchFilterCount()=searchFilters().values.count{it.isNotBlank()}+activeCountry.size+(if(searchPlace!=null)1 else 0)
     private fun showFilterChips(parent: LinearLayout) {
         val chips = row().apply { setPadding(0, px(8), 0, px(4)) }
         fun chip(caption: String, value: String, clear: () -> Unit) {
@@ -1704,7 +1717,7 @@ class MainActivity : Activity() {
             val title = "$caption · $value"
             chips.addView(btn("$title ×", false) { clear(); applySearch() }.apply {
                 contentDescription = "${t("removeFilter")} · $title"
-            }, lp(-2, 46))
+            }, lp(-2, 48))
             chips.addView(spaceHorizontal(6))
         }
         chip(t("make"), make) { make = ""; model = "" }
@@ -1727,6 +1740,7 @@ class MainActivity : Activity() {
         chip(t("transmission"), t(transmission)) { transmission = "" }
         chip(t("body"), t(body)) { body = "" }
         chip(t("sellerType"), t(sellerFilter)) { sellerFilter = "" }
+        for(code in activeCountry.toList().sorted())chip(t("filterCountry"),countryName(code)){activeCountry.remove(code);persistSearchCountries()}
         searchPlace?.let { chip(t("radiusSearch"), "${it.name} · $radiusKm km") { searchPlace = null } }
         if (chips.childCount == 0) return
         parent.addView(HorizontalScrollView(this).apply {
@@ -2010,34 +2024,50 @@ class MainActivity : Activity() {
 
     private fun showAdvanced() {
         val panel=col().apply{setPadding(px(15),px(5),px(15),px(15))}
+        fun group(key:String):LinearLayout {
+            val shell=col(paper).apply{background=c(paper,16,border);pad(this,10,6)}
+            val inner=col().apply{visibility=if(key in expandedFilterGroups)View.VISIBLE else View.GONE}
+            lateinit var header:TextView
+            fun update(){val open=inner.visibility==View.VISIBLE;header.text=(if(open)"▾ " else "▸ ")+t(key);header.contentDescription=header.text}
+            header=btn(t(key),false){if(inner.visibility==View.VISIBLE){inner.visibility=View.GONE;expandedFilterGroups.remove(key)}else{inner.visibility=View.VISIBLE;expandedFilterGroups.add(key)};update()}
+            update();shell.addView(header,lp(-1,-2));shell.addView(inner);panel.addView(shell);panel.addView(space(8));return inner
+        }
+        val vehicleGroup=group("filterGroupVehicle");val priceGroup=group("filterGroupPrice");val engineGroup=group("filterGroupEngine")
         var fuelDraft=fuel;var transDraft=transmission;var bodyDraft=body;var sellerDraft=sellerFilter
-        picker(panel,t("fuel"),listOf("" to t("allFuel"),"petrol" to t("petrol"),"diesel" to t("diesel"),"hybrid" to t("hybrid"),"electric" to t("electric")),fuelDraft){fuelDraft=it}
-        picker(panel,t("transmission"),listOf("" to t("allTransmission"),"automatic" to t("automatic"),"manual" to t("manual")),transDraft){transDraft=it}
-        picker(panel,t("body"),listOf("" to t("allBody"),"suv" to t("suv"),"sedan" to t("sedan"),"wagon" to t("wagon"),"hatchback" to t("hatchback"),"coupe" to t("coupe")),bodyDraft){bodyDraft=it}
-        picker(panel,t("sellerType"),listOf("" to t("allSeller"),"privateSeller" to t("privateSeller"),"dealer" to t("dealer")),sellerDraft){sellerDraft=it}
-        val mileageStart=editField(panel,t("mileageFrom"),minMileage,t("minKm"),true)
-        val mileageEnd=editField(panel,t("mileageTo"),maxMileage,"km",true)
-        val yearStart=editField(panel,t("yearFrom"),yearFrom,"2013",true)
-        val yearEnd=editField(panel,t("yearTo"),yearTo,"2020",true)
-        val priceStart=editField(panel,t("priceFrom"),minPrice,"€",true)
-        val hpStart=editField(panel,t("powerFrom"),minPower,t("minHp"),true)
-        val hpEnd=editField(panel,t("powerTo"),maxPower,t("maxHp"),true)
-        val motorLabel=label(t("engineTerm"));panel.addView(motorLabel)
+        picker(engineGroup,t("fuel"),listOf("" to t("allFuel"),"petrol" to t("petrol"),"diesel" to t("diesel"),"hybrid" to t("hybrid"),"electric" to t("electric")),fuelDraft){fuelDraft=it}
+        picker(engineGroup,t("transmission"),listOf("" to t("allTransmission"),"automatic" to t("automatic"),"manual" to t("manual")),transDraft){transDraft=it}
+        picker(vehicleGroup,t("body"),listOf("" to t("allBody"),"suv" to t("suv"),"sedan" to t("sedan"),"wagon" to t("wagon"),"hatchback" to t("hatchback"),"coupe" to t("coupe")),bodyDraft){bodyDraft=it}
+        picker(priceGroup,t("sellerType"),listOf("" to t("allSeller"),"privateSeller" to t("privateSeller"),"dealer" to t("dealer")),sellerDraft){sellerDraft=it}
+        val mileageStart=editField(vehicleGroup,t("mileageFrom"),minMileage,t("minKm"),true)
+        val mileageEnd=editField(vehicleGroup,t("mileageTo"),maxMileage,"km",true)
+        val yearStart=editField(vehicleGroup,t("yearFrom"),yearFrom,"2013",true)
+        val yearEnd=editField(vehicleGroup,t("yearTo"),yearTo,"2020",true)
+        val priceStart=editField(priceGroup,t("priceFrom"),minPrice,"€",true)
+        val hpStart=editField(engineGroup,t("powerFrom"),minPower,t("minHp"),true)
+        val hpEnd=editField(engineGroup,t("powerTo"),maxPower,t("maxHp"),true)
+        val motorLabel=label(t("engineTerm"));engineGroup.addView(motorLabel)
         val motor=autoComplete(engineQuery,t("engineInfo"),(listOf("TDI","TSI","TFSI","dCi","HDi","V6","V8","V12","eHybrid")+cloudCars.map { it.optString("engineName") }).filter { it.isNotBlank() }.distinct().take(150)){}.apply { id=View.generateViewId() }
-        motorLabel.labelFor=motor.id;panel.addView(motor,lp(-1,-2))
-        val capacityStart=editField(panel,t("capacityFrom"),minCapacity,"cm³",true)
-        val capacityEnd=editField(panel,t("capacityTo"),maxCapacity,"cm³",true)
+        motorLabel.labelFor=motor.id;engineGroup.addView(motor,lp(-1,-2))
+        val capacityStart=editField(engineGroup,t("capacityFrom"),minCapacity,"cm³",true)
+        val capacityEnd=editField(engineGroup,t("capacityTo"),maxCapacity,"cm³",true)
         val smartInputs=mutableMapOf<String,EditText>()
         if(smartSpecUiEnabled()) {
-            smartInputs["equipmentTerm"]=editField(panel,t("equipmentText"),smartFilters["equipmentTerm"].orEmpty(),"")
-            for((key,range) in smartSpecRanges)smartInputs[key]=editField(panel,(if(range.minimum)"≥ " else "≤ ")+t(range.field),smartFilters[key].orEmpty(),"").apply {
+            val efficiencyGroup=group("filterGroupEfficiency")
+            smartInputs["equipmentTerm"]=editField(efficiencyGroup,t("equipmentText"),smartFilters["equipmentTerm"].orEmpty(),"")
+            for((key,range) in smartSpecRanges)smartInputs[key]=editField(efficiencyGroup,(if(range.minimum)"≥ " else "≤ ")+t(range.field),smartFilters[key].orEmpty(),"").apply {
                 inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             }
         }
         panel.addView(space(9))
         val scroll=ScrollView(this).apply{addView(panel)}
-        dialogBuilder().setTitle(t("moreFilters")).setView(scroll)
-            .setPositiveButton(t("showResults")) { _, _ ->
+        val dialog=dialogBuilder().setTitle(t("moreFilters")).setView(scroll)
+            .setPositiveButton(t("showResults"),null)
+            .setNegativeButton(t("cancel"),null).create()
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val candidate=searchFilters().toMutableMap()
+                for((key,field) in mapOf("mileageFrom" to mileageStart,"mileageTo" to mileageEnd,"yearFrom" to yearStart,"yearTo" to yearEnd,"priceFrom" to priceStart,"powerFrom" to hpStart,"powerTo" to hpEnd,"capacityFrom" to capacityStart,"capacityTo" to capacityEnd)+smartInputs)candidate[key]=field.text.toString().trim()
+                if(!validSearchFilterRanges(candidate)){toast(t("filterInvalid"));return@setOnClickListener}
                 fuel=fuelDraft;transmission=transDraft;body=bodyDraft;sellerFilter=sellerDraft
                 minMileage=mileageStart.text.toString().trim()
                 maxMileage=mileageEnd.text.toString().trim()
@@ -2050,9 +2080,8 @@ class MainActivity : Activity() {
                 minCapacity=capacityStart.text.toString().trim()
                 maxCapacity=capacityEnd.text.toString().trim()
                 for((key,field) in smartInputs)smartFilters[key]=field.text.toString().trim().take(searchFilterLengths.getValue(key))
-                applySearch()
+                dialog.dismiss();applySearch()
             }
-            .setNegativeButton(t("cancel"),null).show()
     }
     private fun clearFilters() { smartFilters.clear();keyword="";make="";model="";maxPrice="";yearFrom="";maxMileage="";fuel="";transmission="";body="";minMileage="";yearTo="";minPrice="";minPower="";maxPower="";engineQuery="";minCapacity="";maxCapacity="";sellerFilter=""; searchPlace = null; sortOrder = "recent" }
     private fun searchName(filters: JSONObject): String = listOf("make", "model", "keyword")
@@ -2127,6 +2156,8 @@ class MainActivity : Activity() {
     }
 
     private fun saveSearch() {
+        if(!validSearchFilterRanges(searchFilters())){toast(t("filterInvalid"));return}
+        persistSearchState()
         val search = canonicalSearch(currentSearch())
         fun keepLocally() {
             val saved = savedSearchesOnDevice()
@@ -2160,6 +2191,7 @@ class MainActivity : Activity() {
 
     private fun applySavedSearch(item: JSONObject) {
         useSearchFilters(item.getJSONObject("filters"))
+        sortOrder="recent"
         searchPlace = item.optJSONObject("radius")?.let { value ->
             radiusKm = value.optInt("km", 50)
             LimbaPlace(value.optString("placeId"), t("radiusSearch"), "", "")
