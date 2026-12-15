@@ -173,18 +173,23 @@ service cloud.firestore {
         || (status.matches('unknown|cleared|importRequired') && country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO'));
     }
 
-    function optionalSpecNumber(data, key, min, max) {
-      return !(key in data) || (data[key] is number && data[key] >= min && data[key] <= max);
+    function optionalSpecNumber(value, min, max) {
+      return value is number && value >= min && value <= max;
+    }
+
+    function validOptionalSmartSpecs(data) {
+      return !data.keys().hasAny(['equipmentText','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm'])
+        || (isTextAtMost(data.get('equipmentText',''),500)
+          && optionalSpecNumber(data.get('consumptionL100km',0.1),0.1,100)
+          && optionalSpecNumber(data.get('electricConsumptionKwh100km',0.1),0.1,200)
+          && optionalSpecNumber(data.get('batteryCapacityKwh',0.1),0.1,500)
+          && optionalSpecNumber(data.get('electricRangeKm',1),1,2000));
     }
 
     function hasValidListingSpecs(data) {
       return isIntegerInRange(data.price, 1, 999999999)
         && isIntegerInRange(data.get('engineCapacity', 0), 0, 12000)
-        && isTextAtMost(data.get('equipmentText',''),500)
-        && optionalSpecNumber(data,'consumptionL100km',0.1,100)
-        && optionalSpecNumber(data,'electricConsumptionKwh100km',0.1,200)
-        && optionalSpecNumber(data,'batteryCapacityKwh',0.1,500)
-        && optionalSpecNumber(data,'electricRangeKm',1,2000)
+        && validOptionalSmartSpecs(data)
         && data.category == 'vehicles'
         && data.country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO')
         && (!data.keys().hasAny(['customsStatus', 'customsCountry']) || isValidCustomsDeclaration(data))
@@ -264,8 +269,9 @@ service cloud.firestore {
         && filters.get('engineTerm','') is string && filters.get('engineTerm','').size() <= 80
         && filters.get('capacityFrom','') is string && filters.get('capacityFrom','').size() <= 10
         && filters.get('capacityTo','') is string && filters.get('capacityTo','').size() <= 10
-        && draftText(filters,'equipmentTerm',120) && draftText(filters,'consumptionTo',10)
-        && draftText(filters,'electricConsumptionTo',10) && draftText(filters,'batteryCapacityFrom',10) && draftText(filters,'rangeFrom',10);
+        && (!filters.keys().hasAny(['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'])
+          || (draftText(filters,'equipmentTerm',120) && draftText(filters,'consumptionTo',10)
+            && draftText(filters,'electricConsumptionTo',10) && draftText(filters,'batteryCapacityFrom',10) && draftText(filters,'rangeFrom',10)));
     }
 
     function isValidPlaceId(value) {
