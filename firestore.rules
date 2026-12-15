@@ -178,27 +178,36 @@ service cloud.firestore {
     }
 
     function validOptionalSmartSpecs(data) {
-      return !data.keys().hasAny(['equipmentText','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm'])
-        || (isTextAtMost(data.get('equipmentText',''),500)
-          && optionalSpecNumber(data.get('consumptionL100km',0.1),0.1,100)
-          && optionalSpecNumber(data.get('electricConsumptionKwh100km',0.1),0.1,200)
-          && optionalSpecNumber(data.get('batteryCapacityKwh',0.1),0.1,500)
-          && optionalSpecNumber(data.get('electricRangeKm',1),1,2000));
+      let e = data.get('equipmentText','');
+      let a = data.get('consumptionL100km',0.1);
+      let b = data.get('electricConsumptionKwh100km',0.1);
+      let c = data.get('batteryCapacityKwh',0.1);
+      let d = data.get('electricRangeKm',1);
+      return e is string && e.size() <= 500
+        && a is number && a >= 0.1 && a <= 100
+        && b is number && b >= 0.1 && b <= 200
+        && c is number && c >= 0.1 && c <= 500
+        && d is number && d >= 1 && d <= 2000;
     }
 
     function hasValidListingSpecs(data) {
-      return (data.price is int && data.price >= 1 && data.price <= 999999999)
-        && isIntegerInRange(data.get('engineCapacity', 0), 0, 12000)
-        && validOptionalSmartSpecs(data)
+      let p = data.price;
+      let c = data.get('engineCapacity', 0);
+      let y = data.year;
+      let m = data.mileage;
+      let w = data.power;
+      return (p is int && p >= 1 && p <= 999999999)
+        && (c is int && c >= 0 && c <= 12000)
+        && (!data.keys().hasAny(['equipmentText','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm']) || validOptionalSmartSpecs(data))
         && data.category == 'vehicles'
         && data.country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO')
         && (!data.keys().hasAny(['customsStatus', 'customsCountry']) || isValidCustomsDeclaration(data))
         && data.condition in ['new', 'used']
         && data.status in ['active', 'sold', 'paused']
         && data.accidentStatus in ['yes', 'no', 'unknown']
-        && (data.year is int && data.year >= 1950 && data.year <= 2100)
-        && (data.mileage is int && data.mileage >= 0 && data.mileage <= 1500000)
-        && (data.power is int && data.power >= 1 && data.power <= 2000)
+        && (y is int && y >= 1950 && y <= 2100)
+        && (m is int && m >= 0 && m <= 1500000)
+        && (w is int && w >= 1 && w <= 2000)
         && data.fuel in ['petrol', 'diesel', 'hybrid', 'electric']
         && data.transmission in ['manual', 'automatic']
         && data.body in ['suv', 'sedan', 'wagon', 'hatchback', 'coupe']
