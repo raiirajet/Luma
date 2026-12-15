@@ -60,6 +60,8 @@ export function createLimbaMarketplace(api) {
  let panelStops = [];
  let alerts = null;
  let notifications = null;
+ let unreadChats = 0;
+
  let notificationsFailed = false;
  let accountGeneration = 0;
  let busyAlertKeys = new Set();
@@ -91,11 +93,26 @@ export function createLimbaMarketplace(api) {
   accountStops = [];
   alerts = null;
   notifications = null;
+  unreadChats = 0;
   notificationsFailed = false;
   busyAlertKeys = new Set();
   updateInboxButton();
   if (!user || user.isPreview || !state.fb) return;
   const m = state.fb.modules;
+  accountStops.push(m.onSnapshot(m.query(collection('chatThreads'), m.where('participants', 'array-contains', user.uid),
+   m.orderBy('updatedAt', 'desc'), m.limit(50)), snapshot => {
+   if (generation !== accountGeneration || state.user?.uid !== user.uid) return;
+   unreadChats = snapshot.docs.filter(doc => {
+    const thread = doc.data();
+    return thread.lastSenderUid && thread.lastSenderUid !== user.uid && Number(thread.messageSequence) >
+     Number((user.uid === thread.buyerUid ? thread.buyerReadSequence : thread.sellerReadSequence) || 0);
+   }).length;
+   updateInboxButton();
+  }, () => {
+   if (generation !== accountGeneration) return;
+   unreadChats = 0;
+   updateInboxButton();
+  }));
   accountStops.push(m.onSnapshot(m.query(collection('users', user.uid, 'searchAlerts'), m.limit(20)), snapshot => {
    if (generation !== accountGeneration) return;
    alerts = snapshot.docs.map(doc => doc.data());
@@ -123,16 +140,21 @@ export function createLimbaMarketplace(api) {
 
  function updateInboxButton() {
   const unread = notifications?.filter(item => !item.read).length || 0;
-  const badge = el('inboxCount');
-  if (!badge) return;
-  badge.classList.toggle('hidden', !unread);
-  badge.textContent = unread ? number(unread) : '';
-  const navBadge = el('navInboxCount');
-  navBadge.classList.toggle('hidden', !unread);
-  navBadge.textContent = badge.textContent;
-  el('navInbox').setAttribute('aria-label', unread ? L('messages') + ' (' + number(unread) + ')' : L('messages'));
-  el('inboxBtn').setAttribute('aria-label', unread ? L('notifications') + ' (' + number(unread) + ')' : L('messages'));
-  el('inboxBtn').title = L('messages');
+  function badge(id, count) {
+   const target = el(id);
+   if (!target) return;
+   target.classList.toggle('hidden', !count);
+   target.textContent = count ? number(count) : '';
+  }
+  badge('inboxCount', unread);
+  badge('navInboxCount', unread);
+  badge('headerNotificationCount', unread);
+  badge('navChatCount', unreadChats);
+  el('navInbox')?.setAttribute('aria-label', L('messages') + (unread ? ' (' + L('notifications') + ': ' + number(unread) + ')' : ''));
+  el('inboxBtn')?.setAttribute('aria-label', L('messages') + (unread ? ' (' + L('notifications') + ': ' + number(unread) + ')' : ''));
+  el('headerNotifications')?.setAttribute('aria-label', L('notifications') + (unread ? ' (' + number(unread) + ')' : ''));
+  el('navChats')?.setAttribute('aria-label', L('messages') + (unreadChats ? ' (' + L('chatUnread') + ': ' + number(unreadChats) + ')' : ''));
+  if (el('inboxBtn')) el('inboxBtn').title = L('messages');
  }
 
  function orphanedAlerts() {
