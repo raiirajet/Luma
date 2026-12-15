@@ -460,7 +460,8 @@ function renderHeaderSection(){
   mine:T('myAds'),settings:T('settings'),account:L('accountNav')};
  $('brandMobileSection').textContent=labels[state.view];
 }
-function showView(view,{fromHistory=false}={}){
+let mobileSearchSelected=false;
+function showView(view,{fromHistory=false,searchTab=false}={}){
  closeAccountMenu();closeSearchCountries();
  const views=['home','swipe','favorites','performance','mine','settings','account'];if(!views.includes(view))return;
  const changed=state.view!==view;
@@ -468,13 +469,16 @@ function showView(view,{fromHistory=false}={}){
  if(changed&&view==='home')restoreAnchorPending=true;
  if(changed&&!fromHistory)history.pushState({lumaView:view},'',location.pathname+location.search);
  state.view=view;
+ mobileSearchSelected=view==='home'&&searchTab;
  renderHeaderSection();
  views.forEach(v=>$(v==='home'?'homeView':`${v}View`).classList.toggle('hidden',v!==view));
  document.querySelectorAll('.nav-link,.mobile-nav [data-view]').forEach(b=>{
-  const active=b.dataset.view===view||(b.dataset.view==='account'&&['mine','favorites','settings'].includes(view));
+  const active=(b.dataset.view===view&&!(b.closest('.mobile-nav')&&view==='home'&&mobileSearchSelected))||(b.dataset.view==='account'&&['mine','favorites','settings'].includes(view));
   b.classList.toggle('is-active',active);
   if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
+ $('navSearch').classList.toggle('is-active',mobileSearchSelected);
+ if(mobileSearchSelected)$('navSearch').setAttribute('aria-current','page');else $('navSearch').removeAttribute('aria-current');
  document.body.style.overflow=view==='swipe'?'hidden':'';
  if(view!=='swipe')hideTutorial();
  if(changed&&view!=='home')window.scrollTo({top:0,behavior:'instant'});
@@ -1292,6 +1296,13 @@ function wireMarketplace(){
  $('inboxBtn').addEventListener('click',()=>{closeAccountMenu();marketUI.openInbox()});
  $('navInbox').addEventListener('click',()=>marketUI.openInbox());
  $('navSell').addEventListener('click',()=>openSell());
+ $('navChats').addEventListener('click',()=>marketUI.openInbox());
+ $('headerNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
+ $('navSearch').addEventListener('click',()=>{
+  showView('home',{searchTab:true});
+  restoreAnchorPending=false;
+  requestAnimationFrame(()=>{if(state.view==='home'&&mobileSearchSelected){$('keyword').focus({preventScroll:true});$('searchAnchor').scrollIntoView({block:'start',behavior:'instant'});}});
+ });
  for(const id of ['loadMoreSearch','loadMorePerformance']) $(id).addEventListener('click',marketplaceSearch.more);
  $('retryListings').addEventListener('click',retryListingLoad);
  $('headerSell').addEventListener('click',()=>openSell());
