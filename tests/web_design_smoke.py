@@ -53,16 +53,41 @@ with sync_playwright() as p:
             assert nav.locator('button').nth(2).get_attribute('id')=='navSell'
             page.locator('#navSearch').click()
             assert page.locator('#navSearch').get_attribute('aria-current')=='page'
-            assert page.locator('.mobile-nav [data-view="home"]').get_attribute('aria-current') is None
+            assert page.locator('.mobile-nav [data-view="dashboard"]').get_attribute('aria-current') is None
             assert page.locator('#keyword').is_visible()
             page.locator('.mobile-nav [data-view="account"]').click()
             assert page.locator('#accountView').is_visible()
             assert page.locator('#accountView [data-view="performance"]').is_visible()
             assert page.locator('#accountView [data-view="swipe"]').is_visible()
-            page.locator('.mobile-nav [data-view="home"]').click()
-            assert page.locator('#homeView').is_visible()
+            page.locator('.mobile-nav [data-view="dashboard"]').click()
+            assert page.locator('#dashboardView').is_visible()
+            assert page.locator('#dashboardView .car-card').count()==0
             assert page.locator('#navChatCount').is_hidden()
             assert page.locator('#headerNotificationCount').is_hidden()
+        page.locator('#brandBtn').click()
+        assert page.locator('#dashboardView').is_visible()
+        assert page.locator('#dashboardView .car-card').count()==0
+        assert page.locator('#dashboardProfile').is_hidden()
+        assert page.locator('#dashboardBorderless').is_hidden()
+        # Explicitly synthetic isolated fixtures: never shipped as application data.
+        page.evaluate("""() => { serverActive=[{id:'qa-real',category:'vehicles',status:'active',title:'QA Golf',make:'Volkswagen',model:'Golf',body:'hatchback',fuel:'petrol',price:10000,createdAt:Date.now(),country:'HR',city:'Zagreb'}];renderDashboard(); }""")
+        assert page.locator('#dashboardView .car-card').count()==1
+        page.evaluate("""() => {state.user={uid:'qa-home-user',displayName:'QA name'};state.searches=[{name:'QA saved search',filters:{make:'Volkswagen'},countries:[]}];persistAccount('homePersonal',true);dashboardRecent=['qa-real'];renderDashboard();}""")
+        assert page.locator('#dashboardName').inner_text()=='QA name'
+        assert page.locator('#dashboardView [data-apply]').count()==1
+        assert page.locator('#dashboardView .car-card').count()==3
+        page.evaluate("""() => {persistAccount('homePersonal',false);dashboardRecent=[];renderDashboard();}""")
+        assert page.locator('#dashboardName').inner_text()==''
+        assert page.locator('#dashboardView [data-apply]').count()==0
+        assert page.locator('#dashboardView .car-card').count()==1
+        page.evaluate("""() => {switchAccount(null);serverActive=[];renderDashboard();}""")
+        assert page.locator('#dashboardProfile').is_hidden()
+        assert page.locator('#dashboardView .car-card').count()==0
+        page.locator('#dashboardKeyword').fill('Golf')
+        page.locator('#dashboardSearch button').click()
+        assert page.locator('#homeView').is_visible()
+        assert page.locator('#keyword').input_value()=='Golf'
+        page.evaluate("setFilter('keyword','');renderInputs()")
         for language in ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']:
             page.evaluate('(lang)=>{state.locale=lang;applyTranslations();}',language)
             assert page.locator('html').get_attribute('lang')==language
