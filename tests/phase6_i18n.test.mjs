@@ -22,3 +22,5 @@ console.log("PASS 11 new admin labels x 14 locales");
 
 for(const locale of Object.keys(native)) for(const key of Object.keys(RELEASE202.en)){assert.ok(RELEASE202[locale][key]);assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log("PASS 27 new admin and package labels x 14 locales");
+
+for(const locale of Object.keys(native)) for(const key of ['homeWelcome','homePersonalize','homeRecent','homeNew','homeMatches','homeAvailable','homeEnable','homeRadar']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
