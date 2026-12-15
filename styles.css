@@ -1146,3 +1146,8 @@ body { overflow-x:clip; }
 .showroom-picture .showroom-label{pointer-events:none;}
 .card-claims{font-size:11px;color:var(--muted);}
 .car-card .card-dealer{min-height:48px;font-size:12px;white-space:normal;}
+
+.drive-photo-controls{position:absolute;z-index:4;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;background:#17263eea;color:#fff;border-radius:16px;padding:3px;}
+.drive-photo-controls button{width:48px;height:48px;background:var(--paper);color:var(--ink);border:0;border-radius:12px;display:grid;place-items:center;}
+.drive-photo-controls span{font-size:12px;white-space:nowrap;padding-inline:4px;}
+.drive-photo-controls .ui-icon,.showroom-picture .card-gallery button .ui-icon{width:22px;height:22px;object-fit:contain;padding:0;}
