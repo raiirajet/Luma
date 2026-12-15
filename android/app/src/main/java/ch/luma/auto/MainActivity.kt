@@ -933,7 +933,7 @@ class MainActivity : Activity() {
         return frame
     }
     private fun listingAvailable(): Boolean {
-        if (!validSearchFilterRanges(searchFilters()) || !BuildConfig.DEBUG || backend.ready || smartFilters.values.any { it.isNotBlank() }) return false
+        if (searchPlace!=null || !validSearchFilterRanges(searchFilters()) || !BuildConfig.DEBUG || backend.ready || smartFilters.values.any { it.isNotBlank() }) return false
         if (activeCountry.isNotEmpty() && "HR" !in activeCountry) return false
         if (keyword.isNotBlank() && !"nissan gt-r r35 black edition zagreb".contains(keyword.trim().lowercase())) return false
         if (!matchesMake("Nissan") || !matchesModel("GT-R")) return false
@@ -1403,7 +1403,8 @@ class MainActivity : Activity() {
             controls.addView(btn(t("sortListings"), false) { captureFields(); chooseListingSort() }, lp(-2, -2))
             results.addView(controls)
             results.addView(space(5))
-            val incomplete=searchLoading||searchFailure||!listingsLoaded||legacySearchFailure||searchCursor!=null||(!listingSearchEnabled&&cloudCars.size>=300)
+            val radiusUnavailable=!listingSearchEnabled&&searchPlace!=null
+            val incomplete=radiusUnavailable||searchLoading||searchFailure||!listingsLoaded||legacySearchFailure||searchCursor!=null||(!listingSearchEnabled&&cloudCars.size>=300)
             val invalid=!validSearchFilterRanges(searchFilters())
             if (!invalid&&(total>0||!incomplete)) results.addView(text("$total ${t(if(incomplete) "loadedResults" else "searchResultCount")}",12f,orange,true).apply { accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE })
             if(invalid) results.addView(text(t("filterInvalid"),14f,muted))
@@ -1434,6 +1435,7 @@ class MainActivity : Activity() {
                 searchLoading -> results.addView(text(t("loading"), 14f, muted))
                 searchFailure -> results.addView(btn(t("retrySearch"), false) { resetSearchPage(); applySearch() })
                 legacySearchFailure -> results.addView(text(t("searchLoadError"),14f,muted))
+                radiusUnavailable -> results.addView(text(t("featureUnavailable"),14f,muted))
                 invalid -> Unit
                 !listingSearchEnabled && cloudCars.size>=300 -> Unit
                 searchCursor != null -> results.addView(btn(t("loadMoreResults"), false) { refreshServerSearch(true, searchCursor) })
@@ -1787,7 +1789,7 @@ class MainActivity : Activity() {
         previewUser.isNotBlank() && x.optString("uid") == previewUser && matchesCar(x)
 
     private fun matchesCar(x: JSONObject): Boolean {
-        if (!validSearchFilterRanges(searchFilters()) || x.optString("status","active") != "active") return false
+        if ((!listingSearchEnabled&&searchPlace!=null) || !validSearchFilterRanges(searchFilters()) || x.optString("status","active") != "active") return false
         for((field,active) in listOf("price" to (minPrice.isNotBlank()||maxPrice.isNotBlank()),"year" to (yearFrom.isNotBlank()||yearTo.isNotBlank()),"mileage" to (minMileage.isNotBlank()||maxMileage.isNotBlank()),"power" to (minPower.isNotBlank()||maxPower.isNotBlank())))if(active&&x.optString(field).toDoubleOrNull()?.isFinite()!=true)return false
         val country = x.optString("country")
         if (activeCountry.isNotEmpty() && country !in activeCountry) return false
@@ -2113,7 +2115,7 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun savedSearchStorageKey()=cloudUser?.uid?.let{"searches:$it"}?:previewUser.takeIf{it.isNotBlank()}?.let{"searches:preview:$it"}?:"searches"
+    private fun savedSearchStorageKey()=cloudUser?.uid?.let{"searches:$it"}?:previewUser.takeIf{it.isNotBlank()}?.let{"searches:preview:$it"}?:"searches:guest"
     private fun savedSearchesOnDevice(): JSONArray = runCatching { JSONArray(prefs.getString(savedSearchStorageKey(), "[]")) }
         .getOrElse { JSONArray() }
 
