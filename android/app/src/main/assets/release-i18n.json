@@ -382,7 +382,11 @@
     "aiBounded": "Faktenbasierter Assistent, kein freier KI-Chat.",
     "aiChooseListing": "Bitte Fahrzeugdetail öffnen.",
     "aiLanguage": "Ausgabesprache",
-    "aiSample": "Begrenzte Stichprobe; vollständige Suche über Filter öffnen."
+    "aiSample": "Begrenzte Stichprobe; vollständige Suche über Filter öffnen.",
+    "aiTranslate": "Eigene Inseratbeschreibung übersetzen",
+    "aiImprove": "Eigene Inseratbeschreibung sprachlich verbessern",
+    "aiTextConsent": "Ich bestätige: Der angezeigte eigene Text enthält keine persönlichen oder vertraulichen Angaben und darf an OpenAI gesendet werden.",
+    "aiTextReview": "KI-Entwurf: Bedeutung und sämtliche Angaben mit dem Original prüfen. Nicht automatisch veröffentlicht."
   },
   "en": {
     "messages": "Messages",
@@ -767,7 +771,11 @@
     "aiBounded": "Fact-based assistant, not open AI chat.",
     "aiChooseListing": "Open a vehicle detail first.",
     "aiLanguage": "Output language",
-    "aiSample": "Limited sample; use filters for full search."
+    "aiSample": "Limited sample; use filters for full search.",
+    "aiTranslate": "Translate own listing description",
+    "aiImprove": "Improve own listing description",
+    "aiTextConsent": "I confirm: the displayed text is my own, contains no personal or confidential information and may be sent to OpenAI.",
+    "aiTextReview": "AI draft: verify meaning and all facts against the original. Not automatically published."
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1152,7 +1160,11 @@
     "aiBounded": "Asistent faktik, jo bisedë e lirë me IA.",
     "aiChooseListing": "Hapni detajet e automjetit.",
     "aiLanguage": "Gjuha e daljes",
-    "aiSample": "Mostër e kufizuar; përdorni filtrat për kërkimin e plotë."
+    "aiSample": "Mostër e kufizuar; përdorni filtrat për kërkimin e plotë.",
+    "aiTranslate": "Përkthe përshkrimin tim",
+    "aiImprove": "Përmirëso përshkrimin tim",
+    "aiTextConsent": "Konfirmoj se teksti i shfaqur është imi, pa të dhëna personale ose konfidenciale dhe mund t'i dërgohet OpenAI.",
+    "aiTextReview": "Draft IA: kontrolloni kuptimin dhe të gjitha faktet me origjinalin. Nuk publikohet automatikisht."
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1482,7 +1494,11 @@
     "aiBounded": "Gerçeklere dayalı asistan, serbest YZ sohbeti değil.",
     "aiChooseListing": "Önce araç detayını açın.",
     "aiLanguage": "Çıktı dili",
-    "aiSample": "Sınırlı örnek; tam arama için filtreleri kullanın."
+    "aiSample": "Sınırlı örnek; tam arama için filtreleri kullanın.",
+    "aiTranslate": "Kendi ilan açıklamamı çevir",
+    "aiImprove": "Kendi ilan açıklamamı iyileştir",
+    "aiTextConsent": "Görünen metnin bana ait olduğunu, kişisel veya gizli bilgi içermediğini ve OpenAI'ye gönderilebileceğini onaylıyorum.",
+    "aiTextReview": "YZ taslağı: anlamı ve tüm bilgileri orijinalle doğrulayın. Otomatik yayınlanmaz."
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1812,7 +1828,11 @@
     "aiBounded": "Βοηθός βάσει στοιχείων, όχι ελεύθερη συνομιλία ΤΝ.",
     "aiChooseListing": "Ανοίξτε τα στοιχεία οχήματος.",
     "aiLanguage": "Γλώσσα αποτελέσματος",
-    "aiSample": "Περιορισμένο δείγμα· χρησιμοποιήστε τα φίλτρα για πλήρη αναζήτηση."
+    "aiSample": "Περιορισμένο δείγμα· χρησιμοποιήστε τα φίλτρα για πλήρη αναζήτηση.",
+    "aiTranslate": "Μετάφραση δικής μου περιγραφής",
+    "aiImprove": "Βελτίωση δικής μου περιγραφής",
+    "aiTextConsent": "Επιβεβαιώνω ότι το εμφανιζόμενο κείμενο είναι δικό μου, χωρίς προσωπικά ή εμπιστευτικά στοιχεία και μπορεί να σταλεί στην OpenAI.",
+    "aiTextReview": "Προσχέδιο ΤΝ: ελέγξτε το νόημα και όλα τα στοιχεία με το πρωτότυπο. Δεν δημοσιεύεται αυτόματα."
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2142,7 +2162,11 @@
     "aiBounded": "Asistent zasnovan na činjenicama, ne slobodan VI razgovor.",
     "aiChooseListing": "Otvorite detalje vozila.",
     "aiLanguage": "Jezik rezultata",
-    "aiSample": "Ograničen uzorak; koristite filtere za punu pretragu."
+    "aiSample": "Ograničen uzorak; koristite filtere za punu pretragu.",
+    "aiTranslate": "Prevedi opis mog oglasa",
+    "aiImprove": "Poboljšaj opis mog oglasa",
+    "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez ličnih ili poverljivih podataka, i da se može poslati OpenAI-ju.",
+    "aiTextReview": "VI nacrt: proverite značenje i sve činjenice prema originalu. Ne objavljuje se automatski."
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2472,7 +2496,11 @@
     "aiBounded": "Асистент заснован на чињеницама, не слободан ВИ разговор.",
     "aiChooseListing": "Отворите детаље возила.",
     "aiLanguage": "Језик резултата",
-    "aiSample": "Ограничен узорак; користите филтере за пуну претрагу."
+    "aiSample": "Ограничен узорак; користите филтере за пуну претрагу.",
+    "aiTranslate": "Преведи опис мог огласа",
+    "aiImprove": "Побољшај опис мог огласа",
+    "aiTextConsent": "Потврђујем да је приказани текст мој, без личних или поверљивих података, и да се може послати OpenAI-ју.",
+    "aiTextReview": "ВИ нацрт: проверите значење и све чињенице према оригиналу. Не објављује се аутоматски."
   },
   "sl": {
     "messages": "Sporočila",
@@ -2802,7 +2830,11 @@
     "aiBounded": "Pomočnik na podlagi dejstev, ne prosti klepet z UI.",
     "aiChooseListing": "Odprite podrobnosti vozila.",
     "aiLanguage": "Jezik rezultata",
-    "aiSample": "Omejen vzorec; za polno iskanje uporabite filtre."
+    "aiSample": "Omejen vzorec; za polno iskanje uporabite filtre.",
+    "aiTranslate": "Prevedi opis mojega oglasa",
+    "aiImprove": "Izboljšaj opis mojega oglasa",
+    "aiTextConsent": "Potrjujem, da je prikazano besedilo moje, brez osebnih ali zaupnih podatkov, in se lahko pošlje OpenAI.",
+    "aiTextReview": "Osnutek UI: preverite pomen in vsa dejstva glede na izvirnik. Ni samodejne objave."
   },
   "hr": {
     "messages": "Poruke",
@@ -3132,7 +3164,11 @@
     "aiBounded": "Pomoćnik temeljen na činjenicama, ne slobodan UI razgovor.",
     "aiChooseListing": "Otvorite detalje vozila.",
     "aiLanguage": "Jezik rezultata",
-    "aiSample": "Ograničen uzorak; koristite filtre za potpuno pretraživanje."
+    "aiSample": "Ograničen uzorak; koristite filtre za potpuno pretraživanje.",
+    "aiTranslate": "Prevedi opis mojeg oglasa",
+    "aiImprove": "Poboljšaj opis mojeg oglasa",
+    "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez osobnih ili povjerljivih podataka, i da se može poslati OpenAI-ju.",
+    "aiTextReview": "Nacrt UI: provjerite značenje i sve činjenice prema izvorniku. Ne objavljuje se automatski."
   },
   "mk": {
     "messages": "Пораки",
@@ -3462,7 +3498,11 @@
     "aiBounded": "Асистент базиран на факти, не слободен ВИ разговор.",
     "aiChooseListing": "Отворете детали за возилото.",
     "aiLanguage": "Јазик на резултатот",
-    "aiSample": "Ограничен примерок; користете филтри за целосно пребарување."
+    "aiSample": "Ограничен примерок; користете филтри за целосно пребарување.",
+    "aiTranslate": "Преведи го мојот опис",
+    "aiImprove": "Подобри го мојот опис",
+    "aiTextConsent": "Потврдувам дека прикажаниот текст е мој, без лични или доверливи податоци, и може да се испрати до OpenAI.",
+    "aiTextReview": "ВИ нацрт: проверете го значењето и сите факти со оригиналот. Не се објавува автоматски."
   },
   "bs": {
     "messages": "Poruke",
@@ -3792,7 +3832,11 @@
     "aiBounded": "Asistent zasnovan na činjenicama, ne slobodan VI razgovor.",
     "aiChooseListing": "Otvorite detalje vozila.",
     "aiLanguage": "Jezik rezultata",
-    "aiSample": "Ograničen uzorak; koristite filtere za punu pretragu."
+    "aiSample": "Ograničen uzorak; koristite filtere za punu pretragu.",
+    "aiTranslate": "Prevedi opis mog oglasa",
+    "aiImprove": "Poboljšaj opis mog oglasa",
+    "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez ličnih ili povjerljivih podataka, i da se može poslati OpenAI-ju.",
+    "aiTextReview": "VI nacrt: provjerite značenje i sve činjenice prema originalu. Ne objavljuje se automatski."
   },
   "cnr": {
     "messages": "Poruke",
@@ -4122,7 +4166,11 @@
     "aiBounded": "Asistent zasnovan na činjenicama, ne slobodan VI razgovor.",
     "aiChooseListing": "Otvorite detalje vozila.",
     "aiLanguage": "Jezik rezultata",
-    "aiSample": "Ograničen uzorak; koristite filtere za punu pretragu."
+    "aiSample": "Ograničen uzorak; koristite filtere za punu pretragu.",
+    "aiTranslate": "Prevedi opis mog oglasa",
+    "aiImprove": "Poboljšaj opis mog oglasa",
+    "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez ličnih ili povjerljivih podataka, i da se može poslati OpenAI-ju.",
+    "aiTextReview": "VI nacrt: provjerite značenje i sve činjenice prema originalu. Ne objavljuje se automatski."
   },
   "bg": {
     "messages": "Съобщения",
@@ -4452,7 +4500,11 @@
     "aiBounded": "Асистент въз основа на факти, не свободен чат с ИИ.",
     "aiChooseListing": "Отворете подробностите за автомобила.",
     "aiLanguage": "Език на резултата",
-    "aiSample": "Ограничена извадка; използвайте филтрите за пълно търсене."
+    "aiSample": "Ограничена извадка; използвайте филтрите за пълно търсене.",
+    "aiTranslate": "Преведи описанието на моята обява",
+    "aiImprove": "Подобри описанието на моята обява",
+    "aiTextConsent": "Потвърждавам, че показаният текст е мой, без лични или поверителни данни, и може да бъде изпратен до OpenAI.",
+    "aiTextReview": "ИИ чернова: проверете смисъла и всички факти спрямо оригинала. Не се публикува автоматично."
   },
   "ro": {
     "messages": "Mesaje",
@@ -4782,6 +4834,10 @@
     "aiBounded": "Asistent bazat pe fapte, nu conversație liberă cu IA.",
     "aiChooseListing": "Deschideți detaliile vehiculului.",
     "aiLanguage": "Limba rezultatului",
-    "aiSample": "Eșantion limitat; folosiți filtrele pentru căutarea completă."
+    "aiSample": "Eșantion limitat; folosiți filtrele pentru căutarea completă.",
+    "aiTranslate": "Tradu descrierea anunțului meu",
+    "aiImprove": "Îmbunătățește descrierea anunțului meu",
+    "aiTextConsent": "Confirm că textul afișat îmi aparține, nu conține date personale sau confidențiale și poate fi trimis la OpenAI.",
+    "aiTextReview": "Ciornă IA: verifică sensul și toate faptele cu originalul. Nu se publică automat."
   }
 }

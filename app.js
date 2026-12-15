@@ -54,7 +54,7 @@ const L=k=>releaseText(state.locale,k);
 let photoReplacementEnabled=false;
 let smartSpecsEnabled=offlinePreview;
 let warrantyEnabled=offlinePreview;
-let aiEnabled=false,aiModelEnabled=false;
+let aiEnabled=false,aiModelEnabled=false,aiTextEnabled=false;
 const compactSearchFilters=filters=>Object.fromEntries(Object.entries(filters).filter(([key,value])=>!smartSpecFilterKeys.includes(key)||String(value).trim()));
 function smartFilterState(){return compactSearchFilters(state.filters);}
 function validSearchInput(){return validFilterRanges(state.filters)&&Object.entries(smartSpecRanges).every(([key,[,min,max]])=>!state.filters[key]||smartSpecNumber(state.filters[key],min,max)!==null);}
@@ -428,14 +428,26 @@ function openLimbaAi(listingId=null){
  const form=$('limbaAiForm'),out=$('aiOutput'),mode=$('aiMode'),prompt=$('aiPrompt'),language=$('aiLanguage'),consent=$('aiConsent');
  let generation=0;
  const current=()=>form.isConnected&&state.user?.uid===uid&&aiEnabled;
- mode.onchange=()=>{generation++;out.replaceChildren();form.querySelector('button').disabled=false;$('aiPromptRow').hidden=mode.value!=='search';if(consent){consent.checked=false;consent.disabled=mode.value!=='search';}};
+ let sourceText='';
+ const sourcePanel=document.createElement('section');sourcePanel.hidden=true;sourcePanel.innerHTML='<label>'+h(T('vehicleDescription'))+'<textarea rows="6" readonly></textarea></label><label><input type="checkbox"> '+h(L('aiTextConsent'))+'</label>';form.insertBefore(sourcePanel,form.querySelector('button'));
+ const sourcePreview=sourcePanel.querySelector('textarea'),textConsent=sourcePanel.querySelector('input');
+ const textMode=()=>['translate','improve'].includes(mode.value);
+ if(listingId&&aiTextEnabled)void fetchListing(listingId,{fresh:true}).then(car=>{if(!current()||!aiTextEnabled||car?.uid!==uid||typeof car.description!=='string'||car.description.trim().length>1500||car.description.trim().length<15)return;sourceText=car.description.trim();sourcePreview.value=sourceText;for(const [value,label] of [['translate','aiTranslate'],['improve','aiImprove']]){const opt=document.createElement('option');opt.value=value;opt.textContent=L(label);mode.append(opt);}}).catch(()=>{});
+ mode.onchange=()=>{generation++;out.replaceChildren();form.querySelector('button').disabled=false;$('aiPromptRow').hidden=mode.value!=='search';sourcePanel.hidden=!textMode();textConsent.checked=false;if(consent){consent.checked=false;consent.disabled=mode.value!=='search';}};
  mode.onchange();
  form.onsubmit=async e=>{
   e.preventDefault();if(!current())return;
   const requestGeneration=++generation,selected=mode.value,lang=language.value,paid=selected==='search'&&aiModelEnabled&&consent?.checked===true;
   if(['draft','facts','equipment'].includes(selected)&&!listingId){out.textContent=L('aiChooseListing');return;}
+  if(textMode()&&(!aiTextEnabled||!sourceText||!textConsent.checked)){out.textContent=L('aiTextConsent');return;}
   const button=form.querySelector('button');button.disabled=true;out.textContent=L('loading');
   try{
+   if(textMode()){
+    const response=await callSecureMarketplace('limbaAiText',{mode:selected,listingId,source:sourceText,locale:lang,consent:true});
+    if(!current()||requestGeneration!==generation||!aiTextEnabled)return;
+    if(response?.source!=='owner-listing-text'||response.mode!==selected||response.locale!==lang||response.reviewRequired!==true||typeof response.draft!=='string'||response.draft.length>2500)throw Error('invalid text result');
+    out.replaceChildren();const warning=document.createElement('p');warning.textContent=releaseText(lang,'aiTextReview');const result=document.createElement('textarea');result.readOnly=true;result.rows=10;result.value=response.draft;result.setAttribute('aria-label',releaseText(lang,'aiTextReview'));out.append(warning,result);textConsent.checked=false;return;
+   }
    const data=await callSecureMarketplace(paid?'limbaAiModel':'limbaAiAssist',{mode:selected,prompt:selected==='search'?prompt.value:'',consent:paid,...(listingId&&selected!=='search'?{listingId}:{})});
    if(!current()||requestGeneration!==generation)return;
    if(data?.mode!==selected||data.source!=='limba-listings'||!Array.isArray(data.items)||data.items.length>12||!Array.isArray(data.advice)||data.advice.some(k=>!aiAdvice.has(k)))throw Error('invalid');
@@ -1627,8 +1639,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
- },()=>{state.radarPriceDropsEnabled=false;warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
+  if(!snapshot.metadata.fromCache){state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{state.radarPriceDropsEnabled=false;warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){

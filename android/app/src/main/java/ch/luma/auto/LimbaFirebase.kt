@@ -208,6 +208,7 @@ class LimbaFirebase(private val activity: Activity) {
     var warrantyEnabled = false
     var aiEnabled = false
     var aiModelEnabled = false
+    var aiTextEnabled = false
         private set
 
     fun getSearchEnabled(onResult: (Boolean) -> Unit) {
@@ -219,6 +220,7 @@ class LimbaFirebase(private val activity: Activity) {
             warrantyEnabled = task.isSuccessful && task.result.getBoolean("warrantyEnabled") == true
             aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
             aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
+            aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
             searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
             onResult(elastic || firestore)
         }
@@ -606,6 +608,13 @@ class LimbaFirebase(private val activity: Activity) {
         val owner=auth?.currentUser?.uid
         val ref=db?.document("marketplaceRelease/v1_9")?:return done(false)
         ref.get(Source.SERVER).addOnCompleteListener{task->if(!closed&&auth?.currentUser?.uid==owner)done(task.isSuccessful&&task.result.getBoolean("limbaValueEnabled")==true)}
+    }
+    fun runLimbaAiText(mode:String,id:String,source:String,language:String,done:(JSONObject?)->Unit){
+        val owner=auth?.currentUser?.uid?:return done(null)
+        if(!aiTextEnabled||mode !in listOf("translate","improve"))return done(null)
+        val task=callMarketplace("limbaAiText",mapOf("mode" to mode,"listingId" to id,"source" to source,"locale" to language,"consent" to true))?:return done(null)
+        task.addOnSuccessListener{if(!closed&&auth?.currentUser?.uid==owner)done(toJsonValue(it.data) as? JSONObject)}
+            .addOnFailureListener{if(!closed&&auth?.currentUser?.uid==owner)done(null)}
     }
     fun runLimbaAi(mode:String,prompt:String,listingId:String?,paid:Boolean,done:(JSONObject?)->Unit){
         val owner=auth?.currentUser?.uid?:return done(null)

@@ -27,3 +27,16 @@ test('quota blocks disabled flags, restricted accounts and global paid budget',a
  await assert.rejects(reserve(db({limbaAiEnabled:true},{},{hour:0,count:6}), 'u',false,()=>0));
  await reserve(db({limbaAiEnabled:true}), 'u',false,()=>0);
 });
+
+const {safeText,validateTextDraft,modelText}=require('./limba-ai');
+test('text draft guards: own source preview and no obvious contacts or changed numbers',async()=>{
+ const source='Vehicle has 80000 km and 150 PS.';
+ assert.equal(safeText(source),true);
+ assert.equal(safeText('Call me at +41 79 555 12 34'),false);
+ assert.equal(safeText('Mail seller@example.com for info'),false);
+ assert.throws(()=>validateTextDraft(source,{text:'Auto hat 90000 km und 150 PS.'}));
+ assert.throws(()=>validateTextDraft(source,{text:'Auto hat 80000 km und 150 PS.',extra:true}));
+ assert.equal(validateTextDraft(source,{text:'Auto hat 80000 km und 150 PS.'}),'Auto hat 80000 km und 150 PS.');
+ const fake=async(url,opts)=>{const body=JSON.parse(opts.body);assert.deepEqual(JSON.parse(body.input),{task:'translate',language:'de',source});assert.equal(body.store,false);return {ok:true,text:async()=>JSON.stringify({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{"text":"Auto hat 80000 km und 150 PS."}'}]}]})};};
+ assert.equal(await modelText(source,'translate','de','fake',fake),'Auto hat 80000 km und 150 PS.');
+});

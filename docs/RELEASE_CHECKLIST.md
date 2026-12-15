@@ -1,9 +1,9 @@
 ## Limba 3.0 – Arbeitsblock 2.7 Limba AI
 
-- [x] Begrenzter Assistenz-Callable und Client-Integration für Android/Web/PWA, echte Fahrzeugdaten, Suchvorschläge, Fakten/Entwurf/Checklisten, 23 Texte in 14 Sprachen.
+- [x] Begrenzter Assistenz-Callable und Client-Integration für Android/Web/PWA, echte Fahrzeugdaten, Suchvorschläge, Fakten/Entwurf/Checklisten, 27 Texte in 14 Sprachen.
 - [x] Standardmässig deaktivierte Flags, verifizierte Konten, serverseitiges Secret separat, ausdrückliche Zustimmung, minimierte Daten, Kontolimits und globale Tageskontingente; Ausgabevalidierung.
 - [x] Parser-, Datenminimierungs-, Kontingent- und simulierte Provider-Tests ergänzt.
-- [ ] Abschliessende QA, reale Geräte-/Staging-/Providerprüfung, Datenschutzfreigabe und Anbieterbudget. Freier Fahrzeugdialog, freie Übersetzung/Textüberarbeitung, volle Sprachinterpretation und Quellenwissen noch offen; übrige Altblocker offen.
+- [ ] Abschliessende QA, reale Geräte-/Staging-/Providerprüfung, Datenschutzfreigabe und Anbieterbudget. Freier Fahrzeugdialog, Live-Abnahme der Textfunktion, volle Sprachinterpretation und Quellenwissen noch offen; übrige Altblocker offen.
 - [x] Kein APK-Build, keine Versionserhöhung, kein Deploy.
 
 ## Limba 3.0 – 2.7 Backend-Zwischenstand
@@ -351,3 +351,7 @@ Android 49603109935 und Firebase 49603110007 erfolgreich. Web 49603109969: besch
 - [ ] APK erst nach ausdrücklichem separatem Auftrag; produktiver Deploy separat freigeben. Keine Freigabe durch blosses Ankreuzen.
 
 - Firebase-Zwischenlauf 49605668140: Legacy-Sechs-Foto-Update weiterhin über Ausdrucksbudget. Metadaten-Update verlangt unveränderte Bildliste und Titelbild, vollständige Metadaten-/Foto-Detail-/Batterievalidierung und gültige Bildform; URL-Regex bleibt bei Ersterstellung, Fotoänderungen nur über bisher abgesicherten Serverpfad. Keine neue Bild-URL durch Client-Update zulässig. Bestehende unveränderte Legacy-URLs werden nicht erneut regex-geprüft. Sicherheitsregression für sechs Fotos und ungültige Änderungen erweitert. Abschluss-CI ausstehend.
+
+### Ergänzende optionale KI-Textfunktion
+
+Eigene Inseratbeschreibung übersetzen oder sprachlich überarbeiten: separate Freigabe `limbaAiTextEnabled` (standardmässig aus), Konto muss Eigentümer sein, exakter servergeprüfter Quelltext (15–1500 Zeichen) vor Versand sichtbar, ausdrückliche Einwilligung je Anfrage, keine automatischen Chat-/Dokumentzugriffe. Heuristischer Kontakt-/Identifikatorfilter, Nutzer bestätigt keine persönlichen/vertraulichen Angaben; keine Garantie vollständiger PII-Erkennung. Ausschliesslich dieser bestätigte Text, Zielsprachcode und Aufgabe werden an den separat provisionierten Provider geschickt; keine UID, IDs oder andere Daten. Strukturierte Antwort, max. 700 Ausgabetokens, 12s Timeout, Zahlensignatur muss unverändert bleiben; semantische Faktentreue nicht automatisch beweisbar, daher ausschliesslich als manuell zu prüfender Entwurf, niemals automatisch veröffentlicht. Gemeinsam genutzte paid-Quota. Vier neue Texte in 14 Sprachen (insgesamt 27). Kein Live-Provider-Aufruf, keine Keys, kein Deploy. Vor Freigabe Datenschutz-/Vertragsprüfung, Quellen-/Sprachqualität und echte Geräte-/Provider-Tests erforderlich.

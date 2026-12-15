@@ -3383,7 +3383,9 @@ class MainActivity : Activity() {
         if(!backend.aiEnabled||cloudUser?.isEmailVerified!=true){toast(t("featureUnavailable"));return}
         val panel=col().apply{pad(this,16,12)}
         panel.addView(text(t("aiBounded"),13f,muted))
-        val modes=listOf("search" to "aiSearch","facts" to "aiFacts","equipment" to "aiEquipment","draft" to "aiDraft","inspection" to "aiInspection","decision" to "aiDecision")
+        val source=activePreviewCar?.takeIf{it.optString("id")==listingId&&it.optString("uid")==owner}?.optString("description")?.trim().orEmpty()
+        val canEdit=backend.aiTextEnabled&&listingId!=null&&source.length in 15..1500
+        val modes=listOf("search" to "aiSearch","facts" to "aiFacts","equipment" to "aiEquipment","draft" to "aiDraft","inspection" to "aiInspection","decision" to "aiDecision")+(if(canEdit)listOf("translate" to "aiTranslate","improve" to "aiImprove")else emptyList())
         val mode=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,modes.map{t(it.second)});setSelection(if(listingId==null)0 else 1)}
         panel.addView(mode)
         val prompt=editField(panel,t("aiPrompt"),"","").apply{filters=arrayOf(android.text.InputFilter.LengthFilter(400))}
@@ -3393,6 +3395,13 @@ class MainActivity : Activity() {
         panel.addView(language)
         val consent=CheckBox(this).apply{text=t("aiConsent");visibility=if(backend.aiModelEnabled)View.VISIBLE else View.GONE;setTextColor(ink)}
         panel.addView(consent)
+        val sourceBox=col().apply{visibility=View.GONE;addView(label(t("vehicleDescription")));addView(text(source,13f,ink).apply{setTextIsSelectable(true)})}
+        val textConsent=CheckBox(this).apply{text=t("aiTextConsent");setTextColor(ink)}
+        sourceBox.addView(textConsent);panel.addView(sourceBox)
+        mode.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+            override fun onNothingSelected(parent:AdapterView<*>?){}
+            override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){val editing=modes[position].first in listOf("translate","improve");sourceBox.visibility=if(editing)View.VISIBLE else View.GONE;textConsent.isChecked=false;consent.isChecked=false;consent.isEnabled=modes[position].first=="search";prompt.isEnabled=modes[position].first=="search"}
+        }
         val result=col();lateinit var dialog:AlertDialog
         lateinit var submit:TextView
         fun current()=dialog.isShowing&&!isDestroyed&&cloudUser?.uid==owner&&backend.aiEnabled
@@ -3402,6 +3411,19 @@ class MainActivity : Activity() {
                 val lang=languages[language.selectedItemPosition]
                 fun translated(key:String):String=releaseMessages.optJSONObject(lang)?.optString(key)?.takeIf{it.isNotBlank()}?:messages.optJSONObject(lang)?.optString(key)?.takeIf{it.isNotBlank()}?:t(key)
                 if(selected in listOf("draft","facts","equipment")&&listingId==null){toast(t("aiChooseListing"))}
+                else if(selected in listOf("translate","improve")){
+                    if(!canEdit||listingId==null||!textConsent.isChecked||!backend.aiTextEnabled){toast(t("aiTextConsent"))}
+                    else{
+                        submit.isEnabled=false;mode.isEnabled=false;language.isEnabled=false;textConsent.isEnabled=false;result.removeAllViews();result.addView(label(t("loading")))
+                        backend.runLimbaAiText(selected,listingId,source,lang){data->
+                            if(!current())return@runLimbaAiText
+                            submit.isEnabled=true;mode.isEnabled=true;language.isEnabled=true;textConsent.isEnabled=true;textConsent.isChecked=false;result.removeAllViews()
+                            val draft=data?.optString("draft").orEmpty()
+                            if(!backend.aiTextEnabled||data?.optString("source")!="owner-listing-text"||data.optString("mode")!=selected||data.optString("locale")!=lang||!data.optBoolean("reviewRequired")||draft.length !in 15..2500){result.addView(label(t("featureUnavailable")));return@runLimbaAiText}
+                            result.addView(text(translated("aiTextReview"),13f,muted));result.addView(text(draft,14f,ink).apply{setTextIsSelectable(true)})
+                        }
+                    }
+                }
                 else {
                     submit.isEnabled=false;result.removeAllViews();result.addView(label(t("loading")))
                     mode.isEnabled=false;language.isEnabled=false;consent.isEnabled=false
