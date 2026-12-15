@@ -42,3 +42,8 @@ internal fun detailActionEligibility(active: Boolean, live: Boolean, owner: Bool
     val publicLive = active && live && backendReady && validSeller
     return DetailActionEligibility(publicLive && !owner, active, publicLive, publicLive, publicLive && !owner)
 }
+
+/** The dashboard displays only actual loaded account entries and explicit server roles. */
+internal fun profileRoleAllowed(moderator: Any?, privacyAdmin: Any?, dealerAdmin: Any?): Boolean =
+    listOf(moderator, privacyAdmin, dealerAdmin).any { it == true }
+internal fun profileLoadedCount(signedIn: Boolean, count: Int): Int? = count.takeIf { signedIn && it > 0 }
