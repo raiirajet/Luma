@@ -239,6 +239,8 @@ class MainActivity : Activity() {
     private var pickedImagesLabel: TextView? = null
     private var renderPickedPhotoFields: (() -> Unit)? = null
     private var detailPhotoIndex = 0
+    private var detailFavoriteControl: TextView? = null
+    private var detailCompareControl: TextView? = null
     private val photoKinds = listOf("exterior", "interior", "odometer", "damage", "other")
     private val pickPhotosRequest = 1414
     private val takePhotoRequest = 1415
@@ -465,7 +467,7 @@ class MainActivity : Activity() {
                 backend.watchFavorites(user?.uid, { error -> toast(error) }) { ids ->
                     cloudStars = ids.toMutableSet()
                     hydrateFavorites(user?.uid)
-                    if (screen != "details") render()
+                    if (screen != "details") render() else syncDetailActions()
                 }
                 render()
                 resumeSellerContact()
@@ -688,6 +690,7 @@ class MainActivity : Activity() {
     private fun container(): LinearLayout {
         screenRegistration?.remove()
         screenRegistration = null
+        detailFavoriteControl = null; detailCompareControl = null
         searchViewport = null
         dashboardViewport = null
         redrawSearchResults = null
@@ -978,10 +981,10 @@ class MainActivity : Activity() {
 
     private fun listingPhotos(car: JSONObject): List<Pair<Int, String>> {
         val images = car.optJSONArray("images")
-        val gallery = (0 until (images?.length() ?: 0)).mapNotNull { index ->
+        val gallery = (0 until minOf(6, images?.length() ?: 0)).mapNotNull { index ->
             images?.optString(index)?.takeIf(::validHttps)?.let { index to it }
         }
-        return gallery.ifEmpty { listOfNotNull(car.optString("image").takeIf(::validHttps)?.let { 0 to it }) }
+        return gallery.distinctBy { it.second }.ifEmpty { listOfNotNull(car.optString("image").takeIf(::validHttps)?.let { 0 to it }) }
     }
 
     private fun showListingGallery(parent: LinearLayout, car: JSONObject): (Int) -> Unit {
@@ -996,7 +999,20 @@ class MainActivity : Activity() {
             detailPhotoIndex = index.coerceIn(gallery.indices)
             val (slot, url) = gallery[detailPhotoIndex]
             photos.removeAllViews()
-            photos.addView(listingImage(url, vehicleDisplayName(car), 250))
+            val imageFrame = listingImage(url, vehicleDisplayName(car), 280)
+            if (gallery.size > 1) imageFrame.setOnTouchListener(object : View.OnTouchListener {
+                var x = 0f; var y = 0f; var horizontal = false
+                override fun onTouch(v: View, event: MotionEvent): Boolean {
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> { x=event.x; y=event.y; horizontal=false; return true }
+                        MotionEvent.ACTION_MOVE -> { if (kotlin.math.abs(event.x-x)>px(12) && kotlin.math.abs(event.x-x)>kotlin.math.abs(event.y-y)*1.3f) { horizontal=true; v.parent?.requestDisallowInterceptTouchEvent(true) }; return true }
+                        MotionEvent.ACTION_UP -> { v.parent?.requestDisallowInterceptTouchEvent(false); if (horizontal && kotlin.math.abs(event.x-x)>=px(40)) display((detailPhotoIndex + (if(event.x<x) 1 else -1) + gallery.size)%gallery.size); return true }
+                        MotionEvent.ACTION_CANCEL -> { v.parent?.requestDisallowInterceptTouchEvent(false); return true }
+                    }
+                    return true
+                }
+            })
+            photos.addView(imageFrame)
             val paging = row().apply { gravity = Gravity.CENTER }
             if (gallery.size > 1) {
                 paging.addView(iconButton(R.drawable.ic_arrow_left, t("prevPhoto")) {
@@ -1004,8 +1020,9 @@ class MainActivity : Activity() {
                     display(detailPhotoIndex)
                 }, lp(48, 48))
             }
-            paging.addView(text("${detailPhotoIndex + 1} / ${gallery.size}", 13f, muted, true).apply {
+            paging.addView(text("${t("photoNumber")} ${detailPhotoIndex + 1} / ${gallery.size}", 13f, muted, true).apply {
                 gravity = Gravity.CENTER
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }, LinearLayout.LayoutParams(0, -2, 1f))
             if (gallery.size > 1) {
                 paging.addView(iconButton(R.drawable.ic_arrow_right, t("nextPhoto")) {
@@ -1056,7 +1073,27 @@ class MainActivity : Activity() {
         dialogBuilder().setTitle(t("borderless")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).show()
     }
 
-    private fun showVehiclePassport(parent: LinearLayout, car: JSONObject?, selectPhoto: ((Int) -> Unit)? = null) {
+    private fun showDetailBattery(panel: LinearLayout, car: JSONObject?) {
+        val battery = car?.optJSONObject("batteryReport")
+        if (car?.optString("fuel") == "electric" && battery != null && battery.optDouble("health").isFinite() && battery.optDouble("health") in 0.0..100.0) {
+            panel.addView(label(t("batteryReport")))
+            val health = NumberFormat.getNumberInstance(Locale.forLanguageTag(locale))
+                .format(battery.optDouble("health"))
+            panel.addView(text("${t("batteryHealth")} · $health %", 15f, ink, true))
+            panel.addView(text("${t("batteryMeasuredAt")} · ${battery.optString("measuredAt")}", 13f, muted))
+            panel.addView(text("${t("batteryIssuer")} · ${battery.optString("issuer")}", 13f, muted))
+            val url = battery.optString("url")
+            if (validHttps(url)) {
+                panel.addView(space(6))
+                panel.addView(btn(t("batteryOpen"), false) {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .onFailure { toast(t("featureUnavailable")) }
+                })
+            }
+        }
+    }
+
+    private fun showVehiclePassport(parent: LinearLayout, car: JSONObject?, selectPhoto: ((Int) -> Unit)? = null, includeBattery: Boolean = true) {
         val panel=col(paper).apply {setPadding(px(16),px(14),px(16),px(14));background=c(paper,15,border)}
         panel.addView(text("✦ "+t("vehiclePass"),20f,ink,true))
         panel.addView(space(5));panel.addView(text(t("sellerClaims"),12f,muted))
@@ -1083,23 +1120,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        val battery = car?.optJSONObject("batteryReport")
-        if (car?.optString("fuel") == "electric" && battery != null) {
-            panel.addView(label(t("batteryReport")))
-            val health = NumberFormat.getNumberInstance(Locale.forLanguageTag(locale))
-                .format(battery.optDouble("health"))
-            panel.addView(text("${t("batteryHealth")} · $health %", 15f, ink, true))
-            panel.addView(text("${t("batteryMeasuredAt")} · ${battery.optString("measuredAt")}", 13f, muted))
-            panel.addView(text("${t("batteryIssuer")} · ${battery.optString("issuer")}", 13f, muted))
-            val url = battery.optString("url")
-            if (validHttps(url)) {
-                panel.addView(space(6))
-                panel.addView(btn(t("batteryOpen"), false) {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                        .onFailure { toast(t("featureUnavailable")) }
-                })
-            }
-        }
+        if (includeBattery) showDetailBattery(panel,car)
         parent.addView(panel,lp(-1,-2))
     }
     private fun renderPerformance() {
@@ -1657,20 +1678,21 @@ class MainActivity : Activity() {
     }
     private fun quickCompare(car: JSONObject) {
         val id = car.optString("id")
-        if (quickCompareId == id) { quickCompareId = null; quickCompareGeneration++; render(); return }
+        fun refreshCompare() { if (screen == "details") syncDetailActions() else render() }
+        if (quickCompareId == id) { quickCompareId = null; quickCompareGeneration++; refreshCompare(); return }
         val first = quickCompareId
-        if (first == null) { quickCompareId = id; render(); toast(t("selectTwo")); return }
+        if (first == null) { quickCompareId = id; refreshCompare(); toast(t("selectTwo")); return }
         val generation = ++quickCompareGeneration
         val uid = cloudUser?.uid
         val from = screen
-        fun current() = !isDestroyed && quickCompareGeneration == generation && cloudUser?.uid == uid && screen == from
+        fun current() = !isDestroyed && quickCompareGeneration == generation && cloudUser?.uid == uid && screen == from && (from != "details" || activePreviewCar?.optString("id") == id)
         backend.fetchServerListing(first) { a, _ ->
             if (!current()) return@fetchServerListing
-            if (a?.optString("status") != "active") { quickCompareId = null; render(); toast(t("listingUnavailable")); return@fetchServerListing }
+            if (a?.optString("status") != "active") { quickCompareId = null; refreshCompare(); toast(t("listingUnavailable")); return@fetchServerListing }
             backend.fetchServerListing(id) second@{ b, _ ->
                 if (!current()) return@second
                 quickCompareId = null
-                render()
+                refreshCompare()
                 if (b?.optString("status") == "active") showGarageComparison(listOf(a, b), listOf(first, id))
                 else toast(t("listingUnavailable"))
             }
@@ -3005,89 +3027,187 @@ class MainActivity : Activity() {
         root.addView(mask,fp())
     }
 
-    private fun renderPreviewDetails() {
-        val car=activePreviewCar ?: return
-        val main=container();toolbar(main,t("vehicleProfile"),{activePreviewCar=null;navigate(backFromDetail)})
-        val content=col().apply {setPadding(px(18),px(18),px(18),px(22))}
-        val live = previewCars.none { it.optString("id") == car.optString("id") }
-        val selectPhoto = showListingGallery(content, car)
-        content.addView(space(12))
-        content.addView(text(vehicleDisplayName(car),25f,ink,true))
-        content.addView(space(7));content.addView(text(euro(car.optInt("price")),25f,orange,true));content.addView(space(16))
-        val details=listOf(
-            t("make") to car.optString("make"),t("model") to car.optString("model"),
-             t("modelExtension") to car.optString("modelExtension").ifBlank { "—" },
-            t("firstReg") to car.optString("year"),t("mileage") to (number(car.optInt("mileage"))+" km"),
-            t("power") to (car.optString("power")+" PS"),t("engineName") to car.optString("engineName").ifBlank{t("noInfo")},
-            t("engineCapacity") to (if(car.has("engineCapacity")&&!car.isNull("engineCapacity"))car.optString("engineCapacity")+" cm³" else t("noInfo")),
-            t("fuel") to t(car.optString("fuel")),
-            t("transmission") to t(car.optString("transmission")),t("body") to t(car.optString("body")),
-            t("location") to (car.optString("city")+" · "+car.optString("country")),
-            t("carCondition") to t(if(car.optString("condition")=="new")"conditionNew"else "conditionUsed"),
-            t("accidentCar") to t(when(car.optString("accidentStatus")){"yes"->"accidentYes";"no"->"accidentNo";else->"accidentUnknown"}),
-            t("conditionShort") to (car.optString("conditionNote").ifBlank { t("accidentUnknown") })
-        )
-        content.addView(text(t("technicalData"), 20f, ink, true)); content.addView(space(9))
-        val columns = if (resources.configuration.screenWidthDp >= 360 && resources.configuration.fontScale <= 1.25f) 2 else 1
-        details.chunked(columns).forEach { group ->
-            val line = row().apply { gravity = Gravity.TOP }
-            group.forEachIndexed { index, (label, value) ->
-                if (index > 0) line.addView(spaceHorizontal(8))
-                val tile = col(paper).apply {
-                    background = c(paper, 12, border); pad(this, 12, 11)
-                    addView(text(label, 12f, muted)); addView(text(value.ifBlank { "—" }, 15f, ink, true))
-                }
-                line.addView(tile, LinearLayout.LayoutParams(0, -2, 1f))
-            }
-            if (group.size < columns) { line.addView(spaceHorizontal(8)); line.addView(View(this), LinearLayout.LayoutParams(0, -2, 1f)) }
-            content.addView(line); content.addView(space(8))
+    private fun syncDetailActions() {
+        val car = activePreviewCar ?: return
+        val id = car.optString("id")
+        val live = previewCars.none { it.optString("id") == id }
+        detailFavoriteControl?.apply {
+            isSelected = if (live) id in cloudStars else id in previewStars
+            background = c(if (isSelected) selectedSurface else paper, 16, if (isSelected) orange else border)
+            contentDescription = t("saveFavourites")
         }
-        content.addView(space(15));content.addView(text(t("vehicleDescription"),20f,ink,true));content.addView(space(8))
-        content.addView(text(car.optString("description"),14f,ink));content.addView(space(18))
-        showVehiclePassport(content,car,selectPhoto)
-        content.addView(btn(t("borderless"), false) { showBorderless(car) })
-        content.addView(space(13))
-        if(!live)content.addView(text(t("previewNotSynced"),12f,muted))
-        if(live){
-            if (car.optString("status") == "active") {
-                content.addView(btn(t("shareCar"), false) { shareListing(car.optString("id")) })
-                content.addView(space(9))
-                if (car.optString("sellerType") == "dealer") {
-                    val dealerButton = btn(t("dealerPublicProfile"), false) { showPublicDealer(car.optString("uid")) }
-                    dealerButton.visibility = View.GONE
-                    content.addView(dealerButton)
-                    backend.getDealerProfile(car.optString("uid")) { result ->
-                        if (!isDestroyed && screen == "details" && result.getOrNull()?.published == true) {
-                            dealerButton.visibility = View.VISIBLE
+        detailCompareControl?.apply {
+            isSelected = quickCompareId == id
+            background = c(if (isSelected) selectedSurface else paper, 16, if (isSelected) orange else border)
+        }
+    }
+
+    private fun renderPreviewDetails() {
+        val car = activePreviewCar ?: return
+        val id = car.optString("id")
+        val main = container()
+        toolbar(main, t("vehicleProfile"), { activePreviewCar=null; goBack() })
+        val content = col().apply { pad(this, 16, 12) }
+        val live = previewCars.none { it.optString("id") == id }
+        val active = car.optString("status") == "active"
+        val owner = cloudUser?.uid != null && cloudUser?.uid == car.optString("uid")
+        val publicLive = live && active && backend.ready && car.optString("uid").isNotBlank() && !id.startsWith("demo-")
+        fun value(key: String) = (car.opt(key) as? String)?.trim().orEmpty()
+        fun numeric(key: String, min: Double, max: Double = Double.MAX_VALUE): Double? =
+            (car.opt(key) as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= min && it <= max }
+        fun choice(key: String, options: Set<String>) = value(key).takeIf { it in options }?.let(::t).orEmpty()
+        fun section(title: String): LinearLayout = col(paper).apply {
+            background = c(paper, 20, border); pad(this, 14, 14)
+            addView(text(title, 20f, ink, true).apply { if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
+            addView(space(9))
+        }
+        fun addSection(panel: LinearLayout) { content.addView(space(12)); content.addView(panel, lp(-1,-2)) }
+        fun facts(panel: LinearLayout, entries: List<Pair<String,String>>) {
+            val rows = entries.filter { it.second.isNotBlank() }
+            if (rows.isEmpty()) { panel.addView(text(t("noInfo"),14f,muted)); return }
+            val columns = if (resources.configuration.screenWidthDp >= 360 && resources.configuration.fontScale <= 1.25f) 2 else 1
+            rows.chunked(columns).forEach { group ->
+                val line = row().apply { gravity = Gravity.TOP }
+                group.forEachIndexed { i, (label, value) ->
+                    if (i > 0) line.addView(spaceHorizontal(8))
+                    val tile = col().apply { background=c(mist,12,border); pad(this,10,10)
+                        addView(text(label,12f,muted)); addView(text(value,15f,ink,true)) }
+                    line.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
+                }
+                if(group.size<columns) {line.addView(spaceHorizontal(8));line.addView(View(this),LinearLayout.LayoutParams(0,1,1f))}
+                panel.addView(line);panel.addView(space(7))
+            }
+        }
+        fun integer(key: String, min: Double, max: Double, unit: String = "") =
+            numeric(key,min,max)?.let { number(it.toInt())+unit }.orEmpty()
+        val seller = choice("sellerType",setOf("dealer","privateSeller")).ifBlank { t("noInfo") }
+        val country = value("country")
+        val location = listOf(value("city"), country.takeIf{it.isNotBlank()}?.let(::countryName).orEmpty()).filter{it.isNotBlank()}.joinToString(" · ")
+        val countryFlag = countries.firstOrNull{it.first==country}?.second.orEmpty()
+        val overview = section(t("detailOverview"))
+        overview.addView(text(vehicleDisplayName(car),25f,ink,true))
+        overview.addView(text(numeric("price",1.0,999999999.0)?.let { euro(it.toInt()) } ?: t("noInfo"),28f,orange,true))
+        overview.addView(text(listOf("$countryFlag $location".trim(),seller).filter{it.isNotBlank()}.joinToString(" · "),13f,muted))
+        if (!live) overview.addView(text(t("previewNotSynced"),12f,muted))
+        if (isNewCard(car.optLong("createdAt"),System.currentTimeMillis(),publicLive)) overview.addView(text(t("cardNewListing"),12f,orange,true))
+        dashboardNotices.firstOrNull { it.optString("kind")=="priceDrop" && cardPriceDrop(publicLive,car.optDouble("price"),it.optDouble("previousPrice"),it.optDouble("price"),it.optString("listingId")==id) }?.let {
+            overview.addView(text(t("priceDrop")+" · "+t("pricePrevious")+" "+euro(it.optInt("previousPrice")),12f,orange,true))
+        }
+        overview.addView(space(9))
+        facts(overview,listOf(t("firstReg") to integer("year",1950.0,2100.0),t("mileage") to integer("mileage",0.0,1500000.0," km"),t("power") to integer("power",1.0,2000.0," "+t("powerUnit"))))
+        val selectPhoto = showListingGallery(overview,car)
+        content.addView(overview)
+        val specs = section(t("technicalData"))
+        facts(specs,listOf(
+            t("make") to value("make"),t("model") to value("model"),t("modelExtension") to value("modelExtension"),
+            t("firstReg") to integer("year",1950.0,2100.0),t("engineName") to value("engineName"),
+            t("power") to integer("power",1.0,2000.0," "+t("powerUnit")),t("engineCapacity") to integer("engineCapacity",1.0,12000.0," cm³"),
+            t("fuel") to choice("fuel",setOf("petrol","diesel","hybrid","electric")),t("transmission") to choice("transmission",setOf("manual","automatic")),
+            t("body") to choice("body",setOf("suv","sedan","wagon","hatchback","coupe"))
+        ))
+        specs.addView(text(t("sellerClaims"),12f,muted))
+        showDetailBattery(specs,car)
+        val history = section(t("detailConditionHistory"))
+        facts(history,listOf(t("mileage") to integer("mileage",0.0,1500000.0," km"),
+            t("carCondition") to when(value("condition")) {"new"->t("conditionNew");"used"->t("conditionUsed");else->t("noInfo")},
+            t("accidentCar") to t(when(value("accidentStatus")){"yes"->"accidentYes";"no"->"accidentNo";else->"accidentUnknown"}),
+            t("conditionShort") to value("conditionNote")))
+        showVehiclePassport(history,car,selectPhoto,includeBattery=false)
+        if(live && backend.ready) history.addView(btn(t("priceHistory"),false){showPriceHistory(car)})
+        val description = section(t("vehicleDescription"))
+        description.addView(text(value("description").ifBlank { t("noInfo") },14f,ink))
+        val sellerPanel = section(t("detailSeller"))
+        val sellerHeader = row().apply { gravity=Gravity.CENTER_VERTICAL }
+        val avatar = drawableIcon(R.drawable.limba_profile,ink,48)
+        sellerHeader.addView(avatar,lp(48,48))
+        sellerHeader.addView(spaceHorizontal(10))
+        val sellerText = col()
+        sellerText.addView(text(seller,16f,ink,true))
+        sellerText.addView(text(location,13f,muted))
+        sellerText.addView(text(t("sellerClaims"),12f,muted))
+        sellerHeader.addView(sellerText,LinearLayout.LayoutParams(0,-2,1f))
+        sellerPanel.addView(sellerHeader)
+        if(publicLive && car.optString("sellerType")=="dealer") {
+            val dealerUid = car.optString("uid")
+            val viewer = cloudUser?.uid
+            val dealerButton = btn(t("dealerPublicProfile"), false) { showPublicDealer(dealerUid) }
+            dealerButton.visibility = View.GONE
+            sellerPanel.addView(dealerButton)
+            fun current() = !isDestroyed && screen=="details" && activePreviewCar?.optString("id")==id && cloudUser?.uid==viewer
+            backend.getDealerProfile(dealerUid) { result ->
+                if (!current()) return@getDealerProfile
+                val profile = result.getOrNull()?.takeIf { it.published && (viewer != dealerUid || dealerApplication?.optString("status")=="approved") }
+                if(profile != null) {
+                    sellerText.addView(text(profile.companyName,16f,ink,true))
+                    sellerText.addView(text(t("dealerApprovedByLimba"),12f,orange,true))
+                    dealerButton.visibility = View.VISIBLE
+                    dealerButton.text = t("dealerStock")
+                    backend.getDealerMedia(dealerUid) { media ->
+                        if (current()) dealerMediaImage(media.getOrNull()?.get("logo").orEmpty(),t("dealerLogo"))?.let { logo ->
+                            sellerHeader.removeView(avatar); sellerHeader.addView(logo,0,lp(56,56))
                         }
                     }
                 }
             }
-            content.addView(btn(t("priceHistory"), false) { showPriceHistory(car) })
-            content.addView(space(9))
-            val email=car.optString("contactEmail")
-            if(email.isNotBlank())content.addView(btn(t("askSeller"),false){
-                startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+Uri.encode(email))))
-            })
-            content.addView(space(9))
-            content.addView(btn(t("reportCar"),false) {
-                if(cloudUser==null){showAccount()} else dialogBuilder()
-                    .setTitle(t("reportCar"))
-                    .setItems(arrayOf(t("reportFraud"),t("reportDuplicate"),t("reportInappropriate"),t("reportOther"))) { _,choice ->
-                        backend.report(car.optString("id"),listOf("fraud","duplicate","inappropriate","other")[choice]) { error ->
-                            toast(error ?: t("reportSent"))
+        }
+        val email=value("contactEmail")
+        if(publicLive && !owner && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) sellerPanel.addView(btn(t("askSeller"),false) {
+            runCatching { startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+Uri.encode(email)))) }.onFailure{toast(t("featureUnavailable"))}
+        })
+        val borderless = section(t("borderless"))
+        val customs = value("customsStatus").takeIf { country==value("customsCountry") }
+        borderless.addView(text(t(when(customs){"cleared"->"customsCleared";"importRequired"->"customsRequired";else->"customsUnknown"}),13f,muted))
+        if(numeric("price",1.0)!=null) borderless.addView(btn(t("borderless"),false){showBorderless(car)})
+        if(publicLive && !owner) sellerPanel.addView(btn(t("reportCar"),false) {
+            if(cloudUser==null) showAccount()
+            else if(cloudUser?.isEmailVerified!=true) toast(t("verifiedRequired"))
+            else dialogBuilder().setTitle(t("reportCar")).setItems(arrayOf(t("reportFraud"),t("reportDuplicate"),t("reportInappropriate"),t("reportOther"))) { _,choice ->
+                backend.report(id,listOf("fraud","duplicate","inappropriate","other")[choice]) { error -> toast(error ?: t("reportSent")) }
+            }.show()
+        })
+        lateinit var scroll: ScrollView
+        val links = listOf(t("detailOverview") to overview,t("technicalData") to specs,t("detailConditionHistory") to history,t("detailSeller") to sellerPanel)
+        links.chunked(2).forEach { group ->
+            val line=row()
+            group.forEachIndexed { i,(title,target) ->
+                if(i>0) line.addView(spaceHorizontal(8))
+                line.addView(btn(title,false){scroll.scrollTo(0,target.top)},LinearLayout.LayoutParams(0,-2,1f))
+            }
+            content.addView(space(8));content.addView(line)
+        }
+        addSection(specs);addSection(history);addSection(description);addSection(sellerPanel);addSection(borderless)
+        content.addView(space(12))
+        content.addView(btn(t("backToListing"),false){activePreviewCar=null;goBack()})
+        scroll=body(main,content)
+        val actions=col(paper).apply { background=c(paper,20,border);pad(this,12,8) }
+        if(publicLive && !owner) actions.addView(btn(t("sellerMessage")){startSellerChat(car)})
+        val actionRow=row()
+        if(active) {
+            detailFavoriteControl=btn(t("saveFavourites"),false) {
+                if (live) {
+                    val uid = cloudUser?.uid
+                    if(uid==null)showAccount()
+                    else backend.toggleFavorite(id,id !in cloudStars) { error ->
+                        if(!isDestroyed && cloudUser?.uid==uid && activePreviewCar?.optString("id")==id) {
+                            if(error!=null)toast(error) else syncDetailActions()
                         }
-                    }.show()
-            })
+                    }
+                } else {
+                    if(id in previewStars)previewStars.remove(id) else previewStars.add(id)
+                    prefs.edit().putStringSet("previewStars",previewStars.toSet()).apply();syncDetailActions()
+                }
+            }
+            actionRow.addView(detailFavoriteControl,LinearLayout.LayoutParams(0,-2,1f))
         }
-        content.addView(space(15))
-        content.addView(btn(t("backToListing"),true){activePreviewCar=null;goBack()})
-        body(main,content)
-        if (live && car.optString("status", "active") == "active" && cloudUser?.uid != car.optString("uid")) {
-            val actions = col(paper).apply { pad(this, 16, 8) }
-            actions.addView(iconText(R.drawable.limba_messages, t("sellerMessage"), { startSellerChat(car) }, true))
-            main.addView(actions, lp(-1, -2))
+        if(publicLive) {
+            if(actionRow.childCount>0)actionRow.addView(spaceHorizontal(8))
+            detailCompareControl=btn(t("compare"),false){quickCompare(car)}
+            actionRow.addView(detailCompareControl,LinearLayout.LayoutParams(0,-2,1f))
         }
+        if(actionRow.childCount>0) {actions.addView(space(6));actions.addView(actionRow)}
+        if(publicLive) {actions.addView(space(6));actions.addView(btn(t("shareCar"),false){shareListing(id)})}
+        if(actions.childCount>0)main.addView(actions,lp(-1,-2).apply{setMargins(px(10),px(4),px(10),px(8))})
+        syncDetailActions()
     }
     private fun renderDetails() {
         if(activePreviewCar!=null){renderPreviewDetails();return}
