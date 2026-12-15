@@ -1,4 +1,4 @@
-const { smartListingKeyword, smartTextMatch } = require('./smart-search.mjs');
+const { smartListingKeyword, smartTextMatch, smartSpecRanges, smartSpecFilterKeys, smartSpecNumber, matchesSmartSpecs } = require('./smart-search.mjs');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { inputObject, inputText } = require('./model');
 const { findListingPlace, isSupportedCountry, isWithinListingRadius, matchLegacyListingPlace } = require('./listing-places');
@@ -7,6 +7,7 @@ const FILTER_LENGTHS = {
   keyword: 120, make: 35, model: 65, priceTo: 12, yearFrom: 4, mileageTo: 12,
   fuel: 16, transmission: 16, body: 16, sellerType: 20, priceFrom: 12, yearTo: 4,
   mileageFrom: 12, powerFrom: 10, powerTo: 10, engineTerm: 80, capacityFrom: 10, capacityTo: 10,
+  equipmentTerm: 120, consumptionTo: 10, electricConsumptionTo: 10, batteryCapacityFrom: 10, rangeFrom: 10,
 };
 const RANGE_FILTERS = {
   price: ['priceFrom', 'priceTo'],
@@ -37,6 +38,13 @@ function normalizeSearchCriteria(data) {
     const value = raw.trim();
     if (value && NUMBER_FIELDS.has(field) && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
       throw new HttpsError('invalid-argument', 'Invalid search range.');
+    }
+    if (smartSpecFilterKeys.includes(field)) {
+      if(!value)continue; // Preserve historical saved-alert hashes for blank optional filters.
+      if(field !== 'equipmentTerm') {
+        const [,min,max]=smartSpecRanges[field];
+        if(smartSpecNumber(value,min,max)===null)throw new HttpsError('invalid-argument','Invalid technical search range.');
+      }
     }
     filters[field] = value;
   }
@@ -117,6 +125,7 @@ function matchesSearch(listing, { filters, countries, radius }, smart = false) {
     if (filters[min] && value < Number(filters[min])) return false;
     if (filters[max] && value > Number(filters[max])) return false;
   }
+  if(!matchesSmartSpecs(listing,filters))return false;
   return !radius || isWithinListingRadius(listingSearchPlace(listing), findListingPlace(radius.placeId), radius.km);
 }
 
