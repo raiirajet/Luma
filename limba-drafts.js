@@ -30,12 +30,12 @@ export async function clearDeviceDraftPhotos(uid,draftId=null){
  await photoTransaction((store,done)=>{if(draftId===null){store.delete(uid);done(true);return;}
   const req=store.get(uid);req.onsuccess=()=>{if(req.result?.draftId===draftId)store.delete(uid);done(true);};});
 }
-async function storeDeviceDraftPhotos(uid,draftId,photos,guard){
+export async function storeDeviceDraftPhotos(uid,draftId,photos,guard){
  const now=Date.now(),row={draftId,photos,savedAt:now,expiresAt:now+PHOTO_DRAFT_TTL};
  if(!uid||!validDevicePhotoDraft(row,draftId,now))throw Error('Invalid photo snapshot');
  return photoTransaction((store,done)=>{if(!guard()){done(false);return;}store.put(row,uid);done(true);});
 }
-async function readDeviceDraftPhotos(uid,draftId){
+export async function readDeviceDraftPhotos(uid,draftId){
  return photoTransaction((store,done)=>{const req=store.get(uid);req.onsuccess=()=>done(validDevicePhotoDraft(req.result,draftId)?req.result.photos:null);});
 }
 
@@ -231,7 +231,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   warning.append(element('p', '', L('draftConflict')));
   const keep = button(L('draftKeepDevice'), 'primary-btn', async () => {
     if (isBusy() || !pending) return;
-    if(draftAlreadyPublished(remote,pending.draftId)){pending=null;conflict=false;persist();clearPhotos();restore({});showStep(0);setStatus('wizardPublished');return;}
+    if(draftAlreadyPublished(remote,pending.draftId)){forgetPhotos(pending.draftId);pending=null;conflict=false;persist();clearPhotos();restore({});showStep(0);setStatus('wizardPublished');return;}
     pending = {
       base: draftVersion(remote),
       draftId: remote?.state === 'open' ? remote.draftId : crypto.randomUUID(),
@@ -317,7 +317,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     if(differentDraft&&remote?.draftId)forgetPhotos(remote.draftId);
     remote = incoming;
     if(pending&&draftAlreadyPublished(remote,pending.draftId)){
-      pending=null;conflict=false;clearPhotos();restore({});reached=0;showStep(0,false);setStatus('wizardPublished');persist();return;
+      forgetPhotos(pending.draftId);pending=null;conflict=false;clearPhotos();restore({});reached=0;showStep(0,false);setStatus('wizardPublished');persist();return;
     }
     if (pending) {
       conflict = pending.base !== draftVersion(remote);
@@ -407,6 +407,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   async function discardDraft() {
     if (isBusy() || conflict || !confirm(L('draftDiscardConfirm'))) return;
     if(preview){previewFields={};clearPhotos();restore({});reached=0;showStep(0);persist();setStatus('');return;}
+    const discardedPhotoId=photoDraft();
     discarding = true;
     clearTimeout(timer);
     setStatus('draftSaving');
@@ -425,6 +426,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
           return marker;
         });
       }
+      if(discardedPhotoId)forgetPhotos(discardedPhotoId);
       pending = null;
       persist();
       clearPhotos();

@@ -4994,6 +4994,18 @@ class MainActivity : Activity() {
         val power=editField(technicalStage,t("power")+" *",initial?.optString("power")?:"","PS",true)
         val engineName=editField(technicalStage,t("engineName"),initial?.optString("engineName")?:"",t("engineInfo"))
         val engineCapacity=editField(technicalStage,t("engineCapacity"),initial?.optString("engineCapacity")?.takeUnless{it=="null"}?:"","cm³",true)
+        technicalStage.addView(btn(t("engineReferenceTitle"),false){
+            val key=canonicalBrand(makeField.text.toString()).trim().lowercase(java.util.Locale.ROOT)+"|"+modelField.text.toString().trim().lowercase(java.util.Locale.ROOT)
+            val y=year.text.toString().trim().toIntOrNull()
+            val variants=brands.optJSONObject("engineReference")?.optJSONArray(key)
+            val results=mutableListOf<String>()
+            if(y!=null && y in 1984..2027 && variants!=null)for(i in 0 until variants.length()){
+                val row=variants.optJSONArray(i)?:continue;val years=row.optJSONArray(3)?:continue
+                if((0 until years.length()).none{years.optInt(it)==y})continue
+                results.add(listOf(row.optString(0).takeIf{it.isNotBlank()}?.plus(" L"),row.optString(1).takeIf{it.isNotBlank()}?.plus(" cyl"),row.optString(2)).filterNotNull().joinToString(" · "))
+            }
+            dialogBuilder().setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\\n"))+"\\n\\n"+t("engineReferenceNote")).setPositiveButton(android.R.string.ok,null).show()
+        })
         val optionalSpecInputs=mutableMapOf<String,EditText>()
         if(smartSpecUiEnabled()) {
             optionalSpecInputs["equipmentText"]=editField(equipmentStage,t("equipmentText"),initial?.optString("equipmentText").orEmpty(),"")

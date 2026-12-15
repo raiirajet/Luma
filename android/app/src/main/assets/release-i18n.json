@@ -426,7 +426,10 @@
     "draftPhotoKeep": "Fotos auf diesem Gerät speichern",
     "draftPhotoRestore": "Gespeicherte Fotos wiederherstellen",
     "draftPhotoDelete": "Lokale Fotokopie löschen",
-    "draftPhotoMissing": "Keine passenden gespeicherten Fotos"
+    "draftPhotoMissing": "Keine passenden gespeicherten Fotos",
+    "engineReferenceTitle": "Motorreferenz – US-Markt (EPA/DOE)",
+    "engineReferenceEmpty": "Keine exakte Referenz für Modell und Modelljahr. Angaben am Fahrzeug prüfen.",
+    "engineReferenceNote": "Nur US-Modelljahr, keine Fahrzeugidentifikation. Kraftstoffbezeichnung laut Quelle."
   },
   "en": {
     "messages": "Messages",
@@ -855,7 +858,10 @@
     "draftPhotoKeep": "Save photos on this device",
     "draftPhotoRestore": "Restore saved photos",
     "draftPhotoDelete": "Delete local photo copy",
-    "draftPhotoMissing": "No matching saved photos"
+    "draftPhotoMissing": "No matching saved photos",
+    "engineReferenceTitle": "Engine reference – US market (EPA/DOE)",
+    "engineReferenceEmpty": "No exact reference for model and model year. Verify against the vehicle.",
+    "engineReferenceNote": "US model year only, not vehicle identification. Fuel label as reported by source."
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1284,7 +1290,10 @@
     "draftPhotoKeep": "Ruaj fotot në këtë pajisje",
     "draftPhotoRestore": "Rikthe fotot e ruajtura",
     "draftPhotoDelete": "Fshi kopjen lokale të fotove",
-    "draftPhotoMissing": "Nuk ka foto të ruajtura për këtë draft"
+    "draftPhotoMissing": "Nuk ka foto të ruajtura për këtë draft",
+    "engineReferenceTitle": "Referencë motori – tregu amerikan (EPA/DOE)",
+    "engineReferenceEmpty": "Nuk ka referencë të saktë për modelin dhe vitin. Verifikoni automjetin.",
+    "engineReferenceNote": "Vetëm viti i modelit amerikan, jo identifikim automjeti. Karburanti sipas burimit."
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1658,7 +1667,10 @@
     "draftPhotoKeep": "Fotoğrafları bu cihaza kaydet",
     "draftPhotoRestore": "Kayıtlı fotoğrafları geri yükle",
     "draftPhotoDelete": "Yerel fotoğraf kopyasını sil",
-    "draftPhotoMissing": "Uygun kayıtlı fotoğraf yok"
+    "draftPhotoMissing": "Uygun kayıtlı fotoğraf yok",
+    "engineReferenceTitle": "Motor referansı – ABD pazarı (EPA/DOE)",
+    "engineReferenceEmpty": "Model ve model yılı için tam eşleşme yok. Araçtan doğrulayın.",
+    "engineReferenceNote": "Yalnızca ABD model yılı, araç kimliği değildir. Yakıt adı kaynakta belirtildiği gibidir."
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2032,7 +2044,10 @@
     "draftPhotoKeep": "Αποθήκευση φωτογραφιών στη συσκευή",
     "draftPhotoRestore": "Επαναφορά αποθηκευμένων φωτογραφιών",
     "draftPhotoDelete": "Διαγραφή τοπικού αντιγράφου",
-    "draftPhotoMissing": "Δεν υπάρχουν αντίστοιχες αποθηκευμένες φωτογραφίες"
+    "draftPhotoMissing": "Δεν υπάρχουν αντίστοιχες αποθηκευμένες φωτογραφίες",
+    "engineReferenceTitle": "Αναφορά κινητήρα – αγορά ΗΠΑ (EPA/DOE)",
+    "engineReferenceEmpty": "Δεν υπάρχει ακριβής αναφορά για μοντέλο και έτος. Ελέγξτε το όχημα.",
+    "engineReferenceNote": "Μόνο έτος μοντέλου ΗΠΑ, όχι ταυτοποίηση οχήματος. Καύσιμο όπως στην πηγή."
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2406,7 +2421,10 @@
     "draftPhotoKeep": "Sačuvaj fotografije na ovom uređaju",
     "draftPhotoRestore": "Vrati sačuvane fotografije",
     "draftPhotoDelete": "Obriši lokalnu kopiju fotografija",
-    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija"
+    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija",
+    "engineReferenceTitle": "Referenca motora – tržište SAD (EPA/DOE)",
+    "engineReferenceEmpty": "Nema tačne reference za model i godište. Proverite vozilo.",
+    "engineReferenceNote": "Samo modelska godina SAD, ne identifikacija vozila. Gorivo prema izvoru."
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2780,7 +2798,10 @@
     "draftPhotoKeep": "Сачувај фотографије на овом уређају",
     "draftPhotoRestore": "Врати сачуване фотографије",
     "draftPhotoDelete": "Обриши локалну копију фотографија",
-    "draftPhotoMissing": "Нема одговарајућих сачуваних фотографија"
+    "draftPhotoMissing": "Нема одговарајућих сачуваних фотографија",
+    "engineReferenceTitle": "Референца мотора – тржиште САД (EPA/DOE)",
+    "engineReferenceEmpty": "Нема тачне референце за модел и годиште. Проверите возило.",
+    "engineReferenceNote": "Само моделска година САД, не идентификација возила. Гориво према извору."
   },
   "sl": {
     "messages": "Sporočila",
@@ -3154,7 +3175,10 @@
     "draftPhotoKeep": "Shrani fotografije v tej napravi",
     "draftPhotoRestore": "Obnovi shranjene fotografije",
     "draftPhotoDelete": "Izbriši lokalno kopijo fotografij",
-    "draftPhotoMissing": "Ni ustreznih shranjenih fotografij"
+    "draftPhotoMissing": "Ni ustreznih shranjenih fotografij",
+    "engineReferenceTitle": "Referenca motorja – trg ZDA (EPA/DOE)",
+    "engineReferenceEmpty": "Ni natančne reference za model in modelno leto. Preverite vozilo.",
+    "engineReferenceNote": "Samo modelno leto ZDA, ne identifikacija vozila. Gorivo po viru."
   },
   "hr": {
     "messages": "Poruke",
@@ -3528,7 +3552,10 @@
     "draftPhotoKeep": "Spremi fotografije na ovaj uređaj",
     "draftPhotoRestore": "Vrati spremljene fotografije",
     "draftPhotoDelete": "Izbriši lokalnu kopiju fotografija",
-    "draftPhotoMissing": "Nema odgovarajućih spremljenih fotografija"
+    "draftPhotoMissing": "Nema odgovarajućih spremljenih fotografija",
+    "engineReferenceTitle": "Referenca motora – tržište SAD-a (EPA/DOE)",
+    "engineReferenceEmpty": "Nema točne reference za model i modelsku godinu. Provjerite vozilo.",
+    "engineReferenceNote": "Samo modelska godina SAD-a, ne identifikacija vozila. Gorivo prema izvoru."
   },
   "mk": {
     "messages": "Пораки",
@@ -3902,7 +3929,10 @@
     "draftPhotoKeep": "Зачувај фотографии на овој уред",
     "draftPhotoRestore": "Врати зачувани фотографии",
     "draftPhotoDelete": "Избриши локална копија",
-    "draftPhotoMissing": "Нема соодветни зачувани фотографии"
+    "draftPhotoMissing": "Нема соодветни зачувани фотографии",
+    "engineReferenceTitle": "Референца за мотор – пазар на САД (EPA/DOE)",
+    "engineReferenceEmpty": "Нема точна референца за моделот и годината. Проверете го возилото.",
+    "engineReferenceNote": "Само моделска година во САД, не идентификација на возило. Гориво според изворот."
   },
   "bs": {
     "messages": "Poruke",
@@ -4276,7 +4306,10 @@
     "draftPhotoKeep": "Sačuvaj fotografije na ovom uređaju",
     "draftPhotoRestore": "Vrati sačuvane fotografije",
     "draftPhotoDelete": "Izbriši lokalnu kopiju fotografija",
-    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija"
+    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija",
+    "engineReferenceTitle": "Referenca motora – tržište SAD-a (EPA/DOE)",
+    "engineReferenceEmpty": "Nema tačne reference za model i modelsku godinu. Provjerite vozilo.",
+    "engineReferenceNote": "Samo modelska godina SAD-a, ne identifikacija vozila. Gorivo prema izvoru."
   },
   "cnr": {
     "messages": "Poruke",
@@ -4650,7 +4683,10 @@
     "draftPhotoKeep": "Sačuvaj fotografije na ovom uređaju",
     "draftPhotoRestore": "Vrati sačuvane fotografije",
     "draftPhotoDelete": "Izbriši lokalnu kopiju fotografija",
-    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija"
+    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija",
+    "engineReferenceTitle": "Referenca motora – tržište SAD (EPA/DOE)",
+    "engineReferenceEmpty": "Nema tačne reference za model i modelsku godinu. Provjerite vozilo.",
+    "engineReferenceNote": "Samo modelska godina SAD, ne identifikacija vozila. Gorivo prema izvoru."
   },
   "bg": {
     "messages": "Съобщения",
@@ -5024,7 +5060,10 @@
     "draftPhotoKeep": "Запази снимките на това устройство",
     "draftPhotoRestore": "Възстанови запазените снимки",
     "draftPhotoDelete": "Изтрий локалното копие",
-    "draftPhotoMissing": "Няма подходящи запазени снимки"
+    "draftPhotoMissing": "Няма подходящи запазени снимки",
+    "engineReferenceTitle": "Справка за двигател – пазар на САЩ (EPA/DOE)",
+    "engineReferenceEmpty": "Няма точна справка за модел и моделна година. Проверете автомобила.",
+    "engineReferenceNote": "Само моделна година за САЩ, не идентификация на автомобил. Гориво според източника."
   },
   "ro": {
     "messages": "Mesaje",
@@ -5398,6 +5437,9 @@
     "draftPhotoKeep": "Salvează fotografiile pe acest dispozitiv",
     "draftPhotoRestore": "Restaurează fotografiile salvate",
     "draftPhotoDelete": "Șterge copia locală a fotografiilor",
-    "draftPhotoMissing": "Nu există fotografii salvate corespunzătoare"
+    "draftPhotoMissing": "Nu există fotografii salvate corespunzătoare",
+    "engineReferenceTitle": "Referință motor – piața SUA (EPA/DOE)",
+    "engineReferenceEmpty": "Nu există o referință exactă pentru model și an. Verificați vehiculul.",
+    "engineReferenceNote": "Doar anul modelului SUA, nu identificarea vehiculului. Combustibil conform sursei."
   }
 }

@@ -36,4 +36,18 @@ with sync_playwright() as p:
         assert not errors,errors
         print(f'PASS photo order, conflict and retry {w}x{h}')
         page.close()
+    page=browser.new_page()
+    page.route('https://drafts.test/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<main></main>'))
+    page.goto('https://drafts.test/')
+    draft_source=(root/'limba-drafts.js').read_text()
+    store=draft_source[draft_source.index('const PHOTO_DRAFT_TTL'):draft_source.index('const fieldLimits')].replace('export ','')
+    page.add_script_tag(content=store)
+    assert page.evaluate("""async()=>{const photos=[new Blob(['sample'],{type:'image/jpeg'})];
+      if(!await storeDeviceDraftPhotos('alice','draft-a',photos,()=>true))return false;
+      if(await readDeviceDraftPhotos('bob','draft-a')!==null||await readDeviceDraftPhotos('alice','draft-b')!==null)return false;
+      if(await storeDeviceDraftPhotos('alice','draft-b',photos,()=>false))return false;
+      await clearDeviceDraftPhotos('alice','draft-b');if((await readDeviceDraftPhotos('alice','draft-a'))?.length!==1)return false;
+      await clearDeviceDraftPhotos('alice','draft-a');return await readDeviceDraftPhotos('alice','draft-a')===null;}""")
+    print('PASS device photo IndexedDB account/draft isolation and deletion')
+    page.close()
     browser.close()
