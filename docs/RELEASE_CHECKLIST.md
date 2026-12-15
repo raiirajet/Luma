@@ -1,3 +1,11 @@
+## Limba 3.0 – Arbeitsblock 2.7 Limba AI
+
+- [x] Begrenzter Assistenz-Callable und Client-Integration für Android/Web/PWA, echte Fahrzeugdaten, Suchvorschläge, Fakten/Entwurf/Checklisten, 23 Texte in 14 Sprachen.
+- [x] Standardmässig deaktivierte Flags, verifizierte Konten, serverseitiges Secret separat, ausdrückliche Zustimmung, minimierte Daten, Kontolimits und globale Tageskontingente; Ausgabevalidierung.
+- [x] Parser-, Datenminimierungs-, Kontingent- und simulierte Provider-Tests ergänzt.
+- [ ] Abschliessende QA, reale Geräte-/Staging-/Providerprüfung, Datenschutzfreigabe und Anbieterbudget. Freier Fahrzeugdialog, freie Übersetzung/Textüberarbeitung, volle Sprachinterpretation und Quellenwissen noch offen; übrige Altblocker offen.
+- [x] Kein APK-Build, keine Versionserhöhung, kein Deploy.
+
 ## Limba 3.0 – 2.7 Backend-Zwischenstand
 
 2.6 Web 49604583889 und Android 49604583817 grün. Firebase 49604583823 meldete Ausdruckslimit der Firestore-Regeln; Foto-URL-Validierung ohne Lockerung auf vorhandene Hilfsfunktion umgestellt, neue Prüfung erforderlich. Neuer begrenzter Assistenz-Callable in europe-west6, serverseitiges optionales Modell mit expliziter Einwilligung und getrennter Freigabe, 6 Anfragen/Stunde, 20/Tag/Konto, 500/Tag global, 100 externe/Tag, keine Rohprompts/UIDs an Provider. UI und Abschluss-QA noch offen. Keine APK, kein Deploy, Version 2.0.3 / Build 28.

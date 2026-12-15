@@ -60,3 +60,5 @@ for(const locale of Object.keys(native))for(const key of ["comparePick","compare
 console.log('PASS comparison labels in all 14 locales');
 
 for(const locale of Object.keys(native))for(const key of ["compareAnnualDistance","compareFuelRate","compareElectricRate","compareAge"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native))for(const key of ["aiTitle","aiPrompt","aiSearch","aiFacts","aiEquipment","aiDraft","aiInspection","aiDecision","aiReview","aiApply","aiPartial","aiNoResults","aiSource","aiDraftReview","aiConsent","aiCheckService","aiCheckDrive","aiCheckEngine","aiCheckCosts","aiBounded","aiChooseListing","aiLanguage","aiSample"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}

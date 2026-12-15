@@ -484,7 +484,7 @@ class MainActivity : Activity() {
                     ownCars.clear()
                     cloudStars.clear()
                     compareVehicleIds.clear()
-                    quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); comparisonDialog = null
+                    quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); comparisonDialog = null; aiDialog?.dismiss(); aiDialog = null
                     drivePhotoId = null; drivePhotoIndex = 0
                     if (formerUid != null) {
                         screenRegistration?.remove(); screenRegistration = null
@@ -3377,6 +3377,83 @@ class MainActivity : Activity() {
         navigation(main)
     }
 
+    private var aiDialog: AlertDialog? = null
+    private fun showLimbaAi(listingId:String? = null) {
+        val owner=cloudUser?.uid ?: return
+        if(!backend.aiEnabled||cloudUser?.isEmailVerified!=true){toast(t("featureUnavailable"));return}
+        val panel=col().apply{pad(this,16,12)}
+        panel.addView(text(t("aiBounded"),13f,muted))
+        val modes=listOf("search" to "aiSearch","facts" to "aiFacts","equipment" to "aiEquipment","draft" to "aiDraft","inspection" to "aiInspection","decision" to "aiDecision")
+        val mode=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,modes.map{t(it.second)});setSelection(if(listingId==null)0 else 1)}
+        panel.addView(mode)
+        val prompt=editField(panel,t("aiPrompt"),"","").apply{filters=arrayOf(android.text.InputFilter.LengthFilter(400))}
+        val languages=releaseMessages.keys().asSequence().toList()
+        panel.addView(label(t("aiLanguage")))
+        val language=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,languages);setSelection(languages.indexOf(locale).coerceAtLeast(0))}
+        panel.addView(language)
+        val consent=CheckBox(this).apply{text=t("aiConsent");visibility=if(backend.aiModelEnabled)View.VISIBLE else View.GONE;setTextColor(ink)}
+        panel.addView(consent)
+        val result=col();lateinit var dialog:AlertDialog
+        lateinit var submit:TextView
+        fun current()=dialog.isShowing&&!isDestroyed&&cloudUser?.uid==owner&&backend.aiEnabled
+        submit=btn(t("aiReview")){
+            if(current()){
+                val selected=modes[mode.selectedItemPosition].first
+                val lang=languages[language.selectedItemPosition]
+                fun translated(key:String):String=releaseMessages.optJSONObject(lang)?.optString(key)?.takeIf{it.isNotBlank()}?:messages.optJSONObject(lang)?.optString(key)?.takeIf{it.isNotBlank()}?:t(key)
+                if(selected in listOf("draft","facts","equipment")&&listingId==null){toast(t("aiChooseListing"))}
+                else {
+                    submit.isEnabled=false;result.removeAllViews();result.addView(label(t("loading")))
+                    backend.runLimbaAi(selected,if(selected=="search")prompt.text.toString() else "",listingId,selected=="search"&&consent.isChecked&&backend.aiModelEnabled){data->
+                        if(!current())return@runLimbaAi
+                        submit.isEnabled=true;result.removeAllViews()
+                        fun line(value:String){result.addView(text(value,14f,ink).apply{setTextIsSelectable(true)})}
+                        val checks=setOf("aiCheckService","aiCheckDrive","aiCheckEngine","aiCheckCosts")
+                        val items=data?.optJSONArray("items")
+                        val advice=data?.optJSONArray("advice")
+                        if(data==null||data.optString("source")!="limba-listings"||data.optString("mode")!=selected||items==null||items.length()>12||advice==null||(0 until advice.length()).any{advice.optString(it) !in checks}){line(t("featureUnavailable"));return@runLimbaAi}
+                        line(translated("aiSource"))
+                        if(selected=="search"){
+                            line(translated("aiPartial"));line(translated("aiSample"))
+                            val filters=data.optJSONObject("filters")?:JSONObject()
+                            val allowed=setOf("body","fuel","transmission","make","priceFrom","priceTo","mileageFrom","mileageTo")
+                            if(filters.keys().asSequence().any{it !in allowed||filters.opt(it) !is String}){line(t("featureUnavailable"));return@runLimbaAi}
+                            for(key in filters.keys())line(translated(key)+": "+filters.optString(key))
+                            if(filters.length()>0)result.addView(btn(translated("aiApply"),false){if(current()){useSearchFilters(filters);persistSearchState();dialog.dismiss();navigate("home")}})
+                            if(items.length()==0)line(translated("aiNoResults"))
+                            for(i in 0 until items.length()){
+                                val item=items.optJSONObject(i)?:continue
+                                val id=item.optString("id")
+                                if(!id.matches(Regex("[A-Za-z0-9_-]{1,128}")))continue
+                                val fact=item.optJSONObject("facts")?:continue
+                                result.addView(btn(fact.optString("make")+" "+fact.optString("model")+" · "+(if(fact.optInt("price")>0)euro(fact.optInt("price"))else t("noInfo")),false){
+                                    backend.fetchServerListing(id){car,_->if(current()&&car?.optString("status")=="active"){dialog.dismiss();activePreviewCar=car;openDetails(screen)}}
+                                })
+                            }
+                        }else{
+                            val facts=data.optJSONObject("facts")?:JSONObject()
+                            val keys=listOf("make","model","engineName","equipmentText","fuel","transmission","body","condition","accidentStatus","warrantyStatus","price","year","mileage","power","engineCapacity","consumptionL100km","electricConsumptionKwh100km","batteryCapacityKwh","electricRangeKm")
+                            val lines=mutableListOf<String>()
+                            for(key in keys){
+                                val raw=facts.opt(key)
+                                if(raw !is String&&raw !is Number)continue
+                                val display=when(key){"price"->euro(facts.optInt(key));"fuel","transmission","body","condition"->translated(raw.toString());"warrantyStatus","accidentStatus"->translated(when(raw){"yes"->"officialYes";"no"->"officialNo";else->"officialUnknown"});else->raw.toString()}
+                                lines.add(translated(when(key){"year"->"firstReg";"warrantyStatus"->"compareWarranty";else->key})+": "+display)
+                            }
+                            if(lines.isNotEmpty())line(lines.joinToString("\n"))
+                            if(selected=="draft")line(translated("aiDraftReview"))
+                            for(i in 0 until advice.length())line(translated(advice.optString(i)))
+                        }
+                    }
+                }
+            }
+        }
+        panel.addView(submit);panel.addView(result)
+        aiDialog?.dismiss();dialog=dialogBuilder().setTitle("Limba AI · "+t("aiTitle")).setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("cancel"),null).show()
+        aiDialog=dialog
+        dialog.setOnDismissListener{if(aiDialog===dialog)aiDialog=null}
+    }
+
     private fun renderAccount() {
         val main=container();toolbar(main,t("accountNav"))
         val content=col().apply {pad(this,16,16)}
@@ -3416,6 +3493,7 @@ class MainActivity : Activity() {
             content.addView(line);content.addView(space(8))
         }
         refreshProfileCounters()
+        if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()})
         content.addView(btn("Limba Drive",false){navigate("swipe")})
         content.addView(space(6));content.addView(btn(t("performance"),false){navigate("performance")})
         if(user!=null){
@@ -3795,6 +3873,7 @@ class MainActivity : Activity() {
         content.addView(btn(t("backToListing"),false){activePreviewCar=null;goBack()})
         scroll=body(main,content)
         val actions=col(paper).apply { background=c(paper,20,border);pad(this,12,8) }
+        if(live&&cloudUser?.isEmailVerified==true&&backend.aiEnabled)actions.addView(btn("Limba AI",false){showLimbaAi(id)})
         if(capabilities.message) actions.addView(btn(t("sellerMessage")){startSellerChat(car)})
         val actionRow=row()
         if(capabilities.save) {
@@ -5747,6 +5826,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        aiDialog?.dismiss(); aiDialog = null
         comparisonDialog?.dismiss(); comparisonDialog = null
         adminGeneration++
         adminDialog?.dismiss()

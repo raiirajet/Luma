@@ -1,5 +1,13 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Arbeitsblock 2.7 Limba AI (Entwicklung)
+
+- 2.6 Android 49604583817 und Web 49604583889 grün; Firestore-Ausdruckslimit nach Garantiefeld in a514ea6 bearbeitet, neue Prüfung erforderlich.
+- Android, Website/PWA: optionaler faktenbasierter Assistent, Vorschlagsfilter (begrenzter Wortschatz, explizite Preis-/km-Grenzen), echte begrenzte Inseratstichprobe, Fahrzeugdaten, Ausstattungs-/Motordaten, lokalisierter faktischer Entwurf, Besichtigungs-/Verkäufer- und Kaufkosten-Prüfpunkte. 23 neue Texte in 14 Sprachen. Filter und Entwürfe bewusst prüfen; keine automatische Veröffentlichung.
+- Verifizierte Konten, Restriktions-/Moderations-/Händlerkontrolle, 6 Anfragen/Stunde, 20/Tag/Konto, 500/Tag global, max. 100 externe Anfragen/Tag. Keine Speicherung von Rohprompt oder Antwort; beide Flags standardmässig aus. Optionaler OpenAI-Responses-Adapter nur separat provisioniert, serverseitiges Secret, ausdrückliche Zustimmung, ausschliesslich erkannte Filterkandidaten, strikt validierte Auswahl, keine privaten Inhalte an Provider.
+- Grenzen: kein freier KI-Chat, keine freie Übersetzung oder Überarbeitung beliebiger Inseratbeschreibungen, keine vollständige Sprachinterpretation. Entwurf aus strukturierten Inseratsfakten. Echte Provider-, Geräte-, Staging- und Abschluss-CI offen. Version 2.0.3 / Build 28 unverändert; keine APK, kein Deploy. [Bericht](../docs/LIMBA_3_AI.md).
+
+
 ## Limba 3.0 – 2.7 Backend-Zwischenstand
 
 2.6 Web 49604583889 und Android 49604583817 grün. Firebase 49604583823 meldete Ausdruckslimit der Firestore-Regeln; Foto-URL-Validierung ohne Lockerung auf vorhandene Hilfsfunktion umgestellt, neue Prüfung erforderlich. Neuer begrenzter Assistenz-Callable in europe-west6, serverseitiges optionales Modell mit expliziter Einwilligung und getrennter Freigabe, 6 Anfragen/Stunde, 20/Tag/Konto, 500/Tag global, 100 externe/Tag, keine Rohprompts/UIDs an Provider. UI und Abschluss-QA noch offen. Keine APK, kein Deploy, Version 2.0.3 / Build 28.

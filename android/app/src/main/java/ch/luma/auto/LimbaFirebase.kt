@@ -206,6 +206,8 @@ class LimbaFirebase(private val activity: Activity) {
     private var searchEndpoint = "searchListings"
     var smartSpecsEnabled = false
     var warrantyEnabled = false
+    var aiEnabled = false
+    var aiModelEnabled = false
         private set
 
     fun getSearchEnabled(onResult: (Boolean) -> Unit) {
@@ -215,6 +217,8 @@ class LimbaFirebase(private val activity: Activity) {
             val firestore = task.isSuccessful && task.result.getBoolean("firestoreSearchEnabled") == true
             smartSpecsEnabled = task.isSuccessful && task.result.getBoolean("smartSpecsEnabled") == true
             warrantyEnabled = task.isSuccessful && task.result.getBoolean("warrantyEnabled") == true
+            aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
+            aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
             searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
             onResult(elastic || firestore)
         }
@@ -602,6 +606,15 @@ class LimbaFirebase(private val activity: Activity) {
         val owner=auth?.currentUser?.uid
         val ref=db?.document("marketplaceRelease/v1_9")?:return done(false)
         ref.get(Source.SERVER).addOnCompleteListener{task->if(!closed&&auth?.currentUser?.uid==owner)done(task.isSuccessful&&task.result.getBoolean("limbaValueEnabled")==true)}
+    }
+    fun runLimbaAi(mode:String,prompt:String,listingId:String?,paid:Boolean,done:(JSONObject?)->Unit){
+        val owner=auth?.currentUser?.uid?:return done(null)
+        if(!aiEnabled||paid&&!aiModelEnabled)return done(null)
+        val args=mutableMapOf<String,Any>("mode" to mode,"prompt" to prompt,"consent" to paid)
+        if(listingId!=null&&mode!="search")args["listingId"]=listingId
+        val task=callMarketplace(if(paid)"limbaAiModel" else "limbaAiAssist",args)?:return done(null)
+        task.addOnSuccessListener{if(!closed&&auth?.currentUser?.uid==owner)done(toJsonValue(it.data) as? JSONObject)}
+            .addOnFailureListener{if(!closed&&auth?.currentUser?.uid==owner)done(null)}
     }
     fun getLimbaValue(id:String,done:(JSONObject?)->Unit){
         val owner=auth?.currentUser?.uid?:return done(null)
