@@ -1565,8 +1565,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
- },()=>{smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
+  if(!snapshot.metadata.fromCache){state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{state.radarPriceDropsEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){

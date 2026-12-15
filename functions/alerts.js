@@ -31,7 +31,7 @@ function searchAlertHandler(db) {
     }
     const search = normalizeSearch(data);
     // Validate new opt-ins against the same range constraints as vehicle search.
-    if(data.enabled)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
+    if(data.enabled && data.priceDrops !== false)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
     const alertId = stableId(search);
     const alertRef = db.collection('users').doc(uid).collection('searchAlerts').doc(alertId);
     const limitRef = db.collection('limbaLimits').doc(stableId('alertCount', uid));
@@ -39,9 +39,11 @@ function searchAlertHandler(db) {
     return db.runTransaction(async transaction => {
       const [alert, limit, restriction, release] = await transaction.getAll(alertRef, limitRef, db.doc(`accountRestrictions/${uid}`),db.doc('marketplaceRelease/v1_9'));
       if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
-      if (data.priceDrops === true && release.get('priceAlertsEnabled') !== true) {
+      if (data.priceDrops === true && release.get('radarPriceDropsEnabled') !== true) {
         throw new HttpsError('failed-precondition', 'Radar price notifications unavailable.');
       }
+      // A delayed price-only request must not recreate an alert deleted on another device.
+      if (data.priceDrops !== undefined && !alert.exists) throw new HttpsError('failed-precondition', 'Search alert is no longer active.');
       const count = limit.get('count') ?? 0;
       if (data.enabled && !alert.exists) {
         if (count >= MAX_ALERTS) {
@@ -50,7 +52,7 @@ function searchAlertHandler(db) {
         // Only newly enabled alerts adopt Smart text matching if Firestore Smart is active.
         // Preserve existing alert IDs and existing opt-in semantics.
         const smart=release.get('firestoreSearchEnabled')===true&&release.get('searchEnabled')!==true;
-        transaction.create(alertRef, { ...search, ...(smart?{matchMode:'smart-v1'}:{}), createdAt: FieldValue.serverTimestamp(), ...(data.priceDrops === true ? {priceDrops:true, priceDropsSince:FieldValue.serverTimestamp()} : {}) });
+        transaction.create(alertRef, { ...search, ...(smart?{matchMode:'smart-v1'}:{}), createdAt: FieldValue.serverTimestamp() });
         transaction.set(limitRef, { count: count + 1 });
       } else if (data.enabled && alert.exists && data.priceDrops !== undefined) {
         if (data.priceDrops !== (alert.get('priceDrops') === true)) {
@@ -88,7 +90,7 @@ function trackListingHandler(db) {
         });
         await enqueuePriceAlert(db, event);
         if (eligiblePriceDrop(before.data(), listing) && publicSearchListing(listingId, listing) &&
-            (await db.doc(PRICE_FLAG).get()).get('priceAlertsEnabled') === true) {
+            (await db.doc(PRICE_FLAG).get()).get('radarPriceDropsEnabled') === true) {
           const listedAt = after.updateTime;
           const age = Date.now() - ms(listedAt);
           if (Number.isFinite(age) && age >= -60000 && age <= MAX_PRICE_AGE) {
@@ -117,7 +119,7 @@ async function notifyMatch(db, refs, owner, job) {
     const latest = fresh.data();
     if (!publicSearchListing(job.get('listingId'),latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
     const data = job.data();
-    if (data.kind === 'priceDrop' && (release.get('priceAlertsEnabled') !== true || !currentDrop(data, latest) || !(Date.now()-ms(data.listedAt)<=MAX_PRICE_AGE))) return;
+    if (data.kind === 'priceDrop' && (release.get('radarPriceDropsEnabled') !== true || !currentDrop(data, latest) || !(Date.now()-ms(data.listedAt)<=MAX_PRICE_AGE))) return;
     const match = alerts.map(alert => alert.data()).find(alert => radarMatch(latest, alert, data));
     if (!match) return;
     transaction.create(notification, {
@@ -149,7 +151,7 @@ async function processJob(db, job) {
   const listing = (await db.collection('listings').doc(listingId).get()).data();
   if (!publicSearchListing(listingId,listing) || (data.kind === 'priceDrop' &&
       (!currentDrop(data, listing) || !(Date.now()-ms(data.listedAt) <= MAX_PRICE_AGE) ||
-       (await db.doc(PRICE_FLAG).get()).get('priceAlertsEnabled') !== true))) {
+       (await db.doc(PRICE_FLAG).get()).get('radarPriceDropsEnabled') !== true))) {
     await advanceJob(db, job);
     return;
   }

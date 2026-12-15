@@ -441,6 +441,14 @@ class LimbaFirebase(private val activity: Activity) {
     fun markListingChatRead(threadId: String, messageId: String, done: (String?) -> Unit) =
         callFeature("markListingChatRead", mapOf("threadId" to threadId, "messageId" to messageId), done)
 
+    fun readRadarPriceAvailability(done: (Boolean) -> Unit) {
+        val uid = auth?.currentUser?.uid ?: return done(false)
+        val release = db?.collection("marketplaceRelease")?.document("v1_9") ?: return done(false)
+        release.get(Source.SERVER).addOnCompleteListener { task ->
+            if (!closed && auth?.currentUser?.uid == uid) done(task.isSuccessful && task.result.getBoolean("radarPriceDropsEnabled") == true)
+        }
+    }
+
     fun readPriceAlertPreference(done: (Boolean, Boolean, String?) -> Unit) {
         val uid = auth?.currentUser?.uid ?: return done(false, false, "Sign in required")
         val ref = accountCollection("data")?.document("priceAlerts") ?: return done(false, false, "Firestore unavailable")

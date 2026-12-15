@@ -2329,6 +2329,8 @@ class MainActivity : Activity() {
         val content = col().apply { pad(this, 17, 20) }
         content.addView(text("Limba Radar", 22f, ink, true))
         content.addView(label(t("radarIntro")))
+        val radarOwner = cloudUser?.uid
+        val radarEnableControls = mutableListOf<TextView>()
         content.addView(space(12))
         val production = cloudUser != null && previewUser.isBlank()
         if (production) {
@@ -2411,6 +2413,7 @@ class MainActivity : Activity() {
                             }
                         }
                     }
+                    if (!priceEnabled) { priceToggle.isEnabled = false; radarEnableControls.add(priceToggle) }
                     cell.addView(priceToggle)
                 }
             }
@@ -2420,6 +2423,12 @@ class MainActivity : Activity() {
         if (displayed.isEmpty()) emptyState(content, t("noSearches"))
         body(main, content)
         navigation(main)
+        if (radarOwner != null && radarEnableControls.isNotEmpty()) backend.readRadarPriceAvailability { available ->
+            if (cloudUser?.uid == radarOwner && screen == "searches") radarEnableControls.filter { it.isAttachedToWindow }.forEach {
+                it.isEnabled = available
+                if (!available) it.text = t("radarPriceOn") + " · " + t("featureUnavailable")
+            }
+        }
     }
 
     private fun requireOnlineAccount(verified: Boolean = false): com.google.firebase.auth.FirebaseUser? {

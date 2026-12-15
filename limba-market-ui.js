@@ -175,7 +175,7 @@ export function createLimbaMarketplace(api) {
   const disabled = !alerts || busyAlertKeys.has(searchKey(item));
   return `<button type="button" ${attribute}="${index}" aria-pressed="${enabled}"
     ${!alerts || busyAlertKeys.has(searchKey(item)) ? 'disabled' : ''}>
-    ${h(L(enabled ? 'searchAlertDisable' : 'searchAlertEnable'))}</button>${enabled && alerts ? `<button type="button" ${orphaned?'data-orphan-radar-price':'data-radar-price'}="${index}" aria-pressed="${priceEnabled}" ${disabled?'disabled':''}>${h(L(priceEnabled?'radarPriceOff':'radarPriceOn'))}</button>`:''}`;
+    ${h(L(enabled ? 'searchAlertDisable' : 'searchAlertEnable'))}</button>${enabled && alerts ? `<button type="button" ${orphaned?'data-orphan-radar-price':'data-radar-price'}="${index}" aria-pressed="${priceEnabled}" ${disabled||(!priceEnabled&&state.radarPriceDropsEnabled!==true)?'disabled':''}>${h(L(priceEnabled?'radarPriceOff':'radarPriceOn'))}${!priceEnabled&&state.radarPriceDropsEnabled!==true?' · '+h(L('featureUnavailable')):''}</button>`:''}`;
  }
 
  async function setAlert(item, enabled, priceDrops) {
@@ -217,7 +217,7 @@ export function createLimbaMarketplace(api) {
  function toggleRadarPrice(index, orphaned = false) {
   const item=(orphaned?orphanedAlerts():state.searches)[index];
   const alert=item&&alerts?.find(a=>searchKey(a)===searchKey(item));
-  if(alert)return setAlert(item,true,alert.priceDrops!==true);
+  if(alert&&(alert.priceDrops===true||state.radarPriceDropsEnabled===true))return setAlert(item,true,alert.priceDrops!==true);
  }
 
  function openInbox(tab = 'messages') {

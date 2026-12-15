@@ -66,7 +66,7 @@ test('Radar client requires explicit server acknowledgment and isolates switched
  const user={uid:'buyer',emailVerified:true};
  const modules={collection:(...args)=>args,query:(...args)=>args,where:()=>null,orderBy:()=>null,limit:()=>null,
   onSnapshot:(query,success)=>{callbacks.push(success);return()=>{};},httpsCallable:()=>async data=>{request=data;return {data:response};}};
- const state={user,fb:{modules,db:{},functions:{}},filters:{make:''},searches:[item]};
+ const state={user,fb:{modules,db:{},functions:{}},filters:{make:''},searches:[item],radarPriceDropsEnabled:true};
  const ui=createLimbaMarketplace({state,el:()=>null,h:String,number:String,L:String,renderSavedSearches:()=>{},toast:()=>{}});
  ui.connectAccount(user);
  callbacks[1]({docs:[{data:()=>item}]});
