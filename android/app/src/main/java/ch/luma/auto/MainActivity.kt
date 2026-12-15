@@ -598,6 +598,19 @@ class MainActivity : Activity() {
     private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = LimbaDesign.ControlRadius) =
         android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410),
             c(fill, radius, stroke), c(Color.WHITE, radius))
+    private fun motionEnabled(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+    private fun animateEntrance(view: View) {
+        view.animate().cancel()
+        view.alpha = 1f
+        if (motionEnabled()) {
+            view.alpha = .86f
+            view.animate().alpha(1f).setDuration(160L).start()
+        }
+    }
+    private fun actionFeedback(view: View) {
+        // Respect system haptic settings; never force feedback.
+        if (view.isShown && view.isEnabled) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+    }
     private fun actionRole(view: View) {
         view.accessibilityDelegate = object : View.AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
@@ -614,7 +627,7 @@ class MainActivity : Activity() {
         isClickable = true; isFocusable = true
         minimumHeight = px(LimbaDesign.Touch)
         elevation = if (filled && !darkMode) px(2).toFloat() else 0f
-        setOnClickListener { action() }
+        setOnClickListener { actionFeedback(it); action() }
     }
     private val limbaRasterIds: Set<Int> by lazy { setOf(
         R.drawable.limba_home, R.drawable.limba_vehicle_cards, R.drawable.limba_search,
@@ -647,7 +660,7 @@ class MainActivity : Activity() {
         val glyph = drawableIcon(res, color, 23)
         addView(glyph, fp(28, 28, Gravity.CENTER))
         elevation = if (!darkMode && backgroundColor == paper) px(2).toFloat() else 0f
-        setOnClickListener { action() }
+        setOnClickListener { actionFeedback(it); action() }
     }
     private fun iconText(res: Int, caption: String, action: () -> Unit, fill: Boolean = false): LinearLayout = row().apply {
         gravity = Gravity.CENTER
@@ -723,7 +736,8 @@ class MainActivity : Activity() {
     private fun number(n: Int) = NumberFormat.getIntegerInstance(Locale.GERMANY).format(n)
     private fun navigate(next: String) {
         if (screen == "details" && next != "details") clearPendingContact()
-        if (next != screen) {
+        val changed = next != screen
+        if (changed) {
             if (screen == "home") searchViewport?.let { searchScrollY = it.scrollY }
             navigationHistory.addLast(screen)
             while (navigationHistory.size > 50) navigationHistory.removeFirst()
@@ -732,6 +746,7 @@ class MainActivity : Activity() {
         if (next == "account" || next == "settings") { profileAdminUid = null }
         if (next == "favorites" && backend.ready) { favoriteCars.clear(); hydrateFavorites(cloudUser?.uid, true) }
         render()
+        if (changed) root.getChildAt(0)?.let(::animateEntrance)
         if (next == "account" || next == "settings") refreshProfileRoles()
     }
     private fun goBack() {
@@ -741,6 +756,7 @@ class MainActivity : Activity() {
             screen = navigationHistory.removeLast()
             if(screen=="account"||screen=="settings")profileAdminUid=null
             render()
+            root.getChildAt(0)?.let(::animateEntrance)
             if(screen=="account"||screen=="settings")refreshProfileRoles()
         } else if (screen != "discover") {
             screen = "discover"
@@ -776,7 +792,7 @@ class MainActivity : Activity() {
         }
         val headline = col()
         headline.addView(drawableIcon(R.drawable.limba_logo_wordmark, ink, 135), lp(135, 38))
-        headline.addView(text(section, 10f, muted, true))
+        headline.addView(text(section, 12f, muted, true).apply { if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
         line.addView(headline, LinearLayout.LayoutParams(0, -2, 1f))
         line.addView(iconButton(R.drawable.limba_vehicle_cards, t("discoverNav")) { navigate("discover") }, lp(48,48))
         val notificationsButton = iconButton(R.drawable.limba_notifications, t("notifications")) { navigate("notifications") }
@@ -832,7 +848,7 @@ class MainActivity : Activity() {
             })
             if (selected) cell.addView(View(this).apply { background = c(orange, 3); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lp(14, 3))
             nav.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
-            cell.setOnClickListener { if (route == "sell") showCarForm() else navigate(route) }
+            cell.setOnClickListener { actionFeedback(it); if (route == "sell") showCarForm() else navigate(route) }
         }
         currentNavigationBar = nav
         nav.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
@@ -956,8 +972,11 @@ class MainActivity : Activity() {
         return field
     }
     private fun picker(parent: LinearLayout, title: String, values: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
-        parent.addView(label(title))
+        val titleLabel = label(title)
+        parent.addView(titleLabel)
         val spinner = Spinner(this).apply {
+            id = View.generateViewId()
+            titleLabel.labelFor = id
             background = c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, LimbaDesign.controlBorder(darkMode))
             minimumHeight = px(LimbaDesign.Touch)
         }
@@ -967,7 +986,7 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) { onPick(values[position].first) }
         }
-        parent.addView(spinner, lp(-1, 52))
+        parent.addView(spinner, lp(-1, -2))
     }
 
     // Two equally sized search controls with aligned labels and 48dp touch targets.
@@ -1431,18 +1450,20 @@ class MainActivity : Activity() {
         }, lp(-1, -2))
     }
     private fun loadingCards(parent: LinearLayout) {
+        parent.addView(text(t("loading"), 14f, muted).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        })
         repeat(3) {
             val card = col(paper).apply { background = c(paper, 15, border); setPadding(px(10), px(10), px(10), px(15)) }
             fun shimmer(width: Int, height: Int): View {
-                val line = View(this).apply { background = c(border, 9) }
+                val line = View(this).apply { background = c(border, 9); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
                 val anim = android.animation.ObjectAnimator.ofFloat(line, "alpha", .55f, 1f)
                 anim.duration = 1100L
                 anim.repeatCount = android.animation.ValueAnimator.INFINITE
                 anim.repeatMode = android.animation.ValueAnimator.REVERSE
-                if (android.animation.ValueAnimator.areAnimatorsEnabled()) anim.start()
                 line.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                    override fun onViewAttachedToWindow(view: View) = Unit
-                    override fun onViewDetachedFromWindow(view: View) { anim.cancel() }
+                    override fun onViewAttachedToWindow(view: View) { if (motionEnabled()) anim.start() else view.alpha = 1f }
+                    override fun onViewDetachedFromWindow(view: View) { anim.cancel(); view.alpha = 1f }
                 })
                 line.layoutParams = lp(width, height)
                 return line
@@ -4192,7 +4213,10 @@ class MainActivity : Activity() {
         val isPreview = previewUser.isNotBlank()
         val initial = existing ?: draft?.fields
         val content = col().apply { pad(this, 18, 6) }
-        val stageLabel = text(t("vehicleProfile"), 14f, orange, true)
+        val stageLabel = text(t("vehicleProfile"), 14f, orange, true).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+        }
         content.addView(stageLabel)
         val draftStatus = text("", 13f, muted)
         if (draft != null) content.addView(draftStatus)
@@ -4590,7 +4614,7 @@ class MainActivity : Activity() {
                 stage.visibility = if ((wizard && index == step) || (!wizard && index < 8)) View.VISIBLE else View.GONE
             }
             stageLabel.text = if (wizard) "${step + 1} / 10 · ${t(steps[step])}" else t("vehicleProfile")
-            progress.progress=step+1
+            progress.setProgress(step+1, motionEnabled())
             reached=maxOf(reached,step)
             draft?.let { it.step=wizardResumeStep(step);saveDraftOnDevice(it) }
             stepControls.forEachIndexed { index,control -> control.isEnabled=index<=reached && index<8;control.isSelected=index==step }
