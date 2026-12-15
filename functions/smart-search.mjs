@@ -10,11 +10,11 @@ const smartAliases = {
 export function smartTokens(value) {
   return String(value ?? '').slice(0,12000).normalize('NFKD').replace(/\p{M}/gu,'')
     .toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/)
-    .filter(Boolean).flatMap(token=>(smartAliases[token]??token).split(' '));
+    .filter(Boolean).flatMap(token=>(Object.hasOwn(smartAliases,token)?smartAliases[token]:token).split(' '));
 }
 export function smartNear(a,b) {
   if(a===b)return true;
-  if(a.length<5||b.length<5||/\d/.test(a+b)||Math.abs(a.length-b.length)>1)return false;
+  if(a.length<4||b.length<4||/\d/.test(a+b)||Math.abs(a.length-b.length)>1)return false;
   let i=0,j=0,edits=0;
   while(i<a.length&&j<b.length){
     if(a[i]===b[j]){i++;j++;continue;}
