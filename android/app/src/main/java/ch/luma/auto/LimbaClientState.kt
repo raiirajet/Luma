@@ -27,3 +27,9 @@ internal val legacySearchFields = mapOf(
 
 internal val limbaScreens = setOf("home", "swipe", "favorites", "performance", "settings", "searches", "messages", "notifications", "mine", "account", "discover")
 internal fun validStoredRadius(id: String, km: Int): Boolean = id.matches(Regex("gn-[0-9]{1,10}")) && km in setOf(25, 50, 100, 250)
+
+/** Listing badges require a current public listing and real, matching evidence. */
+internal fun isNewCard(createdAt: Long, now: Long, real: Boolean): Boolean =
+    real && createdAt > 0 && createdAt <= now && now - createdAt <= 7L * 86400000L
+internal fun cardPriceDrop(real: Boolean, price: Double, previous: Double, observed: Double, matchesId: Boolean): Boolean =
+    real && matchesId && price.isFinite() && price > 0 && previous.isFinite() && observed == price && previous > price
