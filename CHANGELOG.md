@@ -2,7 +2,7 @@
 
 - Eigenständige Startseite (Android/Web/PWA), neutrale Gastansicht, lokales Opt-in, sitzungsbezogener Verlauf, Suchpräferenzen, belegte Preisreduktionsmeldungen und Live-Inserate aus vorhandenen Daten.
 - Direkte Such-/Showroom-/Drive-/Garage-/Performance-/Borderless-Zugriffe und vorhandene Suchalarme, 14 Sprachversionen. Logo/Assets/Firebase-Regeln unverändert.
-- Neue Node-/Browser-/PWA-Regressionen; erste Android-QA erfolgreich, aktuelle CI und Geräteabnahme separat prüfen. Keine APK, kein Merge, kein Deploy.
+- Neue Node-/Browser-/PWA-Regressionen; aktuelle Web-QA 49522296867 und Android-QA 49522305634 bestanden; Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 1.3 (Entwicklung)
 
