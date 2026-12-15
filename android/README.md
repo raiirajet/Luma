@@ -1,4 +1,6 @@
-# Limba Android 2.0.2 (unveröffentlichter Entwicklungsstand, Build 27)
+# Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
+
+Limba Air: helle Standardansicht mit Pastellflächen, Orange-Akzenten, schwebender Navigation, bestehenden originalen 3D-Icons und unverändertem Logo. Web und native Android-App; Dark-/System-Modus bleiben wählbar. Keine Firebase- oder Funktionsänderungen. Geräte- und CI-Abnahme ausstehend.
 
 Neu: rollenbasierte native Administration unter Datenschutz; Händlerwiderruf und manuelle Paketverwaltung mit befristetem Statistikzusatznutzen. Kotlin-Kompilierung, Unit-Tests und Lint in GitHub-CI bestanden; Geräteabnahme offen. Siehe `../docs/RELEASE_202.md`.
 
@@ -8,7 +10,7 @@ Phase 6: Preisalarm-Einstellung und Anzeige im Postfach, 23 synchronisierte Übe
 
 Phase 5: Eingabefeldfehler aus Phase 4 korrigiert, Chat-Historie mit 50er-Seiten und Lesebestätigungen, Händler-Tagesstatistik, Borderless-Rechner, Showroom und Push-Synchronisierung. Android-Gesamtkompilierung in CI bestanden; End-to-End-Gerätetests sind noch offen. Kein APK-Build. Siehe `../docs/PHASE5_QA.md`.
 
-- Paketname `ch.luma.auto`, Buildnummer 27.
+- Paketname `ch.luma.auto`, Buildnummer 28.
 - Dieselbe Firebase-Produktionskonfiguration wie die Website (`limba-auto`).
 - E-Mail-/Passwort-Anmeldung, Registrierung, E-Mail-Verifizierung und Passwort-Reset. Bei der Registrierung stehen Privat und Händler zur Auswahl. Nach der E-Mail-Bestätigung prüft die Administration Händleranträge unter **Konto → Freigabe Händler**.
 - Synchronisierte Inserate, Favoriten, Eigentümeransicht, Meldungen und Statuswechsel.

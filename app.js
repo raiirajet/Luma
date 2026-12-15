@@ -832,7 +832,7 @@ function wireRadius(){
 function updateThemeColor(){
  const preference=document.documentElement.dataset.theme;
  const dark=preference==='dark'||(!preference&&matchMedia('(prefers-color-scheme: dark)').matches);
- document.querySelector('meta[name=theme-color]').content=dark?'#08151f':'#0c2838';
+ document.querySelector('meta[name=theme-color]').content=dark?'#08151f':'#f5f6fb';
 }
 function setTheme(value){
  if(value==='system')delete document.documentElement.dataset.theme;
@@ -1348,8 +1348,8 @@ function wireMarketplace(){
  $('settingsTheme').addEventListener('change',event=>setTheme(event.target.value));
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',updateThemeColor);
  $('skipToMain').addEventListener('click',event=>{event.preventDefault();$('mainContent').focus();$('mainContent').scrollIntoView({block:'start'});});
- const theme=restore('theme','system');
- setTheme(['light','dark'].includes(theme)?theme:'system');
+ const theme=restore('theme','light');
+ setTheme(['light','dark','system'].includes(theme)?theme:'light');
  $('settingsNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
  for(const id of ['accountSignIn','settingsAccount'])$(id).addEventListener('click',openAuth);
  $('settingsPrivacy').addEventListener('click',()=>$('footerPrivacy').click());

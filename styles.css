@@ -959,3 +959,53 @@ body { overflow-x:clip; }
 #marketOlder{margin-bottom:.5rem}
 
 .draft-preview-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}.draft-preview-gallery figure{margin:0;min-width:0}.draft-preview-gallery img{width:100%;height:100px;object-fit:cover;border-radius:8px}.draft-preview-gallery figcaption{font-size:.85rem;overflow-wrap:anywhere}.draft-preview-specs{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.draft-preview-specs dd{margin:0;overflow-wrap:anywhere}
+
+/* 2.0.3: Limba Air — existing artwork, light pastel surfaces and floating navigation. */
+:root { --radius:24px; --air-shadow:0 8px 28px #17263e12; --air-peach:#ffe5d7; --air-blue:#e5efff; --air-mint:#e7f4ec; --air-lilac:#eee8ff; }
+:root[data-theme="light"] {
+  --ink:#17263e; --paper:#fff; --soft:#f5f6fb; --muted:#52617a; --border:#dfe4ef;
+  --accent:#b74410; --accent2:#b74410; --accent-ink:#b74410; --focus:#b74410; --selection:#ffe5d7;
+  --raised:#fff; --input-surface:#f5f6fb; --shadow:var(--air-shadow); color-scheme:light;
+}
+@media(prefers-color-scheme:light) {
+  :root:not([data-theme]) { --ink:#17263e;--paper:#fff;--soft:#f5f6fb;--muted:#52617a;--border:#dfe4ef;--accent:#b74410;--accent2:#b74410;--accent-ink:#b74410;--focus:#b74410;--selection:#ffe5d7;--raised:#fff;--input-surface:#f5f6fb;--shadow:var(--air-shadow); }
+}
+.site-header { background:var(--paper); box-shadow:var(--air-shadow); }
+.primary-btn,.outline-btn,.white-btn,.search-field input,.search-field select,.sort-select,.icon-btn { border-radius:16px; }
+.primary-btn { background:var(--accent); border-color:var(--accent); color:#fff; }
+:root[data-theme="light"] .primary-btn { box-shadow:0 5px 12px #b7441026; }
+.search-panel,.settings-card,.modal-panel,.empty-panel,.account-menu,.market-listing-section { border-radius:24px; }
+.car-card { box-shadow:var(--air-shadow); border-radius:24px; }
+.car-card .car-body { padding:16px; }
+.car-card .card-details,.car-price-row .card-heart { border-radius:16px; }
+.car-card .car-specs span,.market-detail .spec-table>div { border-radius:12px; }
+.limba-3d-icon { filter:drop-shadow(0 3px 3px #14243e22); }
+:root[data-theme="light"] .market-hero { background:linear-gradient(125deg,#e5efff,#eee8ff); color:var(--ink); }
+:root[data-theme="light"] .market-hero-heading .market-hero-brand { color:var(--accent-ink); }
+:root[data-theme="light"] .market-hero-heading p { color:var(--muted); }
+:root[data-theme="light"] .swipe-promo { background:linear-gradient(120deg,#e5efff,#eee8ff); color:var(--ink); }
+:root[data-theme="light"] .swipe-promo :is(p,.overline) { color:var(--muted); }
+:root[data-theme="light"] .site-footer { background:var(--air-blue); color:var(--ink); }
+:root[data-theme="light"] .site-footer :is(button,p,a) { color:var(--ink); }
+:root[data-theme="light"] #performanceView { --ink:#17263e;--paper:#fff;--soft:#f5f6fb;--border:#dfe4ef;--muted:#52617a; background:var(--air-lilac);color:var(--ink);border-radius:24px; }
+:root[data-theme="light"] #performanceView :is(.dark-overline,.car-price,.car-price-overview) { color:var(--accent-ink); }
+:root[data-theme="light"] #performanceView :is(.outline-btn,.empty-panel,.car-card .car-specs span) { background:var(--paper);color:var(--ink);border-color:var(--border); }
+:root[data-theme="light"] #performanceView .car-card :is(.car-location,.customs-badge) { color:var(--muted); }
+:root[data-theme="light"] #performanceView .tuning-badge { background:var(--air-peach);color:#85330d; }
+:root[data-theme="light"] .quick-card:nth-child(4n+1) { background:var(--air-peach); }
+:root[data-theme="light"] .quick-card:nth-child(4n+2) { background:var(--air-blue); }
+:root[data-theme="light"] .quick-card:nth-child(4n+3) { background:var(--air-mint); }
+:root[data-theme="light"] .quick-card:nth-child(4n+4) { background:var(--air-lilac); }
+:root[data-theme="light"] .quick-card.is-selected { border-color:var(--accent);color:var(--accent-ink); }
+@media(max-width:760px) {
+  .site-header .head-row { min-height:65px; }
+  .header-drive { border-radius:18px;box-shadow:var(--air-shadow); }
+  #searchAnchor { width:calc(100% - 24px); margin:12px auto; }
+  #searchForm { border:1px solid var(--border); border-radius:24px;box-shadow:var(--air-shadow); }
+  .mobile-nav { inset:auto 10px calc(8px + env(safe-area-inset-bottom)) 10px; min-height:68px;height:auto; padding:4px;gap:2px; border:1px solid var(--border);border-radius:30px;box-shadow:0 9px 30px #17263e29; background:var(--paper); }
+  .mobile-nav button { border-radius:23px;min-height:60px; }
+  .mobile-nav button .limba-3d-icon { width:29px;height:29px; }
+  .mobile-nav button[aria-current="page"] { color:var(--accent-ink);background:var(--selection);border-radius:23px; }
+  body { padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+  .swipe-full .swipe-actions { bottom:calc(24px + env(safe-area-inset-bottom)); }
+}

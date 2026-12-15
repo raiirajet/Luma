@@ -1,5 +1,8 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Version 2.0.3 · Build 28
+Limba Air: helle Standardansicht mit Pastellflächen, Orange-Akzenten, schwebender Navigation, bestehenden originalen 3D-Icons und unverändertem Logo. Web und native Android-App; Dark-/System-Modus bleiben wählbar. Keine Firebase- oder Funktionsänderungen. Geräte- und CI-Abnahme ausstehend.
+
 ## CI-Stabilisierung (14.12.2026)
 
 **Alle drei QA-Workflows für den Code-Commit `327b5be` bestanden.** [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49370209092) · [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49370209251) · [Firebase-Emulator-QA](https://github.com/raiirajet/Luma/actions/runs/49370209044). Unveröffentlichter Stand, Build 27; keine APK, kein produktiver Deploy.

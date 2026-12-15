@@ -66,7 +66,7 @@ import android.text.TextWatcher
 class MainActivity : Activity() {
     private data class DraftSession(val uid: String, var id: String, var revision: Long, var fields: JSONObject, var dirty: Boolean)
 
-    private val darkMode: Boolean get() = when (prefs.getString("appearance", "system")) {
+    private val darkMode: Boolean get() = when (prefs.getString("appearance", "light")) {
         "dark" -> true
         "light" -> false
         else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -74,8 +74,9 @@ class MainActivity : Activity() {
     private val ink get() = LimbaDesign.ink(darkMode)
     private val navy get() = LimbaDesign.navy(darkMode)
     private val orange get() = LimbaDesign.accentText(darkMode)
-    private val accentFill = LimbaDesign.Accent
+    private val accentFill get() = LimbaDesign.buttonFill(darkMode)
     private val onAccent = LimbaDesign.White
+    private val selectedSurface get() = LimbaDesign.selection(darkMode)
     private val paper get() = LimbaDesign.surface(darkMode)
     private val mist get() = LimbaDesign.background(darkMode)
     private val muted get() = LimbaDesign.muted(darkMode)
@@ -228,14 +229,14 @@ class MainActivity : Activity() {
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
-        window.statusBarColor = navy
-        window.navigationBarColor = navy
+        window.statusBarColor = mist
+        window.navigationBarColor = mist
         if (Build.VERSION.SDK_INT >= 29) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
         root = FrameLayout(this)
-        root.setBackgroundColor(navy)
+        updateBarAppearance()
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -424,7 +425,7 @@ class MainActivity : Activity() {
         if (darkMode) android.R.style.Theme_Material else android.R.style.Theme_Material_Light)
 
     private fun px(dp: Int): Int = (dp * resources.displayMetrics.density + .5f).toInt()
-    private fun c(color: Int, radius: Int = 14, stroke: Int? = null): GradientDrawable = GradientDrawable().apply {
+    private fun c(color: Int, radius: Int = 18, stroke: Int? = null): GradientDrawable = GradientDrawable().apply {
         setColor(color); cornerRadius = px(radius).toFloat()
         if (stroke != null) setStroke(px(1), stroke)
     }
@@ -445,8 +446,8 @@ class MainActivity : Activity() {
         if (bold) setTypeface(null, Typeface.BOLD)
         includeFontPadding = true
     }
-    private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = 12) =
-        android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x220965d5),
+    private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = 18) =
+        android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410),
             c(fill, radius, stroke), c(Color.WHITE, radius))
     private fun actionRole(view: View) {
         view.accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -463,6 +464,7 @@ class MainActivity : Activity() {
         setPadding(px(16), px(13), px(16), px(13))
         isClickable = true; isFocusable = true
         minimumHeight = px(48)
+        elevation = if (filled && !darkMode) px(2).toFloat() else 0f
         setOnClickListener { action() }
     }
     private val limbaRasterIds: Set<Int> by lazy { setOf(
@@ -494,7 +496,8 @@ class MainActivity : Activity() {
         isClickable = true; isFocusable = true
         contentDescription = description
         val glyph = drawableIcon(res, color, 23)
-        addView(glyph, fp(24, 24, Gravity.CENTER))
+        addView(glyph, fp(28, 28, Gravity.CENTER))
+        elevation = if (!darkMode && backgroundColor == paper) px(2).toFloat() else 0f
         setOnClickListener { action() }
     }
     private fun iconText(res: Int, caption: String, action: () -> Unit, fill: Boolean = false): LinearLayout = row().apply {
@@ -593,7 +596,7 @@ class MainActivity : Activity() {
         searchViewport = null
         redrawSearchResults = null
         root.removeAllViews()
-        root.setBackgroundColor(navy)
+        root.setBackgroundColor(mist)
         val main = col()
         main.setBackgroundColor(mist)
         root.addView(main, fp())
@@ -601,7 +604,7 @@ class MainActivity : Activity() {
     }
 
     private fun toolbar(main: LinearLayout, section: String, back: (() -> Unit)? = null) {
-        val line = row(paper)
+        val line = row(paper).apply { background = c(paper, 22, border); elevation = px(2).toFloat() }
         line.setPadding(px(12), px(7), px(12), px(7))
         if (back != null) {
             val backButton = iconButton(R.drawable.limba_back, t("backToMarket")) { goBack() }
@@ -613,11 +616,16 @@ class MainActivity : Activity() {
         headline.addView(text(section, 10f, muted, true))
         line.addView(headline, LinearLayout.LayoutParams(0, -2, 1f))
         line.addView(iconButton(R.drawable.limba_vehicle_cards, t("discoverNav")) { navigate("discover") }, lp(48,48))
-        main.addView(line, lp(-1, -2))
+        main.addView(line, lp(-1, -2).apply { setMargins(px(12), px(8), px(12), px(6)) })
     }
 
     private fun navigation(main: LinearLayout) {
-        val nav = row(paper).apply { gravity = Gravity.CENTER }
+        val nav = row(paper).apply {
+            gravity = Gravity.CENTER
+            background = c(paper, 30, border)
+            setPadding(px(5), px(4), px(5), px(4))
+            elevation = px(if (darkMode) 2 else 7).toFloat()
+        }
         val routes = listOf(
             Triple("home", R.drawable.limba_search, t("searchNav")),
             Triple("swipe", R.drawable.limba_vehicle_cards, "Drive"),
@@ -633,13 +641,15 @@ class MainActivity : Activity() {
                 isClickable = true; isFocusable = true; minimumHeight = px(64)
                 contentDescription = name
                 isSelected = selected
-                background = actionBackground(if (selected) mist else paper)
+                background = actionBackground(if (selected) selectedSurface else paper, null, 22)
                 actionRole(this)
             }
-            val glyph = drawableIcon(icon, if (selected) orange else muted, 23)
-            val center = FrameLayout(this)
-            center.addView(glyph, fp(23, 23, Gravity.CENTER))
-            cell.addView(center, lp(-1, 27))
+            val glyph = drawableIcon(icon, if (selected) orange else muted, 29)
+            val center = FrameLayout(this).apply {
+                background = c(if (selected) selectedSurface else LimbaDesign.pastel(darkMode, routes.indexOfFirst { it.first == route } % 4), 16)
+            }
+            center.addView(glyph, fp(29, 29, Gravity.CENTER))
+            cell.addView(center, lp(40, 36))
             cell.addView(text(name, 10f, if (selected) ink else muted, selected).apply {
                 gravity = Gravity.CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -647,7 +657,7 @@ class MainActivity : Activity() {
             nav.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
             cell.setOnClickListener { if (route == "sell") showCarForm() else navigate(route) }
         }
-        main.addView(nav, lp(-1, -2))
+        main.addView(nav, lp(-1, -2).apply { setMargins(px(12), px(4), px(12), px(10)) })
     }
     private fun body(main: LinearLayout, content: LinearLayout): ScrollView {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
@@ -731,7 +741,7 @@ class MainActivity : Activity() {
             setCompoundDrawablesWithIntrinsicBounds(0,0,android.R.drawable.arrow_down_float,0)
             compoundDrawablePadding=px(5)
             setPadding(px(13), px(11), px(13), px(11))
-            background = c(paper, 11, border)
+            background = c(if (darkMode) paper else mist, 16, border)
             setAdapter(ArrayAdapter(fieldTheme(), android.R.layout.simple_dropdown_item_1line, suggestions))
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) post { showDropDown() } else callback(text.toString().trim()) }
             setOnClickListener { showDropDown() }
@@ -748,7 +758,7 @@ class MainActivity : Activity() {
         setSingleLine(true); setText(value); setHint(hint); textSize = 15f
         setTextColor(ink); setHintTextColor(muted)
         if (numeric) inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        background = c(paper, 11, border)
+        background = c(if (darkMode) paper else mist, 16, border)
         setPadding(px(13), px(11), px(13), px(11))
     }
     private fun editField(parent: LinearLayout, caption: String, existing: String, hint: String, numeric: Boolean = false): EditText {
@@ -967,9 +977,9 @@ class MainActivity : Activity() {
     }
     private fun renderPerformance() {
         val main=container();toolbar(main,t("performance"),{navigate("home")})
-        val content=col(navy).apply{setPadding(px(17),px(22),px(17),px(22))}
-        content.addView(text("LIMBA PERFORMANCE",22f,0xffffbe63.toInt(),true))
-        content.addView(space(6));content.addView(text(t("performanceDesc"),13f,0xffc2d7e2.toInt()));content.addView(text(t("performanceClaimNote"),12f,0xffc2d7e2.toInt()));content.addView(space(16))
+        val content=col(mist).apply{setPadding(px(17),px(22),px(17),px(22))}
+        content.addView(text("LIMBA PERFORMANCE",24f,orange,true))
+        content.addView(space(6));content.addView(text(t("performanceDesc"),13f,muted));content.addView(text(t("performanceClaimNote"),12f,muted));content.addView(space(16))
         var found=false
         for(car in visibleCloudCars()+previewCars.filter{matchesPreview(it)}){
             if (!car.optBoolean("performance") && car.optString("modelExtension").isBlank() &&
@@ -977,7 +987,7 @@ class MainActivity : Activity() {
             content.addView(previewCard(car));content.addView(space(12));found=true
         }
         when {
-            searchLoading -> content.addView(text(t("loading"), 14f, paper))
+            searchLoading -> content.addView(text(t("loading"), 14f, muted))
             searchFailure -> content.addView(btn(t("retrySearch"), false) { resetSearchPage(); refreshServerSearch(true) })
             searchCursor != null -> content.addView(btn(t("loadMoreResults"), false) { refreshServerSearch(true, searchCursor) })
             !found -> emptyState(content,t("noPerformance"))
@@ -989,15 +999,38 @@ class MainActivity : Activity() {
         val main = container()
         toolbar(main, t("carsNav"))
         val content = col()
-        val hero = col(navy).apply { setPadding(px(19), px(17), px(19), px(17)) }
-        hero.addView(text("LIMBA SHOWROOM", 12f, 0xff88c7f6.toInt(), true))
+        val hero = col().apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(LimbaDesign.pastel(darkMode, 1), LimbaDesign.pastel(darkMode, 3))).apply { cornerRadius = px(24).toFloat() }
+            setPadding(px(19), px(18), px(19), px(18))
+        }
+        hero.addView(text("LIMBA SHOWROOM", 12f, orange, true))
         hero.addView(space(6))
-        hero.addView(text(t("heroTitle1"), 23f, onAccent, true))
+        hero.addView(text(t("heroTitle1"), 25f, ink, true))
         hero.addView(space(4))
-        hero.addView(text(t("heroDescription"), 13f, 0xffd8e9f5.toInt()))
-        content.addView(hero)
-        val showcase = col(paper).apply { pad(this, 17, 12) }
-        content.addView(showcase)
+        hero.addView(text(t("heroDescription"), 14f, muted))
+        content.addView(hero, lp(-1, -2).apply { setMargins(px(16), px(6), px(16), px(12)) })
+        val shortcuts = row().apply { gravity = Gravity.CENTER }
+        val quickRoutes = listOf(
+            Triple("swipe", R.drawable.limba_vehicle_cards, "Limba Drive"),
+            Triple("favorites", R.drawable.limba_favorites, t("garage")),
+            Triple("performance", R.drawable.limba_car, t("performance"))
+        )
+        quickRoutes.forEachIndexed { index, item ->
+            val tile = col().apply {
+                gravity = Gravity.CENTER
+                background = actionBackground(LimbaDesign.pastel(darkMode, index), null, 22)
+                setPadding(px(4), px(10), px(4), px(10))
+                minimumHeight = px(76)
+                isFocusable = true; isClickable = true; contentDescription = item.third
+                actionRole(this)
+                addView(drawableIcon(item.second, ink, 34), lp(34, 34))
+                addView(text(item.third, 11f, ink, true).apply { gravity = Gravity.CENTER })
+                setOnClickListener { navigate(item.first) }
+            }
+            shortcuts.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index > 0) marginStart = px(8) })
+        }
+        content.addView(shortcuts, lp(-1, -2).apply { setMargins(px(16), 0, px(16), px(12)) })
+        val showcase = col(paper).apply { background = c(paper, 24, border); pad(this, 17, 12); elevation = px(3).toFloat() }
         fun updateShowcase() {
             showcase.removeAllViews()
             val candidates = visibleCloudCars().take(8)
@@ -1015,7 +1048,7 @@ class MainActivity : Activity() {
                 updateShowcase()
             })
         }
-        val form = col(paper).apply { setPadding(px(16), px(15), px(16), px(16)) }
+        val form = col(paper).apply { background = c(paper, 24, border); elevation = px(3).toFloat(); setPadding(px(16), px(15), px(16), px(16)) }
         form.addView(text(t("carsNav"), 18f, ink, true))
         form.addView(space(7))
         val makes = brands.optJSONArray("makes")
@@ -1076,7 +1109,8 @@ class MainActivity : Activity() {
         actions.addView(spaceHorizontal(8))
         actions.addView(btn(t("saveSearch"), false) { captureFields(); saveSearch() }, LinearLayout.LayoutParams(0, -2, 1f))
         form.addView(space(8)); form.addView(actions)
-        content.addView(form)
+        content.addView(form, lp(-1, -2).apply { setMargins(px(16), 0, px(16), px(12)) })
+        content.addView(showcase, lp(-1, -2).apply { setMargins(px(16), 0, px(16), px(8)) })
         val results = col().apply { setPadding(px(17), px(17), px(17), px(20)) }
         fun refreshResults() {
             updateShowcase()
@@ -1419,7 +1453,8 @@ class MainActivity : Activity() {
     private fun spaceHorizontal(width: Int) = View(this).apply { layoutParams = lp(width, 1) }
     private fun carCard(): LinearLayout {
         val card = col(paper)
-        card.background = c(paper, 18, border)
+        card.background = c(paper, 24, border)
+        card.elevation = px(3).toFloat()
         card.clipToOutline = true
         val picture = image(228)
         card.addView(picture, lp(-1, 228))
@@ -1431,7 +1466,7 @@ class MainActivity : Activity() {
         block.addView(text("🇭🇷 Zagreb   ·   " + t("conditionUsed") + "   ·   " + t("privateSeller"), 12f, muted))
         block.addView(space(11))
         val priced = row()
-        priced.addView(text(euro(68900), 23f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        priced.addView(text(euro(68900), 25f, orange, true), LinearLayout.LayoutParams(0, -2, 1f))
         priced.addView(iconButton(R.drawable.limba_favorites, t("saveFavourites"), if (starred) orange else ink) {
             setFavorite(!starred); renderHome()
         }, lp(56, 48))
@@ -1501,17 +1536,17 @@ class MainActivity : Activity() {
         val liked = if (live) id in cloudStars else id in previewStars
         val open = { openCard(car) }
         val isPerformance = screen == "performance"
-        val cardBackground = if (isPerformance) 0xff1b2935.toInt() else paper
-        val foreground = if (isPerformance) onAccent else ink
-        val subdued = if (isPerformance) 0xffc6d4dd.toInt() else muted
-        val view = col(cardBackground).apply { background = c(cardBackground, LimbaDesign.Radius, if (isPerformance) 0xff456276.toInt() else border); clipToOutline = true }
+        val cardBackground = if (isPerformance && darkMode) 0xff1b2935.toInt() else paper
+        val foreground = if (isPerformance && darkMode) onAccent else ink
+        val subdued = if (isPerformance && darkMode) 0xffc6d4dd.toInt() else muted
+        val view = col(cardBackground).apply { background = c(cardBackground, LimbaDesign.Radius, if (isPerformance && darkMode) 0xff456276.toInt() else border); clipToOutline = true; elevation = px(3).toFloat() }
         view.addView(listingImage(car.optString("image").takeIf { live }, vehicleDisplayName(car), 208).apply {
             isFocusable = true
             setOnClickListener { open() }
         }, lp(-1, 208))
         val content = col().apply { pad(this, 15, 12) }
         val priceRow = row()
-        priceRow.addView(text(euro(car.optInt("price")), 26f, if (isPerformance) 0xffffcc75.toInt() else orange, true), LinearLayout.LayoutParams(0, -2, 1f))
+        priceRow.addView(text(euro(car.optInt("price")), 26f, if (isPerformance && darkMode) 0xffffcc75.toInt() else orange, true), LinearLayout.LayoutParams(0, -2, 1f))
         priceRow.addView(iconButton(R.drawable.limba_favorites, t("saveFavourites"), if (liked) orange else ink) {
             if (live && cloudUser == null) {
                 showAccount()
@@ -1554,8 +1589,8 @@ class MainActivity : Activity() {
             if (tags.isNotEmpty()) {
                 val tuning = row()
                 tags.take(3).forEach { tag ->
-                    tuning.addView(text(tag, 10f, 0xffffcc75.toInt(), true).apply {
-                        background = c(0xff473522.toInt(), 10)
+                    tuning.addView(text(tag, 10f, if (darkMode) 0xffffcc75.toInt() else orange, true).apply {
+                        background = c(if (darkMode) 0xff473522.toInt() else selectedSurface, 12)
                         setPadding(px(7), px(6), px(7), px(6))
                     })
                     tuning.addView(spaceHorizontal(6))
@@ -2321,8 +2356,8 @@ class MainActivity : Activity() {
         }
         content.addView(spinner,lp(-1,52));content.addView(space(12))
         picker(content, t("appearance"), listOf("system" to t("themeSystem"), "light" to t("themeLight"), "dark" to t("themeDark")),
-            prefs.getString("appearance", "system").orEmpty()) { preference ->
-            if (preference != prefs.getString("appearance", "system")) {
+            prefs.getString("appearance", "light").orEmpty()) { preference ->
+            if (preference != prefs.getString("appearance", "light")) {
                 prefs.edit().putString("appearance", preference).apply()
                 updateBarAppearance()
                 renderSettings()
@@ -2413,9 +2448,19 @@ class MainActivity : Activity() {
     }
 
     private fun updateBarAppearance() {
-        root.setBackgroundColor(navy)
-        window.statusBarColor = navy
-        window.navigationBarColor = navy
+        root.setBackgroundColor(mist)
+        window.statusBarColor = mist
+        window.navigationBarColor = mist
+        @Suppress("DEPRECATION")
+        val flags = window.decorView.systemUiVisibility
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = if (darkMode)
+            flags and (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR).inv()
+        else flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        if (Build.VERSION.SDK_INT >= 30) {
+            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (darkMode) 0 else mask, mask)
+        }
     }
 
     private fun swipeCandidates(): List<JSONObject?> {
@@ -2494,16 +2539,16 @@ class MainActivity : Activity() {
             navigate("home")
         },lp(48,48))
         full.addView(top,fp(-1,-2,Gravity.TOP))
-        val overlay=col().apply {setPadding(px(19),0,px(19),px(24))}
+        val overlay=col().apply {setPadding(px(19),px(14),px(19),px(24)); background = c(paper, 28, border); elevation = px(6).toFloat() }
         val live=current!=null && current.optString("id") !in previewCars.map{it.optString("id")}
         overlay.addView(text((if(live)t("carsNav")else t("previewOnly")).uppercase()+"  ·  "+(swipeIndex+1)+"/"+all.size,11f,orange,true))
         overlay.addView(space(7))
         val title=if(current==null)"Nissan GT-R R35 Black Edition"else vehicleDisplayName(current)
-        overlay.addView(text(title,27f,onAccent,true));overlay.addView(space(5))
-        overlay.addView(text(euro(current?.optInt("price")?:68900),26f,onAccent,true));overlay.addView(space(5))
+        overlay.addView(text(title,27f,ink,true));overlay.addView(space(5))
+        overlay.addView(text(euro(current?.optInt("price")?:68900),26f,orange,true));overlay.addView(space(5))
         val info=if(current==null)"2013 · 49.500 km · 550 PS · 🇭🇷 Zagreb"
            else current.optString("year")+" · "+number(current.optInt("mileage"))+" km · "+current.optString("power")+" PS · "+current.optString("city")
-        overlay.addView(text(info,13f,onAccent));overlay.addView(space(16))
+        overlay.addView(text(info,13f,muted));overlay.addView(space(16))
         val liked=if(current==null)starred else if(live)current.optString("id") in cloudStars else current.optString("id") in previewStars
         val buttons=row().apply { gravity=Gravity.CENTER }
         val next=btn("✕",false) {
@@ -2532,7 +2577,7 @@ class MainActivity : Activity() {
             if(target!=null){swipeIndex=target;renderSwipe()}else toast(t("noSimilar"))
         }.apply {background=c(0xffa16d21.toInt(),29);setTextColor(paper);textSize=22f;contentDescription=t("swipeSimilar")},lp(52,52))
         overlay.addView(buttons)
-        full.addView(overlay,fp(-1,-2,Gravity.BOTTOM))
+        full.addView(overlay,fp(-1,-2,Gravity.BOTTOM).apply { setMargins(px(12), 0, px(12), px(12)) })
         if(!swipeSeen)root.post {if(screen=="swipe"&&!swipeSeen)showSwipeTutorial()}
     }
 
@@ -3348,7 +3393,7 @@ class MainActivity : Activity() {
         val accountType = if (mode == "register") {
             layout.addView(label(t("accountType")))
             Spinner(this).apply {
-                background = c(paper, 11, border)
+                background = c(if (darkMode) paper else mist, 16, border)
                 contentDescription = t("accountType")
                 adapter = ArrayAdapter(fieldTheme(), android.R.layout.simple_spinner_dropdown_item,
                     listOf(t("privateSeller"), t("dealer")))
@@ -3454,7 +3499,7 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             filters = arrayOf(android.text.InputFilter.LengthFilter(maxChars))
             setPadding(px(12),px(9),px(12),px(9))
-            background = c(paper, 11, border)
+            background = c(if (darkMode) paper else mist, 16, border)
         }
         parent.addView(field, lp(-1, 83))
         return field
@@ -3655,7 +3700,7 @@ class MainActivity : Activity() {
                     loadListingPhoto(source, this)
                 }, lp(-1, 108))
                 val type = Spinner(this).apply {
-                    background = c(paper, 11, border)
+                    background = c(if (darkMode) paper else mist, 16, border)
                     contentDescription = t("photoDetails")
                     adapter = ArrayAdapter(fieldTheme(), android.R.layout.simple_spinner_dropdown_item,
                         categories.map { if (it.isBlank()) t("noInfo") else photoKindLabel(it) })

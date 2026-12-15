@@ -1,3 +1,8 @@
+## Design-Abnahme 2.0.3 / Build 28
+- [ ] Android-QA und APK-Gerätetest.
+- [ ] Web-QA, helle/dunkle Ansicht, 14 Sprachen und Floating-Navigation.
+- [ ] Original-Logo und bestehende 3D-Assets erhalten.
+
 # Limba Auto 2.0.2 / Build 27 — Abnahmecheckliste Phase 1–6
 
 **Freigabe: NICHT ERTEILT.** Stand 14.12.2026. Ein Häkchen bedeutet nur, dass die konkret genannte lokale oder GitHub-CI-Prüfung erfolgreich war. Implementiert oder simuliert ist kein Ersatz für produktionsnahe Abnahme. Vor einem öffentlichen Release sind insbesondere die P0-Blocker zu schliessen. Alle früheren Prüfberichte bleiben Bestandteil des Archivs. Details dieses Stabilisierungslaufs: [RELEASE_STABILIZATION.md](RELEASE_STABILIZATION.md).

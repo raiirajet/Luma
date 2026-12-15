@@ -14,6 +14,10 @@ with sync_playwright() as p:
         page.evaluate('''() => { const data=new Map(); Object.defineProperty(window,'localStorage',{value:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)}}); const push=history.pushState.bind(history),replace=history.replaceState.bind(history);history.pushState=(s,t,u)=>push(s,t);history.replaceState=(s,t,u)=>replace(s,t); }''')
         page.set_content(html,wait_until='domcontentloaded')
         assert page.locator('#carGrid .car-card').count() == 1
+        page.evaluate("setTheme('light')")
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") == '#b74410'
+        if width <= 760:
+            assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.mobile-nav')).borderTopLeftRadius)") >= 24
         for theme in ['light','dark','system']:
             page.evaluate('(theme)=>setTheme(theme)',theme)
             assert page.locator('html').get_attribute('data-theme') == (None if theme=='system' else theme)

@@ -11,7 +11,8 @@ fun main() {
         check(contrast(LimbaDesign.ink(dark),LimbaDesign.surface(dark))>=4.5)
         check(contrast(LimbaDesign.muted(dark),LimbaDesign.surface(dark))>=4.5)
         check(contrast(LimbaDesign.accentText(dark),LimbaDesign.surface(dark))>=4.5)
-        check(contrast(LimbaDesign.White,LimbaDesign.Accent)>=4.5)
+        check(contrast(LimbaDesign.White,LimbaDesign.buttonFill(dark))>=4.5)
+        check(contrast(LimbaDesign.ink(dark),LimbaDesign.selection(dark))>=4.5)
     }
     check(LimbaDesign.twoColumns(700,1f));check(!LimbaDesign.twoColumns(699,1f));check(!LimbaDesign.twoColumns(800,1.5f))
     println("PASS semantic palette contrast and tablet breakpoints")
