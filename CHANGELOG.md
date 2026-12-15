@@ -1,3 +1,9 @@
+## Limba 3.0 – Phase 1.3 (Entwicklung)
+
+- Fünf mobile Haupttabs, zentraler Inserieren-Button, direkte Inbox-/Benachrichtigungszugriffe, kontobezogene Zähler, Such-Tab-History und IME-Berücksichtigung.
+- 16 gemeinsame Vektor-Icon-Konzepte; Original-PNGs und Logo unverändert. 14 Home-Navigationsübersetzungen.
+- Erste Android-/Web-QA erfolgreich; Testdouble für neue Chat-Query korrigiert, zusätzliche Icon-/Sprach-/Badge-Tests ergänzt. Aktuelle CI und Geräteabnahme separat prüfen. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1.2 (Entwicklung)
 
 - Limba Air: System-Light-Komponentenparität, Dark-Auswahlflächen, gemeinsame Kontrollradien, Eingabe-/Fokusrahmen und dezenter Floating-Nav-Blur; PWA-Start-/Offline-Farben und Cache-Version angepasst.
