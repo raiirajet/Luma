@@ -278,6 +278,8 @@ class MainActivity : Activity() {
     private val openNotificationsExtra = "ch.luma.auto.OPEN_NOTIFICATIONS"
     private var activePreviewCar: JSONObject? = null
     private var swipeIndex = 0
+    private var drivePhotoId: String? = null
+    private var drivePhotoIndex = 0
     private var advanceSwipeAfterPage = false
     private var showroomId: String? = null
     private var previewStars = mutableSetOf<String>()
@@ -392,6 +394,7 @@ class MainActivity : Activity() {
                     cloudStars.clear()
                     compareVehicleIds.clear()
                     quickCompareId = null; quickCompareGeneration++
+                    drivePhotoId = null; drivePhotoIndex = 0
                     if (formerUid != null) {
                         screenRegistration?.remove(); screenRegistration = null
                         activePreviewCar = null
@@ -2851,14 +2854,18 @@ class MainActivity : Activity() {
         }
         swipeIndex=swipeIndex.coerceIn(0,all.size-1)
         val current=all[swipeIndex]
+        val photos = current?.let { listingPhotos(it).map { photo -> photo.second }.distinct().take(6) }.orEmpty()
+        val currentId = current?.optString("id")
+        if (drivePhotoId != currentId) { drivePhotoId = currentId; drivePhotoIndex = 0 }
+        drivePhotoIndex = drivePhotoIndex.coerceIn(0, maxOf(0, photos.size-1))
         val full=FrameLayout(this)
         root.addView(full,fp())
         val placeholder=if(current==null) image() else FrameLayout(this).apply {
             setBackgroundColor(navy)
-            if(current.optString("image").startsWith("https://")) {
+            if(photos.isNotEmpty()) {
                 val photo=ImageView(this@MainActivity).apply { scaleType=ImageView.ScaleType.CENTER_CROP }
                 addView(photo,fp())
-                loadListingPhoto(current.optString("image"), photo)
+                loadListingPhoto(photos[drivePhotoIndex], photo)
             } else addView(drawableIcon(R.drawable.limba_car,paper,170),fp(170,170,Gravity.CENTER))
         }
         full.addView(placeholder,fp())
@@ -2894,7 +2901,15 @@ class MainActivity : Activity() {
         top.addView(iconButton(R.drawable.limba_info,t("learnSwipeAgain"),paper,0x99213449.toInt()) {
             showSwipeTutorial()
         },lp(48,48))
-        top.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
+        if (photos.isNotEmpty()) {
+            if (photos.size > 1) top.addView(iconButton(R.drawable.ic_arrow_left,t("prevPhoto")) {
+                drivePhotoIndex = (drivePhotoIndex + photos.size-1) % photos.size; renderSwipe()
+            },lp(48,48))
+            top.addView(text("${drivePhotoIndex+1}/${photos.size}",12f,Color.WHITE,true).apply { gravity=Gravity.CENTER; background=c(0xee17263e.toInt(),12) }, LinearLayout.LayoutParams(0,px(48),1f))
+            if (photos.size > 1) top.addView(iconButton(R.drawable.ic_arrow_right,t("nextPhoto")) {
+                drivePhotoIndex = (drivePhotoIndex+1) % photos.size; renderSwipe()
+            },lp(48,48))
+        } else top.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
         top.addView(iconButton(R.drawable.limba_home,t("backToMarket"),paper,0x99213449.toInt()) {
             navigate("home")
         },lp(48,48))
