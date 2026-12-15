@@ -86,3 +86,22 @@ export function cardEvidence(car, notices=[], now=Date.now()) {
  const drop=Number.isFinite(price)&&price>0?notices.find(n=>n?.kind==='priceDrop'&&n.listingId===car.id&&n.price===price&&Number.isFinite(n.previousPrice)&&n.previousPrice>price):null;
  return {recent,drop:drop?drop.previousPrice:null};
 }
+
+// Detail presentation only: do not infer absent specs or turn missing numbers into zero.
+export function detailKnownNumber(value, min=0, max=Number.MAX_SAFE_INTEGER){
+ return typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max?value:null;
+}
+export function detailPhotoEntries(car, validate){
+ const rows=Array.isArray(car?.images)?car.images.slice(0,6):[];
+ const seen=new Set();const result=[];
+ for(const [slot,raw] of rows.entries()){
+  const src=validate(raw);if(src&&!seen.has(src)){seen.add(src);result.push({slot,src});}
+ }
+ if(!result.length){const src=validate(car?.image);if(src)result.push({slot:0,src});}
+ return result;
+}
+export function detailCapabilities(car, viewer, {preview=false}={}){
+ const live=Boolean(car&&car.status==='active'&&car.uid&&!preview&&!car.isDemo&&!car.isPreview&&!String(car.id||'').startsWith('demo-'));
+ const own=Boolean(viewer&&car?.uid===viewer);
+ return {message:live&&!own,compare:car?.status==='active',share:live,report:live&&!own,dealer:live&&car.sellerType==='dealer'};
+}
