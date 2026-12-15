@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS} from '../limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings} from '../limba-client-state.js';
 const store = new Map();
 const storage = {getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val)};
 const set = (key,value)=>store.set(`luma_auto_${key}`,JSON.stringify(value));
@@ -32,3 +32,19 @@ const androidLengths=Object.fromEntries([...kotlin.match(/searchFilterLengths = 
 const backendLengths=Object.fromEntries([...backend.match(/const FILTER_LENGTHS = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): (\d+)/g)].map(([,k,v])=>[k,Number(v)]));
 assert.deepEqual(androidLengths,SEARCH_FILTER_LENGTHS); assert.deepEqual(backendLengths,SEARCH_FILTER_LENGTHS);
 console.log('PASS client persistence, search normalization, and web/Android/backend filter contract (18 fields)');
+
+// Home derivation uses only real-shaped active records and explicit local personalization.
+const vehicle=(id,extra={})=>({id,status:'active',category:'vehicles',price:10000,createdAt:123,make:'VW',body:'hatchback',fuel:'petrol',country:'HR',...extra});
+const homePool=[vehicle('a'),vehicle('b',{createdAt:456,make:'BMW'}),vehicle('demo-one'),vehicle('preview',{isPreview:true}),vehicle('inactive',{status:'paused'}),vehicle('bad',{price:0}),vehicle('private',{category:'other'})];
+const opts={recent:['a','a','demo-one','missing'],searches:[{filters:{make:'VW',body:'hatchback'},countries:['HR']}],favorites:['a','b'],notices:[{kind:'priceDrop',listingId:'a',price:10000,previousPrice:11000},{kind:'priceDrop',listingId:'b',price:9000,previousPrice:12000}]};
+const guest=dashboardListings(homePool,opts);
+assert.deepEqual(guest.newest.map(c=>c.id),['b','a']);
+for(const k of ['recent','matches','drops','categories'])assert.deepEqual(guest[k],[]);
+const personal=dashboardListings(homePool,{...opts,personal:true});
+assert.deepEqual(personal.recent.map(c=>c.id),['a']);
+assert.deepEqual(personal.matches.map(c=>c.id),['a']);
+assert.deepEqual(personal.drops.map(c=>c.id),['a']);
+assert.deepEqual(personal.categories,['hatchback']);
+assert.deepEqual(dashboardListings(homePool,{personal:true,searches:[{filters:{},countries:[]}]}).matches,[]);
+assert.deepEqual(dashboardListings([], {personal:true,recent:['a']}).recent,[]);
+console.log('PASS home real-data eligibility, guest/opt-out, history, saved-search signals and price-drop evidence');
