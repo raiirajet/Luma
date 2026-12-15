@@ -1,3 +1,9 @@
+## Limba 3.0 – Phase 1.7 (Entwicklung)
+
+- Persönliches Dashboard und 13 einklappbare Einstellungskategorien für Android/Web/PWA mit tatsächlichen Kontodaten, Händlerstatus, geladenen Einträgen und bestehenden Funktionen.
+- Länderwahl direkt aus Einstellungen, synchronisierte Anzeigewährung, separate Nachrichten-/Mitteilungszähler, rollenbasierter Adminzugriff, Version/Changelog und 14-Sprachen-Texte. Original-Assets und Sicherheitsregeln erhalten.
+- Neue Node-/JUnit-/Browser-Regressionsprüfungen; erste Android-QA erfolgreich, aktuelle CI und Geräteabnahme separat prüfen. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1.6 (Entwicklung)
 
 - Strukturierte Fahrzeugdetailansichten für Android/Web/PWA mit Galerie, tatsächlichen Eckdaten, technischen Angaben, Zustand/Historie, Vehicle Pass, Batteriebericht, Preisverlauf, Verkäuferprofil, Händlerbestand und Borderless.
