@@ -285,7 +285,12 @@
     "photoLowResolution": "Niedrige Bildauflösung",
     "photoProcessingFailed": "Foto konnte nicht verarbeitet werden",
     "photoDrop": "Fotos hierher ziehen",
-    "clearSearchHistory": "Suchverlauf löschen"
+    "clearSearchHistory": "Suchverlauf löschen",
+    "equipmentText": "Ausstattung (Verkäuferangabe)",
+    "consumptionL100km": "Verbrauch (l/100 km)",
+    "electricConsumptionKwh100km": "Stromverbrauch (kWh/100 km)",
+    "batteryCapacityKwh": "Batteriekapazität (kWh)",
+    "electricRangeKm": "Elektrische Reichweite (km)"
   },
   "en": {
     "messages": "Messages",
@@ -573,7 +578,12 @@
     "photoLowResolution": "Low image resolution",
     "photoProcessingFailed": "Photo could not be processed",
     "photoDrop": "Drop photos here",
-    "clearSearchHistory": "Clear search history"
+    "clearSearchHistory": "Clear search history",
+    "equipmentText": "Equipment (seller statement)",
+    "consumptionL100km": "Fuel consumption (l/100 km)",
+    "electricConsumptionKwh100km": "Electric consumption (kWh/100 km)",
+    "batteryCapacityKwh": "Battery capacity (kWh)",
+    "electricRangeKm": "Electric range (km)"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -861,7 +871,12 @@
     "photoLowResolution": "Rezolucion i ulët i fotos",
     "photoProcessingFailed": "Fotoja nuk u përpunua",
     "photoDrop": "Tërhiq fotot këtu",
-    "clearSearchHistory": "Fshi historikun e kërkimit"
+    "clearSearchHistory": "Fshi historikun e kërkimit",
+    "equipmentText": "Pajisje (deklarim i shitësit)",
+    "consumptionL100km": "Konsumi (l/100 km)",
+    "electricConsumptionKwh100km": "Konsumi elektrik (kWh/100 km)",
+    "batteryCapacityKwh": "Kapaciteti i baterisë (kWh)",
+    "electricRangeKm": "Autonomia elektrike (km)"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1094,7 +1109,12 @@
     "photoLowResolution": "Düşük görüntü çözünürlüğü",
     "photoProcessingFailed": "Fotoğraf işlenemedi",
     "photoDrop": "Fotoğrafları buraya bırakın",
-    "clearSearchHistory": "Arama geçmişini temizle"
+    "clearSearchHistory": "Arama geçmişini temizle",
+    "equipmentText": "Donanım (satıcı beyanı)",
+    "consumptionL100km": "Yakıt tüketimi (l/100 km)",
+    "electricConsumptionKwh100km": "Elektrik tüketimi (kWh/100 km)",
+    "batteryCapacityKwh": "Batarya kapasitesi (kWh)",
+    "electricRangeKm": "Elektrikli menzil (km)"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1327,7 +1347,12 @@
     "photoLowResolution": "Χαμηλή ανάλυση εικόνας",
     "photoProcessingFailed": "Η επεξεργασία απέτυχε",
     "photoDrop": "Σύρετε φωτογραφίες εδώ",
-    "clearSearchHistory": "Εκκαθάριση ιστορικού αναζήτησης"
+    "clearSearchHistory": "Εκκαθάριση ιστορικού αναζήτησης",
+    "equipmentText": "Εξοπλισμός (δήλωση πωλητή)",
+    "consumptionL100km": "Κατανάλωση καυσίμου (l/100 km)",
+    "electricConsumptionKwh100km": "Κατανάλωση ρεύματος (kWh/100 km)",
+    "batteryCapacityKwh": "Χωρητικότητα μπαταρίας (kWh)",
+    "electricRangeKm": "Ηλεκτρική αυτονομία (km)"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1560,7 +1585,12 @@
     "photoLowResolution": "Niska rezolucija slike",
     "photoProcessingFailed": "Obrada fotografije nije uspela",
     "photoDrop": "Prevuci fotografije ovde",
-    "clearSearchHistory": "Obriši istoriju pretrage"
+    "clearSearchHistory": "Obriši istoriju pretrage",
+    "equipmentText": "Oprema (izjava prodavca)",
+    "consumptionL100km": "Potrošnja goriva (l/100 km)",
+    "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
+    "batteryCapacityKwh": "Kapacitet baterije (kWh)",
+    "electricRangeKm": "Električni domet (km)"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1793,7 +1823,12 @@
     "photoLowResolution": "Ниска резолуција слике",
     "photoProcessingFailed": "Обрада фотографије није успела",
     "photoDrop": "Превуци фотографије овде",
-    "clearSearchHistory": "Обриши историју претраге"
+    "clearSearchHistory": "Обриши историју претраге",
+    "equipmentText": "Опрема (изјава продавца)",
+    "consumptionL100km": "Потрошња горива (l/100 km)",
+    "electricConsumptionKwh100km": "Потрошња струје (kWh/100 km)",
+    "batteryCapacityKwh": "Капацитет батерије (kWh)",
+    "electricRangeKm": "Електрични домет (km)"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2026,7 +2061,12 @@
     "photoLowResolution": "Nizka ločljivost slike",
     "photoProcessingFailed": "Fotografije ni bilo mogoče obdelati",
     "photoDrop": "Povlecite fotografije sem",
-    "clearSearchHistory": "Počisti zgodovino iskanja"
+    "clearSearchHistory": "Počisti zgodovino iskanja",
+    "equipmentText": "Oprema (izjava prodajalca)",
+    "consumptionL100km": "Poraba goriva (l/100 km)",
+    "electricConsumptionKwh100km": "Poraba elektrike (kWh/100 km)",
+    "batteryCapacityKwh": "Kapaciteta baterije (kWh)",
+    "electricRangeKm": "Električni doseg (km)"
   },
   "hr": {
     "messages": "Poruke",
@@ -2259,7 +2299,12 @@
     "photoLowResolution": "Niska razlučivost slike",
     "photoProcessingFailed": "Obrada fotografije nije uspjela",
     "photoDrop": "Povucite fotografije ovamo",
-    "clearSearchHistory": "Izbriši povijest pretraživanja"
+    "clearSearchHistory": "Izbriši povijest pretraživanja",
+    "equipmentText": "Oprema (izjava prodavatelja)",
+    "consumptionL100km": "Potrošnja goriva (l/100 km)",
+    "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
+    "batteryCapacityKwh": "Kapacitet baterije (kWh)",
+    "electricRangeKm": "Električni doseg (km)"
   },
   "mk": {
     "messages": "Пораки",
@@ -2492,7 +2537,12 @@
     "photoLowResolution": "Ниска резолуција на сликата",
     "photoProcessingFailed": "Фотографијата не се обработи",
     "photoDrop": "Повлечете фотографии тука",
-    "clearSearchHistory": "Исчисти ја историјата на пребарување"
+    "clearSearchHistory": "Исчисти ја историјата на пребарување",
+    "equipmentText": "Опрема (изјава на продавачот)",
+    "consumptionL100km": "Потрошувачка на гориво (l/100 km)",
+    "electricConsumptionKwh100km": "Потрошувачка на струја (kWh/100 km)",
+    "batteryCapacityKwh": "Капацитет на батеријата (kWh)",
+    "electricRangeKm": "Електричен досег (km)"
   },
   "bs": {
     "messages": "Poruke",
@@ -2725,7 +2775,12 @@
     "photoLowResolution": "Niska rezolucija slike",
     "photoProcessingFailed": "Obrada fotografije nije uspjela",
     "photoDrop": "Povucite fotografije ovdje",
-    "clearSearchHistory": "Obriši historiju pretrage"
+    "clearSearchHistory": "Obriši historiju pretrage",
+    "equipmentText": "Oprema (izjava prodavača)",
+    "consumptionL100km": "Potrošnja goriva (l/100 km)",
+    "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
+    "batteryCapacityKwh": "Kapacitet baterije (kWh)",
+    "electricRangeKm": "Električni domet (km)"
   },
   "cnr": {
     "messages": "Poruke",
@@ -2958,7 +3013,12 @@
     "photoLowResolution": "Niska rezolucija slike",
     "photoProcessingFailed": "Obrada fotografije nije uspjela",
     "photoDrop": "Prevucite fotografije ovdje",
-    "clearSearchHistory": "Obriši istoriju pretrage"
+    "clearSearchHistory": "Obriši istoriju pretrage",
+    "equipmentText": "Oprema (izjava prodavca)",
+    "consumptionL100km": "Potrošnja goriva (l/100 km)",
+    "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
+    "batteryCapacityKwh": "Kapacitet baterije (kWh)",
+    "electricRangeKm": "Električni domet (km)"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3191,7 +3251,12 @@
     "photoLowResolution": "Ниска резолюция на изображението",
     "photoProcessingFailed": "Снимката не можа да се обработи",
     "photoDrop": "Плъзнете снимки тук",
-    "clearSearchHistory": "Изчисти историята на търсенето"
+    "clearSearchHistory": "Изчисти историята на търсенето",
+    "equipmentText": "Оборудване (данни от продавача)",
+    "consumptionL100km": "Разход на гориво (l/100 km)",
+    "electricConsumptionKwh100km": "Разход на ток (kWh/100 km)",
+    "batteryCapacityKwh": "Капацитет на батерията (kWh)",
+    "electricRangeKm": "Електрически пробег (km)"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3424,6 +3489,11 @@
     "photoLowResolution": "Rezoluție redusă a imaginii",
     "photoProcessingFailed": "Fotografia nu a putut fi procesată",
     "photoDrop": "Trageți fotografiile aici",
-    "clearSearchHistory": "Șterge istoricul căutărilor"
+    "clearSearchHistory": "Șterge istoricul căutărilor",
+    "equipmentText": "Echipare (declarația vânzătorului)",
+    "consumptionL100km": "Consum de combustibil (l/100 km)",
+    "electricConsumptionKwh100km": "Consum electric (kWh/100 km)",
+    "batteryCapacityKwh": "Capacitate baterie (kWh)",
+    "electricRangeKm": "Autonomie electrică (km)"
   }
 }
