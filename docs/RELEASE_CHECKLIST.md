@@ -1,3 +1,14 @@
+## Limba 3.0 – Phase 2 / Arbeitsblock 2.1
+
+- [x] Intelligente Firestore-Suche, Tippfehlertoleranz, Synonyme, kontobezogene lokale Historie und Cursor-Pagination implementiert.
+- [x] Emulator-Test über 300 Inserate: [49552893135](https://github.com/raiirajet/Luma/actions/runs/49552893135).
+- [x] Fünf optionale Technikfilter, Verkäuferfelder, gemeinsamer Filtervertrag und 14 Sprachlabels implementiert; Live-Flags nicht aktiviert.
+- [x] Firebase-Regel-QA nach Ausdruckslimit-Korrektur: [49554986500](https://github.com/raiirajet/Luma/actions/runs/49554986500).
+- [x] Android-QA [49554437685](https://github.com/raiirajet/Luma/actions/runs/49554437685), Web-QA [49554219249](https://github.com/raiirajet/Luma/actions/runs/49554219249) erfolgreich.
+- [ ] Abschliessende erweiterte Firebase-/Web-/Android-Regressionen bestätigen; [Bericht mit Lauf-IDs](LIMBA_3_SMART_SEARCH.md).
+- [ ] Vollständiger Motorisierungskatalog, echte Geräte-/PWA-/WCAG-/Live-/Performance-Abnahme, restliche Phase-1-Foto-Blocker. Keine Aktivierung vor Freigabe.
+- [x] Original-Logo/Assets erhalten, 2.0.3 / Build 28 unverändert; keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.11
 
 - [x] Arbeitsblöcke 1.1–1.10 anhand Quellcodevergleich, vorhandener Berichte und aktueller automatischer Prüfungen inventarisiert. 19/20 historische Abschluss-QA-Läufe abrufbar und erfolgreich; Web 1.4 ID 49522296817 nicht abrufbar, frühere Web-QA 49521823738 erfolgreich.
