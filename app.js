@@ -1286,13 +1286,17 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
  form.addEventListener('submit',publishCar);
 }
 async function publishCar(e){e.preventDefault();const form=e.currentTarget;const fd=new FormData(form),wizard=listingWizard,user=state.user,fb=state.fb;const editing=Boolean(form.dataset.editId);const existing=editing?state.listings.find(x=>x.id===form.dataset.editId):null;
+ if(!user||!form.isConnected||form.dataset.publishing==='true')return;
  const files=Array.from(form.elements.images.files||[]);const allowed=['image/jpeg','image/png','image/webp'];if((!state.user?.isPreview&&!editing&&!files.length)||files.length>(state.user?.isPreview?1:6)||files.some(x=>!allowed.includes(x.type)||x.size>(state.user?.isPreview?800000:5*1024*1024))){return $('sellNote').textContent=T('fileError')}
  const attachmentCount=existing?.images?.length||(existing?.image?1:0);
  const photoDetails=listingPhotoDetailsFromForm(fd,editing?attachmentCount:files.length);
  const batteryReport=listingBatteryFromForm(fd);
  if(batteryReport===false)return $('sellNote').textContent=L('batteryInvalid');
  const extras={...(Object.keys(photoDetails).length?{photoDetails}:{}),...(batteryReport?{batteryReport}:{})};
- const make=resolveCarMake(fd.get('make'));const model=String(fd.get('model')||'').trim();const modelExtension=String(fd.get('modelExtension')||'').trim().replace(/\s+/g,' ');const fullTitle=[make,model,modelExtension].filter(Boolean).join(' ');if(!validCarMake(make)||!model||model.length>65||modelExtension.length>40||fullTitle.length>110){return $('sellNote').textContent=T('brandRequired')}const priceValue=Number(fd.get('price'));const year=Number(fd.get('year'));const mileage=Number(fd.get('mileage'));const power=Number(fd.get('power'));const engineName=String(fd.get('engineName')||'').trim();const rawCapacity=String(fd.get('engineCapacity')||'').trim();const engineCapacity=rawCapacity===''?null:Number(rawCapacity);if(engineName.length>80||(engineCapacity!==null&&(!Number.isInteger(engineCapacity)||engineCapacity<0||engineCapacity>12000)))return $('sellNote').textContent=T('invalidPrice');if(!Number.isInteger(priceValue)||priceValue<1||priceValue>999999999||!Number.isInteger(mileage)||mileage<0||mileage>1500000||!Number.isInteger(power)||power<1||power>2000||year<1950||year>new Date().getFullYear()+1)return $('sellNote').textContent=T('invalidPrice');const passportFields=Object.fromEntries(['serviceHistory','modificationNotes','documentNotes'].map(k=>[k,String(fd.get(k)||'').trim()]));const engineFields={engineName,engineCapacity};const submit=$('sellSubmit');submit.disabled=true;submit.textContent='…';const uploadedRefs=[];let expected,listingDocument,listingData,commitAttempted=false,publishError;try{
+ const make=resolveCarMake(fd.get('make'));const model=String(fd.get('model')||'').trim();const modelExtension=String(fd.get('modelExtension')||'').trim().replace(/\s+/g,' ');const fullTitle=[make,model,modelExtension].filter(Boolean).join(' ');if(!validCarMake(make)||!model||model.length>65||modelExtension.length>40||fullTitle.length>110){return $('sellNote').textContent=T('brandRequired')}const priceValue=Number(fd.get('price'));const year=Number(fd.get('year'));const mileage=Number(fd.get('mileage'));const power=Number(fd.get('power'));const engineName=String(fd.get('engineName')||'').trim();const rawCapacity=String(fd.get('engineCapacity')||'').trim();const engineCapacity=rawCapacity===''?null:Number(rawCapacity);if(engineName.length>80||(engineCapacity!==null&&(!Number.isInteger(engineCapacity)||engineCapacity<0||engineCapacity>12000)))return $('sellNote').textContent=T('invalidPrice');if(!Number.isInteger(priceValue)||priceValue<1||priceValue>999999999||!Number.isInteger(mileage)||mileage<0||mileage>1500000||!Number.isInteger(power)||power<1||power>2000||year<1950||year>new Date().getFullYear()+1)return $('sellNote').textContent=T('invalidPrice');const passportFields=Object.fromEntries(['serviceHistory','modificationNotes','documentNotes'].map(k=>[k,String(fd.get(k)||'').trim()]));const engineFields={engineName,engineCapacity};const submit=$('sellSubmit');form.dataset.publishing='true';submit.disabled=true;submit.textContent=L('loading');
+ const uploadMeter=document.createElement('progress');uploadMeter.className='wizard-progress';uploadMeter.hidden=true;uploadMeter.max=Math.max(1,files.length);uploadMeter.value=0;uploadMeter.setAttribute('aria-label',L('photoNumber'));submit.before(uploadMeter);
+ const uploadStatus=(completed)=>{if(!form.isConnected)return;uploadMeter.hidden=false;uploadMeter.value=completed;form.querySelector('#sellNote').textContent=L('loading')+' '+completed+' / '+files.length;};
+ const uploadedRefs=[];let expected,listingDocument,listingData,commitAttempted=false,publishError;try{
  const requestedCustoms=String(fd.get('customsStatus')||'unknown');
  const customsStatus=['cleared','importRequired'].includes(requestedCustoms)?requestedCustoms:'unknown';
  if(state.user.isPreview){const photo=files[0]?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(files[0])}):(existing?.image||'assets/limba/icons/car.png');const item={id:existing?.id||'preview-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),category:'vehicles',uid:state.user.uid,isPreview:true,isDemo:true,status:'active',createdAt:Date.now(),title:fullTitle,description:String(fd.get('description')).trim(),price:priceValue,country:String(fd.get('country')),city:String(fd.get('city')).trim(),customsStatus,customsCountry:String(fd.get('country')),condition:String(fd.get('condition')),contactEmail:'',image:photo,images:[photo],make,model,modelExtension,year,mileage,power,...engineFields,fuel:String(fd.get('fuel')),transmission:String(fd.get('transmission')),body:String(fd.get('body')),sellerType:String(fd.get('sellerType')),accidentStatus:String(fd.get('accidentStatus')),conditionNote:String(fd.get('conditionNote')||'').trim(),...passportFields,...extras};state.listings=state.listings.filter(x=>x.id!==item.id);state.listings.unshift(item);
@@ -1330,7 +1334,7 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
   listingDocument=m.doc(db,'listings',listingId);
   for(const [slot,file] of files.entries()){
    if(state.user?.uid!==uid)throw new Error('Account changed');
-   submit.textContent=L('loading')+' '+slot+' / '+files.length;
+   uploadStatus(slot);
    const clean=await sanitizedListingPhoto(file);
    if(state.user?.uid!==uid)throw new Error('Account changed');
    const base64=await new Promise((resolve,reject)=>{
@@ -1339,9 +1343,9 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
     reader.onerror=reject;
     reader.readAsDataURL(clean);
    });
-   if(state.user?.uid!==uid)throw new Error('Account changed');
+   if(state.user?.uid!==uid||!form.isConnected)throw new Error('Account or editor changed');
    ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,mimeType:clean.type,base64}));
-   submit.textContent=L('loading')+' '+(slot+1)+' / '+files.length;
+   uploadStatus(slot+1);
   }
   if(!Array.isArray(images)||images.length!==files.length)throw new Error('Photo validation incomplete');
  }else{
@@ -1356,6 +1360,7 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
    images.push(await m.getDownloadURL(ref));
   }
  }
+ if(state.user?.uid!==uid||!form.isConnected)throw new Error('Account or editor changed');
  listingData={category:'vehicles',uid,status:'active',createdAt:m.serverTimestamp(),...fields,image:images[0],images};
  commitAttempted=true;
  await m.runTransaction(db,async transaction=>{
@@ -1379,6 +1384,7 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
   }
  }finally{
   wizard?.releasePublish(publishError);
+  uploadMeter.remove();delete form.dataset.publishing;
   submit.disabled=false;submit.textContent=editing?W('editAd'):T('publish');
  }
 }
