@@ -2,7 +2,7 @@
 
 - Zehn-Schritte-Inseratassistent, Fortschrittsbalken, Pflichtfelder, Eingabevalidierung, lokale Schrittposition und bestehende private Textentwürfe, Vorschau und sichere transaktionale Veröffentlichung.
 - Vorhandene Marken-/Modell-/Ortsvorschläge, Fahrzeugfelder und Foto-/Firebase-Sicherheit erhalten. Keine dauerhafte Fotospeicherung im Entwurf. 14 Sprachen; neue Node-/JUnit-/Browserregressionen.
-- Vorherige Web-QA 49535636849 und korrigierte Android-QA 49544139296 bestanden; aktuelle QA und Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
+- Vorherige Web-QA 49535636849 sowie aktuelle Web-QA 49544428341 und Android-QA 49544443151 bestanden; Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 1.7 (Entwicklung)
 
