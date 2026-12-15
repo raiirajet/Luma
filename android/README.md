@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.7)
 
-Persönliches Dashboard, tatsächliche Kontodaten und 13 native einklappbare Einstellungskategorien (Händler/Admin bedingt), bestehende Auth-, Länder-, Währungs-, Design-, Push-, Datenschutz- und Händlerfunktionen, rollenbasierter Adminzugriff sowie BuildConfig-Version/Changelog. Erste Android-QA 49534782955 bestanden; aktuelle QA 49535317816 und Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_DASHBOARD.md).
+Persönliches Dashboard, tatsächliche Kontodaten und 13 native einklappbare Einstellungskategorien (Händler/Admin bedingt), bestehende Auth-, Länder-, Währungs-, Design-, Push-, Datenschutz- und Händlerfunktionen, rollenbasierter Adminzugriff sowie BuildConfig-Version/Changelog. Android-QA 49535317816 inklusive neuer JUnit-Tests bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_DASHBOARD.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.6)
 
