@@ -240,7 +240,11 @@
     "homeAvailable": "Aus aktuell geladenen Inseraten",
     "homeEnable": "Personalisierung aktivieren",
     "homeRadar": "Suchalarme",
-    "cardNewListing": "Neu inseriert"
+    "cardNewListing": "Neu inseriert",
+    "detailOverview": "Übersicht",
+    "detailConditionHistory": "Zustand und Historie",
+    "detailSeller": "Verkäuferinformationen",
+    "detailSelectVehicle": "Fahrzeug auswählen"
   },
   "en": {
     "messages": "Messages",
@@ -483,7 +487,11 @@
     "homeAvailable": "From currently loaded listings",
     "homeEnable": "Enable personalization",
     "homeRadar": "Search alerts",
-    "cardNewListing": "New listing"
+    "cardNewListing": "New listing",
+    "detailOverview": "Overview",
+    "detailConditionHistory": "Condition and history",
+    "detailSeller": "Seller information",
+    "detailSelectVehicle": "Select vehicle"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -726,7 +734,11 @@
     "homeAvailable": "Nga shpalljet e ngarkuara",
     "homeEnable": "Aktivizo personalizimin",
     "homeRadar": "Njoftime kërkimi",
-    "cardNewListing": "Shpallje e re"
+    "cardNewListing": "Shpallje e re",
+    "detailOverview": "Përmbledhje",
+    "detailConditionHistory": "Gjendja dhe historiku",
+    "detailSeller": "Informacion për shitësin",
+    "detailSelectVehicle": "Zgjidh automjetin"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -914,7 +926,11 @@
     "homeAvailable": "Yüklenen ilanlardan",
     "homeEnable": "Kişiselleştirmeyi etkinleştir",
     "homeRadar": "Arama bildirimleri",
-    "cardNewListing": "Yeni ilan"
+    "cardNewListing": "Yeni ilan",
+    "detailOverview": "Genel bakış",
+    "detailConditionHistory": "Durum ve geçmiş",
+    "detailSeller": "Satıcı bilgileri",
+    "detailSelectVehicle": "Araç seç"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1102,7 +1118,11 @@
     "homeAvailable": "Από τις φορτωμένες αγγελίες",
     "homeEnable": "Ενεργοποίηση εξατομίκευσης",
     "homeRadar": "Ειδοποιήσεις αναζήτησης",
-    "cardNewListing": "Νέα αγγελία"
+    "cardNewListing": "Νέα αγγελία",
+    "detailOverview": "Επισκόπηση",
+    "detailConditionHistory": "Κατάσταση και ιστορικό",
+    "detailSeller": "Πληροφορίες πωλητή",
+    "detailSelectVehicle": "Επιλογή οχήματος"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1290,7 +1310,11 @@
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obaveštenja pretrage",
-    "cardNewListing": "Novi oglas"
+    "cardNewListing": "Novi oglas",
+    "detailOverview": "Pregled",
+    "detailConditionHistory": "Stanje i istorija",
+    "detailSeller": "Podaci o prodavcu",
+    "detailSelectVehicle": "Izaberi vozilo"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1478,7 +1502,11 @@
     "homeAvailable": "Из учитаних огласа",
     "homeEnable": "Укључи персонализацију",
     "homeRadar": "Обавештења претраге",
-    "cardNewListing": "Нови оглас"
+    "cardNewListing": "Нови оглас",
+    "detailOverview": "Преглед",
+    "detailConditionHistory": "Стање и историја",
+    "detailSeller": "Подаци о продавцу",
+    "detailSelectVehicle": "Изабери возило"
   },
   "sl": {
     "messages": "Sporočila",
@@ -1666,7 +1694,11 @@
     "homeAvailable": "Iz naloženih oglasov",
     "homeEnable": "Vklopi prilagajanje",
     "homeRadar": "Obvestila o iskanju",
-    "cardNewListing": "Nov oglas"
+    "cardNewListing": "Nov oglas",
+    "detailOverview": "Pregled",
+    "detailConditionHistory": "Stanje in zgodovina",
+    "detailSeller": "Podatki o prodajalcu",
+    "detailSelectVehicle": "Izberi vozilo"
   },
   "hr": {
     "messages": "Poruke",
@@ -1854,7 +1886,11 @@
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obavijesti pretrage",
-    "cardNewListing": "Novi oglas"
+    "cardNewListing": "Novi oglas",
+    "detailOverview": "Pregled",
+    "detailConditionHistory": "Stanje i povijest",
+    "detailSeller": "Podaci o prodavatelju",
+    "detailSelectVehicle": "Odaberi vozilo"
   },
   "mk": {
     "messages": "Пораки",
@@ -2042,7 +2078,11 @@
     "homeAvailable": "Од вчитаните огласи",
     "homeEnable": "Вклучи персонализација",
     "homeRadar": "Известувања за пребарување",
-    "cardNewListing": "Нов оглас"
+    "cardNewListing": "Нов оглас",
+    "detailOverview": "Преглед",
+    "detailConditionHistory": "Состојба и историја",
+    "detailSeller": "Информации за продавачот",
+    "detailSelectVehicle": "Избери возило"
   },
   "bs": {
     "messages": "Poruke",
@@ -2230,7 +2270,11 @@
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obavijesti pretrage",
-    "cardNewListing": "Novi oglas"
+    "cardNewListing": "Novi oglas",
+    "detailOverview": "Pregled",
+    "detailConditionHistory": "Stanje i historija",
+    "detailSeller": "Podaci o prodavaču",
+    "detailSelectVehicle": "Odaberi vozilo"
   },
   "cnr": {
     "messages": "Poruke",
@@ -2418,7 +2462,11 @@
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obavještenja pretrage",
-    "cardNewListing": "Novi oglas"
+    "cardNewListing": "Novi oglas",
+    "detailOverview": "Pregled",
+    "detailConditionHistory": "Stanje i istorija",
+    "detailSeller": "Podaci o prodavcu",
+    "detailSelectVehicle": "Izaberi vozilo"
   },
   "bg": {
     "messages": "Съобщения",
@@ -2606,7 +2654,11 @@
     "homeAvailable": "От заредените обяви",
     "homeEnable": "Включи персонализация",
     "homeRadar": "Известия за търсене",
-    "cardNewListing": "Нова обява"
+    "cardNewListing": "Нова обява",
+    "detailOverview": "Общ преглед",
+    "detailConditionHistory": "Състояние и история",
+    "detailSeller": "Информация за продавача",
+    "detailSelectVehicle": "Избери автомобил"
   },
   "ro": {
     "messages": "Mesaje",
@@ -2794,6 +2846,10 @@
     "homeAvailable": "Din anunțurile încărcate",
     "homeEnable": "Activează personalizarea",
     "homeRadar": "Alerte de căutare",
-    "cardNewListing": "Anunț nou"
+    "cardNewListing": "Anunț nou",
+    "detailOverview": "Prezentare",
+    "detailConditionHistory": "Stare și istoric",
+    "detailSeller": "Informații despre vânzător",
+    "detailSelectVehicle": "Alege vehiculul"
   }
 }
