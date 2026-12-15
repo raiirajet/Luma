@@ -15,6 +15,7 @@ Stand 2026-12-15. Basis a919889ee3844cb6fec297be588d7e9e52fdd134. Web-Implementi
 - Masterprompt Abschnitt 1.5 erneut geprüft. Vorheriger Block 1.4 hatte grüne Web-QA 49522296867 und Android-QA 49522305634; Geräte-/Live-Firebase-/visuelle Abnahme noch offen.
 - Frühe Web-QA 49523399256 (43d0c94) und Android-QA 49523555128 (279327c) abgeschlossen success; Android-QA 49523909571 (846683a) inklusive Drive-Fotonavigation abgeschlossen success.
 - Neue Node-Tests für Galerie-URL-Filter, Deduplizierung, Fotoobergrenze, fehlende/falsche/abgelaufene Badge-Evidenz; Sprachparität. Native JUnit-Tests LimbaCardEvidenceTest für Zeitfenster und echte Preisreduktion. Neue Playwright-Prüfungen für Fotoposition, Pfeiltasten, Wischen ohne Detailöffnung, echte/fehlende Hinweise, sechs technische Felder und Schnellvergleich zusätzlich zum bestehenden Garage-Vergleich. Testdaten nur in isolierten Test-Fixtures.
+- Erweiterte vollständige Web-QA 49524021291 (9317cf6) erfolgreich: neue Media-/Preis-/Zeit-Evidenztests, Playwright Home-Galerie und Schnellvergleich, 320/390/820/1440px sowie PWA/Firewall-CSP-Regressionsprüfung. Native QA 49524048633 (a3fb035) inklusive neuer JUnit-Evidenztests erfolgreich. Weitere Web-QA 49523896753 (64e6ead) ebenfalls erfolgreich.
 - Aktuelle Web-QA https://github.com/raiirajet/Luma/actions/runs/49524334422 und Android-QA https://github.com/raiirajet/Luma/actions/runs/49524346312 beim letzten Abruf in Arbeit; Abschluss bestätigen. Keine Prüfungen als bestanden markieren, solange nicht abgeschlossen.
 
 ## Offene Abnahme / Entscheidungen
