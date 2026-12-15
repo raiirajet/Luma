@@ -35,3 +35,5 @@ for(const locale of Object.keys(native))for(const key of [...Array.from({length:
 
 for(const locale of Object.keys(native))for(const key of ['photoCover','photoMoveUp','photoMoveDown','photoRotate','photoCrop','photoLowResolution','photoProcessingFailed','photoDrop']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log('PASS photo labels x 14 locales');
+
+for(const locale of Object.keys(native)){assert.ok(native[locale].clearSearchHistory?.trim());assert.equal(releaseText(locale,'clearSearchHistory'),native[locale].clearSearchHistory);}
