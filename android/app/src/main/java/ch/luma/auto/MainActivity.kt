@@ -152,6 +152,51 @@ class MainActivity : Activity() {
     private var countryRegistration: ListenerRegistration? = null
     private var dealerRegistration: ListenerRegistration? = null
     private var dealerApplication: JSONObject? = null
+    private var profileDealerLoaded = false
+    private var profileAdminUid: String? = null
+    private var profileRoleGeneration = 0
+    private val expandedPreferences = mutableSetOf("prefAccount")
+    private var settingsViewport: ScrollView? = null
+    private var settingsScrollY = 0
+    private val profileCounters = mutableMapOf<String,TextView>()
+    private fun profileAdminAllowed() = cloudUser?.uid?.let { it == profileAdminUid } == true
+    private fun refreshProfileRoles() {
+        val user = cloudUser ?: return
+        if (!user.isEmailVerified || !backend.ready) return
+        val uid = user.uid
+        val generation = ++profileRoleGeneration
+        profileAdminUid = null
+        backend.adminCall(uid,"getPrivacyRoles",emptyMap()) { roles ->
+            if (isDestroyed || cloudUser?.uid != uid || profileRoleGeneration != generation) return@adminCall
+            profileAdminUid = uid.takeIf { listOf("moderator","privacyAdmin","dealerAdmin").any { key -> roles?.optBoolean(key)==true } }
+            if (screen=="account") renderAccount()
+            if (screen=="settings") renderSettings()
+        }
+    }
+    private fun dealerStatusLabel(): String = if (!profileDealerLoaded) t("loading") else t(when(dealerApplication?.optString("status")){
+        "verificationRequired" -> "dealerVerificationRequired"
+        "pending" -> "dealerPending"
+        "approved" -> "dealerApproved"
+        "rejected" -> "dealerRejected"
+        "revoked" -> "dealerRevoked"
+        null -> "privateSeller"
+        else -> "dealerLoadError"
+    })
+    private fun refreshProfileCounters() {
+        val real = cloudUser != null
+        val local = BuildConfig.DEBUG && !backend.ready && previewUser.isNotBlank()
+        val values = mapOf(
+            "myAds" to if(real) ownCars.count { it.optString("uid")==cloudUser?.uid && it.optString("category")=="vehicles" } else if(local) previewCars.count { it.optString("uid")==previewUser } else 0,
+            "favoritesNav" to if(real) cloudStars.size else if(local) previewStars.size else 0,
+            "yourSavedSearch" to if(real) cloudSearches.size else 0,
+            "messages" to if(real) unreadChatCount else 0,
+            "notifications" to if(real) unreadNotificationCount else 0
+        )
+        for((key,view) in profileCounters) {
+            val count=values[key]?:0
+            view.text=t(key)+(if(count>0) " · "+number(count) else "")
+        }
+    }
     private var submittingDealerApplication = false
     private var cloudSearches = emptyList<JSONObject>()
     private var searchAlerts = emptyList<JSONObject>()
@@ -184,6 +229,7 @@ class MainActivity : Activity() {
             badge?.visibility = if (count > 0) View.VISIBLE else View.GONE
             cell?.contentDescription = if (count > 0) "$caption · ${t("chatUnread")}: $count" else caption
         }
+        refreshProfileCounters()
         update(chatBadgeView, chatNavigationCell, unreadChatCount, t("messages"))
         update(notificationBadgeView, notificationNavigationCell, unreadNotificationCount, t("notifications"))
     }
@@ -369,6 +415,8 @@ class MainActivity : Activity() {
                 if (isDestroyed || isFinishing) return@watchAuth
                 val accountChanged = cloudUser?.uid != user?.uid
                 if (accountChanged) {
+                    profileRoleGeneration++; profileAdminUid=null; profileDealerLoaded=false
+                    expandedPreferences.clear(); expandedPreferences.add("prefAccount");settingsScrollY=0
                     dashboardRecent.clear()
                     cloudSearches = emptyList()
                     searchAlerts = emptyList()
@@ -416,8 +464,10 @@ class MainActivity : Activity() {
                     dealerRegistration = backend.watchDealerApplication { application, error ->
                         if (cloudUser?.uid == user.uid && error == null) {
                             dealerApplication = application
+                            profileDealerLoaded = true
                             submitDealerAfterVerification()
                             if (screen == "account") renderAccount()
+                            if (screen == "settings") renderSettings()
                         }
                     }
                 }
@@ -450,6 +500,7 @@ class MainActivity : Activity() {
                     backend.watchSavedSearches(it.uid) { searches, _ ->
                         if (cloudUser?.uid != it.uid) return@watchSavedSearches
                         cloudSearches = searches
+                        refreshProfileCounters()
                         if (screen == "searches") renderSavedSearches()
                         if (screen == "discover" && dashboardViewport?.findFocus() !is EditText) renderDiscover()
                     }?.let(searchRegistrations::add)
@@ -461,15 +512,20 @@ class MainActivity : Activity() {
                     }?.let(searchRegistrations::add)
                 }
                 backend.watchOwned(user?.uid, { error -> toast(error) }) { cars ->
+                    if(cloudUser?.uid != user?.uid)return@watchOwned
                     ownCars.clear();ownCars.addAll(cars)
+                    refreshProfileCounters()
                     if (screen == "mine") render()
                 }
                 backend.watchFavorites(user?.uid, { error -> toast(error) }) { ids ->
+                    if(cloudUser?.uid != user?.uid)return@watchFavorites
                     cloudStars = ids.toMutableSet()
+                    refreshProfileCounters()
                     hydrateFavorites(user?.uid)
                     if (screen != "details") render() else syncDetailActions()
                 }
                 render()
+                if(screen=="account"||screen=="settings")refreshProfileRoles()
                 resumeSellerContact()
                 openPendingPush()
             }
@@ -654,7 +710,7 @@ class MainActivity : Activity() {
     }
     private fun showCurrencyPicker() {
         val currencies = listOf("EUR", "MKD", "ALL", "RSD", "CHF")
-        AlertDialog.Builder(this).setTitle("Währung anzeigen (Basispreis EUR)")
+        dialogBuilder().setTitle(t("prefCurrency")+" · EUR")
             .setSingleChoiceItems(currencies.toTypedArray(), currencies.indexOf(priceCurrency)) { dialog, index ->
                 priceCurrency = currencies[index]
                 prefs.edit().putString("displayCurrency", priceCurrency).apply()
@@ -673,8 +729,10 @@ class MainActivity : Activity() {
             while (navigationHistory.size > 50) navigationHistory.removeFirst()
         }
         screen = next
+        if (next == "account" || next == "settings") { profileAdminUid = null }
         if (next == "favorites" && backend.ready) { favoriteCars.clear(); hydrateFavorites(cloudUser?.uid, true) }
         render()
+        if (next == "account" || next == "settings") refreshProfileRoles()
     }
     private fun goBack() {
         if (screen == "details") clearPendingContact()
@@ -690,6 +748,7 @@ class MainActivity : Activity() {
     private fun container(): LinearLayout {
         screenRegistration?.remove()
         screenRegistration = null
+        profileCounters.clear();settingsViewport=null
         detailFavoriteControl = null; detailCompareControl = null
         searchViewport = null
         dashboardViewport = null
@@ -2607,73 +2666,115 @@ class MainActivity : Activity() {
     }
 
     private fun renderSettings() {
-        val main=container();toolbar(main,t("settings"),{navigate("home")})
-        val content=col().apply { setPadding(px(18),px(19),px(18),px(30)) }
-        content.addView(text(t("settings"),25f,ink,true));content.addView(space(20))
-        content.addView(text(t("language"),16f,ink,true));content.addView(space(6))
-        val spinner=Spinner(this).apply {background=c(paper,12,border)}
-        spinner.adapter=ArrayAdapter(fieldTheme(), android.R.layout.simple_spinner_dropdown_item, codes.map { messages.optJSONObject(it)?.optString("displayName") ?: it })
-        spinner.setSelection(codes.indexOf(locale).coerceAtLeast(0))
-        spinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
-            override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long) {
-                val selected=codes[position]
-                if(selected!=locale){locale=selected;prefs.edit().putString("language",selected).apply();LimbaPush.sync(this@MainActivity, backend, locale);renderSettings()}
+        val main=container();toolbar(main,t("settings"),{goBack()})
+        val content=col().apply { pad(this,16,16) }
+        content.addView(text(t("settings"),25f,ink,true));content.addView(space(12))
+        val user=cloudUser
+        fun category(key:String,build:(LinearLayout)->Unit) {
+            val shell=col(paper).apply { background=c(paper,20,border);pad(this,12,6) }
+            val inner=col().apply { pad(this,3,8) }
+            build(inner)
+            fun expanded()=key in expandedPreferences
+            val header=btn(t(key),false) {
+                if(expanded())expandedPreferences.remove(key) else expandedPreferences.add(key)
+                inner.visibility=if(expanded())View.VISIBLE else View.GONE
+                val control=shell.getChildAt(0) as TextView
+                control.text=t(key)+(if(expanded()) "  −" else "  +")
+                control.isSelected=expanded()
+                control.contentDescription=t(key)+(if(expanded()) " −" else " +")
+            }.apply {
+                text=t(key)+(if(expanded()) "  −" else "  +")
+                isSelected=expanded();minimumHeight=px(56)
+                gravity=Gravity.CENTER_VERTICAL or Gravity.START
             }
+            shell.addView(header,lp(-1,-2));shell.addView(inner,lp(-1,-2))
+            inner.visibility=if(expanded())View.VISIBLE else View.GONE
+            content.addView(shell);content.addView(space(10))
         }
-        content.addView(spinner,lp(-1,52));content.addView(space(12))
-        cloudUser?.uid?.let { uid ->
-            content.addView(CheckBox(this).apply {
-                text = t("homePersonalize"); setTextColor(ink); isChecked = dashboardPersonal(); minimumHeight = px(48)
-                setOnCheckedChangeListener { _, checked ->
-                    if (cloudUser?.uid == uid) {
-                        prefs.edit().putBoolean("homePersonal:$uid", checked).apply()
-                        if (!checked) dashboardRecent.clear()
-                    }
+        category("prefAccount"){panel->
+            panel.addView(text(user?.displayName?.takeIf{it.isNotBlank()}?:user?.email?:t("profileGuest"),16f,ink,true))
+            if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
+            panel.addView(btn(t(if(user==null)"accountLogin" else "manageAccount"),false){showAccount()})
+        }
+        category("prefDesign"){panel->
+            picker(panel,t("appearance"),listOf("system" to t("themeSystem"),"light" to t("themeLight"),"dark" to t("themeDark")),
+                prefs.getString("appearance","light").orEmpty()){preference->
+                if(preference!=prefs.getString("appearance","light")){
+                    prefs.edit().putString("appearance",preference).apply();updateBarAppearance();renderSettings()
                 }
-            })
-        }
-        picker(content, t("appearance"), listOf("system" to t("themeSystem"), "light" to t("themeLight"), "dark" to t("themeDark")),
-            prefs.getString("appearance", "light").orEmpty()) { preference ->
-            if (preference != prefs.getString("appearance", "light")) {
-                prefs.edit().putString("appearance", preference).apply()
-                updateBarAppearance()
-                renderSettings()
             }
         }
-        content.addView(space(12))
-        content.addView(btn(t("filterCountry"), false) { showSearchCountries(fromSettings = true) })
-        content.addView(space(20))
-        content.addView(iconText(R.drawable.limba_notifications, t("yourSavedSearch"), {navigate("searches")}))
-        content.addView(space(12))
-        content.addView(iconText(R.drawable.limba_messages, t("messages"), {
-            if (requireOnlineAccount() != null) navigate("messages")
-        }))
-        content.addView(space(12))
-        content.addView(iconText(R.drawable.limba_notifications, t("notifications"), {
-            if (requireOnlineAccount() != null) navigate("notifications")
-        }))
-        content.addView(space(12))
-        content.addView(text(t("pushSettings"), 16f, ink, true))
-        when {
-            cloudUser == null -> content.addView(btn(t("accountLogin"), false) { showAccount() })
-            cloudUser?.isEmailVerified != true -> content.addView(btn(t("verifiedRequired"), false) { showAccount() })
-            else -> showPushSettings(content)
+        category("prefLanguage"){panel->
+            val spinner=Spinner(this).apply {background=c(paper,12,border);contentDescription=t("language")}
+            spinner.adapter=ArrayAdapter(fieldTheme(),android.R.layout.simple_spinner_dropdown_item,codes.map{messages.optJSONObject(it)?.optString("displayName")?:it})
+            spinner.setSelection(codes.indexOf(locale).coerceAtLeast(0))
+            spinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
+                override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){
+                    val selected=codes[position]
+                    if(selected!=locale){locale=selected;prefs.edit().putString("language",selected).apply();LimbaPush.sync(this@MainActivity,backend,locale);renderSettings()}
+                }
+            }
+            panel.addView(spinner,lp(-1,52))
         }
-        content.addView(space(18))
-        content.addView(text(t("privacyAndHelp"), 16f, ink, true))
-        content.addView(btn(t("privacyAndHelp"), false) {
-            dialogBuilder().setTitle(t("privacyAndHelp")).setItems(arrayOf(t("privacyInfo"), t("helpWebsite"))) { _, which ->
-                if (which == 0) dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton("OK", null).show()
-                else openHttpUrl("https://limba-auto.web.app/")
-            }.setNegativeButton(t("cancel"), null).show()
-        })
-        content.addView(space(14))
-        content.addView(text("Vehicle data by VehiclesDB (vehiclesdb.com) · CC BY 4.0",12f,muted))
-        content.addView(btn("Sources & licenses",false) {
-            startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/raiirajet/Luma/blob/main/docs/VEHICLESDB_ATTRIBUTION.md")))
-        })
-        body(main,content);navigation(main)
+        category("prefCountries"){panel->
+            panel.addView(text(activeCountry.map(::countryName).joinToString(" · ").ifBlank{t("allCountries")},13f,muted))
+            panel.addView(btn(t("filterCountry"),false){showSearchCountries(fromSettings=true)})
+            panel.addView(space(8));panel.addView(btn(t("yourSavedSearch"),false){navigate("searches")})
+        }
+        category("prefCurrency"){panel->
+            panel.addView(btn(t("prefCurrency")+" · "+priceCurrency,false){showCurrencyPicker()})
+            if(priceCurrency!="EUR")panel.addView(text(if(fxUpdated.isNotBlank())fxUpdated else t("loading"),12f,muted))
+        }
+        category("prefNotifications"){panel->
+            panel.addView(btn(t("messages"),false){if(requireOnlineAccount()!=null)navigate("messages")})
+            panel.addView(space(6));panel.addView(btn(t("notifications"),false){if(requireOnlineAccount()!=null)navigate("notifications")})
+            panel.addView(space(6));panel.addView(btn(t("yourSavedSearch"),false){navigate("searches")})
+            panel.addView(space(10));panel.addView(text(t("pushSettings"),16f,ink,true))
+            when {
+                user==null -> panel.addView(btn(t("accountLogin"),false){showAccount()})
+                !user.isEmailVerified -> panel.addView(btn(t("verifiedRequired"),false){showAccount()})
+                else -> showPushSettings(panel)
+            }
+        }
+        category("prefPrivacy"){panel->
+            user?.uid?.let{uid->
+                panel.addView(CheckBox(this).apply {
+                    text=t("homePersonalize");setTextColor(ink);isChecked=dashboardPersonal();minimumHeight=px(48)
+                    setOnCheckedChangeListener{_,checked->if(cloudUser?.uid==uid){prefs.edit().putBoolean("homePersonal:$uid",checked).apply();if(!checked)dashboardRecent.clear()}}
+                })
+                panel.addView(btn(t("privacyTitle"),false){if(cloudUser?.uid==uid)showPrivacyAccount()})
+            }
+            panel.addView(btn(t("privacyInfo"),false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
+        }
+        category("prefSecurity"){panel->
+            if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
+            panel.addView(btn(t("profileDetails"),false){showAccount()})
+            panel.addView(space(6));panel.addView(btn(t("privacyInfo"),false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
+        }
+        if(user!=null)category("prefDealers"){panel->
+            panel.addView(text(dealerStatusLabel(),14f,ink,true))
+            if(dealerApplication?.optString("status")=="approved"){
+                panel.addView(btn(t("dealerPublicProfile"),false){editDealerProfile()})
+                panel.addView(space(6));panel.addView(btn(t("dealerStatistics"),false){showDealerStatistics()})
+                panel.addView(space(6));panel.addView(btn(t("dealerMediaTitle"),false){showDealerMediaEditor()})
+            }else panel.addView(btn(t("manageAccount"),false){showAccount()})
+        }
+        if(user!=null && profileAdminAllowed())category("prefAdministration"){panel->
+            panel.addView(btn(t("adminConsole"),false){if(profileAdminAllowed()&&cloudUser?.uid==user.uid)showNativeAdmin(user.uid)})
+        }
+        category("prefHelp"){panel->panel.addView(btn(t("helpWebsite"),false){openHttpUrl("https://limba-auto.web.app/")})}
+        category("prefApp"){panel->
+            panel.addView(text("Limba Auto · "+BuildConfig.VERSION_NAME+" · "+BuildConfig.VERSION_CODE,15f,ink,true))
+            panel.addView(text("Vehicle data by VehiclesDB (vehiclesdb.com) · CC BY 4.0",12f,muted))
+            panel.addView(btn("Sources & licenses",false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/docs/VEHICLESDB_ATTRIBUTION.md")})
+        }
+        category("prefChangelog"){panel->panel.addView(btn(t("prefChangelog"),false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/CHANGELOG.md")})}
+        val viewport=body(main,content);settingsViewport=viewport
+        val position=settingsScrollY
+        viewport.post { if(settingsViewport===viewport)viewport.scrollTo(0,position) }
+        viewport.setOnScrollChangeListener { _,_,y,_,_->if(settingsViewport===viewport)settingsScrollY=y }
+        navigation(main)
     }
 
     private fun renderDiscover() {
@@ -2796,39 +2897,59 @@ class MainActivity : Activity() {
     }
 
     private fun renderAccount() {
-        val main = container()
-        toolbar(main, t("accountNav"))
-        val content = col().apply { pad(this, 18, 16) }
-        content.addView(text(t("accountNav"), 24f, ink, true))
-        content.addView(space(8))
-        val user = cloudUser
-        if (user != null) {
-            content.addView(text(user.email.orEmpty(), 15f, muted))
-            content.addView(space(8))
-        }
-        content.addView(btn(t(if (user == null) "accountLogin" else "manageAccount")) { showAccount() })
-        if (user != null) {
-            content.addView(space(8))
-            content.addView(btn(t("privacyTitle"), false) { showPrivacyAccount() })
-        }
-        val accountActions = listOf(
-            "favoritesNav" to { navigate("favorites") },
-            "messages" to { navigate("messages") },
-            "myAds" to { navigate("mine") },
-            "yourSavedSearch" to { navigate("searches") },
-            "settings" to { navigate("settings") }
+        val main=container();toolbar(main,t("accountNav"))
+        val content=col().apply {pad(this,16,16)}
+        content.addView(text(t("profileDashboard"),24f,ink,true));content.addView(space(12))
+        val user=cloudUser
+        val local=BuildConfig.DEBUG&&!backend.ready&&previewUser.isNotBlank()
+        val hero=col(paper).apply {background=c(paper,24,border);pad(this,16,16)}
+        val identity=row().apply{gravity=Gravity.CENTER_VERTICAL}
+        identity.addView(drawableIcon(R.drawable.limba_profile,ink,64),lp(64,64))
+        identity.addView(spaceHorizontal(12))
+        val details=col()
+        val name=user?.displayName?.trim()?.takeIf{it.isNotBlank()}?:user?.email?:if(local)previewUser else t("profileGuest")
+        details.addView(text(name,20f,ink,true))
+        if(user!=null){
+            if(name!=user.email&&!user.email.isNullOrBlank())details.addView(text(user.email.orEmpty(),14f,muted))
+            details.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
+            details.addView(text(dealerStatusLabel(),13f,muted))
+        }else if(local)details.addView(text(t("previewNotSynced"),13f,muted))
+        identity.addView(details,LinearLayout.LayoutParams(0,-2,1f));hero.addView(identity)
+        hero.addView(space(10));hero.addView(btn(t(if(user==null&&!local)"accountLogin" else "manageAccount")){showAccount()})
+        content.addView(hero);content.addView(space(12))
+        if(user!=null||local)content.addView(text(t("profileLoaded"),12f,muted))
+        val items=listOf<Pair<String,()->Unit>>(
+            "myAds" to {navigate("mine")},"favoritesNav" to {navigate("favorites")},
+            "yourSavedSearch" to {navigate("searches")},"messages" to {if(requireOnlineAccount()!=null)navigate("messages")},
+            "notifications" to {if(requireOnlineAccount()!=null)navigate("notifications")},"settings" to {navigate("settings")}
         )
-        for ((label, action) in accountActions) {
-            content.addView(space(8)); content.addView(btn(t(label), false, action))
+        val columns=if(resources.configuration.screenWidthDp>=360&&resources.configuration.fontScale<=1.25f)2 else 1
+        items.chunked(columns).forEach{group->
+            val line=row()
+            group.forEachIndexed{i,(key,action)->
+                if(i>0)line.addView(spaceHorizontal(8))
+                val tile=btn(t(key),false,action).apply{minimumHeight=px(68)}
+                if(key!="settings")profileCounters[key]=tile
+                line.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
+            }
+            content.addView(line);content.addView(space(8))
         }
-        if (user != null && dealerApplication?.optString("status") == "approved") {
-            content.addView(space(16)); content.addView(text(t("dealer"), 18f, ink, true))
-            content.addView(btn(t("dealerPublicProfile"), false) { editDealerProfile() })
-            content.addView(space(8)); content.addView(btn(t("dealerStatistics"), false) { showDealerStatistics() })
-            content.addView(space(8)); content.addView(btn(t("dealerMediaTitle"), false) { showDealerMediaEditor() })
+        refreshProfileCounters()
+        content.addView(btn("Limba Drive",false){navigate("swipe")})
+        content.addView(space(6));content.addView(btn(t("performance"),false){navigate("performance")})
+        if(user!=null){
+            content.addView(space(10));content.addView(btn(t("privacyTitle"),false){showPrivacyAccount()})
+            if(dealerApplication?.optString("status")=="approved"){
+                content.addView(space(10));content.addView(text(t("prefDealers"),18f,ink,true))
+                content.addView(btn(t("dealerPublicProfile"),false){editDealerProfile()})
+                content.addView(space(6));content.addView(btn(t("dealerStatistics"),false){showDealerStatistics()})
+                content.addView(space(6));content.addView(btn(t("dealerMediaTitle"),false){showDealerMediaEditor()})
+            }
+            if(profileAdminAllowed()){
+                content.addView(space(10));content.addView(btn(t("adminConsole"),false){if(profileAdminAllowed())showNativeAdmin(user.uid)})
+            }
         }
-        body(main, content)
-        navigation(main)
+        body(main,content);navigation(main)
     }
 
     private fun updateBarAppearance() {
