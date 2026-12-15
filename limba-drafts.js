@@ -7,11 +7,12 @@ const fieldLimits = {
   condition: 12, accidentStatus: 12, conditionNote: 240, serviceHistory: 500,
   modificationNotes: 500, documentNotes: 240, description: 3000,
   batteryHealth: 16, batteryMeasuredAt: 10, batteryIssuer: 120, batteryUrl: 500,
+  equipmentText:500, consumptionL100km:10, electricConsumptionKwh100km:10, batteryCapacityKwh:10, electricRangeKm:10,
 };
 
 const fieldSteps = [
- ['body'], ['make','model','modelExtension'], ['year','mileage','fuel','transmission','power','engineName','engineCapacity','batteryHealth','batteryMeasuredAt','batteryIssuer','batteryUrl'],
- ['modificationNotes','description'], ['condition','accidentStatus','conditionNote','serviceHistory','documentNotes'], ['images'],
+ ['body'], ['make','model','modelExtension'], ['year','mileage','fuel','transmission','power','engineName','engineCapacity','batteryHealth','batteryMeasuredAt','batteryIssuer','batteryUrl','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm'],
+ ['equipmentText','modificationNotes','description'], ['condition','accidentStatus','conditionNote','serviceHistory','documentNotes'], ['images'],
  ['price','sellerType','customsStatus'], ['country','city','placeId'], [], []
 ];
 const stepLabels=Array.from({length:10},(_,i)=>'wizardStep'+(i+1));
