@@ -142,7 +142,8 @@ service cloud.firestore {
         'createdAt', 'make', 'model', 'year', 'mileage', 'power', 'fuel',
         'transmission', 'body', 'sellerType', 'accidentStatus', 'conditionNote',
         'modelExtension', 'serviceHistory', 'modificationNotes', 'documentNotes',
-        'engineName', 'engineCapacity', 'photoDetails', 'batteryReport', 'placeId', 'customsStatus', 'customsCountry'
+        'engineName', 'engineCapacity', 'photoDetails', 'batteryReport', 'placeId', 'customsStatus', 'customsCountry',
+        'equipmentText', 'consumptionL100km', 'electricConsumptionKwh100km', 'batteryCapacityKwh', 'electricRangeKm'
       ]);
     }
 
@@ -172,9 +173,18 @@ service cloud.firestore {
         || (status.matches('unknown|cleared|importRequired') && country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO'));
     }
 
+    function optionalSpecNumber(data, key, min, max) {
+      return !(key in data) || (data[key] is number && data[key] >= min && data[key] <= max);
+    }
+
     function hasValidListingSpecs(data) {
       return isIntegerInRange(data.price, 1, 999999999)
         && isIntegerInRange(data.get('engineCapacity', 0), 0, 12000)
+        && isTextAtMost(data.get('equipmentText',''),500)
+        && optionalSpecNumber(data,'consumptionL100km',0.1,100)
+        && optionalSpecNumber(data,'electricConsumptionKwh100km',0.1,200)
+        && optionalSpecNumber(data,'batteryCapacityKwh',0.1,500)
+        && optionalSpecNumber(data,'electricRangeKm',1,2000)
         && data.category == 'vehicles'
         && data.country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO')
         && (!data.keys().hasAny(['customsStatus', 'customsCountry']) || isValidCustomsDeclaration(data))
@@ -233,7 +243,8 @@ service cloud.firestore {
         && filters.keys().hasOnly([
           'keyword', 'make', 'model', 'priceTo', 'yearFrom', 'mileageTo',
           'fuel', 'transmission', 'body', 'sellerType', 'priceFrom', 'yearTo',
-          'mileageFrom', 'powerFrom', 'powerTo', 'engineTerm', 'capacityFrom', 'capacityTo'
+          'mileageFrom', 'powerFrom', 'powerTo', 'engineTerm', 'capacityFrom', 'capacityTo',
+          'equipmentTerm', 'consumptionTo', 'electricConsumptionTo', 'batteryCapacityFrom', 'rangeFrom'
         ])
         && filters.keyword is string && filters.keyword.size() <= 120
         && filters.make is string && filters.make.size() <= 35
@@ -252,7 +263,9 @@ service cloud.firestore {
         && filters.get('powerTo','') is string && filters.get('powerTo','').size() <= 10
         && filters.get('engineTerm','') is string && filters.get('engineTerm','').size() <= 80
         && filters.get('capacityFrom','') is string && filters.get('capacityFrom','').size() <= 10
-        && filters.get('capacityTo','') is string && filters.get('capacityTo','').size() <= 10;
+        && filters.get('capacityTo','') is string && filters.get('capacityTo','').size() <= 10
+        && draftText(filters,'equipmentTerm',120) && draftText(filters,'consumptionTo',10)
+        && draftText(filters,'electricConsumptionTo',10) && draftText(filters,'batteryCapacityFrom',10) && draftText(filters,'rangeFrom',10);
     }
 
     function isValidPlaceId(value) {
@@ -393,7 +406,8 @@ service cloud.firestore {
         'make', 'model', 'modelExtension', 'year', 'mileage', 'fuel', 'transmission', 'body',
         'power', 'engineName', 'engineCapacity', 'price', 'sellerType', 'country', 'city',
         'condition', 'accidentStatus', 'conditionNote', 'serviceHistory', 'modificationNotes',
-        'documentNotes', 'description', 'batteryHealth', 'batteryMeasuredAt', 'batteryIssuer', 'batteryUrl', 'placeId', 'customsStatus'
+        'documentNotes', 'description', 'batteryHealth', 'batteryMeasuredAt', 'batteryIssuer', 'batteryUrl', 'placeId', 'customsStatus',
+        'equipmentText', 'consumptionL100km', 'electricConsumptionKwh100km', 'batteryCapacityKwh', 'electricRangeKm'
       ]) && draftText(fields, 'make', 35) && draftText(fields, 'model', 65)
         && draftText(fields, 'modelExtension', 40) && draftText(fields, 'year', 4)
         && draftText(fields, 'mileage', 12) && draftText(fields, 'fuel', 16)
@@ -407,6 +421,8 @@ service cloud.firestore {
         && draftText(fields, 'documentNotes', 240) && draftText(fields, 'description', 3000)
         && draftText(fields, 'batteryHealth', 16) && draftText(fields, 'batteryMeasuredAt', 10)
         && draftText(fields, 'batteryIssuer', 120) && draftText(fields, 'batteryUrl', 2048)
+        && draftText(fields,'equipmentText',500) && draftText(fields,'consumptionL100km',10)
+        && draftText(fields,'electricConsumptionKwh100km',10) && draftText(fields,'batteryCapacityKwh',10) && draftText(fields,'electricRangeKm',10)
         && fields.get('customsStatus', 'unknown') in ['unknown', 'cleared', 'importRequired']
         && (!('placeId' in fields) || fields.placeId == '' || isValidPlaceId(fields.placeId));
     }
