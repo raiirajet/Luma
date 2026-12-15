@@ -52,6 +52,36 @@ with sync_playwright() as p:
             page.evaluate("setTheme('light')")
             capture(page,'marketplace',width,'light')
             page.evaluate("setTheme('dark')")
+        # Collapsible filters, count, removable country chips, validation and full reset.
+        page.locator('#advancedToggle').click()
+        group=page.locator('[data-filter-group="filterGroupPrice"]')
+        assert group.locator('#priceFrom').is_visible()
+        group.locator('summary').click()
+        assert not group.locator('#priceFrom').is_visible()
+        group.locator('summary').focus()
+        page.keyboard.press('Enter')
+        assert group.locator('#priceFrom').is_visible()
+        page.locator('#priceFrom').fill('70000')
+        page.locator('#priceTo').fill('60000')
+        assert page.locator('#filterValidation').is_visible()
+        assert page.locator('#saveSearchBtn').is_disabled()
+        page.locator('#priceFrom').fill('10000')
+        assert page.locator('#filterValidation').is_hidden()
+        page.evaluate("state.countries=['HR','AL'];searchChanged()")
+        assert page.locator('#activeFilters [data-filter-remove]').count()==4
+        page.locator('[data-filter-remove="country:AL"]').click()
+        assert page.locator('#activeFilters [data-filter-remove]').count()==3
+        assert page.evaluate("state.countries.join(',')")== 'HR'
+        if width in [390,1440]:
+            capture(page,'filters',width,'dark')
+            page.evaluate("setTheme('light')")
+            capture(page,'filters',width,'light')
+            page.evaluate("setTheme('dark')")
+        page.locator('#clearAll').click()
+        assert page.locator('#activeFilters [data-filter-remove]').count()==0
+        assert page.evaluate("state.countries.length===0 && state.radius===null")
+        assert page.locator('#priceFrom').input_value()==''
+        page.locator('#advancedToggle').click()
         page.locator('#carGrid .card-details').first.click()
         page.locator('#modalTitle').wait_for()
         if width in [390,1440]:
