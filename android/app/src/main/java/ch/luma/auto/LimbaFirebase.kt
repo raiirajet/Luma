@@ -836,9 +836,8 @@ class LimbaFirebase(private val activity: Activity) {
                 "rotate" -> android.graphics.Bitmap.createBitmap(rotated, 0, 0, rotated.width, rotated.height,
                     android.graphics.Matrix().apply { setRotate(90f) }, true)
                 "crop" -> {
-                    val width = minOf(rotated.width, (rotated.height * 4 / 3).coerceAtLeast(1))
-                    val height = minOf(rotated.height, (rotated.width * 3 / 4).coerceAtLeast(1))
-                    android.graphics.Bitmap.createBitmap(rotated, (rotated.width-width)/2, (rotated.height-height)/2, width, height)
+                    val crop = listingPhotoCropBounds(rotated.width, rotated.height)
+                    android.graphics.Bitmap.createBitmap(rotated, crop.x, crop.y, crop.width, crop.height)
                 }
                 else -> rotated
             }
