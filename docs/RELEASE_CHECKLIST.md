@@ -3,7 +3,7 @@
 - [x] Fahrzeugkarten 2.0, Galerie, Favoriten, Schnellvergleich, tatsächliche Daten, serverseitige Händlerprüfung und evidenzbasierte Preis-/Neu-Hinweise im Quellcode implementiert.
 - [x] Erste [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49523399256) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49523909571) erfolgreich; neue Node-/JUnit-/Browserprüfungen eingecheckt.
 - [x] Erweiterte [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49524021291) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49524048633) mit neuen Kartenregressionen bestanden.
-- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49524334422) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49524346312) bestätigen.
+- [x] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49524334422) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49524346312) erfolgreich; Node-/Browser-/PWA-/Sicherheitsprüfungen, Kotlin-Kompilierung, JUnit-Tests, Lint und Release-Guards bestanden.
 - [ ] Tatsächliche Geräte-/Swipe-/TalkBack-/Bildfehlerprüfung, visuelle Freigabe, Live-Firebase-Abnahme; vollständige Trust-/Value-Bewertung erst in späteren Phasen.
 - [Bericht](LIMBA_3_VEHICLE_CARDS.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
 
