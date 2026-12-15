@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Phase 1.11 Abnahme
+
+Version 2.0.3 / Build 28. Kamera-, Galerie- und Berechtigungsrückmeldungen an den ursprünglichen Inseratassistenten und Account gebunden. 1.10 Android-QA 49549461417 erfolgreich; aktuelle Android-QA 49550847487 noch laufend. Reale Geräte-, TalkBack-, Fotoentwurfs-/Neustart- und Live-Firebase-Abnahme offen. Keine APK oder Installation zur Screenshot-Erstellung. [Phasenbericht](../docs/LIMBA_3_PHASE1_ACCEPTANCE.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.10)
 
 Native Systemanimationen, 160-ms-Ansichtswechsel, haptische Rückmeldung gemäss System, Skeleton-Lebenszyklus, Screenreader-Status und Überschriften, skalierbare Katalog-/Formularfelder, verknüpfte Labels und 48dp zentrale Touchflächen. Vollständige Fotovorschau und bestätigter Uploadfortschritt. Aktuelle Android-QA 49549461417 erfolgreich abgeschlossen. Reale TalkBack-/Geräteabnahme offen. [Bericht](../docs/LIMBA_3_ACCESSIBILITY_MOTION.md).
