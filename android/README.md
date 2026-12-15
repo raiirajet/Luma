@@ -2,11 +2,11 @@
 
 ## Limba 3.0 – Phase 2.2 Filterverwaltung
 
-Aufklappbare native Filtergruppen, aktive Filteranzahl und Länder-Kacheln, vollständiger Reset, Bereichsprüfung und sofortige Suchzustandsspeicherung. Kontogetrennte lokale Suchkombinationen mit maximal 20 Einträgen, transaktionale Löschung, explizite Alarmverwaltung. Alte globale lokale Suchdaten werden keinem Konto automatisch zugeordnet. Android 49566661200 und 49567348103 erfolgreich; unscharfe native Suchvorschläge ergänzt, letzte QA 49567942200 siehe [Bericht](../docs/LIMBA_3_FILTER_MANAGEMENT.md). Geräte-/Fotoabnahme offen. Keine APK.
+Aufklappbare native Filtergruppen, aktive Filteranzahl und Länder-Kacheln, vollständiger Reset, Bereichsprüfung und sofortige Suchzustandsspeicherung. Kontogetrennte lokale Suchkombinationen mit maximal 20 Einträgen, transaktionale Löschung, explizite Alarmverwaltung. Alte globale lokale Suchdaten werden keinem Konto automatisch zugeordnet. Android 49566661200 und 49567348103 erfolgreich; unscharfe native Suchvorschläge ergänzt, abschliessende QA 49567942200 und Kontrolllauf 49568249744 erfolgreich bestätigt; siehe [Bericht](../docs/LIMBA_3_FILTER_MANAGEMENT.md). Geräte-/Fotoabnahme offen. Keine APK.
 
 ## Limba 3.0 – Phase 2.1 Intelligente Fahrzeugsuche
 
-Native verzögerte Suche (300 ms), kontobezogene lokale Historie (12 Begriffe), Katalog-/Motorisierungsvorschläge, 23 Filterfelder, optionale Verkäufer-Technikdaten und Cursor-/Generationsschutz. Live-Technikfelder standardmässig aus, unbekannte Werte ausgeschlossen. Android-QA 49554437685 erfolgreich; abschliessende QA 49555271747 siehe [Bericht](../docs/LIMBA_3_SMART_SEARCH.md). Geräte-, TalkBack-, Fotoentwurfs- und Live-Abnahme offen. Version 2.0.3 / Build 28, keine APK.
+Native verzögerte Suche (300 ms), kontobezogene lokale Historie (12 Begriffe), Katalog-/Motorisierungsvorschläge, 23 Filterfelder, optionale Verkäufer-Technikdaten und Cursor-/Generationsschutz. Live-Technikfelder standardmässig aus, unbekannte Werte ausgeschlossen. Android-QA 49554437685 erfolgreich; abschliessende QA 49555271747 ebenfalls erfolgreich bestätigt; siehe [Bericht](../docs/LIMBA_3_SMART_SEARCH.md). Geräte-, TalkBack-, Fotoentwurfs- und Live-Abnahme offen. Version 2.0.3 / Build 28, keine APK.
 
 ## Limba 3.0 – Phase 1.11 Abnahme
 
