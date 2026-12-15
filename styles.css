@@ -1244,3 +1244,6 @@ body { overflow-x:clip; }
  .listing-wizard-actions{flex-wrap:wrap;}
  .listing-wizard-actions button{white-space:normal;min-width:0;}
 }
+
+/* Author display rules must never expose inactive progress controls. */
+.wizard-progress[hidden]{display:none!important;}
