@@ -129,38 +129,37 @@
 <section class="wrap subpage hidden" id="performanceView"><div class="section-intro"><div><span class="overline dark-overline">LIMBA PERFORMANCE</span><h2 data-lux="performance">Performance</h2><p class="muted-copy" data-lux="performanceDesc">Entdecke Fahrzeuge mit Tuning und besonderen Umbauten.</p></div></div><div class="car-grid" id="performanceGrid"></div><button id="loadMorePerformance" class="outline-btn hidden" type="button" data-release="loadMore">Mehr Fahrzeuge laden</button></section>
 <section class="wrap subpage hidden" id="mineView"><div class="section-intro"><div><span class="overline dark-overline" data-i18n="myAds">Meine Inserate</span><h2 data-i18n="myVehicles">Meine Fahrzeuge</h2></div></div><div id="mineGrid" class="car-grid"></div></section>
 <section class="wrap subpage hidden" id="accountView">
-<h2 data-release="accountNav">Konto</h2>
+<h2 data-release="profileDashboard">Persönliches Dashboard</h2>
+<div class="profile-hero"><img class="profile-avatar" src="assets/limba/icons/profile.png" alt=""><div class="profile-identity"><h3 id="profileName"></h3><p id="profileEmail" class="muted-copy"></p><p id="profileVerification" role="status"></p><p id="profileDealerStatus" class="muted-copy"></p></div><button class="primary-btn" type="button" id="accountSignIn" data-i18n="login">Anmelden</button></div>
+<p class="muted-copy" id="profileLoadedNote" data-release="profileLoaded">Geladene Einträge</p>
 <div class="account-actions">
-<button class="primary-btn" type="button" id="accountSignIn" data-i18n="login">Anmelden</button>
-<button class="outline-btn" type="button" data-view="favorites" data-lux="garage">Meine Garage</button>
+
+<button class="outline-btn profile-tile" type="button" data-view="favorites"><span data-lux="garage">Meine Garage</span><strong id="profileFavoritesCount" hidden></strong></button>
 <button class="outline-btn" type="button" data-view="swipe"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/vehicle_cards.png" alt="">Limba Drive</button>
 <button class="outline-btn" type="button" data-view="performance"><span data-experience-icon="performance" aria-hidden="true"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/car.png" alt=""></span><span data-lux="performance">Performance</span></button>
-<button class="outline-btn" type="button" id="navInbox"><span data-release="messages">Nachrichten</span><span id="navInboxCount" class="market-inbox-count hidden"></span></button>
-<button class="outline-btn" type="button" data-view="mine" data-i18n="myAds">Meine Inserate</button>
-<button class="outline-btn" type="button" id="mobileSavedSearches" data-i18n="savedSearches">Gespeicherte Suchen</button>
+<button class="outline-btn" type="button" id="navInbox"><span data-release="messages">Nachrichten</span><span id="navInboxCount" class="market-inbox-count hidden"></span><strong id="profileChatCount" hidden></strong></button><button class="outline-btn profile-tile" type="button" id="profileNotifications"><span data-release="notifications">Benachrichtigungen</span><strong id="profileNotificationCount" hidden></strong></button>
+<button class="outline-btn profile-tile" type="button" data-view="mine"><span data-i18n="myAds">Meine Inserate</span><strong id="profileMineCount" hidden></strong></button>
+<button class="outline-btn profile-tile" type="button" id="mobileSavedSearches"><span data-i18n="savedSearches">Gespeicherte Suchen</span><strong id="profileSearchCount" hidden></strong></button>
 <button class="outline-btn" type="button" data-view="settings" data-i18n="settings">Einstellungen</button>
-</div></section>
+<button type="button" class="outline-btn hidden" id="profilePrivacy" data-release="privacyTitle">Datenschutz</button><button type="button" class="outline-btn hidden" id="profileAdmin" data-release="prefAdministration">Administration</button></div>
+</section>
 <section class="wrap subpage hidden" id="settingsView">
 <h2 data-i18n="settings">Einstellungen</h2>
-<div class="settings-layout">
-<section class="settings-card"><h3 data-release="appearance">Darstellung</h3>
-<label class="settings-inline-label hidden" id="homePersonalizationRow"><input id="homePersonalization" type="checkbox"> <span data-release="homePersonalize">Startseite personalisieren (auf diesem Gerät)</span></label>
-<label for="settingsTheme" class="settings-inline-label" data-release="theme">Design</label>
-<select id="settingsTheme" class="settings-language-select"><option value="system" data-release="systemTheme">System</option><option value="light" data-release="lightTheme">Hell</option><option value="dark" data-release="darkTheme">Dunkel</option></select>
-<label for="settingsLanguage" id="settingsLanguageLabel" class="settings-inline-label">Sprache auswählen</label><select id="settingsLanguage" class="settings-language-select"></select>
-</section>
-<section class="settings-card"><h3 data-i18n="savedSearches">Gespeicherte Suchen</h3><div id="savedSearchesList" tabindex="-1"></div>
-<button class="outline-btn" id="settingsCountries" type="button" data-release="chooseCountries">Suchländer auswählen</button>
-</section>
-<section class="settings-card"><h3 data-release="notifications">Benachrichtigungen</h3><p class="muted-copy" data-release="webPushHint">Push-Mitteilungen werden in der Android-App verwaltet. Deine Suchalarme kannst du hier in Limba lesen.</p>
-<button id="settingsNotifications" class="outline-btn" type="button" data-release="openNotifications">Mitteilungen öffnen</button>
-</section>
-<section class="settings-card"><h3 data-release="accountNav">Konto</h3><p class="muted-copy" id="accountStatus"></p>
-<div class="settings-actions"><button id="settingsAccount" type="button" class="outline-btn" data-release="accountNav">Konto</button>
-<button id="settingsPrivacy" type="button" class="outline-btn" data-i18n="privacy">Datenschutz</button>
-<button id="settingsSafety" type="button" class="outline-btn" data-i18n="safeTrading">Sicher handeln</button></div>
-<p class="muted-copy">Vehicle data by <a href="https://vehiclesdb.com" target="_blank" rel="noopener noreferrer">VehiclesDB</a> · <a href="https://github.com/raiirajet/Luma/blob/main/docs/VEHICLESDB_ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Sources &amp; licenses</a></p>
-</section></div></section>
+<div class="settings-layout settings-accordion">
+<details class="settings-card settings-category" id="settingsCatAccount" open><summary><span data-release="prefAccount"></span></summary><div class="settings-category-body"><p class="muted-copy" id="accountStatus"></p><button type="button" class="outline-btn" id="settingsAccount" data-release="profileDetails"></button></div></details>
+<details class="settings-card settings-category" id="settingsCatDesign" ><summary><span data-release="prefDesign"></span></summary><div class="settings-category-body"><label for="settingsTheme" class="settings-inline-label" data-release="theme">Design</label><select id="settingsTheme" class="settings-language-select"><option value="system" data-release="systemTheme">System</option><option value="light" data-release="lightTheme">Hell</option><option value="dark" data-release="darkTheme">Dunkel</option></select></div></details>
+<details class="settings-card settings-category" id="settingsCatLanguage" ><summary><span data-release="prefLanguage"></span></summary><div class="settings-category-body"><label for="settingsLanguage" id="settingsLanguageLabel" class="settings-inline-label">Sprache auswählen</label><select id="settingsLanguage" class="settings-language-select"></select></div></details>
+<details class="settings-card settings-category" id="settingsCatCountries" ><summary><span data-release="prefCountries"></span></summary><div class="settings-category-body"><button type="button" class="outline-btn" id="settingsCountries" data-release="chooseCountries"></button><p id="settingsCountrySummary" class="muted-copy"></p><h3 data-i18n="savedSearches">Gespeicherte Suchen</h3><div id="savedSearchesList" tabindex="-1"></div></div></details>
+<details class="settings-card settings-category" id="settingsCatCurrency" ><summary><span data-release="prefCurrency"></span></summary><div class="settings-category-body"><label for="settingsCurrency" data-release="displayCurrency"></label><select id="settingsCurrency" class="settings-language-select"><option>EUR</option><option>MKD</option><option>ALL</option><option>RSD</option><option>CHF</option></select><p id="settingsCurrencyStatus" class="muted-copy" role="status"></p></div></details>
+<details class="settings-card settings-category" id="settingsCatNotifications" ><summary><span data-release="prefNotifications"></span></summary><div class="settings-category-body"><p class="muted-copy" data-release="webPushHint"></p><button type="button" class="outline-btn" id="settingsNotifications" data-release="openNotifications"></button><button type="button" class="outline-btn" id="settingsAlerts" data-release="homeRadar"></button></div></details>
+<details class="settings-card settings-category" id="settingsCatPrivacy" ><summary><span data-release="prefPrivacy"></span></summary><div class="settings-category-body"><label class="settings-inline-label hidden" id="homePersonalizationRow"><input id="homePersonalization" type="checkbox"> <span data-release="homePersonalize"></span></label><button id="settingsPrivacy" type="button" class="outline-btn" data-i18n="privacy">Datenschutz</button><button id="settingsPrivacyAccount" type="button" class="outline-btn hidden" data-release="privacyTitle"></button></div></details>
+<details class="settings-card settings-category" id="settingsCatSecurity" ><summary><span data-release="prefSecurity"></span></summary><div class="settings-category-body"><button id="settingsSafety" type="button" class="outline-btn" data-i18n="safeTrading">Sicher handeln</button><button type="button" class="outline-btn" id="settingsSecurityAccount" data-release="profileDetails"></button></div></details>
+<details class="settings-card settings-category" id="settingsCatDealers" hidden><summary><span data-release="prefDealers"></span></summary><div class="settings-category-body"><p id="settingsDealerStatus" role="status"></p><button type="button" class="outline-btn" id="settingsDealerAccount" data-release="profileDetails"></button></div></details>
+<details class="settings-card settings-category" id="settingsCatAdmin" hidden><summary><span data-release="prefAdministration"></span></summary><div class="settings-category-body"><button type="button" class="outline-btn" id="settingsAdmin" data-release="prefAdministration"></button></div></details>
+<details class="settings-card settings-category" id="settingsCatHelp" ><summary><span data-release="prefHelp"></span></summary><div class="settings-category-body"><a class="outline-btn" href="https://limba-auto.web.app/" target="_blank" rel="noopener noreferrer">Limba Auto</a></div></details>
+<details class="settings-card settings-category" id="settingsCatApp" ><summary><span data-release="prefApp"></span></summary><div class="settings-category-body"><p class="muted-copy" data-release="profileDevVersion"></p><strong id="profileVersion">2.0.3 · Build 28</strong><p class="muted-copy">Vehicle data by <a href="https://vehiclesdb.com" target="_blank" rel="noopener noreferrer">VehiclesDB</a> · <a href="https://github.com/raiirajet/Luma/blob/main/docs/VEHICLESDB_ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Sources &amp; licenses</a></p></div></details>
+<details class="settings-card settings-category" id="settingsCatChangelog" ><summary><span data-release="prefChangelog"></span></summary><div class="settings-category-body"><a class="outline-btn" href="https://github.com/raiirajet/Luma/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-release="prefChangelog">Changelog</a></div></details>
+</div></section>
 </main>
 <footer class="site-footer"><div class="wrap footer-layout"><div><div class="brand footer-brand"><img class="limba-wordmark limba-wordmark-footer" src="assets/limba/logos/wordmark.png" alt="Limba"></div><p data-i18n="footerCar">Dein Automarkt für Südosteuropa.</p><p class="muted-copy">Vehicle data by <a href="https://vehiclesdb.com" target="_blank" rel="noopener noreferrer">VehiclesDB</a></p></div><div class="footer-links"><button data-view="home" data-i18n="carsNav">Autos finden</button><button id="footerSafety" data-i18n="safeTrading">Sicher handeln</button><button id="footerPrivacy" data-i18n="privacy">Datenschutz</button></div></div></footer>
 <nav class="mobile-nav" aria-label="Mobile Navigation">
