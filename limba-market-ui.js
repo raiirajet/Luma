@@ -147,11 +147,11 @@ export function createLimbaMarketplace(api) {
    target.textContent = count ? number(count) : '';
   }
   badge('inboxCount', unread);
-  badge('navInboxCount', unread);
+  badge('navInboxCount', unreadChats);
   badge('headerNotificationCount', unread);
   badge('navChatCount', unreadChats);
   badge('desktopChatCount', unreadChats);
-  el('navInbox')?.setAttribute('aria-label', L('messages') + (unread ? ' (' + L('notifications') + ': ' + number(unread) + ')' : ''));
+  el('navInbox')?.setAttribute('aria-label', L('messages') + (unreadChats ? ' (' + L('chatUnread') + ': ' + number(unreadChats) + ')' : ''));
   el('inboxBtn')?.setAttribute('aria-label', L('messages') + (unread ? ' (' + L('notifications') + ': ' + number(unread) + ')' : ''));
   el('headerNotifications')?.setAttribute('aria-label', L('notifications') + (unread ? ' (' + number(unread) + ')' : ''));
   const chatLabel = L('messages') + (unreadChats ? ' (' + L('chatUnread') + ': ' + number(unreadChats) + ')' : '');
