@@ -1,3 +1,9 @@
+## Limba 3.0 – Phase 1.2 (Entwicklung)
+
+- Limba Air: System-Light-Komponentenparität, Dark-Auswahlflächen, gemeinsame Kontrollradien, Eingabe-/Fokusrahmen und dezenter Floating-Nav-Blur; PWA-Start-/Offline-Farben und Cache-Version angepasst.
+- Android: gemeinsame Design-Tokens, Fokus und Feldbeschriftungen; Original-Assets, Navigation und Firebase unverändert.
+- Vier Node-Tests und lokale Kotlin/JVM-Tokenprüfung bestanden, neue Browser-/JUnit-Regressionen ergänzt. CI/Geräteabnahme ausstehend. Keine APK, kein Deploy.
+
 ## Limba 3.0 – Phase 1 (Arbeitsblock 1.1, unveröffentlicht)
 
 - Bestandsaufnahme des main-Commits `03f1ec8`, erfolgreiche Android-/Web-QA nachgewiesen; frühere Firebase-QA getrennt dokumentiert.
