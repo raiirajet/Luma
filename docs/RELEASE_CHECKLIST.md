@@ -2,7 +2,8 @@
 
 - [x] Persönliches Dashboard und 13 einklappbare Einstellungskategorien für Android/Web/PWA mit vorhandenen Daten/Funktionen und serverrollenbasiertem Adminzugriff implementiert.
 - [x] Erste [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49534782955) bestanden; bestehende Web-Regressionen an tatsächlichen Accordion-Bedienablauf angepasst und neue Node-/JUnit-/Browser-/Sprachtests eingecheckt.
-- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49535186420) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49535317816) bestätigen.
+- [x] Aktuelle [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49535317816) und neue Web-Profil-/Layout-/PWA-Tests bestanden.
+- [ ] Abschliessende [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49535636849) nach Korrektur der Accordion-Testnavigation bestätigen.
 - [ ] Tatsächliche Geräte-/TalkBack-/Push-/Live-Firebase-/Admin-/visuelle Abnahme; persönliche Profilbilder, eigene Fahrzeuge und Termine nicht vortäuschen, später abgesichert entwickeln.
 - [Bericht](LIMBA_3_PERSONAL_DASHBOARD.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
 
