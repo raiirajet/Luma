@@ -1,5 +1,14 @@
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.8
 
+## Experience – Arbeitsblock 1.9: Fotoverwaltung 2.0
+
+- [x] Lokale Fotoauswahl, Ersetzen, Entfernen, Reihenfolge, Titelbild, Beschreibungserhalt, 90°-Drehung, mittiger Zuschnitt, Auflösungshinweise und Uploadfortschritt im Quellcode ergänzt.
+- [x] Bestehende Firebase-Regeln/Uploadpipeline, Fotoanzahlgrenze, Logo und Assets unverändert; JPEG-Neukodierung und 14-Sprachen-Texte ergänzt.
+- [x] Vorheriger Android-QA-Lauf 49546895940 erfolgreich; ältere Web-Medien-Smokes nach Fehleranalyse mit gültigen Bilddaten korrigiert.
+- [ ] Aktuelle Web-QA [49547460838](https://github.com/raiirajet/Luma/actions/runs/49547460838) und Android-QA [49547440780](https://github.com/raiirajet/Luma/actions/runs/49547440780) abschliessend bestätigen; alle Fehler vor Freigabe beheben.
+- [ ] Reale Geräte-/Live-Firebase-/Parallelitäts-/Upload-/EXIF-Prüfungen aus 1.8/1.9; sichere Pipeline-Konfiguration, Fotoentwurfswiederaufnahme, partielle Uploadfortsetzung, freie Zuschnittwahl und direkte Bearbeitung bestehender Remote-Fotos bleiben offen.
+- [ ] Phase 1.10 erst nach gesonderter Freigabe; keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_PHOTO_MANAGEMENT.md).
+
 - [x] Zehn-Schritte-Assistent mit Fortschritt, Validierung, Entwurf, Resume, Vorschau und transaktionaler Veröffentlichung implementiert.
 - [x] Vorherige [Web-QA 1.7](https://github.com/raiirajet/Luma/actions/runs/49535636849) und korrigierte [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544139296) bestanden.
 - [x] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49544428341) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544443151) erfolgreich abgeschlossen.
