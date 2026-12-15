@@ -1,3 +1,4 @@
+import {resolveCarMake,validCarMake} from './car-brands.js';
 import {listingBatteryFromForm} from './limba-market-ui.js';
 const fieldLimits = {
   make: 35, model: 65, modelExtension: 40, year: 4, mileage: 12,
@@ -422,7 +423,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     }
     if(index===1){
       const make=form.elements.namedItem('make'),model=form.elements.namedItem('model'),extension=form.elements.namedItem('modelExtension');
-      make.setCustomValidity(make.value.trim().length<2?L('wizardRequired'):'');
+      make.setCustomValidity(!validCarMake(resolveCarMake(make.value))?L('wizardRequired'):'');
       model.setCustomValidity(!model.value.trim()||[make.value,model.value,extension.value].map(v=>v.trim()).filter(Boolean).join(' ').length>110?L('wizardRequired'):'');
     }
     if(index===2){
@@ -453,7 +454,9 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   function onEdit(event) {
     if(event.target.setCustomValidity)event.target.setCustomValidity('');
     if(event.target.name?.startsWith('battery'))form.elements.namedItem('batteryHealth')?.setCustomValidity('');
-    if (Object.hasOwn(fieldLimits, event.target.name)) queueEdit();
+    if (Object.hasOwn(fieldLimits, event.target.name)||event.target===photoInput||event.target.name?.startsWith('photo')){
+      reached=Math.min(reached,step);progress.forEach((item,index)=>{item.querySelector('button').disabled=isBusy()||index>reached;});queueEdit();
+    }
   }
 
   function onOnline() {
