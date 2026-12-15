@@ -1,5 +1,11 @@
 # Limba Auto 3.0 – Phase 2 / Arbeitsblock 2.9: vorläufiger Abnahmebericht
 
+### 2.9 – Radar-Härtung und Abnahmegrenzen
+
+- Backend-Ausgangscommit `e0baee6`: Android 49617848867, Web 49617848803, Firebase 49617848703 erfolgreich; 45/45 Functions-Tests ohne Skip, inkl. atomarem Radarwechsel und Digest mit Moderationsausschluss. Clientcommit `7792980`: Android 49618589797, Web 49618589677, Firebase 49618589849 bei diesem Abruf noch nicht abschliessend bestätigt.
+- Digest-Flush bündelt eindeutige Firestore-Lesezugriffe transaktional (keine 100 seriellen getAll-Runden je Profil); einzelne fehlgeschlagene Profile verhindern nicht die Verarbeitung anderer Profile. Web-Posteingang auf maximal 100 letzte Zeilen wie Android angeglichen; historische Pagination bleibt offen. Zusätzliche Rules-/Emulatorregressionen: fremder Zugriff, clientseitige Queue-Manipulation, Batch-Metadaten, Pause, Preis-Opt-out, bestehende Favoritenmeldung und Flag-Rollback. Abschluss-QA auf neuem Commit erforderlich.
+- Nicht freigegeben: echte Geräte, FCM (Sammelzustellung bewusst nur im Posteingang), Live-Index und Last-/Kostenmessung. Grenzen: bis 100 vorgemerkte Ereignisse/Profil, bis 10 fällige Profile/Schedulerlauf, maximal 100 angezeigte letzte Meldungen; bei Überlast oder abgelaufenen Ereignissen keine Vollständigkeitsgarantie. Keine APK, kein Deploy, keine Versionserhöhung, Phase 3 nicht begonnen.
+
 ### 2.9 – Radar-Clients, 14 Sprachen und Datenschutz
 
 - Ausgangs-QA `91c750f`: Android 49616865367, Web 49616865370, Firebase 49616865362; `2c03228`: Android 49617065340, Web 49617065400, Firebase 49617065241; `e0baee6`: Android 49617848867, Web 49617848803, Firebase 49617848703 – alle erfolgreich bestätigt.
@@ -12,7 +18,7 @@
 - `radarDigestEnabled` standardmässig aus: stündliche/tägliche UTC-Fenster für nicht-sofortige Radarprofile; pro Profil bis 100 Ereignisse in serververwalteten Feldern im bestehenden `searchAlerts`-Dokument. Kürzestes passendes Intervall gewinnt, sofortige Meldungen haben Vorrang. Bestehende Ereignis-ID verhindert Dubletten mit Favoriten und Wiederholungen. Bei Ablauf erneute Prüfung von Konto, Moderation, Sichtbarkeit, Kriterien, Einwilligung, Preis und Ereignisalter; gemeinsamer Zustellzeitpunkt, einzelne Posteingangszeilen statt Push-Flut. Bei Pause, Intervallwechsel oder Bearbeitung wird die alte Warteschlange verworfen. Obergrenze und 24h-Preisfenster können Treffer verwerfen; kein garantierter Digest-Push. Neue Collection-Group-Indexkonfiguration, keine produktive Regel-/Flag-/Indexänderung. Export und Löschung bestehender Alarmdokumente erfassen die Felder.
 - Neue Emulatorregressionen; Android/Web-Bedienung und Abschluss-QA folgen. Keine APK, kein Deploy, keine Versionserhöhung, keine neue bezahlte API. Phase 3 nicht begonnen.
 
-Stand 15.12.2026. **Teilweise implementiert und geprüft; vollständige Abnahme blockiert.** Grundlage: ursprünglicher Masterprompt Schreiben.txt, Abschnitte 2.1–2.9 und verbindliches Berichtsformat. Die formale Abschlussfreigabe von 2.8 bleibt bis zur erneuten QA offen.
+Stand 15.12.2026. **Teilweise implementiert und geprüft; vollständige Abnahme blockiert.** Grundlage: ursprünglicher Masterprompt Schreiben.txt, Abschnitte 2.1–2.9 und verbindliches Berichtsformat. Automatisierte Abschluss-QA 2.8 auf 91c750f und 2c03228 erfolgreich; vollständige Geräte-/Live-Freigabe bleibt offen.
 
 ## 1–3. Version und Referenz
 - Ausgangs- und Entwicklungsversion 2.0.3 / Build 28 unverändert; Zielversion 2.2.0 nicht gesetzt.
@@ -24,12 +30,12 @@ Stand 15.12.2026. **Teilweise implementiert und geprüft; vollständige Abnahme 
 | --- | --- | --- |
 | 2.1 Suche | Implementiert, Emulator-/Client-Regression: Pagination über 300, Filtervertrag, Synonyme, Tippfehler, stabile Cursor | Vollständiger Motorisierungskatalog, Live-Index, Last-/Kostenmessung, keine Snapshot-Garantie bei gleichzeitiger Änderung |
 | 2.2 Filter | Implementiert und automatisiert geprüft: 23 Felder, Bereiche, Zähler, Speicherung, Navigation | Geräte-/Live-Abnahme, globale Trefferzahl nur bei erschöpfter Pagination |
-| 2.3 Radar | Teilweise implementiert: deduplizierte Ereignisse, Pausieren, Intervalle und unabhängige Einstellungen | Echte Sammelzustellung statt Unterdrückung, direkte Kriterienbearbeitung, Geräte-/FCM-Abnahme |
+| 2.3 Radar | Implementiert, Abschluss-QA ausstehend: deduplizierte Ereignisse, Pausieren, atomarer Kriterien-/Namenswechsel und stündliche/tägliche Posteingangsgruppen hinter separaten Flags | Geräte-/FCM-/Last-/Staging-Abnahme; Sammel-Push nicht implementiert; nur 100 letzte Meldungen sichtbar, historische Pagination offen |
 | 2.4 Preisalarme | Implementiert, Emulator-/Client-Regression: Zielpreis, Prozent, Verlauf, Wiederverfügbarkeit derselben ID, separates Push-Opt-in | Reale FCM-Zustellung, Browser-Hintergrundpush und Staging |
 | 2.5 Value | Implementiert, kontrollierte Stichprobentests dokumentiert: echte EUR-Angebotspreise, Quartile, Ausschlüsse, Quota | Keine Verkaufspreise, keine automatische Kartenbewertung, separate Antriebsdaten fehlen; Live-Daten-/Kostenprüfung |
 | 2.6 Vergleich | Implementiert, Browser-Test mit vier Fahrzeugen, fehlenden Werten, Filtern, Kostenszenario und Kontotrennung | Geräteprüfung, manuelle Import-/Unterhaltsannahmen, Garantie nur Verkäuferangabe |
 | 2.7 AI | Teilweise implementiert: begrenzter Parser, belegte Fakten, Motorvergleich, Definitionen, Entwürfe, simulierte Provider-/Quota-Tests | Kein freier Dialog; echte Provider-/Sprach-/Datenschutzprüfung, keine externe Freigabe |
-| 2.8 Drive | Implementiert, Abnahme ausstehend: Einwilligung, Ranking, Gründe, Swipe/Undo/Reset, lokale Kontotrennung | Neue Modellpräferenz-Regression, reale Gerätegesten, nur geladene Inserate; Undo nicht für Favoriten-Servermutation; keine bezahlten Empfehlungen |
+| 2.8 Drive | Implementiert und automatisiert geprüft (91c750f und 2c03228): Einwilligung, Ranking, Modellpräferenz, Gründe, Swipe/Undo/Reset, lokale Kontotrennung | Reale Gerätegesten, nur geladene Inserate; Undo nicht für Favoriten-Servermutation; keine bezahlten Empfehlungen |
 
 Korrigierte Befunde in dieser Fortsetzung: zeitabhängiger Händlerstatistik-Test (43/43 Functions-Tests danach); fehlende explizite Modellpräferenz im Drive-Ranking, JS/Kotlin-Duplikatparität und Mengen-basierte Deck-Berechnung. Keine Sicherheitsgrenze gelockert.
 

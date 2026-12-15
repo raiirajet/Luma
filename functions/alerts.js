@@ -159,7 +159,7 @@ function beforePublication(alert, listedAt) {
   return alert?.createdAt && alert.createdAt.valueOf() <= listedAt.valueOf();
 }
 
-async function notifyMatch(db, refs, owner, job) {
+async function notifyMatch(db, owner, job) {
   const notification = owner.collection('notifications').doc(job.id);
   return db.runTransaction(async transaction => {
     if ((await transaction.get(notification)).exists) return;
@@ -242,11 +242,9 @@ async function processJob(db, job) {
     if (!owner || owner.parent.path !== 'users' || owner.id === listing.uid) continue;
     const alert = doc.data();
     if (!radarMatch(listing, alert, data)) continue;
-    const existing = byOwner.get(owner.path);
-    if (existing) existing.refs.push(doc.ref);
-    else byOwner.set(owner.path, { owner, refs: [doc.ref] });
+    byOwner.set(owner.path, owner);
   }
-  await Promise.all([...byOwner.values()].map(({ refs, owner }) => notifyMatch(db, refs, owner, job)));
+  await Promise.all([...byOwner.values()].map(owner => notifyMatch(db, owner, job)));
   const next = results.size === PAGE_SIZE ? results.docs.at(-1).ref.path : undefined;
   await advanceJob(db, job, next);
 }
@@ -257,10 +255,11 @@ async function flushRadarDigests(db, clock = Date.now) {
   const now = clock();
   const due = await db.collectionGroup('searchAlerts').where('digestDueAt','<=',Timestamp.fromMillis(now))
     .orderBy('digestDueAt').limit(DIGEST_PROFILES_PER_RUN).get();
+  let failed=0;
   for (const doc of due.docs) {
     const owner = doc.ref.parent.parent;
     if (!owner || owner.parent.path !== 'users') continue;
-    await db.runTransaction(async tx => {
+    try { await db.runTransaction(async tx => {
       const [profile,restriction,release] = await tx.getAll(doc.ref,db.doc(`accountRestrictions/${owner.id}`),db.doc(PRICE_FLAG));
       if (!profile.exists || !(ms(profile.get('digestDueAt')) <= now)) return;
       const alert = profile.data();
@@ -269,15 +268,22 @@ async function flushRadarDigests(db, clock = Date.now) {
       if (release.get('radarDigestEnabled') !== true || restriction.get('active') === true || alert.paused === true || !RADAR_INTERVALS.slice(1).includes(alert.intervalMinutes)) {
         tx.update(profile.ref,clear);return;
       }
-      const deliver = [];
-      const seen = new Set();
+      const deliver = [], candidates = [];
+      const seen = new Set(), reads = new Map();
       for (const item of pending) {
         if (typeof item.id !== 'string' || !/^[a-f0-9]{64}$/.test(item.id) || seen.has(item.id) || typeof item.listingId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(item.listingId)) continue;
         seen.add(item.id);
         const age = now-ms(item.listedAt);
         if (!Number.isFinite(age) || age < 0 || age > (item.kind === 'priceDrop' ? MAX_PRICE_AGE : MAX_DIGEST_AGE)) continue;
         const ref = owner.collection('notifications').doc(item.id);
-        const [receipt,car,hold] = await tx.getAll(ref,db.doc(`listings/${item.listingId}`),db.doc(`listingModeration/${item.listingId}`));
+        const carRef=db.doc(`listings/${item.listingId}`),holdRef=db.doc(`listingModeration/${item.listingId}`);
+        for(const read of [ref,carRef,holdRef])reads.set(read.path,read);
+        candidates.push({item,ref,carRef,holdRef});
+      }
+      const snapshots=new Map((reads.size?await tx.getAll(...reads.values()):[]).map(row=>[row.ref.path,row]));
+      for(const {item,ref,carRef,holdRef} of candidates){
+        const receipt=snapshots.get(ref.path),car=snapshots.get(carRef.path),hold=snapshots.get(holdRef.path);
+        if(!receipt||!car||!hold)throw new Error('Incomplete digest transaction read');
         const listing = car.data();
         if (receipt.exists || hold.exists || !publicSearchListing(item.listingId,listing) || listing.uid === owner.id || !radarMatch(listing,alert,item)) continue;
         if (item.kind === 'priceDrop' && (release.get('radarPriceDropsEnabled') !== true || !currentDrop(item,listing))) continue;
@@ -288,8 +294,9 @@ async function flushRadarDigests(db, clock = Date.now) {
       }
       for (const row of deliver) tx.create(row.ref,row.data);
       tx.update(profile.ref,{...clear,...(deliver.length?{lastNotificationAt:FieldValue.serverTimestamp()}:{})});
-    });
+    }); } catch(error) { failed++;logger.error('Radar digest failed',{code:error.code||'unknown'}); }
   }
+  if(failed)throw new Error(`${failed} radar profiles failed and will be retried.`);
 }
 
 function processSearchJobsHandler(db) {

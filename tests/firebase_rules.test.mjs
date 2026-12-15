@@ -331,11 +331,13 @@ try {
   await assertSucceeds(getDoc(alert(dbB)));
   await assertFails(getDoc(alert(dbA)));
   await assertFails(updateDoc(alert(dbB), { name: 'Other search' }));
+  await assertFails(updateDoc(alert(dbB), {digestPending:[{id:'fake',listingId:'car1'}],digestDueAt:sentAt}));
   const notification = (database) => doc(database, 'users', 'bob', 'notifications', 'notice1');
   await assertSucceeds(getDoc(notification(dbB)));
   await assertFails(getDoc(notification(dbA)));
   await assertFails(updateDoc(notification(dbA), { read: true }));
   await assertFails(updateDoc(notification(dbB), { read: true, listingId: 'electric' }));
+  await assertFails(updateDoc(notification(dbB), {read:true,radarDigest:true,radarBatchId:'fake'}));
   await assertSucceeds(updateDoc(notification(dbB), { read: true }));
   await assertFails(updateDoc(notification(dbB), { read: false }));
 

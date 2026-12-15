@@ -302,3 +302,23 @@ test('Radar digest queues multiple matches, rechecks moderation, and delivers on
   await flushRadarDigests(db,()=>due);await flushRadarDigests(db,()=>due);
   const sent=await notices.get();assert.equal(sent.size,2);assert(sent.docs.every(d=>d.get('radarDigest')===true));assert.equal(new Set(sent.docs.map(d=>d.get('radarBatchId'))).size,1);assert.equal((await profile.get()).get('digestPending'),undefined);
 });
+
+
+test('Radar digest cancellation, favorite receipts and rollback do not leak or duplicate notifications', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+  const project='demo-cancel-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+  const db=getFirestore(app),alert=searchAlertHandler(db),match=search({enabled:true});
+  const {flushRadarDigests}=require('../alerts');const release=db.doc('marketplaceRelease/v1_9');await release.set({radarDigestEnabled:true,radarPriceDropsEnabled:true});
+  await db.doc('listings/car').set(fixture);
+  const {alertId}=await alert(request('buyer',match));await alert(request('buyer',{...match,intervalMinutes:60}));await alert(request('buyer',{...match,priceDrops:true}));
+  const profile=db.doc('users/buyer/searchAlerts/'+alertId),notices=db.collection('users/buyer/notifications');
+  const now=Date.now()+10000,listedAt=new Date(now),due=new Date(now+60000);
+  const plain={id:'a'.repeat(64),listingId:'car',listedAt},drop={id:'b'.repeat(64),listingId:'car',listedAt,kind:'priceDrop',sellerUid:'seller',price:13000,previousPrice:14000};
+  const seed=()=>profile.update({digestPending:[plain,drop],digestDueAt:due});
+  await seed();await alert(request('buyer',{...match,priceDrops:false}));assert.deepEqual((await profile.get()).get('digestPending').map(x=>x.id),[plain.id]);
+  await alert(request('buyer',{...match,paused:true}));assert.equal((await profile.get()).get('digestPending'),undefined);await flushRadarDigests(db,()=>due.getTime());assert.equal((await notices.get()).size,0);
+  await alert(request('buyer',{...match,paused:false}));await seed();await release.set({radarDigestEnabled:false},{merge:true});await flushRadarDigests(db,()=>due.getTime());assert.equal((await profile.get()).get('digestPending'),undefined);assert.equal((await notices.get()).size,0);
+  await release.set({radarDigestEnabled:true},{merge:true});await alert(request('buyer',{...match,priceDrops:true}));await seed();
+  await notices.doc(drop.id).set({kind:'priceDrop',listingId:'car',read:false,createdAt:FieldValue.serverTimestamp()});
+  await flushRadarDigests(db,()=>due.getTime());await flushRadarDigests(db,()=>due.getTime());
+  const rows=await notices.get();assert.equal(rows.size,2);assert.equal((await notices.doc(drop.id).get()).get('radarDigest'),undefined);assert.equal((await notices.doc(plain.id).get()).get('radarDigest'),true);
+});

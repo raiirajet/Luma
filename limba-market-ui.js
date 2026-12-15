@@ -140,7 +140,7 @@ export function createLimbaMarketplace(api) {
    renderSavedSearches();
   }));
   accountStops.push(m.onSnapshot(m.query(collection('users', user.uid, 'notifications'),
-   m.orderBy('createdAt', 'desc'), m.limit(50)), snapshot => {
+   m.orderBy('createdAt', 'desc'), m.limit(100)), snapshot => {
    if (generation !== accountGeneration) return;
    notificationsFailed = false;
    notifications = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
