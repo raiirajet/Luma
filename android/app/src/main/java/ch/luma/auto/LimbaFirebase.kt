@@ -801,7 +801,9 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     // Photo files are converted to JPEG and constrained to 1600px before upload.
-    private fun compress(uri: Uri): ByteArray {
+    internal fun prepareListingPhoto(uri: Uri, operation: String): ByteArray = compress(uri, operation)
+
+    private fun compress(uri: Uri, operation: String = "none"): ByteArray {
         val resolver = activity.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it,null,bounds) }
@@ -817,6 +819,7 @@ class LimbaFirebase(private val activity: Activity) {
         val image = resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it,null,opts) }
             ?: throw IllegalArgumentException("Invalid image")
         var rotated = image
+        var edited: android.graphics.Bitmap? = null
         try {
             val matrix = android.graphics.Matrix()
             when (orientation) {
@@ -829,11 +832,22 @@ class LimbaFirebase(private val activity: Activity) {
                 8 -> matrix.setRotate(270f)
             }
             if (!matrix.isIdentity) rotated = android.graphics.Bitmap.createBitmap(image, 0, 0, image.width, image.height, matrix, true)
+            edited = when (operation) {
+                "rotate" -> android.graphics.Bitmap.createBitmap(rotated, 0, 0, rotated.width, rotated.height,
+                    android.graphics.Matrix().apply { setRotate(90f) }, true)
+                "crop" -> {
+                    val width = minOf(rotated.width, (rotated.height * 4 / 3).coerceAtLeast(1))
+                    val height = minOf(rotated.height, (rotated.width * 3 / 4).coerceAtLeast(1))
+                    android.graphics.Bitmap.createBitmap(rotated, (rotated.width-width)/2, (rotated.height-height)/2, width, height)
+                }
+                else -> rotated
+            }
             val out = ByteArrayOutputStream()
-            require(rotated.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out))
+            require(edited!!.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out))
             // New JPEG contains no copied source EXIF/GPS tags.
             return out.toByteArray().also { require(it.size in 1 until 5*1024*1024) }
         } finally {
+            edited?.let { if (it !== rotated && it !== image) it.recycle() }
             if (rotated !== image) rotated.recycle()
             image.recycle()
         }
