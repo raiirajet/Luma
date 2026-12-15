@@ -467,7 +467,8 @@ function showView(view,{fromHistory=false,searchTab=false}={}){
  const changed=state.view!==view;
  if(changed&&state.view==='home')rememberSearchAnchor();
  if(changed&&view==='home')restoreAnchorPending=true;
- if(changed&&!fromHistory)history.pushState({lumaView:view},'',location.pathname+location.search);
+ const changedSearchTab=!changed&&view==='home'&&mobileSearchSelected!==searchTab;
+ if((changed||changedSearchTab)&&!fromHistory)history.pushState({lumaView:view,lumaSearchTab:view==='home'&&searchTab},'',location.pathname+location.search);
  state.view=view;
  mobileSearchSelected=view==='home'&&searchTab;
  renderHeaderSection();
@@ -564,7 +565,7 @@ function modal(content){
  listingWizard?.destroy();listingWizard=null;
  if(wasClosed)modalReturnFocus=document.activeElement;
  $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modalClose').focus();setModalBackgroundInert(true);
- if(wasClosed&&!detailModalOpening)history.pushState({lumaView:state.view,lumaModal:true},'',location.pathname+location.search);
+ if(wasClosed&&!detailModalOpening)history.pushState({lumaView:state.view,lumaSearchTab:mobileSearchSelected,lumaModal:true},'',location.pathname+location.search);
 }
 function closeModal({fromHistory=false,replaceHistory=false}={}){
  marketUI.stopPanel();
@@ -574,7 +575,7 @@ function closeModal({fromHistory=false,replaceHistory=false}={}){
  $('modal').classList.add('hidden');setModalBackgroundInert(false);$('modalContent').innerHTML='';sellCatalogChooser?.destroy();sellCatalogChooser=null;
  if(wasOpen){const target=modalReturnFocus?.isConnected?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):$('mainContent'));try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
  if(wasOpen&&!fromHistory&&(history.state?.lumaDetail||history.state?.lumaModal)){
-  if(replaceHistory)history.replaceState({lumaView:state.view},'',location.pathname+location.search);
+  if(replaceHistory)history.replaceState({lumaView:state.view,lumaSearchTab:mobileSearchSelected},'',location.pathname+location.search);
   else history.back();
  }
 }
@@ -631,7 +632,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
   });
   panel.append(select,button);$('detailShare').parentElement.insertAdjacentElement('beforebegin',panel);
  }
- if(!fromHistory)history.pushState({lumaView:state.view,lumaDetail:x.id},'',`#ad=${encodeURIComponent(x.id)}`);
+ if(!fromHistory)history.pushState({lumaView:state.view,lumaSearchTab:mobileSearchSelected,lumaDetail:x.id},'',`#ad=${encodeURIComponent(x.id)}`);
  $('detailBack').addEventListener('click',()=>closeModal());
  if(focusSpecs)requestAnimationFrame(()=>$('specsHeading')?.scrollIntoView({block:'start',behavior:'smooth'}));
  if(images.length<=1){$('photoPrev').disabled=true;$('photoNext').disabled=true;$('photoControls').classList.add('single-photo')}
@@ -1407,7 +1408,17 @@ function handleDeepLink(){
   else void dealerUI.openPublic(dealer);
  });
 }
+function syncKeyboardNavigation(){
+ const viewport=window.visualViewport, target=document.activeElement;
+ const editing=target?.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]),textarea,[contenteditable="true"]');
+ const keyboard=Boolean(viewport&&editing&&matchMedia('(max-width:760px)').matches&&viewport.scale<1.1&&innerHeight-viewport.height>100);
+ document.documentElement.classList.toggle('nav-keyboard-open',keyboard);
+}
 function wire(){
+ window.visualViewport?.addEventListener('resize',syncKeyboardNavigation);
+ window.addEventListener('resize',syncKeyboardNavigation);
+ document.addEventListener('focusin',syncKeyboardNavigation);
+ document.addEventListener('focusout',()=>requestAnimationFrame(syncKeyboardNavigation));
  document.querySelectorAll('[data-experience-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.experienceIcon);});
  document.querySelectorAll('[data-seller-segment]').forEach(button=>button.addEventListener('click',()=>{
   $('sellerType').value=button.dataset.sellerSegment;
@@ -1434,12 +1445,12 @@ wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('languag
   const closingDetail=!$('modal').classList.contains('hidden')&&Boolean(searchAnchor);
   if(!$('modal').classList.contains('hidden'))closeModal({fromHistory:true});
   if(event.state?.lumaDetail){
-   showView(event.state.lumaView||'home',{fromHistory:true});
+   showView(event.state.lumaView||'home',{fromHistory:true,searchTab:event.state.lumaSearchTab===true});
    void openListing(event.state.lumaDetail,{fromHistory:true,guard:()=>history.state?.lumaDetail===event.state.lumaDetail});
    return;
   }
   restoreAnchorPending=closingDetail||restoreAnchorPending;
-  showView(event.state?.lumaView||'home',{fromHistory:true});
+  showView(event.state?.lumaView||'home',{fromHistory:true,searchTab:event.state?.lumaSearchTab===true});
   if(location.hash)handleDeepLink();
  });
  $('modal').addEventListener('keydown',event=>{
