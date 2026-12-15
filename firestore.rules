@@ -84,12 +84,12 @@ service cloud.firestore {
         + (allowReplacement ? '((clean-)?[0-5][.](jpg|png|webp)|replace-[a-f0-9-]{36}[.]jpg)' : '(clean-)?[0-5][.](jpg|png|webp)') + '[?].*';
       return images is list && count >= 1 && count <= 6
         && data.image == images[0]
-        && isValidImageUrl(images[0], pattern)
-        && (count < 2 || isValidImageUrl(images[1], pattern))
-        && (count < 3 || isValidImageUrl(images[2], pattern))
-        && (count < 4 || isValidImageUrl(images[3], pattern))
-        && (count < 5 || isValidImageUrl(images[4], pattern))
-        && (count < 6 || isValidImageUrl(images[5], pattern));
+        && (images[0].matches(pattern) && images[0].size() <= 2048)
+        && (count < 2 || (images[1].matches(pattern) && images[1].size() <= 2048))
+        && (count < 3 || (images[2].matches(pattern) && images[2].size() <= 2048))
+        && (count < 4 || (images[3].matches(pattern) && images[3].size() <= 2048))
+        && (count < 5 || (images[4].matches(pattern) && images[4].size() <= 2048))
+        && (count < 6 || (images[5].matches(pattern) && images[5].size() <= 2048));
     }
 
     function isValidPhotoDetail(detail) {
@@ -187,7 +187,7 @@ service cloud.firestore {
     }
 
     function hasValidListingSpecs(data) {
-      return isIntegerInRange(data.price, 1, 999999999)
+      return (data.price is int && data.price >= 1 && data.price <= 999999999)
         && isIntegerInRange(data.get('engineCapacity', 0), 0, 12000)
         && validOptionalSmartSpecs(data)
         && data.category == 'vehicles'
@@ -196,9 +196,9 @@ service cloud.firestore {
         && data.condition in ['new', 'used']
         && data.status in ['active', 'sold', 'paused']
         && data.accidentStatus in ['yes', 'no', 'unknown']
-        && isIntegerInRange(data.year, 1950, 2100)
-        && isIntegerInRange(data.mileage, 0, 1500000)
-        && isIntegerInRange(data.power, 1, 2000)
+        && (data.year is int && data.year >= 1950 && data.year <= 2100)
+        && (data.mileage is int && data.mileage >= 0 && data.mileage <= 1500000)
+        && (data.power is int && data.power >= 1 && data.power <= 2000)
         && data.fuel in ['petrol', 'diesel', 'hybrid', 'electric']
         && data.transmission in ['manual', 'automatic']
         && data.body in ['suv', 'sedan', 'wagon', 'hatchback', 'coupe']
