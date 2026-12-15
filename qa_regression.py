@@ -355,11 +355,15 @@ with sync_playwright() as p:
   assert page.locator('#carGrid .car-card').count()==0
   page.locator('#clearAll').click()
   account_action(page,'settings')
+  if not page.locator('#settingsCatDesign').evaluate('(e)=>e.open'):
+   page.locator('#settingsCatDesign summary').click()
   page.locator('#settingsTheme').select_option('dark')
   page.reload(wait_until='domcontentloaded')
   assert page.locator('html').get_attribute('data-theme')=='dark'
   assert page.locator('html').evaluate('(root) => getComputedStyle(root).colorScheme')=='dark'
   account_action(page,'settings')
+  if not page.locator('#settingsCatDesign').evaluate('(e)=>e.open'):
+   page.locator('#settingsCatDesign summary').click()
   assert page.locator('#settingsTheme').input_value()=='dark'
   page.locator('#settingsTheme').select_option('system')
   navigation(page,'home')
@@ -386,6 +390,8 @@ with sync_playwright() as p:
    assert page.locator('#modal').is_visible()
    page.locator('#modalClose').click()
    account_action(page,'settings')
+   if not page.locator('#settingsCatLanguage').evaluate('(e)=>e.open'):
+    page.locator('#settingsCatLanguage summary').click()
    assert page.locator('#settingsLanguage').is_visible()
   context.close()
  browser.close()
