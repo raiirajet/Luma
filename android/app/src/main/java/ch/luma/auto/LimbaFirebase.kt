@@ -981,6 +981,10 @@ class LimbaFirebase(private val activity: Activity) {
                     .addOnFailureListener { error ->
                         document.get(Source.SERVER).addOnSuccessListener {
                             if (it.exists() && it.getString("uid") == user.uid) done(null)
+                            else if(draft != null) draft.get(Source.SERVER).addOnSuccessListener { latest ->
+                                if(latest.getString("draftId")==draftId && latest.getString("state")=="published" && !latest.getString("listingId").isNullOrBlank())done(null)
+                                else failure(error.localizedMessage ?: "Firestore write failed")
+                            }.addOnFailureListener { done(error.localizedMessage ?: "Publication status unavailable") }
                             else failure(error.localizedMessage ?: "Firestore write failed")
                         }.addOnFailureListener { done(error.localizedMessage ?: "Firestore write failed") }
                     }
