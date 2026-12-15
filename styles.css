@@ -1151,3 +1151,8 @@ body { overflow-x:clip; }
 .drive-photo-controls button{width:48px;height:48px;background:var(--paper);color:var(--ink);border:0;border-radius:12px;display:grid;place-items:center;}
 .drive-photo-controls span{font-size:12px;white-space:nowrap;padding-inline:4px;}
 .drive-photo-controls .ui-icon,.showroom-picture .card-gallery button .ui-icon{width:22px;height:22px;object-fit:contain;padding:0;}
+
+.showroom-picture .card-gallery button img{position:static;inset:auto;}
+.card-gallery .card-heart .ui-icon{width:25px;height:25px;object-fit:contain;padding:0;}
+.drive-photo-controls [data-card-compare][aria-pressed=true]{background:var(--selection);color:var(--ink);}
+@media(max-width:360px){.drive-photo-controls:has([data-drive-step]) [data-card-compare]{position:absolute;top:100%;right:0;margin-top:5px;}}
