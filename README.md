@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.8)
 
-Zehn-Schritte-Inseratassistent für Android/Web/PWA mit Fortschrittsanzeige, Pflichtfeldprüfungen, Textentwurf, lokaler Schritt-Wiederaufnahme, Vorschau und transaktional abgesicherter Veröffentlichung. Fotos nach Neustart erneut auswählen; bestehende sichere Foto-/Firebase-Funktionen erhalten. Korrigierte Android-QA 49544139296 grün, aktuelle Web-/Android-QA offen. [Assistent-Bericht](docs/LIMBA_3_LISTING_WIZARD.md). Version 2.0.3 / Build 28; keine APK, kein Deploy.
+Zehn-Schritte-Inseratassistent für Android/Web/PWA mit Fortschrittsanzeige, Pflichtfeldprüfungen, Textentwurf, lokaler Schritt-Wiederaufnahme, Vorschau und transaktional abgesicherter Veröffentlichung. Fotos nach Neustart erneut auswählen; bestehende sichere Foto-/Firebase-Funktionen erhalten. Aktuelle Web-QA 49544428341 und Android-QA 49544443151 grün; Geräte-/Live-Abnahme offen. [Assistent-Bericht](docs/LIMBA_3_LISTING_WIZARD.md). Version 2.0.3 / Build 28; keine APK, kein Deploy.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.7)
 
