@@ -30,6 +30,9 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
  function compare(){
   const pair=[...selected].map(id=>state.listings.find(car=>car.id===id&&car.status==='active'&&state.favorites.includes(id))).filter(Boolean);
   if(pair.length!==2){toast(X('selectTwo'));return;}
+  showComparison(pair);
+ }
+ function showComparison(pair){
   const data=[
    ['make',car=>car.make],['model',car=>[car.model,car.modelExtension].filter(Boolean).join(' ')],
    ['firstReg',car=>car.year],['mileage',car=>`${number(car.mileage)} ${T('kmUnit')}`],
@@ -67,5 +70,5 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
   if(event.target.closest?.('[data-compare-clear]')){selected.clear();render();}
   if(event.target.closest?.('[data-compare-open]'))compare();
  });
- return {passport,borderless,attachBorderless,garageCards,render,clearSelection:id=>{selected.delete(id)}};
+ return {passport,borderless,attachBorderless,garageCards,render,showComparison,clearSelection:id=>{selected.delete(id)}};
 };
