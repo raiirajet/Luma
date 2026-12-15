@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.9)
 
-Native Fotoauswahl mit Ersatz, Entfernung, Reihenfolge, Titelbild, Beschriftungserhalt, 90°-Drehung, mittigem 4:3-Zuschnitt, Auflösungshinweis und bestätigtem Foto-Uploadfortschritt. Begrenzte JPEG-Neukodierung mit EXIF-Ausrichtung ohne kopierte EXIF/GPS-Metadaten. Private temporäre Bearbeitungsdateien im vorhandenen Kamera-Cache; keine persistente Fotoentwurfsbibliothek. QA 49546895940 bestanden; aktueller Lauf 49547440780 ausstehend. [Bericht](../docs/LIMBA_3_PHOTO_MANAGEMENT.md).
+Native Fotoauswahl mit Ersatz, Entfernung, Reihenfolge, Titelbild, Beschriftungserhalt, 90°-Drehung, mittigem 4:3-Zuschnitt, Auflösungshinweis und bestätigtem Foto-Uploadfortschritt. Begrenzte JPEG-Neukodierung mit EXIF-Ausrichtung ohne kopierte EXIF/GPS-Metadaten. Private temporäre Bearbeitungsdateien im vorhandenen Kamera-Cache; keine persistente Fotoentwurfsbibliothek. Aktuelle Android-QA 49547440780 erfolgreich abgeschlossen. [Bericht](../docs/LIMBA_3_PHOTO_MANAGEMENT.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.8)
 
