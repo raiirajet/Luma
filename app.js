@@ -1107,15 +1107,20 @@ function openPreviewAuth(){
 
 let sellCatalogChooser=null;
 // Re-encode live uploads instead of forwarding source EXIF/GPS metadata.
-async function sanitizedListingPhoto(file){
+async function sanitizedListingPhoto(file,operation='none'){
  const bitmap=await createImageBitmap(file);
  try{
   if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error('Invalid image dimensions');
-  const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+  let sx=0,sy=0,sw=bitmap.width,sh=bitmap.height;
+  if(operation==='crop'){if(sw/sh>4/3){sw=Math.max(1,Math.floor(sh*4/3));sx=Math.floor((bitmap.width-sw)/2);}else{sh=Math.max(1,Math.floor(sw*3/4));sy=Math.floor((bitmap.height-sh)/2);}}
+  const scale=Math.min(1,1600/Math.max(sw,sh));
+  const width=Math.max(1,Math.round(sw*scale)),height=Math.max(1,Math.round(sh*scale));
   const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.width=operation==='rotate'?height:width;canvas.height=operation==='rotate'?width:height;
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Photo processing unavailable');
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(operation==='rotate'){ctx.translate(canvas.width,0);ctx.rotate(Math.PI/2);}
+  ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,width,height);
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('Photo encoding failed')),'image/jpeg',0.82));
   if(blob.type!=='image/jpeg'||blob.size<1||blob.size>=5*1024*1024)throw Error('Invalid processed photo');
   return blob;
@@ -1184,21 +1189,45 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
    const details=Object.fromEntries(selected.map((file,index)=>[index,captions.get(file)||{}]));
    photoFields.innerHTML=marketUI.photoFields(Math.min(selected.length,limit),{photoDetails:details},selected.map(file=>file.name));
    [...photoFields.querySelectorAll('.market-photo-slot')].forEach((row,index)=>{
-    const detail=captions.get(selected[index]);
+    const source=selected[index],detail=captions.get(source);
     if(detail){form.elements.namedItem('photoKind'+index).value=detail.kind;form.elements.namedItem('photoNote'+index).value=detail.note;}
+    if(index===0){const legend=row.querySelector('legend');legend.textContent+=' · '+L('photoCover');}
+    const picture=document.createElement('img');picture.className='photo-order-thumb';picture.width=144;picture.height=108;picture.alt=L('photoNumber')+' '+(index+1);
+    const quality=document.createElement('p');quality.className='helper';quality.setAttribute('role','status');
+    const url=URL.createObjectURL(source);picture.onload=()=>{if(picture.naturalWidth<640||picture.naturalHeight<480)quality.textContent=L('photoLowResolution');URL.revokeObjectURL(url);};picture.onerror=()=>{quality.textContent=L('photoProcessingFailed');URL.revokeObjectURL(url);};picture.src=url;row.append(picture,quality);
     const actions=document.createElement('div');actions.className='detail-actions';
     const action=(label,symbol,disabled,run)=>{
      const b=document.createElement('button');b.type='button';b.className='outline-btn';b.textContent=symbol;b.setAttribute('aria-label',label+' '+(index+1));b.disabled=disabled;
      b.addEventListener('click',run);actions.append(b);
     };
     const move=to=>{const next=[...selected];const [file]=next.splice(index,1);next.splice(to,0,file);apply(next);};
-    action(L('prevPhoto'),'↑',index===0,()=>move(index-1));
-    action(L('nextPhoto'),'↓',index===selected.length-1,()=>move(index+1));
+    action(L('photoMoveUp'),'↑',index===0,()=>move(index-1));
+    action(L('photoMoveDown'),'↓',index===selected.length-1,()=>move(index+1));
     action(L('removeCompanyPhoto'),L('removeCompanyPhoto'),false,()=>apply(selected.filter((_,i)=>i!==index)));
+    action(L('replacePhoto'),L('replacePhoto'),false,()=>chooseFiles(false,files=>{if(selected[index]===source&&files[0]){const next=[...selected];next[index]=files[0];apply(next);}}));
+    for(const [operation,key] of [['rotate','photoRotate'],['crop','photoCrop']])action(L(key),L(key),false,async()=>{
+     if(operation==='crop'&&!window.confirm(L(key)+'?'))return;
+     const controls=[...actions.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+     try{const blob=await sanitizedListingPhoto(source,operation);if(!row.isConnected||selected[index]!==source)return;
+      const edited=new File([blob],source.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+      snapshot();captions.set(edited,captions.get(source));const next=[...selected];next[index]=edited;apply(next);
+     }catch{if(row.isConnected){quality.textContent=L('photoProcessingFailed');controls.forEach((b,i)=>b.disabled=i===0&&index===0||i===1&&index===selected.length-1);}}
+    });
     row.append(actions);
    });
+   if(selected.length<limit){
+    const add=document.createElement('button');add.type='button';add.className='outline-btn';add.textContent=L('addListingPhoto');
+    add.addEventListener('click',()=>chooseFiles(true,files=>apply([...selected,...files])));photoFields.append(add);
+   }
+   const drop=document.createElement('p');drop.className='helper';drop.textContent=L('photoDrop');photoFields.append(drop);
+  }
+  function chooseFiles(multiple,onFiles){
+   const picker=document.createElement('input');picker.type='file';picker.accept=photos.accept;picker.multiple=multiple;
+   picker.addEventListener('change',()=>{if(form.isConnected)onFiles([...picker.files]);},{once:true});picker.click();
   }
   function apply(next){
+   if(!form.isConnected)return;
+   if(next.length>limit){form.querySelector('#sellNote').textContent=T('fileError');return;}
    snapshot();
    try{const transfer=new DataTransfer();next.forEach(file=>transfer.items.add(file));photos.files=transfer.files;}
    catch{form.querySelector('#sellNote').textContent=L('featureUnavailable');return;}
@@ -1208,6 +1237,9 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
   photos.addEventListener('change',()=>{
    snapshot();selected=Array.from(photos.files||[]);for(const file of captions.keys())if(!selected.includes(file))captions.delete(file);renderSelection();
   });
+  photoFields.addEventListener('dragover',event=>{if(event.dataTransfer?.types.includes('Files'))event.preventDefault();});
+  photoFields.addEventListener('drop',event=>{if(!event.dataTransfer?.files.length)return;event.preventDefault();apply([...selected,...event.dataTransfer.files]);});
+  renderSelection();
  }
  const fuel=form.elements.fuel;
  const report=$('marketBatteryFields');
