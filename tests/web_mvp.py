@@ -148,6 +148,15 @@ try:
    assert page.locator('#compareImportForm').count()==0
    assert page.locator('#modalContent .compare-table').count()==1
    page.locator('#modalClose').click()
+   quick=page.locator('#favoritesGrid [data-card-compare]')
+   assert quick.count()==2
+   quick.nth(0).click()
+   assert quick.nth(0).get_attribute('aria-pressed')=='true'
+   quick.nth(1).click()
+   page.locator('#modalContent .compare-table').wait_for()
+   assert 'Toyota' in page.locator('#modalContent').inner_text()
+   assert 'Audi' in page.locator('#modalContent').inner_text()
+   page.locator('#modalClose').click()
    page.evaluate('showView("mine")')
    page.locator('#mineGrid .my-car-item').first.locator('[data-status="sold"]').click()
    assert page.locator('#mineGrid .my-car-item').first.locator('[data-status="active"]').count()==1
