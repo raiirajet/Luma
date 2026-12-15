@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.5)
 
-Gemeinsame Fahrzeugkarten mit 236dp Galerie, Swipe/Pfeilen, Bildzähler, schwebendem Favoriten, Schnellvergleich, technischen Angaben und belegten Statusinformationen. Drive-Foto-Pfeile trennen Fotowechsel von Fahrzeuggesten; regelbasierte Fotoabrufe ohne permanenten Downloadtoken unverändert. Native QA 49524048633 mit neuen JUnit-Evidenztests bestanden; aktuelle QA 49524346312 und Geräteprüfung noch offen. [Bericht](../docs/LIMBA_3_VEHICLE_CARDS.md).
+Gemeinsame Fahrzeugkarten mit 236dp Galerie, Swipe/Pfeilen, Bildzähler, schwebendem Favoriten, Schnellvergleich, technischen Angaben und belegten Statusinformationen. Drive-Foto-Pfeile trennen Fotowechsel von Fahrzeuggesten; regelbasierte Fotoabrufe ohne permanenten Downloadtoken unverändert. Aktuelle Android-QA 49524346312 mit Kotlin-Kompilierung, JUnit-Tests, Lint und Release-Guards bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_VEHICLE_CARDS.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.4)
 
