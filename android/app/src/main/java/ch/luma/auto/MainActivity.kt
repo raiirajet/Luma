@@ -3143,7 +3143,7 @@ class MainActivity : Activity() {
                     dealerButton.visibility = View.VISIBLE
                     dealerButton.text = t("dealerStock")
                     backend.getDealerMedia(dealerUid) { media ->
-                        if (current()) dealerMediaImage(media.getOrNull()?.get("logo").orEmpty(),t("dealerLogo"))?.let { logo ->
+                        if (current() && sellerHeader.isAttachedToWindow) dealerMediaImage(media.getOrNull()?.get("logo").orEmpty(),t("dealerLogo"))?.let { logo ->
                             sellerHeader.removeView(avatar); sellerHeader.addView(logo,0,lp(56,56))
                         }
                     }
@@ -3211,6 +3211,7 @@ class MainActivity : Activity() {
     }
     private fun renderDetails() {
         if(activePreviewCar!=null){renderPreviewDetails();return}
+        if(!BuildConfig.DEBUG || backend.ready){navigate("home");return}
         val main=container();toolbar(main,"NISSAN GT-R",{navigate(backFromDetail)})
         val content=col()
         content.addView(image(280),lp(-1,280))
@@ -3330,9 +3331,11 @@ class MainActivity : Activity() {
     }
 
     private fun showPublicDealer(uid: String) {
+        val viewerUid = cloudUser?.uid
+        val from = screen
         backend.getDealerProfile(uid) { result ->
-            if (isDestroyed) return@getDealerProfile
-            val profile = result.getOrNull()?.takeIf { it.published }
+            if (isDestroyed || viewerUid != cloudUser?.uid || screen != from) return@getDealerProfile
+            val profile = result.getOrNull()?.takeIf { it.published && (viewerUid != uid || dealerApplication?.optString("status") == "approved") }
             if (profile == null) { toast(t("featureUnavailable")); return@getDealerProfile }
             val panel = col().apply { pad(this, 16, 12) }
             panel.addView(text(t("dealerApprovedByLimba"), 13f, orange, true))
@@ -3357,9 +3360,10 @@ class MainActivity : Activity() {
                             anyListings = true
                             listings.addView(btn("${vehicleDisplayName(car)} · ${euro(car.optInt("price"))}", false) {
                                 dialog.dismiss()
-                                backend.fetchListing(car.optString("id")) { fresh, _ ->
+                                backend.fetchServerListing(car.optString("id")) { fresh, _ ->
+                                    if (isDestroyed || viewerUid != cloudUser?.uid || screen != from) return@fetchServerListing
                                     if (fresh?.optString("status") != "active") toast(t("listingUnavailable"))
-                                    else if (screen == "details") { activePreviewCar = fresh; renderDetails() }
+                                    else if (screen == "details") { activePreviewCar = fresh; detailPhotoIndex = 0; renderDetails() }
                                     else openCard(fresh)
                                 }
                             })
