@@ -943,10 +943,10 @@ class MainActivity : Activity() {
     }
 
     private fun matchesMake(value: String): Boolean = make.isBlank() ||
-        normalizeCatalogName(canonicalBrand(value)).contains(normalizeCatalogName(canonicalBrand(make)))
+        smartTextMatch(canonicalBrand(make), canonicalBrand(value))
 
     private fun matchesModel(value: String): Boolean = model.isBlank() ||
-        normalizeCatalogName(value).contains(normalizeCatalogName(model))
+        smartTextMatch(model,value)
     private fun vehicleDisplayName(car: JSONObject): String =
         listOf(car.optString("make"),car.optString("model"),car.optString("modelExtension"))
             .filter { it.isNotBlank() }.joinToString(" ")
@@ -1331,7 +1331,12 @@ class MainActivity : Activity() {
             captureFields(); showSearchCountries()
         }.apply { setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END }
         compactSearchPair(form, t("priceTo"), priceField, t("filterCountry"), countryField)
-        val keywordField = editField(form, t("searchTerms"), keyword, t("keywordExample"))
+        val keywordLabel = label(t("searchTerms"))
+        form.addView(keywordLabel)
+        val suggestions = (recentSmartSearches() + cloudCars.map { vehicleDisplayName(it) }).filter { it.isNotBlank() }.distinct().take(150)
+        val keywordField = autoComplete(keyword, t("keywordExample"), suggestions) { }.apply { id = View.generateViewId() }
+        keywordLabel.labelFor = keywordField.id
+        form.addView(keywordField, lp(-1,-2))
         captureFields = {
             keyword = keywordField.text.toString().trim(); make = makeField.text.toString().trim()
             model = modelField.text.toString().trim(); maxPrice = priceField.text.toString().trim()
@@ -1339,6 +1344,7 @@ class MainActivity : Activity() {
         form.addView(space(9))
         form.addView(btn(t("showResults"), true) {
             captureFields()
+            rememberSmartSearch()
             applySearch()
         })
         form.addView(space(8))
@@ -1427,16 +1433,15 @@ class MainActivity : Activity() {
             if (searchViewport === viewport && !searchLoading) searchScrollY = y
         }
         navigation(main)
-        if (listingSearchEnabled) {
-            refreshServerSearch()
-        } else {
-            // Keep the existing local preview experience on configurations without the indexed search.
+        if (listingSearchEnabled) refreshServerSearch()
+        run {
+            // Debounced native live search; do not rebuild the form or dismiss the keyboard.
             val handler = Handler(Looper.getMainLooper())
             val applyLocal = Runnable {
                 if (searchViewport === viewport && screen == "home") {
                     captureFields()
                     persistSearchState()
-                    refreshResults()
+                    if (listingSearchEnabled) refreshServerSearch() else refreshResults()
                 }
             }
             for (field in listOf(keywordField, makeField, modelField, priceField)) {
@@ -1444,7 +1449,8 @@ class MainActivity : Activity() {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         handler.removeCallbacks(applyLocal)
-                        handler.postDelayed(applyLocal, 150)
+                        if (listingSearchEnabled) { resetSearchPage(); searchLoading = true; refreshResults() }
+                        handler.postDelayed(applyLocal, 300)
                     }
                     override fun afterTextChanged(s: Editable?) = Unit
                 })
@@ -1634,19 +1640,22 @@ class MainActivity : Activity() {
             resetSearchPage()
             searchKey = key
         } else if (!force || searchLoading) return
+        val requestedCursor = cursor?.takeIf { searchCursor == it }
         val generation = ++searchGeneration
         searchLoading = true
         searchFailure = false
         redrawSearchResults?.invoke()
-        backend.searchListings(filters, activeCountry.toSet(), sortOrder, radius, cursor) { result ->
+        backend.searchListings(filters, activeCountry.toSet(), sortOrder, radius, requestedCursor) { result ->
             if (generation != searchGeneration || isDestroyed) return@searchListings
             searchLoading = false
             listingsLoaded = true
             result.onSuccess { page ->
-                if (cursor == null) searchResults.clear()
-                val seen = searchResults.mapTo(mutableSetOf()) { it.optString("id") }
-                searchResults.addAll(page.items.filter { seen.add(it.optString("id")) })
+                if (requestedCursor == null) searchResults.clear()
+                val seen = searchResults.associateBy { it.optString("id") }.toMutableMap()
+                page.items.filter { it.optString("id").isNotBlank() && it.optString("category") == "vehicles" && it.optString("status") == "active" }.forEach { seen[it.optString("id")] = it }
+                searchResults.clear(); searchResults.addAll(seen.values)
                 searchCursor = page.nextCursor
+                if (requestedCursor != null && requestedCursor == page.nextCursor) { searchCursor = null; searchFailure = true }
                 if (advanceSwipeAfterPage && screen == "swipe" && swipeIndex + 1 < swipeCandidates().size) swipeIndex++
             }.onFailure { searchFailure = true }
             advanceSwipeAfterPage = false
@@ -1748,8 +1757,9 @@ class MainActivity : Activity() {
         if (activeCountry.isNotEmpty() && country !in activeCountry) return false
         if (keyword.isNotBlank()) {
             val searchableText = listOf("title", "make", "model", "modelExtension", "city", "description",
-                "serviceHistory", "modificationNotes").joinToString(" ") { x.optString(it) }.lowercase(Locale.ROOT)
-            if (!searchableText.contains(keyword.trim().lowercase(Locale.ROOT))) return false
+                "serviceHistory", "modificationNotes", "engineName", "fuel", "transmission", "body").joinToString(" ") { x.optString(it) }
+            val identity = listOf("title","make","model","modelExtension","engineName").joinToString(" ") { x.optString(it) }
+            if (!smartTextMatch(keyword,searchableText,identity)) return false
         }
         if (!matchesMake(x.optString("make")) || !matchesModel(x.optString("model"))) return false
         if (maxPrice.toIntOrNull()?.let { x.optInt("price") > it } == true) return false
@@ -1760,8 +1770,7 @@ class MainActivity : Activity() {
         if (minPrice.toIntOrNull()?.let { x.optInt("price") < it } == true) return false
         if (minPower.toIntOrNull()?.let { x.optInt("power") < it } == true) return false
         if (maxPower.toIntOrNull()?.let { x.optInt("power") > it } == true) return false
-        if (engineQuery.isNotBlank() && !x.optString("engineName").lowercase(Locale.ROOT)
-                .contains(engineQuery.trim().lowercase(Locale.ROOT))) return false
+        if (engineQuery.isNotBlank() && !smartTextMatch(engineQuery,x.optString("engineName"))) return false
         if ((minCapacity.isNotBlank() || maxCapacity.isNotBlank()) && x.optInt("engineCapacity") == 0) return false
         if (minCapacity.toIntOrNull()?.let { x.optInt("engineCapacity") < it } == true) return false
         if (maxCapacity.toIntOrNull()?.let { x.optInt("engineCapacity") > it } == true) return false
@@ -1992,7 +2001,9 @@ class MainActivity : Activity() {
         val priceStart=editField(panel,t("priceFrom"),minPrice,"€",true)
         val hpStart=editField(panel,t("powerFrom"),minPower,t("minHp"),true)
         val hpEnd=editField(panel,t("powerTo"),maxPower,t("maxHp"),true)
-        val motor=editField(panel,t("engineTerm"),engineQuery,t("engineInfo"))
+        val motorLabel=label(t("engineTerm"));panel.addView(motorLabel)
+        val motor=autoComplete(engineQuery,t("engineInfo"),(listOf("TDI","TSI","TFSI","dCi","HDi","V6","V8","V12","eHybrid")+cloudCars.map { it.optString("engineName") }).filter { it.isNotBlank() }.distinct().take(150)){}.apply { id=View.generateViewId() }
+        motorLabel.labelFor=motor.id;panel.addView(motor,lp(-1,-2))
         val capacityStart=editField(panel,t("capacityFrom"),minCapacity,"cm³",true)
         val capacityEnd=editField(panel,t("capacityTo"),maxCapacity,"cm³",true)
         panel.addView(space(9))
@@ -2060,6 +2071,9 @@ class MainActivity : Activity() {
         }
 
     private fun searchPreferenceKey(uid: String?) = "listingSearch:${uid ?: "guest"}"
+    private fun smartHistoryKey() = "smartSearchHistory:" + (cloudUser?.uid ?: previewUser.takeIf { it.isNotBlank() }?.let { "preview:$it" } ?: "guest")
+    private fun recentSmartSearches(): List<String> = runCatching { jsonStrings(JSONArray(prefs.getString(smartHistoryKey(), "[]"))) }.getOrDefault(emptyList())
+    private fun rememberSmartSearch() { if (keyword.isNotBlank()) prefs.edit().putString(smartHistoryKey(),JSONArray(smartSearchHistory(recentSmartSearches(),keyword)).toString()).apply() }
 
     private fun persistSearchState() {
         val snapshot = currentSearch().put("sort", sortOrder)
