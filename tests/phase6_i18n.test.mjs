@@ -32,3 +32,6 @@ for(const locale of Object.keys(native)) for(const key of ['detailOverview','det
 for(const locale of Object.keys(native)) for(const key of ['profileDashboard','prefAccount','prefDesign','prefLanguage','prefCountries','prefCurrency','prefNotifications','prefPrivacy','prefSecurity','prefDealers','prefAdministration','prefHelp','prefApp','prefChangelog','profileLoaded','profileGuest','profileDetails','profileDevVersion']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 
 for(const locale of Object.keys(native))for(const key of [...Array.from({length:10},(_,i)=>'wizardStep'+(i+1)),'wizardRequired','wizardContact','wizardConfirm','wizardPublished']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native))for(const key of ['photoCover','photoMoveUp','photoMoveDown','photoRotate','photoCrop','photoLowResolution','photoProcessingFailed','photoDrop']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS photo labels x 14 locales');
