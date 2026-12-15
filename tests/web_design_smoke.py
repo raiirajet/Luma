@@ -47,6 +47,22 @@ with sync_playwright() as p:
         page.keyboard.press('Escape')
         assert not page.locator('#modal').is_visible()
         assert not page.evaluate("document.querySelector('main').inert")
+        if width <= 760:
+            nav=page.locator('.mobile-nav')
+            assert nav.locator('button').count()==5
+            assert nav.locator('button').nth(2).get_attribute('id')=='navSell'
+            page.locator('#navSearch').click()
+            assert page.locator('#navSearch').get_attribute('aria-current')=='page'
+            assert page.locator('.mobile-nav [data-view="home"]').get_attribute('aria-current') is None
+            assert page.locator('#keyword').is_visible()
+            page.locator('.mobile-nav [data-view="account"]').click()
+            assert page.locator('#accountView').is_visible()
+            assert page.locator('#accountView [data-view="performance"]').is_visible()
+            assert page.locator('#accountView [data-view="swipe"]').is_visible()
+            page.locator('.mobile-nav [data-view="home"]').click()
+            assert page.locator('#homeView').is_visible()
+            assert page.locator('#navChatCount').is_hidden()
+            assert page.locator('#headerNotificationCount').is_hidden()
         for language in ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']:
             page.evaluate('(lang)=>{state.locale=lang;applyTranslations();}',language)
             assert page.locator('html').get_attribute('lang')==language
