@@ -555,6 +555,18 @@ class LimbaFirebase(private val activity: Activity) {
         }, done)
     }
 
+    fun removeSavedSearch(item:JSONObject,done:(String?)->Unit) {
+        val searches=accountCollection("data")?.document("searches")?:return done("Sign in required")
+        val key=savedSearchKey(toFirestoreMap(item))
+        finish(searches.firestore.runTransaction{transaction->
+            val snapshot=transaction.get(searches)
+            val existing=(snapshot.get("items") as? List<*>).orEmpty().filterIsInstance<Map<*,*>>()
+            val remaining=existing.filterNot{savedSearchKey(it)==key}
+            if(remaining!=existing)transaction.set(searches,mapOf("items" to remaining))
+            Unit
+        },done)
+    }
+
     fun listPriceHistory(listingId: String, done: (List<JSONObject>, String?) -> Unit) {
         val service = db ?: return done(emptyList(), "Firestore unavailable")
         if (!isDocumentId(listingId)) return done(emptyList(), "Listing unavailable")
