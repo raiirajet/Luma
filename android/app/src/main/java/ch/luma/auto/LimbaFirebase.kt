@@ -209,6 +209,7 @@ class LimbaFirebase(private val activity: Activity) {
     var aiEnabled = false
     var aiModelEnabled = false
     var aiTextEnabled = false
+    var driveEnabled = false
         private set
 
     fun getSearchEnabled(onResult: (Boolean) -> Unit) {
@@ -221,6 +222,7 @@ class LimbaFirebase(private val activity: Activity) {
             aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
             aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
             aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
+            driveEnabled = task.isSuccessful && task.result.getBoolean("limbaDriveRecommendationsEnabled") == true
             searchEndpoint = if (elastic) "searchListings" else "searchListingsFirestore"
             onResult(elastic || firestore)
         }

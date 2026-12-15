@@ -367,6 +367,11 @@ class MainActivity : Activity() {
     private val openNotificationsExtra = "ch.luma.auto.OPEN_NOTIFICATIONS"
     private var activePreviewCar: JSONObject? = null
     private var swipeIndex = 0
+    private var driveOrder=emptyList<String>()
+    private var driveCurrentId:String?=null
+    private var driveContext=""
+    private var driveRows=emptyMap<String,DriveRank>()
+    private val driveUndo=mutableListOf<Pair<String,List<DriveEvent>>>()
     private var drivePhotoId: String? = null
     private var drivePhotoIndex = 0
     private var advanceSwipeAfterPage = false
@@ -485,7 +490,7 @@ class MainActivity : Activity() {
                     cloudStars.clear()
                     compareVehicleIds.clear()
                     quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); comparisonDialog = null; aiDialog?.dismiss(); aiDialog = null
-                    drivePhotoId = null; drivePhotoIndex = 0
+                    drivePhotoId = null; drivePhotoIndex = 0; resetDriveSession()
                     if (formerUid != null) {
                         screenRegistration?.remove(); screenRegistration = null
                         activePreviewCar = null
@@ -1673,6 +1678,7 @@ class MainActivity : Activity() {
     }
 
     private fun resetSearchPage() {
+        resetDriveSession()
         searchGeneration++
         advanceSwipeAfterPage = false
         searchLoading = false
@@ -1709,7 +1715,9 @@ class MainActivity : Activity() {
                 searchResults.clear(); searchResults.addAll(seen.values)
                 searchCursor = page.nextCursor
                 if (page.nextCursor?.let { !seenSearchCursors.add(it) } == true) { searchCursor = null; searchFailure = true }
-                if (advanceSwipeAfterPage && screen == "swipe" && swipeIndex + 1 < swipeCandidates().size) swipeIndex++
+                if (advanceSwipeAfterPage && screen == "swipe") {
+                    val all=swipeCandidates();if(swipeIndex+1<all.size){if(backend.driveEnabled)all.getOrNull(swipeIndex)?.let{driveUndo.add(it.optString("id") to currentDrivePrefs().history);if(driveUndo.size>20)driveUndo.removeAt(0);recordDrive(it,"skip")};swipeIndex++;driveCurrentId=all[swipeIndex]?.optString("id")}
+                }
             }.onFailure { searchFailure = true }
             advanceSwipeAfterPage = false
             if (screen == "home") {
@@ -2249,6 +2257,7 @@ class MainActivity : Activity() {
         backFromDetail = from
         detailPhotoIndex = 0
         val car = activePreviewCar
+        recordDrive(car,if(from=="swipe")"interest" else "view")
         if (dashboardPersonal() && car?.optString("status") == "active") {
             val id = car.optString("id")
             if (id.isNotBlank() && !id.startsWith("demo-") && !car.optBoolean("isPreview") && !car.optBoolean("isDemo")) {
@@ -3224,6 +3233,7 @@ class MainActivity : Activity() {
                     text=t("homePersonalize");setTextColor(ink);isChecked=dashboardPersonal();minimumHeight=px(48)
                     setOnCheckedChangeListener{_,checked->if(cloudUser?.uid==uid){prefs.edit().putBoolean("homePersonal:$uid",checked).apply();if(!checked)dashboardRecent.clear()}}
                 })
+                if(backend.driveEnabled)panel.addView(btn(t("driveSettings"),false){showDriveSettings()})
                 panel.addView(btn(t("privacyTitle"),false){if(cloudUser?.uid==uid)showPrivacyAccount()})
             }
             panel.addView(btn(t("privacyInfo"),false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
@@ -3363,6 +3373,7 @@ class MainActivity : Activity() {
                 }
             })
         } else if (cloudUser != null) content.addView(btn(t("homeEnable"), false) { navigate("settings") })
+        if(backend.driveEnabled&&cloudUser!=null){val ranked=rankDrive(real).filter{it.reasons.isNotEmpty()&&!it.seen}.take(6);if(ranked.isNotEmpty()){content.addView(text(t("driveSample"),12f,muted));val byId=real.associateBy{it.optString("id")};ranked.forEach{r->byId[r.car.id]?.let{car->content.addView(text(r.reasons.joinToString(" · "){t(it)},12f,muted));addVehicleCards(content,listOf(car))}}}}
         if (newest.isNotEmpty()) content.addView(text(t("homeAvailable"), 12f, muted))
         cars(t("homeNew"), newest)
         if (newest.isEmpty()) {
@@ -3550,14 +3561,90 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun driveCar(car:JSONObject)=DriveCar(car.optString("id"),car.optString("make"),car.optString("model"),car.optString("body"),car.optString("fuel"),car.optString("country"),car.optString("status")=="active"&&car.optString("category")=="vehicles"&&!car.optBoolean("isDemo")&&!car.optBoolean("isPreview"))
+    private fun readDrivePrefs(uid:String?=cloudUser?.uid):DrivePrefs{
+        if(uid==null)return DrivePrefs()
+        return runCatching{
+            val raw=JSONObject(prefs.getString("drivePreferences:$uid","{}")?:"{}")
+            val a=raw.optJSONArray("history")?:JSONArray()
+            val rows=(0 until minOf(a.length(),100)).mapNotNull{i->a.optJSONObject(i)?.let{DriveEvent(it.optString("id"),it.optString("kind"),it.optLong("at",-1))}}
+            normalizeDrivePrefs(DrivePrefs(raw.optBoolean("favorites"),raw.optBoolean("searches"),raw.optBoolean("swipes"),rows),System.currentTimeMillis())
+        }.getOrDefault(DrivePrefs())
+    }
+    private fun drivePrefsJson(p:DrivePrefs)=JSONObject().put("favorites",p.favorites).put("searches",p.searches).put("swipes",p.swipes).put("history",JSONArray().apply{p.history.forEach{put(JSONObject().put("id",it.id).put("kind",it.kind).put("at",it.at))}})
+    private fun writeDrivePrefs(uid:String,p:DrivePrefs):Boolean{
+        if(cloudUser?.uid!=uid)return false
+        return prefs.edit().putString("drivePreferences:$uid",drivePrefsJson(normalizeDrivePrefs(p,System.currentTimeMillis())).toString()).commit()
+    }
+    private fun currentDrivePrefs()=if(backend.driveEnabled)readDrivePrefs()else DrivePrefs()
+    private fun resetDriveSession(){driveOrder=emptyList();driveUndo.clear();driveCurrentId=null;driveContext="";swipeIndex=0;advanceSwipeAfterPage=false}
+    private fun recordDrive(car:JSONObject?,kind:String){
+        val uid=cloudUser?.uid?:return
+        if(!backend.driveEnabled||car==null)return
+        val p=readDrivePrefs(uid)
+        if(p.swipes)writeDrivePrefs(uid,driveRecord(p,driveCar(car),kind,System.currentTimeMillis()))
+    }
+    private fun rankDrive(cars:List<JSONObject>):List<DriveRank>{
+        val search=cloudSearches.mapNotNull{s->s.optJSONObject("filters")?.let{DriveSearch(it.optString("make"),it.optString("body"),it.optString("fuel"),jsonStrings(s.optJSONArray("countries")).toSet())}}
+        return driveRank(cars.map(::driveCar),currentDrivePrefs(),cloudStars,search,(favoriteCars.values+cars).map(::driveCar),System.currentTimeMillis())
+    }
+    private fun showDriveSettings(){
+        val uid=cloudUser?.uid?:return
+        if(!backend.driveEnabled)return
+        val content=col().apply{pad(this,16,12)}
+        content.addView(text(t("driveConsent"),14f,ink,true))
+        content.addView(text(t("driveHistory"),13f,muted));content.addView(text(t("driveNoPaid"),13f,muted))
+        val p=readDrivePrefs(uid)
+        val checks=listOf(CheckBox(this).apply{text=t("driveFavorites");isChecked=p.favorites},CheckBox(this).apply{text=t("driveSearches");isChecked=p.searches},CheckBox(this).apply{text=t("driveSwipes");isChecked=p.swipes})
+        var updating=false
+        checks.forEach{box->box.setTextColor(ink);content.addView(box);box.setOnCheckedChangeListener{_,_->if(!updating&&cloudUser?.uid==uid&&backend.driveEnabled){
+            val next=readDrivePrefs(uid).copy(favorites=checks[0].isChecked,searches=checks[1].isChecked,swipes=checks[2].isChecked)
+            if(!writeDrivePrefs(uid,next)){toast(t("featureUnavailable"));updating=true;val old=readDrivePrefs(uid);checks[0].isChecked=old.favorites;checks[1].isChecked=old.searches;checks[2].isChecked=old.swipes;updating=false}
+            resetDriveSession();render()
+        }}}
+        content.addView(btn(t("driveReset"),false){if(cloudUser?.uid==uid&&backend.driveEnabled){
+            if(writeDrivePrefs(uid,DrivePrefs())){updating=true;checks.forEach{it.isChecked=false};updating=false;resetDriveSession();render();toast(t("driveResetDone"))}else toast(t("featureUnavailable"))
+        }})
+        dialogBuilder().setTitle(t("driveSettings")).setView(ScrollView(this).apply{addView(content)}).setPositiveButton(android.R.string.ok,null).show()
+    }
+    private fun moveDrive(all:List<JSONObject?>,target:Int,kind:String){
+        if(target !in all.indices||target==swipeIndex)return
+        if(backend.driveEnabled){all.getOrNull(swipeIndex)?.let{driveUndo.add(it.optString("id") to currentDrivePrefs().history);if(driveUndo.size>20)driveUndo.removeAt(0);recordDrive(it,kind)}}
+        driveCurrentId=all[target]?.optString("id");swipeIndex=target;renderSwipe()
+    }
+    private fun undoDrive(){
+        if(!backend.driveEnabled)return
+        val all=swipeCandidates()
+        while(driveUndo.isNotEmpty()){
+            val last=driveUndo.removeAt(driveUndo.lastIndex);val index=all.indexOfFirst{it?.optString("id")==last.first}
+            if(index<0)continue
+            val uid=cloudUser?.uid;val p=currentDrivePrefs()
+            if(uid!=null&&p.swipes)writeDrivePrefs(uid,p.copy(history=last.second))
+            advanceSwipeAfterPage=false;driveCurrentId=last.first;swipeIndex=index;renderSwipe();return
+        }
+        renderSwipe()
+    }
+    private fun similarDrive(all:List<JSONObject?>,current:JSONObject?){
+        val target=if(backend.driveEnabled&&current!=null)all.indices.filter{it!=swipeIndex&&all[it]!=null&&driveSimilarity(driveCar(current),driveCar(all[it]!!))>=3}.sortedWith(compareBy<Int>{driveRows[all[it]?.optString("id")]?.seen==true}.thenByDescending{driveSimilarity(driveCar(current),driveCar(all[it]!!))}).firstOrNull()
+            else all.indices.firstOrNull{it!=swipeIndex&&all[it]?.optString("make")== (current?.optString("make")?:"Nissan")}
+        if(target!=null){if(backend.driveEnabled)toast(t("driveSimilarReason"));moveDrive(all,target,"interest")}else toast(t("noSimilar"))
+    }
     private fun swipeCandidates(): List<JSONObject?> {
+        if(backend.driveEnabled&&previewUser.isBlank()){
+            val pool=visibleCloudCars();val p=currentDrivePrefs();val context=listOf(cloudUser?.uid,searchKey,p.favorites,p.searches,p.swipes).joinToString("|")
+            if(context!=driveContext){resetDriveSession();driveContext=context}
+            val ranked=rankDrive(pool);driveRows=ranked.associateBy{it.car.id};driveOrder=driveDeck(driveOrder,ranked.map{it.car.id})
+            val byId=pool.associateBy{it.optString("id")};return driveOrder.mapNotNull(byId::get)
+        }
+        driveRows=emptyMap()
         val cars=(visibleCloudCars() + previewCars.filter { matchesPreview(it) })
             .map { it as JSONObject? }.toMutableList()
         if (listingAvailable()) cars.add(null) // null identifies the built-in Nissan GT-R sample
         return cars
     }
     private fun nextSwipeVehicle() {
-        if (swipeIndex + 1 < swipeCandidates().size) { swipeIndex++; renderSwipe() }
+        val all=swipeCandidates()
+        if (swipeIndex + 1 < all.size) { moveDrive(all,swipeIndex+1,"skip") }
         else if (searchLoading) toast(t("loading"))
         else if (searchFailure) { resetSearchPage(); refreshServerSearch(true) }
         else if (searchCursor != null) { advanceSwipeAfterPage = true; refreshServerSearch(true, searchCursor) }
@@ -3576,8 +3663,9 @@ class MainActivity : Activity() {
             root.addView(empty,fp())
             return
         }
+        if(backend.driveEnabled&&driveCurrentId!=null){val index=all.indexOfFirst{it?.optString("id")==driveCurrentId};if(index>=0)swipeIndex=index}
         swipeIndex=swipeIndex.coerceIn(0,all.size-1)
-        val current=all[swipeIndex]
+        val current=all[swipeIndex];driveCurrentId=current?.optString("id")
         val photos = current?.let { listingPhotos(it).map { photo -> photo.second }.distinct().take(6) }.orEmpty()
         val currentId = current?.optString("id")
         if (drivePhotoId != currentId) { drivePhotoId = currentId; drivePhotoIndex = 0 }
@@ -3609,8 +3697,7 @@ class MainActivity : Activity() {
                             if(dx<0){nextSwipeVehicle()}else details()
                         }else{
                             if(dy<0)details() else {
-                                val target=all.indices.firstOrNull { it!=swipeIndex && all[it]?.optString("make")==(current?.optString("make")?:"Nissan") }
-                                if(target!=null){swipeIndex=target;renderSwipe()}else toast(t("noSimilar"))
+                                similarDrive(all,current)
                             }
                         }
                         return true
@@ -3672,10 +3759,13 @@ class MainActivity : Activity() {
             details()
         }.apply {background=c(0xff255977.toInt(),29)},lp(52,52));buttons.addView(spaceHorizontal(9))
         buttons.addView(btn("⚡",false) {
-            val target=all.indices.firstOrNull { it!=swipeIndex && all[it]?.optString("make")==(current?.optString("make")?:"Nissan") }
-            if(target!=null){swipeIndex=target;renderSwipe()}else toast(t("noSimilar"))
+            similarDrive(all,current)
         }.apply {background=c(0xffa16d21.toInt(),29);setTextColor(paper);textSize=22f;contentDescription=t("swipeSimilar")},lp(52,52))
         overlay.addView(buttons)
+        if(backend.driveEnabled){
+            val rec=current?.optString("id")?.let{driveRows[it]};if(rec!=null)overlay.addView(text((if(rec.seen)t("driveSeen")+" · " else "")+(if(rec.reasons.isEmpty())t("driveReasonNeutral")else rec.reasons.joinToString(" · "){t(it)}),12f,muted))
+            val controls=row();controls.addView(btn(t("driveUndo"),false){undoDrive()}.apply{isEnabled=driveUndo.isNotEmpty()},LinearLayout.LayoutParams(0,-2,1f));if(cloudUser!=null)controls.addView(btn(t("driveSettings"),false){showDriveSettings()},LinearLayout.LayoutParams(0,-2,1f));overlay.addView(controls)
+        }
         if (current != null && live && current.optString("status") == "active" && backend.ready)
             overlay.addView(btn(t("compare"), false) { quickCompare(current) }.apply { isSelected = current.optString("id") in quickCompareIds; if (isSelected) background = c(selectedSurface, 16, orange) })
         full.addView(overlay,fp(-1,-2,Gravity.BOTTOM).apply { setMargins(px(12), 0, px(12), px(12)) })
@@ -4264,7 +4354,7 @@ class MainActivity : Activity() {
         privacyExportUid = uid
         val current = { !isDestroyed && !isFinishing && privacyExportGeneration == generation && cloudUser?.uid == uid && backend.auth?.currentUser?.uid == uid }
         toast(permissionText("Datenexport wird erstellt …", "Preparing data export …"))
-        LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }, savedComparisonIds()) result@{ result ->
+        LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }, savedComparisonIds(), drivePrefsJson(readDrivePrefs(uid))) result@{ result ->
             if (!current()) return@result
             privacyExportBusy = false
             val bytes = result.getOrNull()
@@ -4296,7 +4386,7 @@ class MainActivity : Activity() {
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
                 if (isFinishing || isDestroyed || cloudUser?.uid != uid) return@privacyDeletionStatus
-                if (submit && status in setOf("pending","in_review","approved","processing","completed")) prefs.edit().remove("comparison:$uid").apply()
+                if (submit && status in setOf("pending","in_review","approved","processing","completed")) {prefs.edit().remove("comparison:$uid").remove("drivePreferences:$uid").apply();resetDriveSession()}
                 val label = when (status) {
                     "pending" -> permissionText("Eingegangen", "Submitted")
                     "in_review" -> permissionText("In Bearbeitung", "Under review")

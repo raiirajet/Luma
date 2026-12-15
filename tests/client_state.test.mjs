@@ -115,6 +115,7 @@ for(const filters of [{priceFrom:'2000',priceTo:'1000'},{yearFrom:'1949'},{power
 console.log('PASS filter count, truthful partial totals and invalid ranges');
 
 const {normalizeDrivePrefs,driveRecord,driveRank,driveDeck,driveSimilarity}=await import('../limba-client-state.js');
+{
 const now=1700000000000;
 const car=(id,make,body='suv',fuel='diesel')=>({id,make,body,fuel,category:'vehicles',status:'active'});
 const pool=[car('a','BMW'),car('b','Audi'),car('c','BMW'),car('d','Ford','wagon'),{...car('x','BMW'),status:'sold'},car('demo-x','BMW')];
@@ -131,3 +132,5 @@ assert.equal(normalizeDrivePrefs({swipes:true,history:[{id:'a',kind:'view',at:no
 assert.equal(driveRecord(p,pool[1],'view',now).history.find(x=>x.id==='b').kind,'interest');
 assert.equal(driveRecord(p,pool[3],'skip',now).history[0].id,'d');
 console.log('PASS Drive opt-in, active-listing eligibility, reason attribution, expiry, deck and signals');
+
+}
