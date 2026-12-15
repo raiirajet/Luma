@@ -14,4 +14,12 @@ class LimbaWizardTest {
         assertTrue(wizardValidInteger(" 100 ",1,2000))
         for(value in listOf("","1.5","1e3","-1","2001","999999999999999999")) assertFalse(wizardValidInteger(value,1,2000))
     }
+    @Test fun photoCenterCropKeepsCoordinatesAndBounds() {
+        assertEquals(PhotoCropBounds(0,0,800,600), listingPhotoCropBounds(800,600))
+        assertEquals(PhotoCropBounds(0,175,600,450), listingPhotoCropBounds(600,800))
+        assertEquals(PhotoCropBounds(300,0,800,600), listingPhotoCropBounds(1400,600))
+        assertEquals(PhotoCropBounds(0,0,1,1), listingPhotoCropBounds(1,1))
+        assertThrows(IllegalArgumentException::class.java) { listingPhotoCropBounds(0,600) }
+        assertThrows(IllegalArgumentException::class.java) { listingPhotoCropBounds(1601,600) }
+    }
 }
