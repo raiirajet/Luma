@@ -1,3 +1,9 @@
+## Limba 3.0 – Phase 1.6 (Entwicklung)
+
+- Strukturierte Fahrzeugdetailansichten für Android/Web/PWA mit Galerie, tatsächlichen Eckdaten, technischen Angaben, Zustand/Historie, Vehicle Pass, Batteriebericht, Preisverlauf, Verkäuferprofil, Händlerbestand und Borderless.
+- Floating-Aktionen mit vorhandenen Nachricht-/Favoriten-/Vergleichsfunktionen; fehlende Werte und nicht implementierte Aktionen werden nicht erfunden. Händlerlogo nur bei vorhandener Freigabe; bestehende Sicherheitsregeln erhalten. 14 Sprachen.
+- Neue Node-/JUnit-/Browser-Regressionen; erste Android-QA erfolgreich; aktuelle CI und Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1.5 (Entwicklung)
 
 - Fahrzeugkarten 2.0: grössere Bilder, Foto-Wisch-/Pfeilnavigation, Bildposition, schwebender Favorit, Schnellvergleich, zusätzliche tatsächliche technische Daten und Händlerstatusprüfung auf Abruf.
