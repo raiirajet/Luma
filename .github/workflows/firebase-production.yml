@@ -14,6 +14,17 @@ on:
           - deploy-search
           - deploy-web
           - lock-storage
+      web_release:
+        description: Source to publish when the operation is deploy-web
+        type: choice
+        required: true
+        default: '2.0.2'
+        options:
+          - '2.0.2'
+          - main
+
+env:
+  LIMBA_WEB_202_REVISION: '2321fc8f57f5f8fd42d79f3ad5e97fa2a7030e48'
 
 permissions:
   contents: read
@@ -30,6 +41,8 @@ jobs:
   validate-web:
     if: github.ref == 'refs/heads/main' && inputs.operation == 'deploy-web'
     uses: ./.github/workflows/web-qa.yml
+    with:
+      checkout_ref: ${{ inputs.web_release == '2.0.2' && '2321fc8f57f5f8fd42d79f3ad5e97fa2a7030e48' || github.sha }}
 
   production:
     if: >-
@@ -48,6 +61,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.operation == 'deploy-web' && inputs.web_release == '2.0.2' && env.LIMBA_WEB_202_REVISION || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -135,7 +149,6 @@ jobs:
           node functions/ops/marketplace.cjs require-mode
           npx -y firebase-tools@15.37.0 deploy --project limba-auto --non-interactive --only storage
           python3 scripts/compare_firebase_rules.py --service storage
-          node functions/ops/marketplace.cjs enable-legacy-cleanup
 
       - name: Stage and deploy the production website
         if: inputs.operation == 'deploy-web'

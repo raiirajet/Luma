@@ -4,6 +4,7 @@
 
 ## 2.0.2 – Build 27 (Entwicklung, nicht freigegeben)
 
+- Drei zusätzliche Firestore-Indizes für die Serversuche angelegt. Im manuellen Hosting-Workflow lässt sich der unveränderliche Web-Stand 2.0.2 auswählen. Die Storage-Sperre ist von der Altdateibereinigung getrennt.
 - GitHub-CI: alle drei QA-Workflows auf Code-Commit `327b5be` bestanden ([Android](https://github.com/raiirajet/Luma/actions/runs/49370209092), [Web](https://github.com/raiirajet/Luma/actions/runs/49370209251), [Firebase](https://github.com/raiirajet/Luma/actions/runs/49370209044)). Keine APK, kein Deploy, kein UI-Redesign.
 - Node-22-Konflikt durch npm-generierten und SHA256-verifizierten Lockfile mit Database Compat 2.1.7/Database 1.1.5 behoben; strikte Installation und 23/23 Backendtests mit echten Emulatoren, ohne übersprungene Tests.
 - Offiziellen Gradle-8.9-Wrapper aus erfolgreichem GitHub-QA-Lauf eingecheckt; Prüfsummenprüfung und `./gradlew` für Kotlin-Kompilierung, Unit-Tests und Lint ohne APK.

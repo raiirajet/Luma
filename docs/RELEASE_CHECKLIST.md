@@ -5,6 +5,8 @@
 
 # Limba Auto 2.0.2 / Build 27 — Abnahmecheckliste Phase 1–6
 
+**Firebase-Rollout:** Die drei zusätzlichen [Suchindizes wurden angelegt](FIREBASE_ROLLOUT_202.md). Die geschützte GitHub-Umgebung, die OIDC-Ausführung, der Backend-Rollout und die Web-Live-Freigabe sind getrennte Abnahmeschritte.
+
 **Freigabe: NICHT ERTEILT.** Stand 14.12.2026. Ein Häkchen bedeutet nur, dass die konkret genannte lokale oder GitHub-CI-Prüfung erfolgreich war. Implementiert oder simuliert ist kein Ersatz für produktionsnahe Abnahme. Vor einem öffentlichen Release sind insbesondere die P0-Blocker zu schliessen. Alle früheren Prüfberichte bleiben Bestandteil des Archivs. Details dieses Stabilisierungslaufs: [RELEASE_STABILIZATION.md](RELEASE_STABILIZATION.md).
 
 **GitHub-CI-Stabilisierung (14.12.2026) – aktueller Prüfstand: Code-Commit `327b5be`**
