@@ -1337,6 +1337,9 @@ class MainActivity : Activity() {
         val keywordField = autoComplete(keyword, t("keywordExample"), suggestions) { }.apply { id = View.generateViewId() }
         keywordLabel.labelFor = keywordField.id
         form.addView(keywordField, lp(-1,-2))
+        if (recentSmartSearches().isNotEmpty()) form.addView(btn(t("clearSearchHistory"),false) {
+            prefs.edit().remove(smartHistoryKey()).apply(); captureFields(); applySearch()
+        })
         captureFields = {
             keyword = keywordField.text.toString().trim(); make = makeField.text.toString().trim()
             model = modelField.text.toString().trim(); maxPrice = priceField.text.toString().trim()
