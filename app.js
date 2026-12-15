@@ -1106,6 +1106,21 @@ function openPreviewAuth(){
 }
 
 let sellCatalogChooser=null;
+// Re-encode live uploads instead of forwarding source EXIF/GPS metadata.
+async function sanitizedListingPhoto(file){
+ const bitmap=await createImageBitmap(file);
+ try{
+  if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error('Invalid image dimensions');
+  const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Photo processing unavailable');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('Photo encoding failed')),'image/jpeg',0.82));
+  if(blob.type!=='image/jpeg'||blob.size<1||blob.size>=5*1024*1024)throw Error('Invalid processed photo');
+  return blob;
+ }finally{bitmap.close();}
+}
 async function openPhotoReplacement(id){
  const uid=state.user?.uid;
  try {
@@ -1117,7 +1132,7 @@ async function openPhotoReplacement(id){
   const current=()=>state.user?.uid===uid&&form.isConnected;
   function sync(){const op=opInput.value;slotInput.disabled=op==='add';fileInput.disabled=op==='remove';fileInput.required=op!=='remove';thumb.hidden=op==='add';if(op!=='add')thumb.src=safeURL(expected[Number(slotInput.value)]);}
   slotInput.addEventListener('change',sync);opInput.addEventListener('change',sync);
-  form.addEventListener('submit',async event=>{event.preventDefault();if(!current()||button.disabled)return;const operation=opInput.value,slot=operation==='add'?expected.length:Number(slotInput.value),file=fileInput.files[0];if(operation==='remove'&&!window.confirm(L('confirmPhotoRemoval')))return;if(operation!=='remove'&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}button.disabled=true;slotInput.disabled=true;opInput.disabled=true;fileInput.disabled=true;note.textContent=L('loading');try{let payload={listingId:id,expected,slot,operation};if(operation!=='remove'){const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});payload={...payload,mimeType:file.type,base64};}if(!current())return;await callSecureMarketplace('replaceListingPhoto',payload);if(current()){closeModal({replaceHistory:true});marketplaceSearch.refresh({force:true});toast(L('saveChanges'));}}catch{if(current())note.textContent=L('replacePhotoFailed');}finally{if(current()){button.disabled=false;opInput.disabled=false;sync();}}});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(!current()||button.disabled)return;const operation=opInput.value,slot=operation==='add'?expected.length:Number(slotInput.value),file=fileInput.files[0];if(operation==='remove'&&!window.confirm(L('confirmPhotoRemoval')))return;if(operation!=='remove'&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}button.disabled=true;slotInput.disabled=true;opInput.disabled=true;fileInput.disabled=true;note.textContent=L('loading');try{let payload={listingId:id,expected,slot,operation};if(operation!=='remove'){const clean=await sanitizedListingPhoto(file);const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(clean);});payload={...payload,mimeType:clean.type,base64};}if(!current())return;await callSecureMarketplace('replaceListingPhoto',payload);if(current()){closeModal({replaceHistory:true});marketplaceSearch.refresh({force:true});toast(L('saveChanges'));}}catch{if(current())note.textContent=L('replacePhotoFailed');}finally{if(current()){button.disabled=false;opInput.disabled=false;sync();}}});
  }catch{toast(L('listingUnavailable'));}
 }
 async function openPhotoOrder(id){
@@ -1155,10 +1170,45 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
  const attachmentCount=existing?.images?.length||(existing?.image?1:0);
  const photoFields=$('marketPhotoFields');
  if(existing)photoFields.innerHTML=marketUI.photoFields(attachmentCount,existing);
- else photos.addEventListener('change',()=>{
-  const files=Array.from(photos.files||[]);
-  photoFields.innerHTML=marketUI.photoFields(Math.min(files.length,state.user.isPreview?1:6),{},files.map(file=>file.name));
- });
+ else {
+  const limit=state.user.isPreview?1:6;
+  let selected=[];
+  const captions=new Map();
+  const snapshot=()=>{
+   selected.forEach((file,index)=>{
+    const kind=form.elements.namedItem('photoKind'+index),note=form.elements.namedItem('photoNote'+index);
+    if(kind&&note)captions.set(file,{kind:kind.value,note:note.value});
+   });
+  };
+  function renderSelection(){
+   const details=Object.fromEntries(selected.map((file,index)=>[index,captions.get(file)||{}]));
+   photoFields.innerHTML=marketUI.photoFields(Math.min(selected.length,limit),{photoDetails:details},selected.map(file=>file.name));
+   [...photoFields.querySelectorAll('.market-photo-slot')].forEach((row,index)=>{
+    const detail=captions.get(selected[index]);
+    if(detail){form.elements.namedItem('photoKind'+index).value=detail.kind;form.elements.namedItem('photoNote'+index).value=detail.note;}
+    const actions=document.createElement('div');actions.className='detail-actions';
+    const action=(label,symbol,disabled,run)=>{
+     const b=document.createElement('button');b.type='button';b.className='outline-btn';b.textContent=symbol;b.setAttribute('aria-label',label+' '+(index+1));b.disabled=disabled;
+     b.addEventListener('click',run);actions.append(b);
+    };
+    const move=to=>{const next=[...selected];const [file]=next.splice(index,1);next.splice(to,0,file);apply(next);};
+    action(L('prevPhoto'),'↑',index===0,()=>move(index-1));
+    action(L('nextPhoto'),'↓',index===selected.length-1,()=>move(index+1));
+    action(L('removeCompanyPhoto'),L('removeCompanyPhoto'),false,()=>apply(selected.filter((_,i)=>i!==index)));
+    row.append(actions);
+   });
+  }
+  function apply(next){
+   snapshot();
+   try{const transfer=new DataTransfer();next.forEach(file=>transfer.items.add(file));photos.files=transfer.files;}
+   catch{form.querySelector('#sellNote').textContent=L('featureUnavailable');return;}
+   selected=next;for(const file of captions.keys())if(!selected.includes(file))captions.delete(file);
+   photos.setCustomValidity('');renderSelection();
+  }
+  photos.addEventListener('change',()=>{
+   snapshot();selected=Array.from(photos.files||[]);for(const file of captions.keys())if(!selected.includes(file))captions.delete(file);renderSelection();
+  });
+ }
  const fuel=form.elements.fuel;
  const report=$('marketBatteryFields');
  const refreshBattery=()=>{
@@ -1227,13 +1277,18 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
   listingDocument=m.doc(db,'listings',listingId);
   for(const [slot,file] of files.entries()){
    if(state.user?.uid!==uid)throw new Error('Account changed');
+   submit.textContent=L('loading')+' '+slot+' / '+files.length;
+   const clean=await sanitizedListingPhoto(file);
+   if(state.user?.uid!==uid)throw new Error('Account changed');
    const base64=await new Promise((resolve,reject)=>{
     const reader=new FileReader();
     reader.onload=()=>resolve(String(reader.result).split(',')[1]);
     reader.onerror=reject;
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(clean);
    });
-   ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,mimeType:file.type,base64}));
+   if(state.user?.uid!==uid)throw new Error('Account changed');
+   ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,mimeType:clean.type,base64}));
+   submit.textContent=L('loading')+' '+(slot+1)+' / '+files.length;
   }
   if(!Array.isArray(images)||images.length!==files.length)throw new Error('Photo validation incomplete');
  }else{
