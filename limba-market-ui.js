@@ -558,7 +558,7 @@ export function createLimbaMarketplace(api) {
 
  function batteryReport(car) {
   const report = car.fuel === 'electric' && car.batteryReport;
-  if (!report || !Number.isFinite(report.health)) return '';
+  if (!report || !Number.isFinite(report.health) || report.health < 0 || report.health > 100) return '';
   const url = listingReportLink(report.url);
   return `<section class="market-listing-section market-battery">
    <h3>${h(L('batteryReport'))}</h3><p>${h(X('sellerClaims'))}</p>
