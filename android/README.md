@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.10)
 
-Native Systemanimationen, 160-ms-Ansichtswechsel, haptische Rückmeldung gemäss System, Skeleton-Lebenszyklus, Screenreader-Status und Überschriften, skalierbare Katalog-/Formularfelder, verknüpfte Labels und 48dp zentrale Touchflächen. Vollständige Fotovorschau und bestätigter Uploadfortschritt. Erste QA 49548974830 erfolgreich; abschliessende QA 49549461417 ausstehend. Reale TalkBack-/Geräteabnahme offen. [Bericht](../docs/LIMBA_3_ACCESSIBILITY_MOTION.md).
+Native Systemanimationen, 160-ms-Ansichtswechsel, haptische Rückmeldung gemäss System, Skeleton-Lebenszyklus, Screenreader-Status und Überschriften, skalierbare Katalog-/Formularfelder, verknüpfte Labels und 48dp zentrale Touchflächen. Vollständige Fotovorschau und bestätigter Uploadfortschritt. Aktuelle Android-QA 49549461417 erfolgreich abgeschlossen. Reale TalkBack-/Geräteabnahme offen. [Bericht](../docs/LIMBA_3_ACCESSIBILITY_MOTION.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.9)
 
