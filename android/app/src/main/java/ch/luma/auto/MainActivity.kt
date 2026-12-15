@@ -64,7 +64,7 @@ import android.text.TextWatcher
  * Native Limba Auto marketplace with Firebase authentication.
  */
 class MainActivity : Activity() {
-    private data class DraftSession(val uid: String, var id: String, var revision: Long, var fields: JSONObject, var dirty: Boolean)
+    private data class DraftSession(val uid: String, var id: String, var revision: Long, var fields: JSONObject, var dirty: Boolean, var step: Int = 0)
 
     private val darkMode: Boolean get() = when (prefs.getString("appearance", "light")) {
         "dark" -> true
@@ -2127,7 +2127,7 @@ class MainActivity : Activity() {
             }
             col.addView(row)
         }
-        col.addView(space(9));col.addView(text(t("sellerClaims"),12f,muted))
+        col.addView(space(9));historyStage.addView(text(t("sellerClaims"),12f,muted))
         val scroll=ScrollView(this).apply{addView(col)}
         dialogBuilder().setTitle(t("compare")).setView(scroll)
             .setPositiveButton(t("cancel"), null).show()
@@ -4131,12 +4131,12 @@ class MainActivity : Activity() {
 
     private fun saveDraftOnDevice(draft: DraftSession) {
         prefs.edit().putString(draftStorageKey(draft.uid), JSONObject().put("draftId", draft.id)
-            .put("revision", draft.revision).put("fields", draft.fields).put("dirty", draft.dirty).toString()).apply()
+            .put("revision", draft.revision).put("fields", draft.fields).put("dirty", draft.dirty).put("step", draft.step.coerceIn(0,5)).toString()).apply()
     }
 
     private fun readLocalDraft(uid: String): DraftSession? = runCatching {
         val data = JSONObject(prefs.getString(draftStorageKey(uid), null) ?: return null)
-        DraftSession(uid, data.getString("draftId"), data.getLong("revision"), data.getJSONObject("fields"), data.optBoolean("dirty"))
+        DraftSession(uid, data.getString("draftId"), data.getLong("revision"), data.getJSONObject("fields"), data.optBoolean("dirty"), data.optInt("step").coerceIn(0,5))
     }.getOrNull()
 
     private fun remoteDraft(uid: String, data: JSONObject?): DraftSession? = data?.takeIf { it.optString("state") == "open" }?.let {
@@ -4170,7 +4170,7 @@ class MainActivity : Activity() {
                         renderCarForm(null, chosen)
                     }
                 }
-                cloud != null -> renderCarForm(null, local?.takeIf { it.dirty } ?: cloud)
+                cloud != null -> renderCarForm(null, local?.takeIf { it.dirty } ?: cloud.copy(step = local?.takeIf { it.id==cloud.id }?.step ?: 0))
                 error != null && local != null -> renderCarForm(null, local)
                 local?.dirty == true && local.revision == 0L && data?.optString("draftId") != local.id -> renderCarForm(null, local)
                 else -> {
@@ -4196,21 +4196,36 @@ class MainActivity : Activity() {
         content.addView(stageLabel)
         val draftStatus = text("", 13f, muted)
         if (draft != null) content.addView(draftStatus)
+        val categoryStage = col()
         val vehicleStage = col()
+        val technicalStage = col()
+        val equipmentStage = col()
+        val historyStage = col()
         val photosStage = col()
         val priceStage = col()
+        val locationStage = col()
         val previewStage = col()
-        val stages = listOf(vehicleStage, photosStage, priceStage, previewStage)
-        val steps = listOf("draftVehicleStep", "draftPhotosStep", "draftPriceStep", "draftPreviewStep")
-        var step = 0
+        val publishStage = col()
+        val stages = listOf(categoryStage, vehicleStage, technicalStage, equipmentStage, historyStage, photosStage, priceStage, locationStage, previewStage, publishStage)
+        val steps = (1..10).map { "wizardStep$it" }
+        val wizard = existing == null
+        var step = draft?.step?.coerceIn(0,5) ?: 0
+        var reached = step
+        val progress = android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply { max=10; contentDescription=t("vehicleProfile") }
+        val stepControls = mutableListOf<TextView>()
+        val jumpRows = col()
+        if(wizard){content.addView(progress,lp(-1,12));content.addView(jumpRows);content.addView(text(t("wizardRequired"),12f,muted))}
         val col = vehicleStage
         content.addView(space(8))
         for (stage in stages) content.addView(stage)
+        categoryStage.addView(text(t("vehicleProfile"),16f,ink,true))
+        locationStage.addView(text(t("wizardContact"),13f,muted))
+        publishStage.addView(text(t("wizardConfirm"),18f,ink,true))
         val makeList=mutableListOf<String>()
         brands.optJSONArray("makes")?.let {arr->for(i in 0 until arr.length())makeList.add(arr.optString(i))}
-        col.addView(label(t("make")))
+        col.addView(label(t("make")+" *"))
         val makeField=autoComplete(initial?.optString("make")?:"",t("make"),makeList) { };col.addView(makeField,lp(-1,48))
-        col.addView(label(t("model")))
+        col.addView(label(t("model")+" *"))
         val initialModels=mutableListOf<String>()
         brands.optJSONObject("models")?.optJSONArray(canonicalBrand(makeField.text.toString()))?.let { arr ->
             for(i in 0 until arr.length())initialModels.add(arr.optString(i))
@@ -4226,13 +4241,13 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(s:android.text.Editable?){}
         })
-        val year=editField(col,t("firstReg"),initial?.optString("year")?:"","2013",true)
-        val mileage=editField(col,t("mileage"),initial?.optString("mileage")?:"","km",true)
-        val power=editField(col,t("power"),initial?.optString("power")?:"","PS",true)
-        val engineName=editField(col,t("engineName"),initial?.optString("engineName")?:"",t("engineInfo"))
-        val engineCapacity=editField(col,t("engineCapacity"),initial?.optString("engineCapacity")?.takeUnless{it=="null"}?:"","cm³",true)
-        val price=editField(priceStage,t("price"),initial?.optString("price")?:"","€",true)
-        val city=editField(priceStage,t("location"),initial?.optString("city")?:"",t("location"))
+        val year=editField(technicalStage,t("firstReg")+" *",initial?.optString("year")?:"","2013",true)
+        val mileage=editField(technicalStage,t("mileage")+" *",initial?.optString("mileage")?:"","km",true)
+        val power=editField(technicalStage,t("power")+" *",initial?.optString("power")?:"","PS",true)
+        val engineName=editField(technicalStage,t("engineName"),initial?.optString("engineName")?:"",t("engineInfo"))
+        val engineCapacity=editField(technicalStage,t("engineCapacity"),initial?.optString("engineCapacity")?.takeUnless{it=="null"}?:"","cm³",true)
+        val price=editField(priceStage,t("price")+" *",initial?.optString("price")?:"","€",true)
+        val city=editField(locationStage,t("location")+" *",initial?.optString("city")?:"",t("location"))
         var locationId = initial?.optString("placeId").orEmpty()
         var locationCity = initial?.optString("city").orEmpty()
         var locationCountry = initial?.optString("country").orEmpty()
@@ -4242,9 +4257,9 @@ class MainActivity : Activity() {
                 background=c(paper,12,border);section.addView(this,lp(-1,51));tag=values.map { it.first }
             }
         }
-        val country=spinner(t("country"),countries.map { it.first to "${it.second} ${countryName(it.first)}" }, priceStage)
+        val country=spinner(t("country"),countries.map { it.first to "${it.second} ${countryName(it.first)}" }, locationStage)
         initial?.let {country.setSelection(countries.indexOfFirst{c->c.first==it.optString("country")}.coerceAtLeast(0))}
-        if (listingSearchEnabled) priceStage.addView(btn(t("selectLocation"), false) {
+        if (listingSearchEnabled) locationStage.addView(btn(t("selectLocation"), false) {
             val code = countries[country.selectedItemPosition].first
             chooseLocality(code, city.text.toString().trim()) { place ->
                 locationId = place?.id.orEmpty()
@@ -4259,26 +4274,26 @@ class MainActivity : Activity() {
             city.text.toString().trim() == locationCity && countries[country.selectedItemPosition].first == locationCountry
         }.orEmpty()
         val fuels=listOf("petrol","diesel","hybrid","electric")
-        val fuel=spinner(t("fuel"),fuels.map { it to t(it) })
+        val fuel=spinner(t("fuel"),fuels.map { it to t(it) },technicalStage)
         initial?.let {fuel.setSelection(fuels.indexOf(it.optString("fuel")).coerceAtLeast(0))}
         val gearbox=listOf("manual","automatic")
-        val trans=spinner(t("transmission"),gearbox.map { it to t(it) })
+        val trans=spinner(t("transmission"),gearbox.map { it to t(it) },technicalStage)
         initial?.let {trans.setSelection(gearbox.indexOf(it.optString("transmission")).coerceAtLeast(0))}
         val bodies=listOf("suv","sedan","wagon","hatchback","coupe")
-        val body=spinner(t("body"),bodies.map { it to t(it) })
+        val body=spinner(t("body"),bodies.map { it to t(it) },categoryStage)
         initial?.let {body.setSelection(bodies.indexOf(it.optString("body")).coerceAtLeast(0))}
         val conditions=listOf("used","new")
-        val condition=spinner(t("carCondition"),conditions.map { it to t(if(it=="used")"conditionUsed"else "conditionNew") })
+        val condition=spinner(t("carCondition"),conditions.map { it to t(if(it=="used")"conditionUsed"else "conditionNew") },historyStage)
         initial?.let {condition.setSelection(conditions.indexOf(it.optString("condition")).coerceAtLeast(0))}
         val accidents=listOf("unknown","no","yes")
-        val accident=spinner(t("accidentCar"),accidents.map { it to t(if(it=="unknown")"accidentUnknown"else if(it=="yes")"accidentYes"else "accidentNo") })
+        val accident=spinner(t("accidentCar"),accidents.map { it to t(if(it=="unknown")"accidentUnknown"else if(it=="yes")"accidentYes"else "accidentNo") },historyStage)
         initial?.let {accident.setSelection(accidents.indexOf(it.optString("accidentStatus")).coerceAtLeast(0))}
-        val note=editField(col,t("conditionShort"),initial?.optString("conditionNote")?:"",t("conditionShortHint"))
-        col.addView(text(t("vehiclePass"),19f,ink,true))
+        val note=editField(historyStage,t("conditionShort"),initial?.optString("conditionNote")?:"",t("conditionShortHint"))
+        historyStage.addView(text(t("vehiclePass"),19f,ink,true))
         col.addView(text(t("sellerClaims"),12f,muted))
-        val service=passportField(col,t("serviceHistory"),initial?.optString("serviceHistory")?:"",500)
-        val mods=passportField(col,t("tuningDetails"),initial?.optString("modificationNotes")?:"",500)
-        val docs=passportField(col,t("documentNotes"),initial?.optString("documentNotes")?:"",240)
+        val service=passportField(historyStage,t("serviceHistory"),initial?.optString("serviceHistory")?:"",500)
+        val mods=passportField(equipmentStage,t("tuningDetails"),initial?.optString("modificationNotes")?:"",500)
+        val docs=passportField(historyStage,t("documentNotes"),initial?.optString("documentNotes")?:"",240)
         val report = existing?.optJSONObject("batteryReport")
         val batteryGroup = col().apply { visibility = if (fuel.selectedItemPosition == fuels.indexOf("electric")) View.VISIBLE else View.GONE }
         batteryGroup.addView(label(t("batteryReport")))
@@ -4290,7 +4305,7 @@ class MainActivity : Activity() {
         val batteryUrl = editField(batteryGroup, t("batteryUrl"), report?.optString("url") ?: initial?.optString("batteryUrl").orEmpty(), "https://").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
-        col.addView(batteryGroup)
+        technicalStage.addView(batteryGroup)
         fuel.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -4299,14 +4314,18 @@ class MainActivity : Activity() {
         }
         val approvedDealer = dealerApplication?.optString("status") == "approved"
         val sellerTypes = if (approvedDealer) listOf("privateSeller", "dealer") else listOf("privateSeller")
+        val customsValues=listOf("unknown","cleared","importRequired")
+        val customs=spinner(t("customsInListingCountry"),listOf("unknown" to t("customsUnknown"),"cleared" to t("customsCleared"),"importRequired" to t("customsRequired")),priceStage)
+        val initialCustoms=initial?.optString("customsStatus").orEmpty().takeIf { existing==null || existing.optString("customsCountry")==existing.optString("country") }
+        customs.setSelection(customsValues.indexOf(initialCustoms).coerceAtLeast(0))
         val seller=spinner(t("sellerType"),sellerTypes.map { it to t(it) }, priceStage)
         seller.setSelection(initial?.takeIf { it.has("sellerType") }?.let { sellerTypes.indexOf(it.optString("sellerType")).coerceAtLeast(0) }
             ?: if (approvedDealer) 1 else 0)
         if (!approvedDealer && !isPreview) priceStage.addView(text(t("dealerListingHint"), 13f, muted))
-        priceStage.addView(label(t("vehicleDescription")))
+        equipmentStage.addView(label(t("vehicleDescription")+" *"))
         val desc=EditText(this).apply { setTextColor(ink);minLines=3;maxLines=6;setPadding(px(13),px(10),px(13),px(10));background=c(paper,12,border) }
         desc.setText(initial?.optString("description") ?: "")
-        priceStage.addView(desc,lp(-1,110))
+        equipmentStage.addView(desc,lp(-1,110))
         val photoControls = col()
         val photoFields = linkedMapOf<Int, Pair<Spinner, EditText>>()
         val categories = listOf("") + photoKinds
@@ -4388,6 +4407,7 @@ class MainActivity : Activity() {
             put("condition", conditions[condition.selectedItemPosition])
             put("accidentStatus", accidents[accident.selectedItemPosition])
             put("sellerType", sellerTypes[seller.selectedItemPosition])
+            put("customsStatus",customsValues[customs.selectedItemPosition])
             knownPlaceId().takeIf { it.isNotEmpty() }?.let { put("placeId", it) }
         }
         fun captureDraftFields() {
@@ -4459,20 +4479,50 @@ class MainActivity : Activity() {
             autosaveHandler.postDelayed(autosave, 800)
         }
         fun showStep(dialog: AlertDialog) {
-            val wizard = draft != null
             stages.forEachIndexed { index, stage ->
-                stage.visibility = if ((wizard && index == step) || (!wizard && index != 3)) View.VISIBLE else View.GONE
+                stage.visibility = if ((wizard && index == step) || (!wizard && index < 8)) View.VISIBLE else View.GONE
             }
-            stageLabel.text = if (wizard) "${step + 1} / 4 · ${t(steps[step])}" else t("vehicleProfile")
+            stageLabel.text = if (wizard) "${step + 1} / 10 · ${t(steps[step])}" else t("vehicleProfile")
+            progress.progress=step+1
+            reached=maxOf(reached,step)
+            draft?.let { it.step=step.coerceIn(0,5);saveDraftOnDevice(it) }
+            stepControls.forEachIndexed { index,control -> control.isEnabled=index<=reached && index<8;control.isSelected=index==step }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = when {
-                wizard && step < 3 -> t("draftNext")
+                wizard && step < 9 -> t("draftNext")
                 isPreview -> t("savePreviewCar")
                 existing != null -> t("editAd")
                 else -> t("publish")
             }
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).text = t(if (wizard && step > 0) "draftBack" else "cancel")
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).visibility = if (wizard && step == 0) View.VISIBLE else View.GONE
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).visibility = if (draft != null && step == 0) View.VISIBLE else View.GONE
             scroll.scrollTo(0, 0)
+        }
+        fun validStage(index:Int):Boolean {
+            fun integer(field:EditText,min:Int,max:Int)=field.text.toString().trim().toIntOrNull()?.let{it in min..max}==true
+            return when(index){
+                1 -> canonicalBrand(makeField.text.toString()).length in 2..35 && modelField.text.toString().trim().length in 1..65 && extension.text.toString().trim().length<=40
+                2 -> integer(year,1950,java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1) && integer(mileage,0,1500000) && integer(power,1,2000) && (engineCapacity.text.isBlank()||integer(engineCapacity,0,12000)) && engineName.text.length<=80
+                3 -> desc.text.toString().trim().length in 15..3000 && mods.text.length<=500
+                4 -> note.text.length<=240 && service.text.length<=500 && docs.text.length<=240
+                5 -> isPreview || pickedImages.isNotEmpty()
+                6 -> integer(price,1,999999999)
+                7 -> city.text.toString().trim().length in 1..90
+                else -> true
+            }
+        }
+        if(wizard){
+            for(index in 0 until step)if(!validStage(index)){step=index;break}
+            reached=step
+            (0..9).chunked(5).forEach { group ->
+                val line=row()
+                group.forEach { index ->
+                    val control=btn((index+1).toString(),false) {
+                        if(index<=reached && index<8 && (0 until index).all(::validStage)){step=index;showStep(editor)}
+                    }.apply { contentDescription="${index+1} · ${t(steps[index])}";minimumHeight=px(48) }
+                    stepControls.add(control);line.addView(control,LinearLayout.LayoutParams(0,-2,1f))
+                }
+                jumpRows.addView(line)
+            }
         }
         dialogBuilder().setTitle(t("vehicleProfile")).setView(scroll)
             .setPositiveButton(if(isPreview)t("savePreviewCar")else if(existing!=null)t("editAd")else t("publish"),null)
@@ -4497,19 +4547,19 @@ class MainActivity : Activity() {
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { scheduleDraftSave() }
                         override fun afterTextChanged(s: Editable?) = Unit
                     })
-                    for (choice in listOf(fuel, trans, body, condition, accident, country, seller)) {
+                    for (choice in listOf(fuel, trans, body, condition, accident, country, seller, customs)) {
                         val previous = choice.onItemSelectedListener
                         var selected = choice.selectedItemPosition
                         choice.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                             override fun onNothingSelected(parent: AdapterView<*>?) { previous?.onNothingSelected(parent) }
                             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                                 previous?.onItemSelected(parent, view, position, id)
-                                if (position != selected) { selected = position; scheduleDraftSave() }
+                                if (position != selected) { selected = position; if(choice===country)customs.setSelection(0);scheduleDraftSave() }
                             }
                         }
                     }
                     dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
-                        if (draft != null && step > 0) { step--; showStep(dlg) } else dlg.dismiss()
+                        if (wizard && step > 0) { step--; showStep(dlg) } else dlg.dismiss()
                     }
                     dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                         if (draft == null || savingDraft) return@setOnClickListener
@@ -4529,13 +4579,14 @@ class MainActivity : Activity() {
                             }.setNegativeButton(t("cancel"), null).show()
                     }
                     dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    if (draft != null && step < 2) {
-                        if (step == 0 && (makeField.text.toString().trim().length !in 2..35 || modelField.text.isBlank())) {
-                            toast(t("requiredFields")); return@setOnClickListener
-                        }
-                        if (step == 1 && pickedImages.isEmpty()) { toast(t("listingPhotos")); return@setOnClickListener }
-                        captureDraftFields(); flushDraft(); step++; showStep(dlg)
-                        return@setOnClickListener
+                    if(wizard && step < 7){
+                        if(!validStage(step)){toast(t("wizardRequired"));return@setOnClickListener}
+                        captureDraftFields();flushDraft();step++;showStep(dlg);return@setOnClickListener
+                    }
+                    if(wizard && step==8){step=9;showStep(dlg);return@setOnClickListener}
+                    if(wizard){
+                        val invalid=(0..7).firstOrNull{!validStage(it)}
+                        if(invalid!=null){step=invalid;showStep(dlg);toast(t("wizardRequired"));return@setOnClickListener}
                     }
                     val mk=canonicalBrand(makeField.text.toString());val mdl=modelField.text.toString().trim()
                      val modelExtension=extension.text.toString().trim().replace(Regex("\\s+")," ")
@@ -4566,6 +4617,7 @@ class MainActivity : Activity() {
                         .put("clearModificationNotes",existing?.optString("modificationNotes")?.isNotBlank()==true && mods.text.isBlank())
                         .put("clearDocumentNotes",existing?.optString("documentNotes")?.isNotBlank()==true && docs.text.isBlank())
                         .put("sellerType",sellerTypes[seller.selectedItemPosition])
+                        .put("customsStatus",customsValues[customs.selectedItemPosition]).put("customsCountry",countries[country.selectedItemPosition].first)
                         .put("contactEmail","")
                     val placeId = knownPlaceId()
                     if (placeId.isNotBlank()) car.put("placeId", placeId)
@@ -4598,7 +4650,7 @@ class MainActivity : Activity() {
                     } else if (existing?.has("batteryReport") == true) {
                         car.put("batteryReport", JSONObject.NULL)
                     }
-                    if (draft != null && step == 2) {
+                    if (wizard && step == 7) {
                         previewStage.removeAllViews()
                         pickedImages.firstOrNull()?.let { photo ->
                             previewStage.addView(ImageView(this).apply {
@@ -4610,6 +4662,8 @@ class MainActivity : Activity() {
                         previewStage.addView(text(euro(eur), 21f, orange, true))
                         previewStage.addView(text("$town · ${countryName(car.optString("country"))} · ${number(km)} km", 14f, muted))
                         previewStage.addView(text(description, 15f, ink))
+                        previewStage.addView(text(listOf(t(car.optString("fuel")),t(car.optString("transmission")),t(car.optString("body")),hp.toString()+" "+t("powerUnit")).joinToString(" · "),14f,muted))
+                        previewStage.addView(text(t("photoNumber")+" · "+pickedImages.size,13f,muted))
                         captureDraftFields(); flushDraft(); step++; showStep(dlg)
                         return@setOnClickListener
                     }
@@ -4643,6 +4697,7 @@ class MainActivity : Activity() {
                             else backend.publish(car, pickedImages.toList(), draft?.id, draft?.revision ?: 0, done)
                         }
                         if (draft != null) {
+                            if(pendingPublish!=null)return@setOnClickListener
                             pendingPublish = { if (dlg.isShowing) publish() }
                             captureDraftFields(); flushDraft()
                         } else publish()
