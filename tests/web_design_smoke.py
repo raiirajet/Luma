@@ -1,10 +1,16 @@
 """Real offline DOM preview at phone/tablet/desktop, with storage stub only."""
 from pathlib import Path
-import sys
+import sys, os, json, time
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root))
 from qa_browser import launch_chromium
 html=(root/'preview.html').read_text()
+capture_dir = Path(os.environ.get('LIMBA_QA_SCREENSHOTS', str(root/'qa-evidence'/'screenshots')))
+capture_dir.mkdir(parents=True, exist_ok=True)
+measurements = []
+def capture(page, name, width, theme):
+    # Actual browser-rendered offline preview; never a live account or production data.
+    page.screenshot(path=str(capture_dir/f'{width}-{theme}-{name}.png'), animations='disabled')
 with sync_playwright() as p:
     browser=launch_chromium(p,headless=True,args=['--no-sandbox'])
     for width,height in [(320,720),(390,844),(820,1180),(1440,900)]:
@@ -12,7 +18,9 @@ with sync_playwright() as p:
         page.route('**/*',lambda route:route.abort())
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.evaluate('''() => { const data=new Map(); Object.defineProperty(window,'localStorage',{value:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)}}); const push=history.pushState.bind(history),replace=history.replaceState.bind(history);history.pushState=(s,t,u)=>push(s,t);history.replaceState=(s,t,u)=>replace(s,t); }''')
+        started=time.perf_counter()
         page.set_content(html,wait_until='domcontentloaded')
+        measurements.append({'width':width,'height':height,'offline_domcontentloaded_ms':round((time.perf_counter()-started)*1000,1),'html_bytes':len(html.encode())})
         assert page.locator('#carGrid .car-card').count() == 1
         page.evaluate("setTheme('light')")
         assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") == '#b74410'
@@ -39,8 +47,18 @@ with sync_playwright() as p:
         page.evaluate("setTheme('dark')")
         assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()")=='#182632'
         assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.car-card')).transitionDuration)<.001")
+        if width in [390,1440]:
+            capture(page,'marketplace',width,'dark')
+            page.evaluate("setTheme('light')")
+            capture(page,'marketplace',width,'light')
+            page.evaluate("setTheme('dark')")
         page.locator('#carGrid .card-details').first.click()
         page.locator('#modalTitle').wait_for()
+        if width in [390,1440]:
+            capture(page,'vehicle-detail',width,'dark')
+            page.evaluate("setTheme('light')")
+            capture(page,'vehicle-detail',width,'light')
+            page.evaluate("setTheme('dark')")
         assert page.locator('#modal').is_visible()
         assert page.evaluate("document.querySelector('main').inert && document.querySelector('#siteHeader').inert")
         assert page.evaluate("document.activeElement.id==='modalClose'")
@@ -162,6 +180,11 @@ with sync_playwright() as p:
         assert page.locator('#settingsView details.settings-category').count()==13
         assert page.locator('#settingsCatAdmin').is_hidden()
         assert page.locator('#settingsCatDealers').is_hidden()
+        if width in [390,1440]:
+            for theme in ['light','dark']:
+                page.evaluate('(theme)=>setTheme(theme)',theme)
+                capture(page,'settings',width,theme)
+            page.evaluate("setTheme('light')")
         assert not page.locator('#settingsCatDesign').evaluate('(e)=>e.open')
         page.locator('#settingsCatDesign summary').click()
         assert page.locator('#settingsTheme').is_visible()
@@ -194,12 +217,29 @@ with sync_playwright() as p:
         assert page.locator('#profileFavoritesCount').is_hidden()
         assert page.locator('#profileEmail').inner_text()==''
         page.evaluate("showView('home')")
-        for language in ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']:
-            page.evaluate('(lang)=>{state.locale=lang;applyTranslations();}',language)
-            assert page.locator('html').get_attribute('lang')==language
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,language)
-            assert page.locator('#carGrid .card-details').first.is_visible(),language
+        for theme in ['light','dark']:
+            page.evaluate('(theme)=>setTheme(theme)',theme)
+            for language in ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']:
+                page.evaluate('(lang)=>{state.locale=lang;applyTranslations();}',language)
+                assert page.locator('html').get_attribute('lang')==language
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,theme,language)
+                assert page.locator('#carGrid .card-details').first.is_visible(),language
+        page.evaluate("state.locale='de';applyTranslations();setTheme('light')")
+        if width in [390,1440]:
+            for view in ['dashboard','account','favorites','performance','mine']:
+                page.evaluate('(view)=>showView(view)',view)
+                assert page.locator('#'+view+'View').is_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,view)
+                for theme in ['light','dark']:
+                    page.evaluate('(theme)=>setTheme(theme)',theme)
+                    capture(page,view,width,theme)
+            page.evaluate("setTheme('light');showView('home')")
+        # Reflow at 200% text size in the actual browser, not simulated screenshots.
+        page.evaluate("document.documentElement.style.fontSize='200%'")
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,'200% root font')
+        page.evaluate("document.documentElement.style.fontSize=''")
         assert not errors, errors
         print(f'PASS theme, detail modal, keyboard, 14-language layout {width}x{height}')
         page.close()
     browser.close()
+(capture_dir.parent/'offline-performance.json').write_text(json.dumps({'scope':'offline Chromium DOMContentLoaded; not live network, LCP or Android performance','measurements':measurements},indent=2))
