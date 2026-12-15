@@ -1,3 +1,11 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.2
+
+- [x] Gemeinsame Design-Tokens, System-Light-Parität, zentrale native Controls, PWA-Farben und generische Offline-Ansicht im Quellcode umgesetzt.
+- [x] 4/4 neue Node-Tests lokal bestanden; separate Kotlin/JVM-Tokenprüfung erfolgreich (Git-Blob-Abgleich).
+- [ ] Vollständige Android-QA und Web-QA abschliessen; neue JUnit-/Playwright-Tests und PWA-Regressionen prüfen.
+- [ ] Alle Legacy-Ansichten, Icons, Navigation, WCAG, Screenshots und Geräteprüfung im weiteren Phasenverlauf abschliessen.
+- [Designbericht](LIMBA_3_DESIGN_SYSTEM.md). Version 2.0.3 / Build 28, keine APK, kein Deploy, kein Merge.
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.1
 
 - [x] Ausgangsversion, Android-ID, Firebase-Projekt, Node-Runtime und Gradle-Wrapper-Konfiguration im Repository geprüft.
