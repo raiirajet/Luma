@@ -84,7 +84,20 @@ try:
    assert form.locator('[name="serviceHistory"]').input_value()=='Service recorded at 50000 km.'
    png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/rpsAAAAASUVORK5CYII=')
    form.locator('#sellImages').set_input_files({'name':'bumper.png','mimeType':'image/png','buffer':png})
+   assert form.locator('.market-photo-slot').count()==1
+   assert form.locator('.market-photo-slot legend').inner_text()
+   form.locator('.market-photo-slot button').nth(2).click()
+   assert form.locator('.market-photo-slot').count()==0
+   assert form.locator('#sellImages').evaluate('(input) => input.files.length')==0
+   # Use a browser-generated valid JPEG for actual rotate/crop decoding.
+   image_data = page.evaluate("""() => {const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,800,600);return c.toDataURL('image/jpeg').split(',')[1]}""")
+   form.locator('#sellImages').set_input_files({'name':'bumper.jpg','mimeType':'image/jpeg','buffer':base64.b64decode(image_data)})
    form.locator('[name="photoKind0"]').select_option('damage')
+   form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
+   form.locator('.market-photo-slot button').nth(4).click()
+   page.wait_for_function("""() => document.querySelector('#sellImages').files[0]?.lastModified > 0 && document.querySelector('.market-photo-slot img')?.naturalWidth===600 && document.querySelector('.market-photo-slot img')?.naturalHeight===800""")
+   assert form.locator('[name="photoKind0"]').input_value()=='damage'
+   assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
    form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
    next_step.click()
    form.locator('[name="price"]').fill('14800')
