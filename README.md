@@ -1,5 +1,9 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Phase 2.1 Intelligente Fahrzeugsuche
+
+Firestore-Suche mit Tippfehlertoleranz, Synonymen, Cursor-Pagination ohne globales 300er-Limit, Vorschlägen und kontobezogener lokaler Suchhistorie auf Android/Web/PWA erweitert. Optionale Verkäuferangaben und fünf Technikfilter (Ausstattung, Verbrauch, Stromverbrauch, Batterie, Reichweite) vorbereitet; Live-Schalter standardmässig aus. Firebase-Emulator 49554986500, Web 49554219249 und Android 49554437685 erfolgreich; erweiterte Abschlussläufe siehe [Arbeitsblockbericht](docs/LIMBA_3_SMART_SEARCH.md). Phase-1-Restabnahme und vollständiger Motorisierungskatalog offen. Version 2.0.3 / Build 28; keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1.11 Abnahme
 
 Version 2.0.3 / Build 28 bleibt unverändert. Aktuelle Firebase-Emulator-QA 49550650566 und erweiterte Web-QA 49550571119 bestanden; neue echte Offline-Browser-Screenshots für Smartphone/Desktop, beide Themes, 14-Sprachen-Layoutmatrix und Performance-Messdatei. Kamera-/Galerie- und Web-Editor-Kontowechsel-Guards ergänzt. Abschliessende Android-QA 49550847487 und Web-QA 49550932618 erfolgreich; vollständige Geräte-/WCAG-/Live-Firebase-/Fotoentwurfsabnahme offen. [Phasenbericht](docs/LIMBA_3_PHASE1_ACCEPTANCE.md) · [Screenshot-Artefakt](https://github.com/raiirajet/Luma/actions/runs/49550932618/artifacts/16884621740). Keine APK, kein Merge, kein Deploy.
