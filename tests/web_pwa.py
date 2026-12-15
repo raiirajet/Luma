@@ -39,6 +39,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dis
     page.reload(wait_until='domcontentloaded')
     assert page.get_by_role('heading',name='Keine Internetverbindung').is_visible()
     context.set_offline(False);page.reload(wait_until='domcontentloaded')
+    assert page.locator('#dashboardView').is_visible()
+    assert page.locator('#dashboardView .car-card').count() == 0
+    page.locator('.main-nav [data-view="home"]').click()
     assert page.locator('#searchForm').is_visible()
     print('PASS actual PWA registration, scope, cache allowlist, offline fallback and recovery')
     browser.close()
