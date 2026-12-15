@@ -30,7 +30,7 @@ function firestoreListingSearchHandler(db) {
   return async request => {
     const criteria = normalizeListingQuery(request.data);
     const [field, direction] = SORT[criteria.sort];
-    const key = stableId('firestore-v1', criteria);
+    const key = stableId('firestore-v2', criteria);
     let after = decodeCursor(request.data.cursor, key, field);
     const items = [];
     let scanned = 0, more = true;
@@ -47,7 +47,7 @@ function firestoreListingSearchHandler(db) {
         consumed++; scanned++;
         after = { value: sortKey(doc, field), id: doc.id };
         const listing = doc.data();
-        if (ID.test(doc.id) && publicSearchListing(doc.id, listing) && matchesSearch(listing, criteria)) items.push(listingCard(doc.id, listing, criteria.radius));
+        if (ID.test(doc.id) && publicSearchListing(doc.id, listing) && matchesSearch(listing, criteria, true)) items.push(listingCard(doc.id, listing, criteria.radius));
       }
       more = consumed < page.docs.length || page.docs.length === size;
     }
