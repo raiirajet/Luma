@@ -290,7 +290,13 @@
     "consumptionL100km": "Verbrauch (l/100 km)",
     "electricConsumptionKwh100km": "Stromverbrauch (kWh/100 km)",
     "batteryCapacityKwh": "Batteriekapazität (kWh)",
-    "electricRangeKm": "Elektrische Reichweite (km)"
+    "electricRangeKm": "Elektrische Reichweite (km)",
+    "filterGroupVehicle": "Fahrzeug",
+    "filterGroupPrice": "Preis und Anbieter",
+    "filterGroupEngine": "Motor und Antrieb",
+    "filterGroupEfficiency": "Ausstattung und Effizienz",
+    "filterInvalid": "Bitte gültige Filterbereiche eingeben.",
+    "filterLocalOnly": "Nur auf diesem Gerät gespeichert"
   },
   "en": {
     "messages": "Messages",
@@ -583,7 +589,13 @@
     "consumptionL100km": "Fuel consumption (l/100 km)",
     "electricConsumptionKwh100km": "Electric consumption (kWh/100 km)",
     "batteryCapacityKwh": "Battery capacity (kWh)",
-    "electricRangeKm": "Electric range (km)"
+    "electricRangeKm": "Electric range (km)",
+    "filterGroupVehicle": "Vehicle",
+    "filterGroupPrice": "Price and seller",
+    "filterGroupEngine": "Engine and drivetrain",
+    "filterGroupEfficiency": "Equipment and efficiency",
+    "filterInvalid": "Enter valid filter ranges.",
+    "filterLocalOnly": "Saved on this device only"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -876,7 +888,13 @@
     "consumptionL100km": "Konsumi (l/100 km)",
     "electricConsumptionKwh100km": "Konsumi elektrik (kWh/100 km)",
     "batteryCapacityKwh": "Kapaciteti i baterisë (kWh)",
-    "electricRangeKm": "Autonomia elektrike (km)"
+    "electricRangeKm": "Autonomia elektrike (km)",
+    "filterGroupVehicle": "Automjeti",
+    "filterGroupPrice": "Çmimi dhe shitësi",
+    "filterGroupEngine": "Motori dhe transmisioni",
+    "filterGroupEfficiency": "Pajisje dhe efikasitet",
+    "filterInvalid": "Vendosni intervale të vlefshme.",
+    "filterLocalOnly": "Ruajtur vetëm në këtë pajisje"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1114,7 +1132,13 @@
     "consumptionL100km": "Yakıt tüketimi (l/100 km)",
     "electricConsumptionKwh100km": "Elektrik tüketimi (kWh/100 km)",
     "batteryCapacityKwh": "Batarya kapasitesi (kWh)",
-    "electricRangeKm": "Elektrikli menzil (km)"
+    "electricRangeKm": "Elektrikli menzil (km)",
+    "filterGroupVehicle": "Araç",
+    "filterGroupPrice": "Fiyat ve satıcı",
+    "filterGroupEngine": "Motor ve aktarma",
+    "filterGroupEfficiency": "Donanım ve verimlilik",
+    "filterInvalid": "Geçerli filtre aralıkları girin.",
+    "filterLocalOnly": "Yalnızca bu cihazda kaydedildi"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1352,7 +1376,13 @@
     "consumptionL100km": "Κατανάλωση καυσίμου (l/100 km)",
     "electricConsumptionKwh100km": "Κατανάλωση ρεύματος (kWh/100 km)",
     "batteryCapacityKwh": "Χωρητικότητα μπαταρίας (kWh)",
-    "electricRangeKm": "Ηλεκτρική αυτονομία (km)"
+    "electricRangeKm": "Ηλεκτρική αυτονομία (km)",
+    "filterGroupVehicle": "Όχημα",
+    "filterGroupPrice": "Τιμή και πωλητής",
+    "filterGroupEngine": "Κινητήρας και μετάδοση",
+    "filterGroupEfficiency": "Εξοπλισμός και απόδοση",
+    "filterInvalid": "Εισαγάγετε έγκυρα όρια φίλτρων.",
+    "filterLocalOnly": "Αποθηκεύτηκε μόνο σε αυτή τη συσκευή"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1590,7 +1620,13 @@
     "consumptionL100km": "Potrošnja goriva (l/100 km)",
     "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
     "batteryCapacityKwh": "Kapacitet baterije (kWh)",
-    "electricRangeKm": "Električni domet (km)"
+    "electricRangeKm": "Električni domet (km)",
+    "filterGroupVehicle": "Vozilo",
+    "filterGroupPrice": "Cena i prodavac",
+    "filterGroupEngine": "Motor i pogon",
+    "filterGroupEfficiency": "Oprema i efikasnost",
+    "filterInvalid": "Unesite ispravne opsege filtera.",
+    "filterLocalOnly": "Sačuvano samo na ovom uređaju"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1828,7 +1864,13 @@
     "consumptionL100km": "Потрошња горива (l/100 km)",
     "electricConsumptionKwh100km": "Потрошња струје (kWh/100 km)",
     "batteryCapacityKwh": "Капацитет батерије (kWh)",
-    "electricRangeKm": "Електрични домет (km)"
+    "electricRangeKm": "Електрични домет (km)",
+    "filterGroupVehicle": "Возило",
+    "filterGroupPrice": "Цена и продавац",
+    "filterGroupEngine": "Мотор и погон",
+    "filterGroupEfficiency": "Опрема и ефикасност",
+    "filterInvalid": "Унесите исправне опсеге филтера.",
+    "filterLocalOnly": "Сачувано само на овом уређају"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2066,7 +2108,13 @@
     "consumptionL100km": "Poraba goriva (l/100 km)",
     "electricConsumptionKwh100km": "Poraba elektrike (kWh/100 km)",
     "batteryCapacityKwh": "Kapaciteta baterije (kWh)",
-    "electricRangeKm": "Električni doseg (km)"
+    "electricRangeKm": "Električni doseg (km)",
+    "filterGroupVehicle": "Vozilo",
+    "filterGroupPrice": "Cena in prodajalec",
+    "filterGroupEngine": "Motor in pogon",
+    "filterGroupEfficiency": "Oprema in učinkovitost",
+    "filterInvalid": "Vnesite veljavne obsege filtrov.",
+    "filterLocalOnly": "Shranjeno samo v tej napravi"
   },
   "hr": {
     "messages": "Poruke",
@@ -2304,7 +2352,13 @@
     "consumptionL100km": "Potrošnja goriva (l/100 km)",
     "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
     "batteryCapacityKwh": "Kapacitet baterije (kWh)",
-    "electricRangeKm": "Električni doseg (km)"
+    "electricRangeKm": "Električni doseg (km)",
+    "filterGroupVehicle": "Vozilo",
+    "filterGroupPrice": "Cijena i prodavatelj",
+    "filterGroupEngine": "Motor i pogon",
+    "filterGroupEfficiency": "Oprema i učinkovitost",
+    "filterInvalid": "Unesite valjane raspone filtara.",
+    "filterLocalOnly": "Spremljeno samo na ovom uređaju"
   },
   "mk": {
     "messages": "Пораки",
@@ -2542,7 +2596,13 @@
     "consumptionL100km": "Потрошувачка на гориво (l/100 km)",
     "electricConsumptionKwh100km": "Потрошувачка на струја (kWh/100 km)",
     "batteryCapacityKwh": "Капацитет на батеријата (kWh)",
-    "electricRangeKm": "Електричен досег (km)"
+    "electricRangeKm": "Електричен досег (km)",
+    "filterGroupVehicle": "Возило",
+    "filterGroupPrice": "Цена и продавач",
+    "filterGroupEngine": "Мотор и погон",
+    "filterGroupEfficiency": "Опрема и ефикасност",
+    "filterInvalid": "Внесете важечки опсези.",
+    "filterLocalOnly": "Зачувано само на овој уред"
   },
   "bs": {
     "messages": "Poruke",
@@ -2780,7 +2840,13 @@
     "consumptionL100km": "Potrošnja goriva (l/100 km)",
     "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
     "batteryCapacityKwh": "Kapacitet baterije (kWh)",
-    "electricRangeKm": "Električni domet (km)"
+    "electricRangeKm": "Električni domet (km)",
+    "filterGroupVehicle": "Vozilo",
+    "filterGroupPrice": "Cijena i prodavač",
+    "filterGroupEngine": "Motor i pogon",
+    "filterGroupEfficiency": "Oprema i efikasnost",
+    "filterInvalid": "Unesite ispravne raspone filtera.",
+    "filterLocalOnly": "Sačuvano samo na ovom uređaju"
   },
   "cnr": {
     "messages": "Poruke",
@@ -3018,7 +3084,13 @@
     "consumptionL100km": "Potrošnja goriva (l/100 km)",
     "electricConsumptionKwh100km": "Potrošnja struje (kWh/100 km)",
     "batteryCapacityKwh": "Kapacitet baterije (kWh)",
-    "electricRangeKm": "Električni domet (km)"
+    "electricRangeKm": "Električni domet (km)",
+    "filterGroupVehicle": "Vozilo",
+    "filterGroupPrice": "Cijena i prodavac",
+    "filterGroupEngine": "Motor i pogon",
+    "filterGroupEfficiency": "Oprema i efikasnost",
+    "filterInvalid": "Unesite ispravne opsege filtera.",
+    "filterLocalOnly": "Sačuvano samo na ovom uređaju"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3256,7 +3328,13 @@
     "consumptionL100km": "Разход на гориво (l/100 km)",
     "electricConsumptionKwh100km": "Разход на ток (kWh/100 km)",
     "batteryCapacityKwh": "Капацитет на батерията (kWh)",
-    "electricRangeKm": "Електрически пробег (km)"
+    "electricRangeKm": "Електрически пробег (km)",
+    "filterGroupVehicle": "Автомобил",
+    "filterGroupPrice": "Цена и продавач",
+    "filterGroupEngine": "Двигател и задвижване",
+    "filterGroupEfficiency": "Оборудване и ефективност",
+    "filterInvalid": "Въведете валидни диапазони.",
+    "filterLocalOnly": "Запазено само на това устройство"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3494,6 +3572,12 @@
     "consumptionL100km": "Consum de combustibil (l/100 km)",
     "electricConsumptionKwh100km": "Consum electric (kWh/100 km)",
     "batteryCapacityKwh": "Capacitate baterie (kWh)",
-    "electricRangeKm": "Autonomie electrică (km)"
+    "electricRangeKm": "Autonomie electrică (km)",
+    "filterGroupVehicle": "Vehicul",
+    "filterGroupPrice": "Preț și vânzător",
+    "filterGroupEngine": "Motor și transmisie",
+    "filterGroupEfficiency": "Echipare și eficiență",
+    "filterInvalid": "Introduceți intervale valide.",
+    "filterLocalOnly": "Salvat doar pe acest dispozitiv"
   }
 }
