@@ -37,6 +37,7 @@ function persist(name,val){try{persistClientValue(window.localStorage,name,val)}
 let dashboardRecent=[];
 let quickCompareId=null;
 let quickCompareGeneration=0;
+let drivePhotoId=null,drivePhotoIndex=0;
 let dashboardAccountSwitching=false;
 let dashboardMarkup='';
 const state={locale:restore('language','de'),view:'home',filters:{...blankFilters},sort:'latest',radius:null,radiusName:'',countries:restore('countries',[]),favorites:restore('favorites',[]).filter(id=>!String(id).startsWith('demo-')||(offlinePreview&&id==='demo-nissan-gtr')),searches:restore('searches',[]),listings:[...(offlinePreview?restore('previewCars',[]).filter(x=>x?.isPreview&&x?.id):[]),...DEMO],swipeIndex:0,user:null,firebaseReady:false,fb:null,photoIndex:0,swipeSeen:restore('swipeSeen',false)};
@@ -70,7 +71,7 @@ function switchAccount(user){
  state.user=user;
  if(previousUid!==user?.uid){
   dashboardRecent=[];
-  quickCompareId=null;quickCompareGeneration++;
+  quickCompareId=null;quickCompareGeneration++;drivePhotoId=null;drivePhotoIndex=0;
   if($('dashboardKeyword'))$('dashboardKeyword').value='';
   loadSearchState(user?.uid);
   if(!pendingContact||previousUid)searchAnchor=null;
@@ -546,6 +547,7 @@ function showTutorial() {
  tutorialOffered = true;
  $('swipeTutorial').classList.remove('hidden');
  $('swipeActions').inert = true;
+ $('drivePhotoControls').inert=true;
  $('swipeCard').inert = true;
  $('swipeDone').focus();
 }
@@ -559,12 +561,14 @@ function hideTutorial() {
  $('swipeTutorial').classList.add('hidden');
  $('swipeCard').inert = false;
  $('swipeActions').inert = false;
+ $('drivePhotoControls').inert=false;
  if (wasOpen && state.view === 'swipe') $('swipeCard').focus({preventScroll:true});
 }
 function renderSwipe(pending = marketplaceSearch.pending) {
  if (state.view !== 'swipe') return;
  const cars = filtered();
  $('swipeActions').classList.toggle('hidden', !cars.length);
+ $('drivePhotoControls').classList.toggle('hidden',!cars.length);
  $('swipeHelp').disabled = !cars.length;
  if (!cars.length) {
   hideTutorial();
@@ -578,7 +582,12 @@ function renderSwipe(pending = marketplaceSearch.pending) {
  }
  state.swipeIndex = ((state.swipeIndex % cars.length) + cars.length) % cars.length;
  const car = cars[state.swipeIndex];
- $('swipeCard').innerHTML = `<img src="${h(safeURL(car.image) || 'assets/limba/icons/car.png')}" alt="${h(car.title)}" draggable="false">
+ const photos=cardPhotoUrls(car,v=>v==='assets/limba/icons/car.png'?'':safeURL(v));
+ if(drivePhotoId!==car.id){drivePhotoId=car.id;drivePhotoIndex=0;}
+ drivePhotoIndex=Math.min(drivePhotoIndex,Math.max(0,photos.length-1));
+ $('drivePhotoControls').innerHTML=(photos.length>1?'<button type="button" data-drive-step="-1" aria-label="'+h(L('prevPhoto'))+'">'+icon('arrow_left')+'</button>':'')+(photos.length?'<span role="status">'+h(L('photoNumber'))+' '+(drivePhotoIndex+1)+' / '+photos.length+'</span>':'')+(photos.length>1?'<button type="button" data-drive-step="1" aria-label="'+h(L('nextPhoto'))+'">'+icon('arrow_right')+'</button>':'');
+ $('drivePhotoControls').querySelectorAll('[data-drive-step]').forEach(b=>b.onclick=()=>{drivePhotoIndex=(drivePhotoIndex+Number(b.dataset.driveStep)+photos.length)%photos.length;renderSwipe();$('drivePhotoControls').querySelector('[data-drive-step="'+b.dataset.driveStep+'"]')?.focus({preventScroll:true});});
+ $('swipeCard').innerHTML = `<img src="${h(photos[drivePhotoIndex] || 'assets/limba/icons/car.png')}" alt="${h(car.title)}" draggable="false">
   <div class="swipe-shade"></div><div class="swipe-details"><span class="swipe-demo-badge">${h(isDemo(car) ? F('previewOnly') : T('carsNav'))} · ${state.swipeIndex + 1}/${cars.length}</span>
   <h2>${h(car.title)}</h2><strong>${h(displayPrice(car.price))}</strong><p>${flag(car.country)} ${h(car.city)} · ${number(car.mileage)} ${h(T('kmUnit'))} · ${h(car.year)}</p></div>`;
  const liked = state.favorites.includes(car.id);
