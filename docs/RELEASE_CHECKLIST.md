@@ -1,3 +1,11 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.5
+
+- [x] Fahrzeugkarten 2.0, Galerie, Favoriten, Schnellvergleich, tatsächliche Daten, serverseitige Händlerprüfung und evidenzbasierte Preis-/Neu-Hinweise im Quellcode implementiert.
+- [x] Erste [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49523399256) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49523909571) erfolgreich; neue Node-/JUnit-/Browserprüfungen eingecheckt.
+- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49524334422) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49524346312) bestätigen.
+- [ ] Tatsächliche Geräte-/Swipe-/TalkBack-/Bildfehlerprüfung, visuelle Freigabe, Live-Firebase-Abnahme; vollständige Trust-/Value-Bewertung erst in späteren Phasen.
+- [Bericht](LIMBA_3_VEHICLE_CARDS.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.4
 
 - [x] Separate Android/Web/PWA-Startseite mit vorhandenen Daten, Gastansicht, lokalem Opt-in, Such-/Limba-Zugriffen und 14-Sprachen-Texten implementiert.
