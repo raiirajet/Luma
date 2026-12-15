@@ -23,6 +23,9 @@ Stand 15.12.2026, Basis d1d5f6f2d1c608043e0ccf91ecec0c95b381eb3c. Masterprompt A
 
 - Korrigierter Zwischenstand 2260797: [Android 49592272209](https://github.com/raiirajet/Luma/actions/runs/49592272209) und [Firebase 49592272346](https://github.com/raiirajet/Luma/actions/runs/49592272346) erfolgreich, 32/32 Functions-Tests ohne Skip (inklusive Radar-Pause). Web 49592272521 beim Abruf laufend. Letzter Quellcode 1f55467: [Firebase 49592712379](https://github.com/raiirajet/Luma/actions/runs/49592712379), [Android 49592712363](https://github.com/raiirajet/Luma/actions/runs/49592712363), [Web/PWA 49592712286](https://github.com/raiirajet/Luma/actions/runs/49592712286) beim Abruf laufend; keine finale CI-Freigabe behauptet.
 
+## Nachtrag 2.5
+- Abschluss-CI 49592712363, 49592712286 und 49592712379 erfolgreich bestätigt. Parallel eingegangener 2.5-Commit präzisiert die Wiederverfügbarkeitsprüfung auf den aktuellen Ereignispreis. Keine produktive Freigabe.
+
 ## Offene Abnahme / Entscheidungen
 - Zielpreis in EUR (kanonische Währung), AND bei beiden Bedingungen; Meldung bei Preisänderung, keine nachträglichen Treffer. Verfügbarkeit nur gleicher Inserat-ID. Preisalarm-V2 optional, globale Einwilligung bleibt Pflicht.
 - Radar-Sammelzustellung, Browser-Push, direkte Radar-Kriterienbearbeitung und Phase-1-Fotoentwürfe, Upload-Wiederaufnahme, freie Ausschnittwahl, Remote-Fotoeditierung, Motorisierungskatalog, echte EXIF-/TalkBack-/WCAG-/Staging-/Geräte-/Lastabnahme bleiben offen. Keine neue APK, kein Merge, kein Deploy, keine Versionserhöhung. Keine Dateien bewusst entfernt.
