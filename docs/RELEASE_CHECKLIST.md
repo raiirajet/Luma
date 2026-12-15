@@ -5,7 +5,7 @@
 - [x] Web-QA [49550571119](https://github.com/raiirajet/Luma/actions/runs/49550571119): vier Viewports, 14 Sprachen in beiden Themes, 200%-Basisschrift-Reflow; [echte Offline-Browser-Screenshots](https://github.com/raiirajet/Luma/actions/runs/49550571119/artifacts/16885471300).
 - [x] Firebase-Emulator-QA [49550650566](https://github.com/raiirajet/Luma/actions/runs/49550650566): konkurrierende Entwurfsrevisionen und Upload-Freigaben; 23 Functions-Tests ohne Fehler.
 - [x] Kamera-/Galerie-/Account-/Editor-Guards ergänzt.
-- [ ] Abschliessende Android-QA [49550847487](https://github.com/raiirajet/Luma/actions/runs/49550847487) und Web-QA [49550932618](https://github.com/raiirajet/Luma/actions/runs/49550932618) bestätigen; Wizard-Screenshots prüfen.
+- [x] Abschliessende Android-QA [49550847487](https://github.com/raiirajet/Luma/actions/runs/49550847487) und Web-QA [49550932618](https://github.com/raiirajet/Luma/actions/runs/49550932618) erfolgreich; Wizard-Screenshot-QA 49550686485 erfolgreich. [Aktuelles vollständiges Screenshot-Artefakt](https://github.com/raiirajet/Luma/actions/runs/49550932618/artifacts/16884621740). Manuelle Sichtprüfung bleibt offen.
 - [ ] Vollständige visuelle, WCAG-, TalkBack-, Android-/PWA-Geräte-, Fotoentwurfs-, Live-Firebase- und Performance-Abnahme.
 - [ ] Zielversion 2.1.0 und Phase 2 erst nach Freigabe; derzeit 2.0.3 / Build 28. Keine APK, kein Merge, kein Deploy. [Phasenbericht](LIMBA_3_PHASE1_ACCEPTANCE.md).
 
