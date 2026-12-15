@@ -220,6 +220,7 @@ class MainActivity : Activity() {
             unreadNotificationCount = dashboardNotices.count { !it.optBoolean("read") }
             updateNavigationBadges()
             if (screen == "discover" && dashboardViewport?.findFocus() !is EditText) renderDiscover()
+            else if (screen in setOf("home","favorites","performance","mine") && root.findFocus() !is EditText) render()
         }
     }
 
@@ -1162,9 +1163,7 @@ class MainActivity : Activity() {
             if (car == null) return
             showroomId = car.optString("id")
             showcase.addView(text("LIMBA SHOWROOM", 15f, ink, true))
-            showcase.addView(listingImage(car.optString("image"), vehicleDisplayName(car), 180), lp(-1, 180))
-            showcase.addView(text(vehicleDisplayName(car), 19f, ink, true))
-            showcase.addView(text(euro(car.optInt("price")), 19f, orange, true))
+            showcase.addView(previewCard(car))
             showcase.addView(btn(t("openShowroom")) { openCard(car) })
             if (candidates.size > 1) showcase.addView(btn("${t("showroomNext")} · ${candidates.indexOf(car)+1}/${candidates.size}", false) {
                 showroomId = candidates[(candidates.indexOf(car)+1)%candidates.size].optString("id")
