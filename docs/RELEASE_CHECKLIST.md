@@ -3,7 +3,8 @@
 - [x] Bewegungsarme Übergänge, Microinteraktionen, native systemabhängige Haptik, Skeleton-Lebenszyklus, reduzierte Bewegung, Fokus-/Tastaturbedienung, Labels und Statusanzeigen im Quellcode ergänzt.
 - [x] Nacharbeiten 1.8/1.9: bestätigter Uploadfortschritt, native vollständige Fotovorschau, Schutz vor doppelter Web-Formularübermittlung und veralteten Editoren.
 - [x] Erste Android-QA [49548974830](https://github.com/raiirajet/Luma/actions/runs/49548974830) und erweiterte Web-QA [49549104212](https://github.com/raiirajet/Luma/actions/runs/49549104212) erfolgreich.
-- [ ] Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) und Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) bestätigen.
+- [x] Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) erfolgreich.
+- [ ] Abschliessende Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) bestätigen.
 - [ ] Manuelle WCAG-2.2-AA-/TalkBack-/Schriftgrössen-/Tastatur-/Geräte-/visuelle Abnahme und offene sichere Fotoentwurfs-/Live-Firebase-/Uploadprüfungen aus 1.8/1.9.
 - [ ] Phase 1.11 erst nach gesonderter Freigabe. Keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_ACCESSIBILITY_MOTION.md).
 
