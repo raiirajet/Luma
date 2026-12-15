@@ -4,8 +4,8 @@
 - [x] Einklappbare Filtergruppen, aktive Kacheln, Länder-/Radius-Reset, validierte Bereiche, Navigation/Suchzustand, Teiltrefferstatus und gespeicherte Filterkombinationen implementiert.
 - [x] Bestehende Alarm-ID und explizites Opt-in erhalten, neue Smart-Alarme bei bestehender Firestore-Freigabe; Emulator-QA [49567066404](https://github.com/raiirajet/Luma/actions/runs/49567066404) erfolgreich.
 - [x] Web [49566840158](https://github.com/raiirajet/Luma/actions/runs/49566840158), Android [49566661200](https://github.com/raiirajet/Luma/actions/runs/49566661200) erfolgreich.
-- [ ] Letzte Web-/Android-Regressionen bestätigen: 49567461067, 49567348103. [Arbeitsblockbericht](LIMBA_3_FILTER_MANAGEMENT.md).
-- [ ] Phase-1-Fotorestpunkte, Motorisierungskatalog, native Vorschlagsparität, reale Geräte-/WCAG-/Live-Abnahme und Performance offen.
+- [ ] Web 49567331480 und Android 49567348103 erfolgreich; nach korrigierter Testisolierung (49567461067) und nativen Smart-Vorschlägen letzte Läufe 49568136007, 49567942200 bestätigen. [Arbeitsblockbericht](LIMBA_3_FILTER_MANAGEMENT.md).
+- [ ] Phase-1-Fotorestpunkte, Motorisierungskatalog, native Vorschläge auf echten Geräten, reale Geräte-/WCAG-/Live-Abnahme und Performance offen.
 - [x] Original-Logo/Assets, Regeln, bestehende Flags und Version unverändert. Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.1
