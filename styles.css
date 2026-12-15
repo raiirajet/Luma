@@ -1092,3 +1092,12 @@ body { overflow-x:clip; }
  .site-header .brand-mobile-section {max-width:100%;overflow-wrap:anywhere;}
  .site-header .header-drive {flex:0 0 48px;min-width:48px;}
 }
+
+/* Desktop retains the existing Drive/Performance shortcuts and adds direct inbox access on wide screens. */
+.desktop-inbox {display:none;}
+.experience-glyph {width:28px;height:28px;flex:none;vertical-align:middle;}
+@media(min-width:1100px) {
+ .site-header .desktop-inbox,.site-header #headerNotifications {display:grid;place-items:center;flex:none;width:48px;height:48px;}
+ .site-header .head-row {gap:12px;}
+ .site-header .main-nav {margin-left:10px;}
+}
