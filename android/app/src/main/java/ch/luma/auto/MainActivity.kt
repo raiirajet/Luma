@@ -68,8 +68,8 @@ class MainActivity : Activity() {
 
     private val darkMode: Boolean get() = when (prefs.getString("appearance", "light")) {
         "dark" -> true
-        "light" -> false
-        else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        "system" -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        else -> false
     }
     private val ink get() = LimbaDesign.ink(darkMode)
     private val navy get() = LimbaDesign.navy(darkMode)
@@ -441,12 +441,12 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         if (bg != null) background = c(bg)
     }
-    private fun text(s: String, size: Float = 14f, color: Int = ink, bold: Boolean = false): TextView = TextView(this).apply {
+    private fun text(s: String, size: Float = LimbaDesign.BodyText, color: Int = ink, bold: Boolean = false): TextView = TextView(this).apply {
         text = s; textSize = size; setTextColor(color)
         if (bold) setTypeface(null, Typeface.BOLD)
         includeFontPadding = true
     }
-    private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = 18) =
+    private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = LimbaDesign.ControlRadius) =
         android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410),
             c(fill, radius, stroke), c(Color.WHITE, radius))
     private fun actionRole(view: View) {
@@ -457,13 +457,13 @@ class MainActivity : Activity() {
             }
         }
     }
-    private fun btn(s: String, filled: Boolean = true, action: () -> Unit): TextView = text(s, 14f, if (filled) onAccent else ink, true).apply {
+    private fun btn(s: String, filled: Boolean = true, action: () -> Unit): TextView = text(s, LimbaDesign.BodyText, if (filled) onAccent else ink, true).apply {
         gravity = Gravity.CENTER
         background = actionBackground(if (filled) accentFill else paper, if (filled) null else border)
         actionRole(this)
-        setPadding(px(16), px(13), px(16), px(13))
+        setPadding(px(LimbaDesign.Padding), px(13), px(LimbaDesign.Padding), px(13))
         isClickable = true; isFocusable = true
-        minimumHeight = px(48)
+        minimumHeight = px(LimbaDesign.Touch)
         elevation = if (filled && !darkMode) px(2).toFloat() else 0f
         setOnClickListener { action() }
     }
@@ -490,9 +490,9 @@ class MainActivity : Activity() {
     }
     private fun iconButton(res: Int, description: String, color: Int = ink, backgroundColor: Int = paper,
                            action: () -> Unit): FrameLayout = FrameLayout(this).apply {
-        background = actionBackground(backgroundColor, if (backgroundColor == paper) border else null, 14)
+        background = actionBackground(backgroundColor, if (backgroundColor == paper) border else null, LimbaDesign.ControlRadius)
         actionRole(this)
-        minimumWidth = px(48); minimumHeight = px(48)
+        minimumWidth = px(LimbaDesign.Touch); minimumHeight = px(LimbaDesign.Touch)
         isClickable = true; isFocusable = true
         contentDescription = description
         val glyph = drawableIcon(res, color, 23)
@@ -512,7 +512,7 @@ class MainActivity : Activity() {
         addView(text(caption, 13f, if (fill) onAccent else ink, true))
         setOnClickListener { action() }
     }
-    private fun label(s: String): TextView = text(s, 12f, muted, true).apply {
+    private fun label(s: String): TextView = text(s, LimbaDesign.LabelText, muted, true).apply {
         setPadding(0, px(12), 0, px(5))
     }
     private fun lp(w: Int = -1, h: Int = -2) = LinearLayout.LayoutParams(if (w < 0) w else px(w), if (h < 0) h else px(h))
@@ -755,22 +755,32 @@ class MainActivity : Activity() {
         return field
     }
     private fun input(value: String, hint: String, numeric: Boolean = false): EditText = EditText(this).apply {
-        setSingleLine(true); setText(value); setHint(hint); textSize = 15f
+        setSingleLine(true); setText(value); setHint(hint); textSize = LimbaDesign.InputText
         setTextColor(ink); setHintTextColor(muted)
         if (numeric) inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        background = c(if (darkMode) paper else mist, 16, border)
+        background = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, orange))
+            addState(intArrayOf(), c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, LimbaDesign.controlBorder(darkMode)))
+        }
+        minimumHeight = px(LimbaDesign.Touch)
         setPadding(px(13), px(11), px(13), px(11))
     }
     private fun editField(parent: LinearLayout, caption: String, existing: String, hint: String, numeric: Boolean = false): EditText {
-        parent.addView(label(caption))
+        val captionView = label(caption)
+        parent.addView(captionView)
         val field = input(existing, hint, numeric)
+        field.id = View.generateViewId()
+        captionView.labelFor = field.id
         field.minimumHeight = px(LimbaDesign.Touch)
         parent.addView(field, lp(-1, -2))
         return field
     }
     private fun picker(parent: LinearLayout, title: String, values: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
         parent.addView(label(title))
-        val spinner = Spinner(this).apply { background = c(paper, 12, border) }
+        val spinner = Spinner(this).apply {
+            background = c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, LimbaDesign.controlBorder(darkMode))
+            minimumHeight = px(LimbaDesign.Touch)
+        }
         spinner.adapter = ArrayAdapter(fieldTheme(), android.R.layout.simple_spinner_dropdown_item, values.map { it.second })
         spinner.setSelection(values.indexOfFirst { it.first == current }.coerceAtLeast(0))
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
