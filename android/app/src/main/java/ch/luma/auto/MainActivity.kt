@@ -106,6 +106,20 @@ class MainActivity : Activity() {
     private var fxUpdated = ""
     private var activeCountry = mutableSetOf<String>()
     private var keyword = ""
+    private val smartFilters=mutableMapOf<String,String>()
+    private fun smartSpecUiEnabled()=backend.smartSpecsEnabled||previewUser.isNotBlank()
+    private fun matchesLocalSmartSpecs(car:JSONObject):Boolean {
+        val equipment=smartFilters["equipmentTerm"].orEmpty()
+        if(equipment.isNotBlank()&&!smartTextMatch(equipment,car.optString("equipmentText"),""))return false
+        return smartSpecRanges.all { (key,range) ->
+            val filter=smartFilters[key].orEmpty()
+            if(filter.isBlank())true else {
+                val target=smartSpecNumber(filter,range.min,range.max)
+                val value=(car.opt(range.field) as? Number)?.toDouble()
+                target!=null&&value!=null&&value.isFinite()&&value in range.min..range.max&&(if(range.minimum)value>=target else value<=target)
+            }
+        }
+    }
     private var make = ""
     private var model = ""
     private var maxPrice = ""
@@ -1705,6 +1719,8 @@ class MainActivity : Activity() {
         chip(t("engineTerm"), engineQuery) { engineQuery = "" }
         chip(t("capacityFrom"), minCapacity) { minCapacity = "" }
         chip(t("capacityTo"), maxCapacity) { maxCapacity = "" }
+        chip(t("equipmentText"),smartFilters["equipmentTerm"].orEmpty()){smartFilters.remove("equipmentTerm")}
+        for((key,range) in smartSpecRanges)chip((if(range.minimum)"≥ " else "≤ ")+t(range.field),smartFilters[key].orEmpty()){smartFilters.remove(key)}
         chip(t("fuel"), t(fuel)) { fuel = "" }
         chip(t("transmission"), t(transmission)) { transmission = "" }
         chip(t("body"), t(body)) { body = "" }
@@ -1781,7 +1797,7 @@ class MainActivity : Activity() {
         if (fuel.isNotBlank() && fuel != x.optString("fuel")) return false
         if (transmission.isNotBlank() && transmission != x.optString("transmission")) return false
         if (body.isNotBlank() && body != x.optString("body")) return false
-        return true
+        return matchesLocalSmartSpecs(x)
     }
     private fun addVehicleCards(parent: LinearLayout, cars: List<JSONObject>) {
         if (!LimbaDesign.twoColumns(resources.configuration.screenWidthDp, resources.configuration.fontScale)) {
@@ -2009,6 +2025,13 @@ class MainActivity : Activity() {
         motorLabel.labelFor=motor.id;panel.addView(motor,lp(-1,-2))
         val capacityStart=editField(panel,t("capacityFrom"),minCapacity,"cm³",true)
         val capacityEnd=editField(panel,t("capacityTo"),maxCapacity,"cm³",true)
+        val smartInputs=mutableMapOf<String,EditText>()
+        if(smartSpecUiEnabled()) {
+            smartInputs["equipmentTerm"]=editField(panel,t("equipmentText"),smartFilters["equipmentTerm"].orEmpty(),"")
+            for((key,range) in smartSpecRanges)smartInputs[key]=editField(panel,(if(range.minimum)"≥ " else "≤ ")+t(range.field),smartFilters[key].orEmpty(),"").apply {
+                inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            }
+        }
         panel.addView(space(9))
         val scroll=ScrollView(this).apply{addView(panel)}
         dialogBuilder().setTitle(t("moreFilters")).setView(scroll)
@@ -2024,11 +2047,12 @@ class MainActivity : Activity() {
                 engineQuery=motor.text.toString().trim()
                 minCapacity=capacityStart.text.toString().trim()
                 maxCapacity=capacityEnd.text.toString().trim()
+                for((key,field) in smartInputs)smartFilters[key]=field.text.toString().trim().take(searchFilterLengths.getValue(key))
                 applySearch()
             }
             .setNegativeButton(t("cancel"),null).show()
     }
-    private fun clearFilters() { keyword="";make="";model="";maxPrice="";yearFrom="";maxMileage="";fuel="";transmission="";body="";minMileage="";yearTo="";minPrice="";minPower="";maxPower="";engineQuery="";minCapacity="";maxCapacity="";sellerFilter=""; searchPlace = null; sortOrder = "recent" }
+    private fun clearFilters() { smartFilters.clear();keyword="";make="";model="";maxPrice="";yearFrom="";maxMileage="";fuel="";transmission="";body="";minMileage="";yearTo="";minPrice="";minPower="";maxPower="";engineQuery="";minCapacity="";maxCapacity="";sellerFilter=""; searchPlace = null; sortOrder = "recent" }
     private fun searchName(filters: JSONObject): String = listOf("make", "model", "keyword")
         .map { filters.optString(it).trim() }.filter { it.isNotBlank() }.joinToString(" ").take(120)
         .ifBlank { t("yourSavedSearch") }
@@ -2042,7 +2066,7 @@ class MainActivity : Activity() {
         val filters = JSONObject()
         for ((key, limit) in searchFilterLengths) {
             val raw = current?.optString(key) ?: item.optString(legacySearchFields[key] ?: key)
-            filters.put(key, raw.trim().take(limit))
+            if(key !in smartSpecFilterKeys||raw.isNotBlank())filters.put(key, raw.trim().take(limit))
         }
         val selected = jsonStrings(item.optJSONArray("countries")).toSet().sorted()
         return JSONObject().put("name", item.optString("name").trim().take(120).ifBlank { searchName(filters) })
@@ -2066,7 +2090,7 @@ class MainActivity : Activity() {
             "sellerType" to sellerFilter, "priceFrom" to minPrice, "yearTo" to yearTo, "mileageFrom" to minMileage,
             "powerFrom" to minPower, "powerTo" to maxPower, "engineTerm" to engineQuery,
             "capacityFrom" to minCapacity, "capacityTo" to maxCapacity
-        )
+        ) + smartFilters.filterValues { it.isNotBlank() }
 
     private fun currentSearch(): JSONObject = JSONObject()
         .put("filters", JSONObject(searchFilters())).put("countries", JSONArray(activeCountry.toList())).apply {
@@ -2123,6 +2147,7 @@ class MainActivity : Activity() {
     }
 
     private fun useSearchFilters(filters: JSONObject) {
+        smartFilters.clear();for(key in smartSpecFilterKeys)filters.optString(key).takeIf{it.isNotBlank()}?.let{smartFilters[key]=it}
         keyword = filters.optString("keyword"); make = filters.optString("make"); model = filters.optString("model")
         maxPrice = filters.optString("priceTo"); yearFrom = filters.optString("yearFrom"); maxMileage = filters.optString("mileageTo")
         fuel = filters.optString("fuel"); transmission = filters.optString("transmission"); body = filters.optString("body")
@@ -4328,6 +4353,13 @@ class MainActivity : Activity() {
         val power=editField(technicalStage,t("power")+" *",initial?.optString("power")?:"","PS",true)
         val engineName=editField(technicalStage,t("engineName"),initial?.optString("engineName")?:"",t("engineInfo"))
         val engineCapacity=editField(technicalStage,t("engineCapacity"),initial?.optString("engineCapacity")?.takeUnless{it=="null"}?:"","cm³",true)
+        val optionalSpecInputs=mutableMapOf<String,EditText>()
+        if(smartSpecUiEnabled()) {
+            optionalSpecInputs["equipmentText"]=editField(equipmentStage,t("equipmentText"),initial?.optString("equipmentText").orEmpty(),"")
+            for(range in smartSpecRanges.values)optionalSpecInputs[range.field]=editField(technicalStage,t(range.field),initial?.optString(range.field)?.takeUnless{it=="null"}.orEmpty(),"").apply {
+                inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            }
+        }
         val price=editField(priceStage,t("price")+" *",initial?.optString("price")?:"","€",true)
         val city=editField(locationStage,t("location")+" *",initial?.optString("city")?:"",t("location"))
         var locationId = initial?.optString("placeId").orEmpty()
@@ -4581,11 +4613,11 @@ class MainActivity : Activity() {
             Triple("description", desc, 3000), Triple("serviceHistory", service, 500), Triple("modificationNotes", mods, 500),
             Triple("documentNotes", docs, 240), Triple("batteryHealth", batteryHealth, 16),
             Triple("batteryMeasuredAt", batteryDate, 10), Triple("batteryIssuer", batteryIssuer, 120), Triple("batteryUrl", batteryUrl, 500)
-        )
+        ) + optionalSpecInputs.map { (key,field) -> Triple(key,field,if(key=="equipmentText")500 else 10) }
         fun currentDraftFields(): JSONObject = JSONObject().apply {
             val selectedFuel = fuels[fuel.selectedItemPosition]
             for ((key, edit, limit) in textFields) {
-                if (selectedFuel == "electric" || !key.startsWith("battery")) put(key, edit.text.toString().trim().take(limit))
+                if (selectedFuel == "electric" || key=="batteryCapacityKwh" || !key.startsWith("battery")) put(key, edit.text.toString().trim().take(limit))
             }
             put("country", countries[country.selectedItemPosition].first)
             put("fuel", selectedFuel)
@@ -4688,6 +4720,8 @@ class MainActivity : Activity() {
         }
         fun validStage(index:Int):Boolean {
             fun integer(field:EditText,min:Int,max:Int)=wizardValidInteger(field.text.toString(),min,max)
+            if(index==2 && smartSpecRanges.values.any{range->optionalSpecInputs[range.field]?.text?.toString()?.trim()?.let{it.isNotBlank()&&smartSpecNumber(it,range.min,range.max)==null}==true})return false
+            if(index==3 && (optionalSpecInputs["equipmentText"]?.text?.length?:0)>500)return false
             return when(index){
                 1 -> canonicalBrand(makeField.text.toString()).length in 2..35 && modelField.text.toString().trim().length in 1..65 && extension.text.toString().trim().length<=40
                 2 -> integer(year,1950,java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1) && integer(mileage,0,1500000) && integer(power,1,2000) && (engineCapacity.text.isBlank()||integer(engineCapacity,0,12000)) && engineName.text.length<=80
@@ -4810,6 +4844,12 @@ class MainActivity : Activity() {
                         .put("sellerType",sellerTypes[seller.selectedItemPosition])
                         .put("customsStatus",customsValues[customs.selectedItemPosition]).put("customsCountry",countries[country.selectedItemPosition].first)
                         .put("contactEmail","")
+                    for((field,input) in optionalSpecInputs){
+                        val raw=input.text.toString().trim()
+                        if(raw.isBlank()){if(existing?.has(field)==true)car.put(field,JSONObject.NULL);continue}
+                        if(field=="equipmentText"){if(raw.length>500){input.error=t("requiredFields");return@setOnClickListener};car.put(field,raw)}
+                        else {val range=smartSpecRanges.values.first{it.field==field};val value=smartSpecNumber(raw,range.min,range.max);if(value==null){input.error=t("requiredFields");return@setOnClickListener};car.put(field,value)}
+                    }
                     val placeId = knownPlaceId()
                     if (placeId.isNotBlank()) car.put("placeId", placeId)
                     else if (existing?.has("placeId") == true) car.put("placeId", JSONObject.NULL)
