@@ -3400,7 +3400,7 @@ class MainActivity : Activity() {
         sourceBox.addView(textConsent);panel.addView(sourceBox)
         mode.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
             override fun onNothingSelected(parent:AdapterView<*>?){}
-            override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){val editing=modes[position].first in listOf("translate","improve");sourceBox.visibility=if(editing)View.VISIBLE else View.GONE;textConsent.isChecked=false;consent.isChecked=false;consent.isEnabled=modes[position].first=="search";prompt.isEnabled=modes[position].first=="search"}
+            override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){val editing=modes[position].first in listOf("translate","improve");sourceBox.visibility=if(editing)View.VISIBLE else View.GONE;textConsent.isChecked=false;consent.isChecked=false;consent.isEnabled=modes[position].first=="search";prompt.isEnabled=modes[position].first in listOf("search","facts");prompt.setText("");prompt.hint=if(modes[position].first=="facts")t("aiQuestion")else t("aiPrompt")}
         }
         val result=col();lateinit var dialog:AlertDialog
         lateinit var submit:TextView
@@ -3427,7 +3427,7 @@ class MainActivity : Activity() {
                 else {
                     submit.isEnabled=false;result.removeAllViews();result.addView(label(t("loading")))
                     mode.isEnabled=false;language.isEnabled=false;consent.isEnabled=false
-                    backend.runLimbaAi(selected,if(selected=="search")prompt.text.toString() else "",listingId,selected=="search"&&consent.isChecked&&backend.aiModelEnabled){data->
+                    backend.runLimbaAi(selected,if(selected in listOf("search","facts"))prompt.text.toString() else "",listingId,selected=="search"&&consent.isChecked&&backend.aiModelEnabled){data->
                         if(!current())return@runLimbaAi
                         submit.isEnabled=true;mode.isEnabled=true;language.isEnabled=true;consent.isEnabled=true;result.removeAllViews()
                         fun line(value:String){result.addView(text(value,14f,ink).apply{setTextIsSelectable(true)})}
@@ -3463,7 +3463,7 @@ class MainActivity : Activity() {
                                 val display=when(key){"price"->euro(facts.optInt(key));"fuel","transmission","body","condition"->translated(raw.toString());"warrantyStatus","accidentStatus"->translated(when(raw){"yes"->"officialYes";"no"->"officialNo";else->"officialUnknown"});else->raw.toString()}
                                 lines.add(translated(when(key){"year"->"firstReg";"warrantyStatus"->"compareWarranty";else->key})+": "+display)
                             }
-                            if(lines.isNotEmpty())line(lines.joinToString("\n"))
+                            if(lines.isNotEmpty())line(lines.joinToString("\n")) else if(selected=="facts")line(translated("aiNoFact"))
                             if(selected=="draft")line(translated("aiDraftReview"))
                             for(i in 0 until advice.length())line(translated(advice.optString(i)))
                         }

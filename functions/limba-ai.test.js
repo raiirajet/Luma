@@ -40,3 +40,11 @@ test('text draft guards: own source preview and no obvious contacts or changed n
  const fake=async(url,opts)=>{const body=JSON.parse(opts.body);assert.deepEqual(JSON.parse(body.input),{task:'translate',language:'de',source});assert.equal(body.store,false);return {ok:true,text:async()=>JSON.stringify({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{"text":"Auto hat 80000 km und 150 PS."}'}]}]})};};
  assert.equal(await modelText(source,'translate','de','fake',fake),'Auto hat 80000 km und 150 PS.');
 });
+
+const {questionFields}=require('./limba-ai');
+test('fact questions select only recognized data, never guess missing facts',()=>{
+ assert.deepEqual(questionFields('Welche Reichweite und Batterie?'),['electricRangeKm','batteryCapacityKwh']);
+ assert.deepEqual(questionFields('What is the warranty?'),['warrantyStatus']);
+ assert.deepEqual(questionFields('Ποια είναι η τιμή;'),['price']);
+ assert.deepEqual(questionFields('tell me something new'),[]);
+});

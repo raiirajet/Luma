@@ -424,7 +424,7 @@ function aiFactText(facts,language){
 }
 function openLimbaAi(listingId=null){
  const uid=state.user?.uid;if(!uid||!state.user.emailVerified||!aiEnabled||state.user.isPreview||!state.fb)return toast(L('featureUnavailable'));
- modal('<h2 id="modalTitle">Limba AI · '+h(L('aiTitle'))+'</h2><p>'+h(L('aiBounded'))+'</p><form id="limbaAiForm" class="form-stack"><label>'+h(L('aiTitle'))+'<select id="aiMode">'+Object.entries(aiModes).map(([k,v])=>'<option value="'+k+'" '+(k===(listingId?'facts':'search')?'selected':'')+'>'+h(L(v))+'</option>').join('')+'</select></label><label id="aiPromptRow">'+h(L('aiPrompt'))+'<textarea id="aiPrompt" maxlength="400" rows="3"></textarea></label><label>'+h(L('aiLanguage'))+'<select id="aiLanguage">'+LANGS.map(([code])=>'<option value="'+h(code)+'" '+(code===state.locale?'selected':'')+'>'+h(code)+'</option>').join('')+'</select></label>'+(aiModelEnabled?'<label><input type="checkbox" id="aiConsent"> '+h(L('aiConsent'))+'</label>':'')+'<button class="primary-btn" type="submit">'+h(L('aiReview'))+'</button></form><div id="aiOutput" aria-live="polite"></div>');
+ modal('<h2 id="modalTitle">Limba AI · '+h(L('aiTitle'))+'</h2><p>'+h(L('aiBounded'))+'</p><form id="limbaAiForm" class="form-stack"><label>'+h(L('aiTitle'))+'<select id="aiMode">'+Object.entries(aiModes).map(([k,v])=>'<option value="'+k+'" '+(k===(listingId?'facts':'search')?'selected':'')+'>'+h(L(v))+'</option>').join('')+'</select></label><label id="aiPromptRow"><span id="aiPromptLabel">'+h(L('aiPrompt'))+'</span><textarea id="aiPrompt" maxlength="400" rows="3"></textarea></label><label>'+h(L('aiLanguage'))+'<select id="aiLanguage">'+LANGS.map(([code])=>'<option value="'+h(code)+'" '+(code===state.locale?'selected':'')+'>'+h(code)+'</option>').join('')+'</select></label>'+(aiModelEnabled?'<label><input type="checkbox" id="aiConsent"> '+h(L('aiConsent'))+'</label>':'')+'<button class="primary-btn" type="submit">'+h(L('aiReview'))+'</button></form><div id="aiOutput" aria-live="polite"></div>');
  const form=$('limbaAiForm'),out=$('aiOutput'),mode=$('aiMode'),prompt=$('aiPrompt'),language=$('aiLanguage'),consent=$('aiConsent');
  let generation=0;
  const current=()=>form.isConnected&&state.user?.uid===uid&&aiEnabled;
@@ -433,7 +433,7 @@ function openLimbaAi(listingId=null){
  const sourcePreview=sourcePanel.querySelector('textarea'),textConsent=sourcePanel.querySelector('input');
  const textMode=()=>['translate','improve'].includes(mode.value);
  if(listingId&&aiTextEnabled)void fetchListing(listingId,{fresh:true}).then(car=>{if(!current()||!aiTextEnabled||car?.uid!==uid||typeof car.description!=='string'||car.description.trim().length>1500||car.description.trim().length<15)return;sourceText=car.description.trim();sourcePreview.value=sourceText;for(const [value,label] of [['translate','aiTranslate'],['improve','aiImprove']]){const opt=document.createElement('option');opt.value=value;opt.textContent=L(label);mode.append(opt);}}).catch(()=>{});
- mode.onchange=()=>{generation++;out.replaceChildren();form.querySelector('button').disabled=false;$('aiPromptRow').hidden=mode.value!=='search';sourcePanel.hidden=!textMode();textConsent.checked=false;if(consent){consent.checked=false;consent.disabled=mode.value!=='search';}};
+ mode.onchange=()=>{generation++;out.replaceChildren();form.querySelector('button').disabled=false;$('aiPromptRow').hidden=!['search','facts'].includes(mode.value);$('aiPromptLabel').textContent=L(mode.value==='facts'?'aiQuestion':'aiPrompt');prompt.value='';sourcePanel.hidden=!textMode();textConsent.checked=false;if(consent){consent.checked=false;consent.disabled=mode.value!=='search';}};
  mode.onchange();
  form.onsubmit=async e=>{
   e.preventDefault();if(!current())return;
@@ -448,7 +448,7 @@ function openLimbaAi(listingId=null){
     if(response?.source!=='owner-listing-text'||response.mode!==selected||response.locale!==lang||response.reviewRequired!==true||typeof response.draft!=='string'||response.draft.length>2500)throw Error('invalid text result');
     out.replaceChildren();const warning=document.createElement('p');warning.textContent=releaseText(lang,'aiTextReview');const result=document.createElement('textarea');result.readOnly=true;result.rows=10;result.value=response.draft;result.setAttribute('aria-label',releaseText(lang,'aiTextReview'));out.append(warning,result);textConsent.checked=false;return;
    }
-   const data=await callSecureMarketplace(paid?'limbaAiModel':'limbaAiAssist',{mode:selected,prompt:selected==='search'?prompt.value:'',consent:paid,...(listingId&&selected!=='search'?{listingId}:{})});
+   const data=await callSecureMarketplace(paid?'limbaAiModel':'limbaAiAssist',{mode:selected,prompt:['search','facts'].includes(selected)?prompt.value:'',consent:paid,...(listingId&&selected!=='search'?{listingId}:{})});
    if(!current()||requestGeneration!==generation)return;
    if(data?.mode!==selected||data.source!=='limba-listings'||!Array.isArray(data.items)||data.items.length>12||!Array.isArray(data.advice)||data.advice.some(k=>!aiAdvice.has(k)))throw Error('invalid');
    out.replaceChildren();
@@ -468,6 +468,7 @@ function openLimbaAi(listingId=null){
     for(const item of data.items){if(!/^[A-Za-z0-9_-]{1,128}$/.test(item.id))continue;const b=document.createElement('button');b.className='outline-btn';b.type='button';b.textContent=[item.facts?.make,item.facts?.model].filter(x=>typeof x==='string').join(' ')+' · '+(Number.isFinite(item.facts?.price)?price(item.facts.price):X('noInfo'));b.onclick=()=>{if(current()&&requestGeneration===generation)void openListing(item.id,{fresh:true,guard:()=>current()&&requestGeneration===generation});};out.append(b);}
    }else{
     const facts=aiFactText(data.facts,lang);if(facts){const pre=document.createElement(selected==='draft'?'textarea':'div');pre.style.whiteSpace='pre-wrap';if(selected==='draft'){pre.value=facts;pre.readOnly=true;pre.rows=8;pre.setAttribute('aria-label',txt('aiDraft'));}else pre.textContent=facts;out.append(pre);}
+    if(!facts&&selected==='facts')p(txt('aiNoFact'));
     if(selected==='draft')p(txt('aiDraftReview'));
     for(const key of data.advice)p(txt(key));
    }

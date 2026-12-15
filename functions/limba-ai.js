@@ -41,6 +41,26 @@ function selectedFilters(candidates,result){
  if(!result||!Array.isArray(result.keys)||Object.keys(result).length!==1||result.keys.length>Object.keys(candidates).length||new Set(result.keys).size!==result.keys.length||result.keys.some(k=>typeof k!=='string'||!Object.hasOwn(candidates,k)))throw Error('invalid model output');
  return Object.fromEntries(result.keys.map(k=>[k,candidates[k]]));
 }
+// Narrow a question to known listing fields. Unknown questions are never answered with invented facts.
+const questionTerms=[
+ [['price'],['preis','price','cena','cijena','çmim','fiyat','τιμή','цена','цена','цената','preț','pret']],
+ [['year'],['baujahr','erstzulassung','year','godište','godiste','летник','година','anul','viti','yıl']],
+ [['mileage'],['kilometer','kilometerstand','mileage','km','kilometraža','kilometra','километри','kilometraj','kilometre']],
+ [['power'],['leistung','power','ps','hp','snaga','мощност','моќност','putere','güç','ισχύς']],
+ [['engineName','engineCapacity'],['motor','engine','motorisierung','hubraum','двигател','motorul','κινητήρας']],
+ [['fuel'],['kraftstoff','fuel','gorivo','гориво','carburant','yakıt','karburant','καύσιμο']],
+ [['transmission'],['getriebe','transmission','gearbox','menjač','mjenjač','скорости','cutie','şanzıman','κιβώτιο']],
+ [['equipmentText'],['ausstattung','equipment','oprema','опрема','оборудване','echipare','donanım','pajisje','εξοπλισμός']],
+ [['warrantyStatus'],['garantie','warranty','garancija','jamstvo','гаранция','гаранција','garanție','garanti','garancia','εγγύηση']],
+ [['condition','accidentStatus'],['zustand','unfall','accident','condition','stanje','udес','udes','незгода','катастрофа','avarii','kaza','ατύχημα']],
+ [['consumptionL100km','electricConsumptionKwh100km'],['verbrauch','consumption','potrošnja','poraba','разход','потрошувачка','consum','tüketim','konsumi','κατανάλωση']],
+ [['electricRangeKm'],['reichweite','range','domet','doseg','досег','пробег','autonomie','menzil','autonomia','αυτονομία']],
+ [['batteryCapacityKwh'],['batterie','battery','baterija','батерија','батерия','baterie','batarya','bateria','μπαταρία']]
+];
+function questionFields(prompt){
+ const terms=new Set((prompt.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[]));
+ return [...new Set(questionTerms.flatMap(([keys,words])=>words.some(word=>terms.has(word))?keys:[]))];
+}
 function publicFacts(row){
  const out={};
  for(const k of ['make','model','engineName','equipmentText'])if(typeof row[k]==='string'&&row[k].trim()&&row[k].length<=500)out[k]=row[k];
@@ -117,6 +137,8 @@ function limbaAiHandler(db,{provider=null,clock=Date.now}={}){
    const live=await checkedListing(db,data.listingId,uid,data.mode==='draft');
    if(!live)throw new HttpsError('not-found','Listing unavailable.');
    result.facts=publicFacts(live.row);
+   if(data.mode==='facts'&&prompt){const keys=questionFields(prompt);result.facts=Object.fromEntries(keys.filter(k=>Object.hasOwn(result.facts,k)).map(k=>[k,result.facts[k]]));}
+   if(data.mode==='equipment')result.facts=Object.fromEntries(['engineName','engineCapacity','power','fuel','transmission','equipmentText','consumptionL100km','electricConsumptionKwh100km','electricRangeKm','batteryCapacityKwh'].filter(k=>Object.hasOwn(result.facts,k)).map(k=>[k,result.facts[k]]));
   }
   const [flag,restriction]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid));
   if(flag.get('limbaAiEnabled')!==true||(provider&&flag.get('limbaAiModelEnabled')!==true)||restriction.get('active')===true)throw new HttpsError('permission-denied','Assistant unavailable.');
@@ -168,5 +190,5 @@ function limbaAiTextHandler(db,{provider,clock=Date.now}){
   return {mode:data.mode,source:'owner-listing-text',locale:data.locale,draft,reviewRequired:true};
  };
 }
-module.exports={limbaAiHandler,parseSearch,selectedFilters,publicFacts,modelProposal,reserve,safeText,numericSignature,validateTextDraft,modelText,limbaAiTextHandler};
+module.exports={limbaAiHandler,parseSearch,selectedFilters,publicFacts,questionFields,modelProposal,reserve,safeText,numericSignature,validateTextDraft,modelText,limbaAiTextHandler};
 

@@ -149,12 +149,15 @@ service cloud.firestore {
 
     function hasValidListingText(data) {
       let modelExtension = data.get('modelExtension', '');
+      let title = data.title;
+      let make = data.make;
+      let model = data.model;
       return data.uid.matches('(?s).{1,128}')
-        && data.title.matches('(?s).{5,110}')
-        && data.make.matches('(?s).{2,35}')
-        && data.model.matches('(?s).{1,65}')
+        && title.matches('(?s).{5,110}')
+        && make.matches('(?s).{2,35}')
+        && model.matches('(?s).{1,65}')
         && modelExtension.matches('(?s).{0,40}')
-        && data.title == data.make + ' ' + data.model + (modelExtension == '' ? '' : ' ' + modelExtension)
+        && title == make + ' ' + model + (modelExtension == '' ? '' : ' ' + modelExtension)
         && data.description.matches('(?s).{15,1000}.{0,1000}.{0,1000}')
         && data.city.matches('(?s).{1,90}')
         && (!('placeId' in data) || isValidPlaceId(data.placeId))
@@ -196,13 +199,14 @@ service cloud.firestore {
       let y = data.year;
       let m = data.mileage;
       let w = data.power;
+      let fields = data.keys();
       return (p is int && p >= 1 && p <= 999999999)
         && (c is int && c >= 0 && c <= 12000)
-        && (!data.keys().hasAny(['equipmentText','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm']) || validOptionalSmartSpecs(data))
+        && (!fields.hasAny(['equipmentText','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm']) || validOptionalSmartSpecs(data))
         && data.get('warrantyStatus','unknown') in ['unknown','yes','no']
         && data.category == 'vehicles'
         && data.country.matches('AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO')
-        && (!data.keys().hasAny(['customsStatus', 'customsCountry']) || isValidCustomsDeclaration(data))
+        && (!fields.hasAny(['customsStatus', 'customsCountry']) || isValidCustomsDeclaration(data))
         && data.condition in ['new', 'used']
         && data.status in ['active', 'sold', 'paused']
         && data.accidentStatus in ['yes', 'no', 'unknown']
@@ -381,11 +385,12 @@ service cloud.firestore {
 
     function hasPreparedPhotos(data, listingId) {
       let path = /databases/$(database)/documents/listingUploads/$(listingId);
-      let before = get(path);
-      return exists(path) && before.data.used == false
-        && before.data.expiresAt > request.time
-        && before.data.uid == data.uid
-        && before.data.images == data.images
+      // canCreateListing already checks existence before calling this validator.
+      let grant = get(path).data;
+      return grant.used == false
+        && grant.expiresAt > request.time
+        && grant.uid == data.uid
+        && grant.images == data.images
         && getAfter(path).data.used == true;
     }
 

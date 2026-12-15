@@ -544,7 +544,7 @@ try {
     ...car(fullSecure), customsStatus: 'cleared', customsCountry: 'AL', fuel: 'electric', image: secureImages[0], images: secureImages,
     photoDetails: allPhotoDetails, batteryReport, modelExtension: 'Special', title: 'Nissan GT-R Special',
     serviceHistory: 'Service details', modificationNotes: 'Modification details', documentNotes: 'Documents on request',
-    engineName: 'Electric', engineCapacity: 0, equipmentText: 'Heated seats', electricConsumptionKwh100km: 17.5, batteryCapacityKwh: 75, electricRangeKm: 450
+    engineName: 'Electric', engineCapacity: 0, equipmentText: 'Heated seats', electricConsumptionKwh100km: 17.5, batteryCapacityKwh: 75, electricRangeKm: 450, warrantyStatus: 'yes'
   });
   fullBatch.update(doc(dbA, 'listingUploads', fullSecure), { used: true });
   console.log('CHECK atomic prepared six-photo listing');

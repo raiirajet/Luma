@@ -386,7 +386,9 @@
     "aiTranslate": "Eigene Inseratbeschreibung übersetzen",
     "aiImprove": "Eigene Inseratbeschreibung sprachlich verbessern",
     "aiTextConsent": "Ich bestätige: Der angezeigte eigene Text enthält keine persönlichen oder vertraulichen Angaben und darf an OpenAI gesendet werden.",
-    "aiTextReview": "KI-Entwurf: Bedeutung und sämtliche Angaben mit dem Original prüfen. Nicht automatisch veröffentlicht."
+    "aiTextReview": "KI-Entwurf: Bedeutung und sämtliche Angaben mit dem Original prüfen. Nicht automatisch veröffentlicht.",
+    "aiQuestion": "Fahrzeugfrage (z. B. Reichweite, Garantie, Verbrauch)",
+    "aiNoFact": "Keine belegte Antwort auf diese Frage. Prüfe das Inserat oder frage den Verkäufer."
   },
   "en": {
     "messages": "Messages",
@@ -775,7 +777,9 @@
     "aiTranslate": "Translate own listing description",
     "aiImprove": "Improve own listing description",
     "aiTextConsent": "I confirm: the displayed text is my own, contains no personal or confidential information and may be sent to OpenAI.",
-    "aiTextReview": "AI draft: verify meaning and all facts against the original. Not automatically published."
+    "aiTextReview": "AI draft: verify meaning and all facts against the original. Not automatically published.",
+    "aiQuestion": "Vehicle question (e.g. range, warranty, consumption)",
+    "aiNoFact": "No supported answer to this question. Check the listing or ask the seller."
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1164,7 +1168,9 @@
     "aiTranslate": "Përkthe përshkrimin tim",
     "aiImprove": "Përmirëso përshkrimin tim",
     "aiTextConsent": "Konfirmoj se teksti i shfaqur është imi, pa të dhëna personale ose konfidenciale dhe mund t'i dërgohet OpenAI.",
-    "aiTextReview": "Draft IA: kontrolloni kuptimin dhe të gjitha faktet me origjinalin. Nuk publikohet automatikisht."
+    "aiTextReview": "Draft IA: kontrolloni kuptimin dhe të gjitha faktet me origjinalin. Nuk publikohet automatikisht.",
+    "aiQuestion": "Pyetje për automjetin (p.sh. autonomia, garancia, konsumi)",
+    "aiNoFact": "Nuk ka përgjigje të mbështetur. Kontrolloni njoftimin ose pyesni shitësin."
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1498,7 +1504,9 @@
     "aiTranslate": "Kendi ilan açıklamamı çevir",
     "aiImprove": "Kendi ilan açıklamamı iyileştir",
     "aiTextConsent": "Görünen metnin bana ait olduğunu, kişisel veya gizli bilgi içermediğini ve OpenAI'ye gönderilebileceğini onaylıyorum.",
-    "aiTextReview": "YZ taslağı: anlamı ve tüm bilgileri orijinalle doğrulayın. Otomatik yayınlanmaz."
+    "aiTextReview": "YZ taslağı: anlamı ve tüm bilgileri orijinalle doğrulayın. Otomatik yayınlanmaz.",
+    "aiQuestion": "Araç sorusu (ör. menzil, garanti, tüketim)",
+    "aiNoFact": "Bu soruya doğrulanabilir yanıt yok. İlanı kontrol edin veya satıcıya sorun."
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1832,7 +1840,9 @@
     "aiTranslate": "Μετάφραση δικής μου περιγραφής",
     "aiImprove": "Βελτίωση δικής μου περιγραφής",
     "aiTextConsent": "Επιβεβαιώνω ότι το εμφανιζόμενο κείμενο είναι δικό μου, χωρίς προσωπικά ή εμπιστευτικά στοιχεία και μπορεί να σταλεί στην OpenAI.",
-    "aiTextReview": "Προσχέδιο ΤΝ: ελέγξτε το νόημα και όλα τα στοιχεία με το πρωτότυπο. Δεν δημοσιεύεται αυτόματα."
+    "aiTextReview": "Προσχέδιο ΤΝ: ελέγξτε το νόημα και όλα τα στοιχεία με το πρωτότυπο. Δεν δημοσιεύεται αυτόματα.",
+    "aiQuestion": "Ερώτηση οχήματος (π.χ. αυτονομία, εγγύηση, κατανάλωση)",
+    "aiNoFact": "Δεν υπάρχει τεκμηριωμένη απάντηση. Ελέγξτε την αγγελία ή ρωτήστε τον πωλητή."
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2166,7 +2176,9 @@
     "aiTranslate": "Prevedi opis mog oglasa",
     "aiImprove": "Poboljšaj opis mog oglasa",
     "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez ličnih ili poverljivih podataka, i da se može poslati OpenAI-ju.",
-    "aiTextReview": "VI nacrt: proverite značenje i sve činjenice prema originalu. Ne objavljuje se automatski."
+    "aiTextReview": "VI nacrt: proverite značenje i sve činjenice prema originalu. Ne objavljuje se automatski.",
+    "aiQuestion": "Pitanje o vozilu (npr. domet, garancija, potrošnja)",
+    "aiNoFact": "Nema potvrđenog odgovora. Proverite oglas ili pitajte prodavca."
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2500,7 +2512,9 @@
     "aiTranslate": "Преведи опис мог огласа",
     "aiImprove": "Побољшај опис мог огласа",
     "aiTextConsent": "Потврђујем да је приказани текст мој, без личних или поверљивих података, и да се може послати OpenAI-ју.",
-    "aiTextReview": "ВИ нацрт: проверите значење и све чињенице према оригиналу. Не објављује се аутоматски."
+    "aiTextReview": "ВИ нацрт: проверите значење и све чињенице према оригиналу. Не објављује се аутоматски.",
+    "aiQuestion": "Питање о возилу (нпр. домет, гаранција, потрошња)",
+    "aiNoFact": "Нема потврђеног одговора. Проверите оглас или питајте продавца."
   },
   "sl": {
     "messages": "Sporočila",
@@ -2834,7 +2848,9 @@
     "aiTranslate": "Prevedi opis mojega oglasa",
     "aiImprove": "Izboljšaj opis mojega oglasa",
     "aiTextConsent": "Potrjujem, da je prikazano besedilo moje, brez osebnih ali zaupnih podatkov, in se lahko pošlje OpenAI.",
-    "aiTextReview": "Osnutek UI: preverite pomen in vsa dejstva glede na izvirnik. Ni samodejne objave."
+    "aiTextReview": "Osnutek UI: preverite pomen in vsa dejstva glede na izvirnik. Ni samodejne objave.",
+    "aiQuestion": "Vprašanje o vozilu (npr. doseg, garancija, poraba)",
+    "aiNoFact": "Ni podprtega odgovora. Preverite oglas ali vprašajte prodajalca."
   },
   "hr": {
     "messages": "Poruke",
@@ -3168,7 +3184,9 @@
     "aiTranslate": "Prevedi opis mojeg oglasa",
     "aiImprove": "Poboljšaj opis mojeg oglasa",
     "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez osobnih ili povjerljivih podataka, i da se može poslati OpenAI-ju.",
-    "aiTextReview": "Nacrt UI: provjerite značenje i sve činjenice prema izvorniku. Ne objavljuje se automatski."
+    "aiTextReview": "Nacrt UI: provjerite značenje i sve činjenice prema izvorniku. Ne objavljuje se automatski.",
+    "aiQuestion": "Pitanje o vozilu (npr. doseg, jamstvo, potrošnja)",
+    "aiNoFact": "Nema utemeljenog odgovora. Provjerite oglas ili pitajte prodavatelja."
   },
   "mk": {
     "messages": "Пораки",
@@ -3502,7 +3520,9 @@
     "aiTranslate": "Преведи го мојот опис",
     "aiImprove": "Подобри го мојот опис",
     "aiTextConsent": "Потврдувам дека прикажаниот текст е мој, без лични или доверливи податоци, и може да се испрати до OpenAI.",
-    "aiTextReview": "ВИ нацрт: проверете го значењето и сите факти со оригиналот. Не се објавува автоматски."
+    "aiTextReview": "ВИ нацрт: проверете го значењето и сите факти со оригиналот. Не се објавува автоматски.",
+    "aiQuestion": "Прашање за возило (на пр. досег, гаранција, потрошувачка)",
+    "aiNoFact": "Нема поткрепен одговор. Проверете го огласот или прашајте го продавачот."
   },
   "bs": {
     "messages": "Poruke",
@@ -3836,7 +3856,9 @@
     "aiTranslate": "Prevedi opis mog oglasa",
     "aiImprove": "Poboljšaj opis mog oglasa",
     "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez ličnih ili povjerljivih podataka, i da se može poslati OpenAI-ju.",
-    "aiTextReview": "VI nacrt: provjerite značenje i sve činjenice prema originalu. Ne objavljuje se automatski."
+    "aiTextReview": "VI nacrt: provjerite značenje i sve činjenice prema originalu. Ne objavljuje se automatski.",
+    "aiQuestion": "Pitanje o vozilu (npr. domet, garancija, potrošnja)",
+    "aiNoFact": "Nema potkrijepljenog odgovora. Provjerite oglas ili pitajte prodavača."
   },
   "cnr": {
     "messages": "Poruke",
@@ -4170,7 +4192,9 @@
     "aiTranslate": "Prevedi opis mog oglasa",
     "aiImprove": "Poboljšaj opis mog oglasa",
     "aiTextConsent": "Potvrđujem da je prikazani tekst moj, bez ličnih ili povjerljivih podataka, i da se može poslati OpenAI-ju.",
-    "aiTextReview": "VI nacrt: provjerite značenje i sve činjenice prema originalu. Ne objavljuje se automatski."
+    "aiTextReview": "VI nacrt: provjerite značenje i sve činjenice prema originalu. Ne objavljuje se automatski.",
+    "aiQuestion": "Pitanje o vozilu (npr. domet, garancija, potrošnja)",
+    "aiNoFact": "Nema potkrijepljenog odgovora. Provjerite oglas ili pitajte prodavca."
   },
   "bg": {
     "messages": "Съобщения",
@@ -4504,7 +4528,9 @@
     "aiTranslate": "Преведи описанието на моята обява",
     "aiImprove": "Подобри описанието на моята обява",
     "aiTextConsent": "Потвърждавам, че показаният текст е мой, без лични или поверителни данни, и може да бъде изпратен до OpenAI.",
-    "aiTextReview": "ИИ чернова: проверете смисъла и всички факти спрямо оригинала. Не се публикува автоматично."
+    "aiTextReview": "ИИ чернова: проверете смисъла и всички факти спрямо оригинала. Не се публикува автоматично.",
+    "aiQuestion": "Въпрос за автомобила (напр. пробег, гаранция, разход)",
+    "aiNoFact": "Няма потвърден отговор. Проверете обявата или попитайте продавача."
   },
   "ro": {
     "messages": "Mesaje",
@@ -4838,6 +4864,8 @@
     "aiTranslate": "Tradu descrierea anunțului meu",
     "aiImprove": "Îmbunătățește descrierea anunțului meu",
     "aiTextConsent": "Confirm că textul afișat îmi aparține, nu conține date personale sau confidențiale și poate fi trimis la OpenAI.",
-    "aiTextReview": "Ciornă IA: verifică sensul și toate faptele cu originalul. Nu se publică automat."
+    "aiTextReview": "Ciornă IA: verifică sensul și toate faptele cu originalul. Nu se publică automat.",
+    "aiQuestion": "Întrebare despre vehicul (de ex. autonomie, garanție, consum)",
+    "aiNoFact": "Nu există răspuns susținut de date. Verifică anunțul sau întreabă vânzătorul."
   }
 }

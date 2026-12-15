@@ -1,6 +1,6 @@
 ## Limba 3.0 – Arbeitsblock 2.7 Limba AI
 
-- [x] Begrenzter Assistenz-Callable und Client-Integration für Android/Web/PWA, echte Fahrzeugdaten, Suchvorschläge, Fakten/Entwurf/Checklisten, 27 Texte in 14 Sprachen.
+- [x] Begrenzter Assistenz-Callable und Client-Integration für Android/Web/PWA, echte Fahrzeugdaten, Suchvorschläge, Fakten/Entwurf/Checklisten, 29 Texte in 14 Sprachen.
 - [x] Standardmässig deaktivierte Flags, verifizierte Konten, serverseitiges Secret separat, ausdrückliche Zustimmung, minimierte Daten, Kontolimits und globale Tageskontingente; Ausgabevalidierung.
 - [x] Parser-, Datenminimierungs-, Kontingent- und simulierte Provider-Tests ergänzt.
 - [ ] Abschliessende QA, reale Geräte-/Staging-/Providerprüfung, Datenschutzfreigabe und Anbieterbudget. Freier Fahrzeugdialog, Live-Abnahme der Textfunktion, volle Sprachinterpretation und Quellenwissen noch offen; übrige Altblocker offen.
@@ -355,3 +355,7 @@ Android 49603109935 und Firebase 49603110007 erfolgreich. Web 49603109969: besch
 ### Ergänzende optionale KI-Textfunktion
 
 Eigene Inseratbeschreibung übersetzen oder sprachlich überarbeiten: separate Freigabe `limbaAiTextEnabled` (standardmässig aus), Konto muss Eigentümer sein, exakter servergeprüfter Quelltext (15–1500 Zeichen) vor Versand sichtbar, ausdrückliche Einwilligung je Anfrage, keine automatischen Chat-/Dokumentzugriffe. Heuristischer Kontakt-/Identifikatorfilter, Nutzer bestätigt keine persönlichen/vertraulichen Angaben; keine Garantie vollständiger PII-Erkennung. Ausschliesslich dieser bestätigte Text, Zielsprachcode und Aufgabe werden an den separat provisionierten Provider geschickt; keine UID, IDs oder andere Daten. Strukturierte Antwort, max. 700 Ausgabetokens, 12s Timeout, Zahlensignatur muss unverändert bleiben; semantische Faktentreue nicht automatisch beweisbar, daher ausschliesslich als manuell zu prüfender Entwurf, niemals automatisch veröffentlicht. Gemeinsam genutzte paid-Quota. Vier neue Texte in 14 Sprachen (insgesamt 27). Kein Live-Provider-Aufruf, keine Keys, kein Deploy. Vor Freigabe Datenschutz-/Vertragsprüfung, Quellen-/Sprachqualität und echte Geräte-/Provider-Tests erforderlich.
+
+### Ergänzende Prüfung
+
+Zwischen-CI dbca277: Android 49606276689 und Web 49606276094 grün; Firebase 49606275933 bestätigte Legacy-Sechs-Foto-Erstellung und -Änderung, aber Ausdruckslimit bei atomarer vorbereiteter Sechs-Foto-Erstellung. Doppelte Grant-Existenz-/Feldzugriffe vereinfacht; identische Besitz-, Ablauf-, Verbrauchs- und exakte URL-Listenbedingungen bleiben. Maximalkonfigurations-Test enthält jetzt zusätzlich Garantie. Neue QA erforderlich. Fahrzeugfragen wählen belegte Inseratfelder über begrenzten mehrsprachigen Wortschatz; unbekannte Fragen/fehlende Werte werden nicht beantwortet. Zwei weitere Texte (29 insgesamt) in 14 Sprachen; Parser-Regressionen ergänzt. Keine APK, kein Deploy.
