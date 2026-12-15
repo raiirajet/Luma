@@ -1,3 +1,10 @@
+## Limba 3.0 – Phase 2.2 (Entwicklung)
+
+- Aufklappbare Kategorien, Filteranzahl, entfernbare Länder-/Radius-Kacheln, vollständiger Reset und belastbare Teiltrefferanzeige.
+- Validierung und Abbruch veralteter Anfragen; keine ungefilterte Umkreis-Ersatzsuche; sofortige native Suchzustandsspeicherung.
+- Gespeicherte Kombinationen kontogetrennt, transaktionale Entfernung, keine stille Filterverkürzung bei Sync-Fehlern. Unabhängige explizite Alarm-Opt-ins; neue Smart-Alarmsemantik ohne Migration alter IDs.
+- Sechs neue Labels in 14 Sprachen, Web-/Android-/Firebase-QA und Screenshot-Regressionen. [Prüfbericht](docs/LIMBA_3_FILTER_MANAGEMENT.md). Version unverändert, keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 2.1 (Entwicklung)
 
 - Intelligente Firestore-/Offline-Suche, Synonyme, Tippfehler, Vorschläge, Suchhistorie, abgesicherte Cursor und Dubletten-/Stale-Response-Schutz.
