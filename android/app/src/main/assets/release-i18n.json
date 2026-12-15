@@ -284,7 +284,8 @@
     "photoCrop": "Mittig auf 4:3 zuschneiden",
     "photoLowResolution": "Niedrige Bildauflösung",
     "photoProcessingFailed": "Foto konnte nicht verarbeitet werden",
-    "photoDrop": "Fotos hierher ziehen"
+    "photoDrop": "Fotos hierher ziehen",
+    "clearSearchHistory": "Suchverlauf löschen"
   },
   "en": {
     "messages": "Messages",
@@ -571,7 +572,8 @@
     "photoCrop": "Center crop to 4:3",
     "photoLowResolution": "Low image resolution",
     "photoProcessingFailed": "Photo could not be processed",
-    "photoDrop": "Drop photos here"
+    "photoDrop": "Drop photos here",
+    "clearSearchHistory": "Clear search history"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -858,7 +860,8 @@
     "photoCrop": "Prit në qendër në 4:3",
     "photoLowResolution": "Rezolucion i ulët i fotos",
     "photoProcessingFailed": "Fotoja nuk u përpunua",
-    "photoDrop": "Tërhiq fotot këtu"
+    "photoDrop": "Tërhiq fotot këtu",
+    "clearSearchHistory": "Fshi historikun e kërkimit"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1090,7 +1093,8 @@
     "photoCrop": "Ortadan 4:3 kırp",
     "photoLowResolution": "Düşük görüntü çözünürlüğü",
     "photoProcessingFailed": "Fotoğraf işlenemedi",
-    "photoDrop": "Fotoğrafları buraya bırakın"
+    "photoDrop": "Fotoğrafları buraya bırakın",
+    "clearSearchHistory": "Arama geçmişini temizle"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1322,7 +1326,8 @@
     "photoCrop": "Κεντρική περικοπή 4:3",
     "photoLowResolution": "Χαμηλή ανάλυση εικόνας",
     "photoProcessingFailed": "Η επεξεργασία απέτυχε",
-    "photoDrop": "Σύρετε φωτογραφίες εδώ"
+    "photoDrop": "Σύρετε φωτογραφίες εδώ",
+    "clearSearchHistory": "Εκκαθάριση ιστορικού αναζήτησης"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1554,7 +1559,8 @@
     "photoCrop": "Iseci sredinu na 4:3",
     "photoLowResolution": "Niska rezolucija slike",
     "photoProcessingFailed": "Obrada fotografije nije uspela",
-    "photoDrop": "Prevuci fotografije ovde"
+    "photoDrop": "Prevuci fotografije ovde",
+    "clearSearchHistory": "Obriši istoriju pretrage"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1786,7 +1792,8 @@
     "photoCrop": "Исеци средину на 4:3",
     "photoLowResolution": "Ниска резолуција слике",
     "photoProcessingFailed": "Обрада фотографије није успела",
-    "photoDrop": "Превуци фотографије овде"
+    "photoDrop": "Превуци фотографије овде",
+    "clearSearchHistory": "Обриши историју претраге"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2018,7 +2025,8 @@
     "photoCrop": "Sredinsko obreži na 4:3",
     "photoLowResolution": "Nizka ločljivost slike",
     "photoProcessingFailed": "Fotografije ni bilo mogoče obdelati",
-    "photoDrop": "Povlecite fotografije sem"
+    "photoDrop": "Povlecite fotografije sem",
+    "clearSearchHistory": "Počisti zgodovino iskanja"
   },
   "hr": {
     "messages": "Poruke",
@@ -2250,7 +2258,8 @@
     "photoCrop": "Središnje obreži na 4:3",
     "photoLowResolution": "Niska razlučivost slike",
     "photoProcessingFailed": "Obrada fotografije nije uspjela",
-    "photoDrop": "Povucite fotografije ovamo"
+    "photoDrop": "Povucite fotografije ovamo",
+    "clearSearchHistory": "Izbriši povijest pretraživanja"
   },
   "mk": {
     "messages": "Пораки",
@@ -2482,7 +2491,8 @@
     "photoCrop": "Исечи централно на 4:3",
     "photoLowResolution": "Ниска резолуција на сликата",
     "photoProcessingFailed": "Фотографијата не се обработи",
-    "photoDrop": "Повлечете фотографии тука"
+    "photoDrop": "Повлечете фотографии тука",
+    "clearSearchHistory": "Исчисти ја историјата на пребарување"
   },
   "bs": {
     "messages": "Poruke",
@@ -2714,7 +2724,8 @@
     "photoCrop": "Izreži sredinu na 4:3",
     "photoLowResolution": "Niska rezolucija slike",
     "photoProcessingFailed": "Obrada fotografije nije uspjela",
-    "photoDrop": "Povucite fotografije ovdje"
+    "photoDrop": "Povucite fotografije ovdje",
+    "clearSearchHistory": "Obriši historiju pretrage"
   },
   "cnr": {
     "messages": "Poruke",
@@ -2946,7 +2957,8 @@
     "photoCrop": "Izreži sredinu na 4:3",
     "photoLowResolution": "Niska rezolucija slike",
     "photoProcessingFailed": "Obrada fotografije nije uspjela",
-    "photoDrop": "Prevucite fotografije ovdje"
+    "photoDrop": "Prevucite fotografije ovdje",
+    "clearSearchHistory": "Obriši istoriju pretrage"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3178,7 +3190,8 @@
     "photoCrop": "Централно изрязване до 4:3",
     "photoLowResolution": "Ниска резолюция на изображението",
     "photoProcessingFailed": "Снимката не можа да се обработи",
-    "photoDrop": "Плъзнете снимки тук"
+    "photoDrop": "Плъзнете снимки тук",
+    "clearSearchHistory": "Изчисти историята на търсенето"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3410,6 +3423,7 @@
     "photoCrop": "Decupează central la 4:3",
     "photoLowResolution": "Rezoluție redusă a imaginii",
     "photoProcessingFailed": "Fotografia nu a putut fi procesată",
-    "photoDrop": "Trageți fotografiile aici"
+    "photoDrop": "Trageți fotografiile aici",
+    "clearSearchHistory": "Șterge istoricul căutărilor"
   }
 }
