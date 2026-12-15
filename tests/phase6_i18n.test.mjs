@@ -28,3 +28,5 @@ for(const locale of Object.keys(native)) for(const key of ['homeWelcome','homePe
 for(const locale of Object.keys(native)){assert.ok(native[locale].cardNewListing?.trim());assert.equal(releaseText(locale,'cardNewListing'),native[locale].cardNewListing);}
 
 for(const locale of Object.keys(native)) for(const key of ['detailOverview','detailConditionHistory','detailSeller','detailSelectVehicle']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native)) for(const key of ['profileDashboard','prefAccount','prefDesign','prefLanguage','prefCountries','prefCurrency','prefNotifications','prefPrivacy','prefSecurity','prefDealers','prefAdministration','prefHelp','prefApp','prefChangelog','profileLoaded','profileGuest','profileDetails','profileDevVersion']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
