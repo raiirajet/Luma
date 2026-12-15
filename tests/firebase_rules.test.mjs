@@ -452,7 +452,16 @@ try {
   await assertFails(getDoc(doc(dbGuest, draft.path)));
   await assertFails(getDoc(doc(dbB, draft.path)));
   await assertFails(setDoc(draft, { ...initialDraft, revision: 3 }));
-  await assertSucceeds(setDoc(draft, { ...initialDraft, revision: 2 }));
+  // Phase 1.11: two concurrent writes claiming the same revision must not both win.
+  const competing = await Promise.allSettled([
+    setDoc(draft, { ...initialDraft, revision: 2, fields: { ...initialDraft.fields, price: '27000' } }),
+    setDoc(draft, { ...initialDraft, revision: 2, fields: { ...initialDraft.fields, price: '26000' } }),
+  ]);
+  if (competing.filter(outcome => outcome.status === 'fulfilled').length !== 1) {
+    throw new Error('Expected exactly one successful concurrent draft update');
+  }
+  await assertFails(setDoc(draft, { ...initialDraft, revision: 2 }));
+  console.log('PASS competing draft revisions reject stale writes');
   const secureId = 'sanitized';
   const secureListing = doc(dbA, 'listings', secureId);
   const grant = doc(dbA, 'listingUploads', secureId);
@@ -490,6 +499,9 @@ try {
   console.log('CHECK atomic prepared listing + upload grant + draft');
   await assertSucceeds(listingBatch(dbA, secureCar));
   console.log('PASS atomic prepared listing + upload grant + draft');
+  // A second submission cannot reuse the consumed grant and published draft.
+  await assertFails(listingBatch(dbA, secureCar));
+  await assertFails(updateDoc(grant, { used: false }));
   await assertFails(setDoc(draft, { ...initialDraft, revision: 4 }));
   await assertSucceeds(setDoc(draft, { ...initialDraft, draftId: 'test-generation-02' }));
   await assertSucceeds(setDoc(draft, {
