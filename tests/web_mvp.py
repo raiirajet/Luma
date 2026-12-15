@@ -72,11 +72,15 @@ try:
    form.locator('[name="engineName"]').fill('2.0 Hybrid')
    form.locator('[name="engineCapacity"]').fill('1987')
    form.locator('[name="fuel"]').select_option('electric')
+   form.locator('[name="batteryCapacityKwh"]').fill('72.5')
+   form.locator('[name="electricRangeKm"]').fill('420')
+   form.locator('[name="electricConsumptionKwh100km"]').fill('17.5')
    form.locator('[name="batteryHealth"]').fill('91.5')
    form.locator('[name="batteryMeasuredAt"]').fill('2025-01-10')
    form.locator('[name="batteryIssuer"]').fill('Independent EV service')
    form.locator('[name="batteryUrl"]').fill('https://example.test/report')
    next_step.click()
+   form.locator('[name="equipmentText"]').fill('Heated seats, navigation')
    form.locator('[name="description"]').fill('Reliable and well maintained Toyota. <em data-fixture="note">Service history</em>.')
    next_step.click()
    form.locator('[name="serviceHistory"]').fill('Service recorded at 50000 km.')
@@ -154,6 +158,9 @@ try:
    assert form.locator('[name="city"]').input_value()=='Sarajevo'
    assert '50000' in form.locator('[name="serviceHistory"]').input_value()
    assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
+   assert form.locator('[name="batteryCapacityKwh"]').input_value()=='72.5'
+   assert form.locator('[name="electricRangeKm"]').input_value()=='420'
+   assert form.locator('[name="equipmentText"]').input_value()=='Heated seats, navigation'
    assert form.locator('[name="batteryHealth"]').input_value()=='91.5'
    form.locator('[name="city"]').fill('Tirana')
    form.locator('[name="price"]').fill('14500')
