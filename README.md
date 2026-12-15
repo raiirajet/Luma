@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.2)
 
-Limba-Air-Designsystem in Web/PWA und nativen Android-Kontrollkomponenten erweitert; System-Light-Parität, Fokusrahmen, Theme-Startfarben und Offline-Design. Vier lokale Node-Tests und Kotlin/JVM-Tokenprüfung bestanden; vollständige Web-/Android-CI und Geräteabnahme ausstehend. [Design- und Prüfbericht](docs/LIMBA_3_DESIGN_SYSTEM.md). Version 2.0.3 / Build 28 bleibt unverändert.
+Limba-Air-Designsystem in Web/PWA und nativen Android-Kontrollkomponenten erweitert; System-Light-Parität, Fokusrahmen, Theme-Startfarben und Offline-Design. Vier lokale Node-Tests und Kotlin/JVM-Tokenprüfung bestanden; Web-QA (49516828827) und Android-QA (49516836919) bestanden; Geräteabnahme ausstehend. [Design- und Prüfbericht](docs/LIMBA_3_DESIGN_SYSTEM.md). Version 2.0.3 / Build 28 bleibt unverändert.
 
 ## Limba 3.0 – Experience (in Vorbereitung)
 
