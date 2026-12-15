@@ -105,7 +105,7 @@ function switchAccount(user){
  const suffix=user?.uid?'user:'+user.uid+':':'';
  state.favorites=restore(suffix+'favorites',[]).filter(x=>!String(x).startsWith('demo-')||(offlinePreview&&x==='demo-nissan-gtr'));
  state.searches=restore(suffix+'searches',[]);
- state.countries=restore(suffix+'countries',[]);
+ state.countries=[...new Set(restore(suffix+'countries',[]))].filter(code=>COUNTRIES.some(([valid])=>valid===code));
  dashboardAccountSwitching=false;marketplaceSearch.refresh({force:true});renderDashboard();renderProfile();
  if(['settings','account'].includes(state.view))void refreshProfileRoles();
 }
@@ -138,7 +138,7 @@ async function retryListingLoad() {
  }
 }
 let listingSearchEndpoint = null;
-const marketplaceSearch=createWebMarketplaceSearch({request:(_, data)=>callSecureMarketplace(listingSearchEndpoint, data),
+const marketplaceSearch=createWebMarketplaceSearch({valid:validSearchInput,request:(_, data)=>callSecureMarketplace(listingSearchEndpoint, data),
  criteria:()=>({filters:smartFilterState(),countries:state.countries,sort:state.sort==='latest'?'recent':state.sort,
   ...(state.radius?{radius:state.radius}:{})}),update:mergeListings});
 function mergeListings(){
@@ -456,8 +456,8 @@ function renderAll(){
   lastResultMarkup=nextCards;
   if(focusedGrid)$('carGrid').querySelector(`[data-open="${CSS.escape(focusedGrid)}"]${focusControl}`)?.focus({preventScroll:true});
  }
- $('emptyResults').classList.toggle('hidden',invalid||arr.length!==0||pending||failed||marketplaceSearch.hasMore||(!searching&&!offlinePreview&&legacyAtLimit));
- const limitedLegacy=!searching&&!offlinePreview&&legacyAtLimit;
+ $('emptyResults').classList.toggle('hidden',invalid||arr.length!==0||pending||failed||marketplaceSearch.hasMore||(!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius))));
+ const limitedLegacy=!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius));
  const resultTotal=searchCountState({pending,failed,hasMore:searching&&marketplaceSearch.hasMore,limited:limitedLegacy})==='loaded'?L('loadedResults'):T('searchResultCount');
  const resultMessage=invalid?'':arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
  if($('resultCount').textContent!==resultMessage)$('resultCount').textContent=resultMessage;
