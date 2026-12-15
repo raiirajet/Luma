@@ -1,12 +1,23 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.11
+
+- [x] Arbeitsblöcke 1.1–1.10 anhand Quellcodevergleich, vorhandener Berichte und aktueller automatischer Prüfungen inventarisiert. 19/20 historische Abschluss-QA-Läufe abrufbar und erfolgreich; Web 1.4 ID 49522296817 nicht abrufbar, frühere Web-QA 49521823738 erfolgreich.
+- [x] Original-Logo/Assets und Firebase-Regeln/Functions im Branch-Vergleich unverändert.
+- [x] Web-QA [49550571119](https://github.com/raiirajet/Luma/actions/runs/49550571119): vier Viewports, 14 Sprachen in beiden Themes, 200%-Basisschrift-Reflow; [echte Offline-Browser-Screenshots](https://github.com/raiirajet/Luma/actions/runs/49550571119/artifacts/16885471300).
+- [x] Firebase-Emulator-QA [49550650566](https://github.com/raiirajet/Luma/actions/runs/49550650566): konkurrierende Entwurfsrevisionen und Upload-Freigaben; 23 Functions-Tests ohne Fehler.
+- [x] Kamera-/Galerie-/Account-/Editor-Guards ergänzt.
+- [ ] Abschliessende Android-QA [49550847487](https://github.com/raiirajet/Luma/actions/runs/49550847487) und Web-QA [49550932618](https://github.com/raiirajet/Luma/actions/runs/49550932618) bestätigen; Wizard-Screenshots prüfen.
+- [ ] Vollständige visuelle, WCAG-, TalkBack-, Android-/PWA-Geräte-, Fotoentwurfs-, Live-Firebase- und Performance-Abnahme.
+- [ ] Zielversion 2.1.0 und Phase 2 erst nach Freigabe; derzeit 2.0.3 / Build 28. Keine APK, kein Merge, kein Deploy. [Phasenbericht](LIMBA_3_PHASE1_ACCEPTANCE.md).
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.10
 
 - [x] Bewegungsarme Übergänge, Microinteraktionen, native systemabhängige Haptik, Skeleton-Lebenszyklus, reduzierte Bewegung, Fokus-/Tastaturbedienung, Labels und Statusanzeigen im Quellcode ergänzt.
 - [x] Nacharbeiten 1.8/1.9: bestätigter Uploadfortschritt, native vollständige Fotovorschau, Schutz vor doppelter Web-Formularübermittlung und veralteten Editoren.
 - [x] Erste Android-QA [49548974830](https://github.com/raiirajet/Luma/actions/runs/49548974830) und erweiterte Web-QA [49549104212](https://github.com/raiirajet/Luma/actions/runs/49549104212) erfolgreich.
 - [x] Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) erfolgreich.
-- [ ] Abschliessende Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) bestätigen.
+- [x] Abschliessende Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) erfolgreich.
 - [ ] Manuelle WCAG-2.2-AA-/TalkBack-/Schriftgrössen-/Tastatur-/Geräte-/visuelle Abnahme und offene sichere Fotoentwurfs-/Live-Firebase-/Uploadprüfungen aus 1.8/1.9.
-- [ ] Phase 1.11 erst nach gesonderter Freigabe. Keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_ACCESSIBILITY_MOTION.md).
+- [x] Phase 1.11 freigegeben und begonnen. Keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_ACCESSIBILITY_MOTION.md).
 
 ## Experience – Arbeitsblock 1.9: Fotoverwaltung 2.0
 
