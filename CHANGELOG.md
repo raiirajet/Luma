@@ -2,7 +2,7 @@
 
 - Fünf mobile Haupttabs, zentraler Inserieren-Button, direkte Inbox-/Benachrichtigungszugriffe, kontobezogene Zähler, Such-Tab-History und IME-Berücksichtigung.
 - 16 gemeinsame Vektor-Icon-Konzepte; Original-PNGs und Logo unverändert. 14 Home-Navigationsübersetzungen.
-- Android-QA 49518822009 und Web-QA 49518638062 erfolgreich; Testdouble für neue Chat-Query korrigiert, Icon-/Sprach-/Badge-Tests bestanden. Letzte Web-Browserregression 49518808930 und Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
+- Android-QA 49518822009 und Web-QA 49518638062 erfolgreich; Testdouble für neue Chat-Query korrigiert, Icon-/Sprach-/Badge-Tests bestanden. Letzte Web-Browserregression 49518808930 bestanden; Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 1.2 (Entwicklung)
 
