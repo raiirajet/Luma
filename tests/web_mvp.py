@@ -95,9 +95,14 @@ try:
    assert page.get_by_text('<em data-fixture="note">Service history</em>', exact=False).is_visible()
    assert page.locator('[data-fixture="note"]').count() == 0
    assert 'Scratch on the rear bumper.' in page.locator('#detailPhotoCaption').inner_text()
-   assert '91,5' in page.locator('.market-battery').inner_text()
+   assert '91,5' in page.locator('#detailSpecs .market-battery').inner_text()
+   assert page.locator('#detailHistory .limba-passport').count()==1
+   assert page.locator('#detailContact').count()==0
+   assert page.locator('#detailDealerPanel button').count()==0
+   assert page.locator('#detailCompare').count()==1
    assert page.locator('.market-battery a').get_attribute('href')=='https://example.test/report'
    page.locator('#detailLike').click()
+   assert page.locator('#detailLike').get_attribute('aria-pressed')=='true'
    page.locator('#detailBack').click()
    add_listing.click()
    form=page.locator('#sellForm')
