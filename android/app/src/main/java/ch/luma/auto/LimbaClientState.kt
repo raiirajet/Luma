@@ -51,3 +51,12 @@ internal fun profileLoadedCount(signedIn: Boolean, count: Int): Int? = count.tak
 /** Resume no later than photo selection: selected private files are session-bound. */
 internal fun wizardResumeStep(step:Int):Int = step.coerceIn(0,5)
 internal fun wizardValidInteger(value:String,min:Int,max:Int):Boolean = value.trim().matches(Regex("[0-9]+")) && value.trim().toIntOrNull()?.let { it in min..max } == true
+
+/** Center crop without stretching. Called only after bounded decoding. */
+internal data class PhotoCropBounds(val x: Int, val y: Int, val width: Int, val height: Int)
+internal fun listingPhotoCropBounds(width: Int, height: Int): PhotoCropBounds {
+    require(width in 1..1600 && height in 1..1600)
+    val w = minOf(width, (height * 4 / 3).coerceAtLeast(1))
+    val h = minOf(height, (width * 3 / 4).coerceAtLeast(1))
+    return PhotoCropBounds((width-w)/2, (height-h)/2, w, h)
+}
