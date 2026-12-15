@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c2838",
-  "theme_color": "#0c2838",
+  "background_color": "#f5f6fb",
+  "theme_color": "#f5f6fb",
   "icons": [
     {
       "src": "assets/limba/logos/app-icon.png",
