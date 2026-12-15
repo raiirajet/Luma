@@ -6,7 +6,7 @@
 - [x] Bestehende Firebase-Regeln/Uploadpipeline, Fotoanzahlgrenze, Logo und Assets unverändert; JPEG-Neukodierung und 14-Sprachen-Texte ergänzt.
 - [x] Vorheriger Android-QA-Lauf 49546895940 erfolgreich; ältere Web-Medien-Smokes nach Fehleranalyse mit gültigen Bilddaten korrigiert.
 - [x] Aktuelle Android-QA [49547440780](https://github.com/raiirajet/Luma/actions/runs/49547440780) und vorherige korrigierte Web-QA [49547204053](https://github.com/raiirajet/Luma/actions/runs/49547204053) erfolgreich.
-- [ ] Abschliessende Web-QA [49547460838](https://github.com/raiirajet/Luma/actions/runs/49547460838) bestätigen; alle Fehler vor Freigabe beheben.
+- [x] Abschliessende Web-QA [49547460838](https://github.com/raiirajet/Luma/actions/runs/49547460838) erfolgreich abgeschlossen.
 - [ ] Reale Geräte-/Live-Firebase-/Parallelitäts-/Upload-/EXIF-Prüfungen aus 1.8/1.9; sichere Pipeline-Konfiguration, Fotoentwurfswiederaufnahme, partielle Uploadfortsetzung, freie Zuschnittwahl und direkte Bearbeitung bestehender Remote-Fotos bleiben offen.
 - [ ] Phase 1.10 erst nach gesonderter Freigabe; keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_PHOTO_MANAGEMENT.md).
 
