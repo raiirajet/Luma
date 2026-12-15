@@ -1,3 +1,13 @@
+## Limba 3.0 – Phase 2 / Arbeitsblock 2.2
+
+- [x] Abschluss-CI 2.1: 49555082772, 49555124064 und 49555271747 erfolgreich bestätigt.
+- [x] Einklappbare Filtergruppen, aktive Kacheln, Länder-/Radius-Reset, validierte Bereiche, Navigation/Suchzustand, Teiltrefferstatus und gespeicherte Filterkombinationen implementiert.
+- [x] Bestehende Alarm-ID und explizites Opt-in erhalten, neue Smart-Alarme bei bestehender Firestore-Freigabe; Emulator-QA [49567066404](https://github.com/raiirajet/Luma/actions/runs/49567066404) erfolgreich.
+- [x] Web [49566840158](https://github.com/raiirajet/Luma/actions/runs/49566840158), Android [49566661200](https://github.com/raiirajet/Luma/actions/runs/49566661200) erfolgreich.
+- [ ] Letzte Web-/Android-Regressionen bestätigen: 49567461067, 49567348103. [Arbeitsblockbericht](LIMBA_3_FILTER_MANAGEMENT.md).
+- [ ] Phase-1-Fotorestpunkte, Motorisierungskatalog, native Vorschlagsparität, reale Geräte-/WCAG-/Live-Abnahme und Performance offen.
+- [x] Original-Logo/Assets, Regeln, bestehende Flags und Version unverändert. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.1
 
 - [x] Intelligente Firestore-Suche, Tippfehlertoleranz, Synonyme, kontobezogene lokale Historie und Cursor-Pagination implementiert.
