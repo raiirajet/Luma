@@ -1,3 +1,4 @@
+const { smartSpecRanges } = require('./smart-search.mjs');
 const { listingBadges } = require('./listing-badges.mjs');
 const { createHmac, timingSafeEqual } = require('node:crypto');
 const { FieldPath, FieldValue } = require('firebase-admin/firestore');
@@ -65,6 +66,12 @@ function listingCard(id, listing, radius) {
   for (const field of Object.keys(RANGE_FILTERS)) {
     const value = listingSearchNumber(listing, field);
     if (value !== undefined) card[field] = value;
+  }
+  // Public active listing images are already readable through the listing's media policy.
+  if (Array.isArray(listing.images)) card.images=listing.images.slice(0,6).filter(v=>typeof v==='string'&&v.length<=2048);
+  if(typeof listing.equipmentText==='string'&&listing.equipmentText.length<=500)card.equipmentText=listing.equipmentText;
+  for(const [field,min,max] of Object.values(smartSpecRanges)){
+    if(typeof listing[field]==='number'&&Number.isFinite(listing[field])&&listing[field]>=min&&listing[field]<=max)card[field]=listing[field];
   }
   card.performance = ['modelExtension', 'modificationNotes'].some(field =>
     typeof listing[field] === 'string' && listing[field].trim() !== '');
