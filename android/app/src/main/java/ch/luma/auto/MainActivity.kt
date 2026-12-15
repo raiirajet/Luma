@@ -323,6 +323,28 @@ class MainActivity : Activity() {
     }
     private val stagedCameraFiles = mutableSetOf<File>()
     private var pendingCameraPhoto: File? = null
+    // External pickers/permission results are bound to the editor that launched them.
+    private var listingPhotoEditor: AlertDialog? = null
+    private var listingPhotoUid: String? = null
+    private var listingPhotoPreview: String? = null
+    private fun bindListingPhotoRequest(): Boolean {
+        val editor = listingEditor ?: return false
+        if (!editor.isShowing || pickedImagesLabel == null) return false
+        listingPhotoEditor = editor
+        listingPhotoUid = cloudUser?.uid
+        listingPhotoPreview = previewUser
+        return true
+    }
+    private fun currentListingPhotoRequest(): Boolean =
+        listingPhotoEditor != null && listingPhotoEditor === listingEditor &&
+            listingPhotoEditor?.isShowing == true && pickedImagesLabel != null &&
+            listingPhotoUid == cloudUser?.uid && listingPhotoPreview == previewUser &&
+            (listingPhotoUid == null || backend.auth?.currentUser?.uid == listingPhotoUid)
+    private fun clearListingPhotoRequest() {
+        listingPhotoEditor = null
+        listingPhotoUid = null
+        listingPhotoPreview = null
+    }
     private val openNotificationsExtra = "ch.luma.auto.OPEN_NOTIFICATIONS"
     private var activePreviewCar: JSONObject? = null
     private var swipeIndex = 0
@@ -5093,6 +5115,7 @@ class MainActivity : Activity() {
     }
 
     private fun clearPickedPhotos() {
+        clearListingPhotoRequest()
         pickedImages.clear()
         pendingCameraPhoto?.delete()
         pendingCameraPhoto = null
@@ -5107,7 +5130,7 @@ class MainActivity : Activity() {
     }
 
     private fun pickListingPhotos() {
-        if (!hasPhotoSpace()) return
+        if (!hasPhotoSpace() || !bindListingPhotoRequest()) return
         val remaining = 6 - pickedImages.size
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val picker = Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
@@ -5127,12 +5150,13 @@ class MainActivity : Activity() {
         try {
             startActivityForResult(documents, pickPhotosRequest)
         } catch (_: ActivityNotFoundException) {
+            clearListingPhotoRequest()
             toast(t("featureUnavailable"))
         }
     }
 
     private fun requestListingCamera() {
-        if (!hasPhotoSpace()) return
+        if (!hasPhotoSpace() || !bindListingPhotoRequest()) return
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             launchListingCamera()
         } else if (prefs.getBoolean("limbaCameraPermissionRequested", false) &&
@@ -5150,7 +5174,7 @@ class MainActivity : Activity() {
     }
 
     private fun launchListingCamera() {
-        if (pickedImagesLabel == null || !hasPhotoSpace()) return
+        if (!currentListingPhotoRequest() || !hasPhotoSpace()) return
         runCatching {
             val directory = File(cacheDir, "listing-photos").apply { mkdirs() }
             val photo = File.createTempFile("vehicle-", ".jpg", directory)
@@ -5165,6 +5189,7 @@ class MainActivity : Activity() {
         }.onFailure {
             pendingCameraPhoto?.delete()
             pendingCameraPhoto = null
+            clearListingPhotoRequest()
             toast(t("featureUnavailable"))
         }
     }
@@ -5281,8 +5306,11 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         when (requestCode) {
-            cameraPermissionRequest -> if (granted) launchListingCamera()
-                else toast(permissionText("Du kannst weiterhin Fotos aus der Galerie wählen.", "You can still select photos from your gallery."))
+            cameraPermissionRequest -> if (granted && currentListingPhotoRequest()) launchListingCamera()
+                else {
+                    if (!granted && currentListingPhotoRequest()) toast(permissionText("Du kannst weiterhin Fotos aus der Galerie wählen.", "You can still select photos from your gallery."))
+                    clearListingPhotoRequest()
+                }
             notificationPermissionRequest -> {
                 LimbaPush.sync(this, backend, locale)
                 if (screen == "settings") renderSettings()
@@ -5330,19 +5358,23 @@ class MainActivity : Activity() {
                 }.start()
             }
             takePhotoRequest -> {
+                val current = currentListingPhotoRequest()
+                clearListingPhotoRequest()
                 val photo = pendingCameraPhoto ?: return
                 pendingCameraPhoto = null
-                if (resultCode == RESULT_OK && photo.length() > 0 && pickedImagesLabel != null && hasPhotoSpace()) {
+                if (resultCode == RESULT_OK && current && photo.length() > 0 && hasPhotoSpace()) {
                     stagedCameraFiles.add(photo)
                     pickedImages.add(FileProvider.getUriForFile(this, "$packageName.listing-photos", photo))
                     updatePickedPhotos()
                 } else photo.delete()
             }
             pickPhotosRequest -> {
-                if (resultCode != RESULT_OK || data == null || pickedImagesLabel == null) return
+                val current = currentListingPhotoRequest()
+                clearListingPhotoRequest()
+                if (resultCode != RESULT_OK || data == null || !current) return
                 val received = data.clipData?.let { clip -> (0 until clip.itemCount).map { clip.getItemAt(it).uri } }
                     ?: listOfNotNull(data.data)
-                pickedImages.addAll(received.distinct().filterNot { it in pickedImages }.take(6 - pickedImages.size))
+                pickedImages.addAll(received.distinct().filter { it.scheme == "content" && it !in pickedImages }.take(6 - pickedImages.size))
                 updatePickedPhotos()
             }
         }
