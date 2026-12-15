@@ -1,3 +1,8 @@
+## Limba 3.0 – Phase 1 (Arbeitsblock 1.1, unveröffentlicht)
+
+- Bestandsaufnahme des main-Commits `03f1ec8`, erfolgreiche Android-/Web-QA nachgewiesen; frühere Firebase-QA getrennt dokumentiert.
+- Entwicklungsbranch und Design-/Strukturentwurf mit 18 rechnerisch geprüften Farbkontrasten dokumentiert. Keine App- oder Firebase-Änderungen; Version und Buildnummer unverändert.
+
 ## 2.0.3 – Build 28 (Entwicklung)
 
 - Limba Air: helle Standardansicht mit Pastellflächen, Orange-Akzenten, schwebender Navigation, bestehenden originalen 3D-Icons und unverändertem Logo. Web und native Android-App; Dark-/System-Modus bleiben wählbar. Keine Firebase- oder Funktionsänderungen. Geräte- und CI-Abnahme ausstehend.
