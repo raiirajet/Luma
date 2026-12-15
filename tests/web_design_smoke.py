@@ -89,7 +89,7 @@ with sync_playwright() as p:
         page.evaluate("showView('settings');document.querySelector('#settingsCatCountries').open=true")
         page.locator('#savedSearchesList [data-drop]').click()
         page.wait_for_function("state.searches.length===0")
-        page.evaluate("showView('home')")
+        page.evaluate("document.querySelector('#settingsCatCountries').open=false;showView('home')")
         page.locator('#clearAll').click()
         assert page.locator('#activeFilters [data-filter-remove]').count()==0
         assert page.evaluate("state.countries.length===0 && state.radius===null")
