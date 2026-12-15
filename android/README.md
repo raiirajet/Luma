@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.2)
 
-Gemeinsame native Kontrollradien, Touchgrössen, Textgrössen, Eingabeflächen und Fokusrahmen ergänzt. Feldbeschriftung über labelFor verknüpft; gespeicherter Light/Dark/System-Modus bleibt erhalten. Lokale Kotlin/JVM-Tokenprüfung bestanden; vollständige Android-QA und Geräteabnahme offen. [Designbericht](../docs/LIMBA_3_DESIGN_SYSTEM.md).
+Gemeinsame native Kontrollradien, Touchgrössen, Textgrössen, Eingabeflächen und Fokusrahmen ergänzt. Feldbeschriftung über labelFor verknüpft; gespeicherter Light/Dark/System-Modus bleibt erhalten. Lokale Kotlin/JVM-Tokenprüfung bestanden; Android-QA (49516836919) inklusive Kompilierung, Unit-Tests und Lint bestanden; Geräteabnahme offen. [Designbericht](../docs/LIMBA_3_DESIGN_SYSTEM.md).
 
 ## Limba 3.0 – Experience (Vorbereitung)
 
