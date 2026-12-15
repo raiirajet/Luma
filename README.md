@@ -1,5 +1,9 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Experience (Arbeitsblock 1.4)
+
+Separate Startseite für Web/PWA und Android, neutrale Gastansicht, freiwillige lokale Personalisierung, Suchleiste, gespeicherte Suchen, Sitzungsverlauf, aktive Fahrzeugdaten, belegte Preisreduktionen und bestehende Limba-Funktionskacheln. Acht neue Texte in 14 Sprachen; kein neuer Backenddienst. Erste Android-QA bestanden; aktuelle CI und Geräteabnahme offen. [Home-Bericht](docs/LIMBA_3_PERSONAL_HOME.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.3)
 
 Fünf mobile Haupttabs, zentraler Inserieren-Button, getrennte kontobezogene Chat-/Benachrichtigungszähler, 16 neue skalierbare Icon-Konzepte und 14-Sprachen-Navigationsbeschriftungen. Original-Assets und Firebase-Sicherheitsregeln unverändert. Aktuelle Web-QA 49518808930 und Android-QA 49518822009 bestanden; Geräteabnahme offen. [Navigations- und Icon-Bericht](docs/LIMBA_3_NAVIGATION_ICONS.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
