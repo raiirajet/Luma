@@ -275,3 +275,40 @@ test('Firestore emulator supplies server timestamps, public card batches and del
   assert.deepEqual(writes.at(-1).doc, { id: carId, visible: false });
   assert.ok(writes.at(-1).version > writes[0].version);
 });
+
+
+test('Firestore Smart search finds older results beyond 300 vehicles using bounded cursor pages', {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async t => {
+  const project = 'demo-smart-' + randomUUID().slice(0,8);
+  const app = initializeApp({projectId:project},project);
+  t.after(()=>deleteApp(app));
+  const db=getFirestore(app);
+  const {firestoreListingSearchHandler}=require('../firestore-listing-search');
+  const batch=db.batch();
+  const base=Timestamp.fromMillis(1748800000000);
+  batch.set(db.collection('listings').doc('old-match'),{...fixture,createdAt:base});
+  for(let i=0;i<305;i++){
+    batch.set(db.collection('listings').doc('decoy-'+i),{...fixture,title:'BMW 320',make:'BMW',model:'320',createdAt:Timestamp.fromMillis(1748800001000+i)});
+  }
+  batch.set(db.collection('listings').doc('paused-match'),{...fixture,status:'paused',createdAt:Timestamp.fromMillis(1748800010000)});
+  batch.set(db.collection('listings').doc('preview-match'),{...fixture,isPreview:true,createdAt:Timestamp.fromMillis(1748800010000)});
+  await batch.commit();
+  const handler=firestoreListingSearchHandler(db);
+  const criteria={filters:{keyword:'VW Glof',fuel:'petrol'},countries:['XK'],sort:'recent'};
+  const found=[],cursors=new Set();
+  let cursor, pages=0;
+  do {
+    const page=await handler(options({...criteria,...(cursor?{cursor}:{})}));
+    found.push(...page.items.map(item=>item.id));
+    cursor=page.nextCursor;
+    if(cursor){assert(!cursors.has(cursor));cursors.add(cursor);}
+    assert(++pages<12,'cursor should exhaust bounded dataset');
+  } while(cursor);
+  assert.deepEqual(found,['old-match']);
+  assert(pages>=4);
+  const first=await handler(options(criteria));
+  assert(first.nextCursor);
+  await assert.rejects(()=>handler(options({...criteria,sort:'priceLow',cursor:first.nextCursor})),{code:'invalid-argument'});
+  console.log('PASS smart Firestore scan beyond 300 vehicles without exposing paused or preview records');
+});
