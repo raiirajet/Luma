@@ -133,6 +133,12 @@ assert.equal(normalizeDrivePrefs({swipes:false,history:p.history},now).history.l
 assert.equal(normalizeDrivePrefs({swipes:true,history:[{id:'a',kind:'view',at:now-31*86400000}]},now).history.length,0);
 assert.equal(driveRecord(p,pool[1],'view',now).history.find(x=>x.id==='b').kind,'interest');
 assert.equal(driveRecord(p,pool[3],'skip',now).history[0].id,'d');
-console.log('PASS Drive opt-in, active-listing eligibility, reason attribution, expiry, deck and signals');
+const models=[{...pool[0],model:'X3',country:'CH'},{...pool[2],model:'X5',country:'CH'},{...pool[1],model:'X3',country:'DE'},{...pool[0],model:'X5'}];
+const byModel=driveRank(models,{prefs:{searches:true},searches:[{filters:{make:'BMW',model:'X3'},countries:['CH']}],now});
+assert.deepEqual(byModel.filter(x=>x.reasons.includes('driveReasonSearch')).map(x=>x.car.id),['a']);
+assert.equal(byModel.find(x=>x.car.id==='a').car.model,'X3');
+assert.deepEqual(driveRank(models,{prefs:{searches:true},searches:[{filters:{model:'X5'}}],now}).filter(x=>x.reasons.includes('driveReasonSearch')).map(x=>x.car.id),['c']);
+assert.equal(driveRank(pool,{prefs:{searches:true},searches:[{filters:{model:'X3'}}],now}).some(x=>x.reasons.includes('driveReasonSearch')),false);
+console.log('PASS Drive opt-in, eligibility, model preference, reason attribution, expiry, deck and signals');
 
 }

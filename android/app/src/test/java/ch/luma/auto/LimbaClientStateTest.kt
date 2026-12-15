@@ -55,5 +55,12 @@ class LimbaClientStateTest {
         assertTrue(normalizeDrivePrefs(p.copy(history=listOf(DriveEvent("a","view",now-31L*86400000))),now).history.isEmpty())
         assertEquals("interest",driveRecord(p,b,"view",now).history.first{it.id=="b"}.kind)
         assertEquals("d",driveRecord(p,d,"skip",now).history.first().id)
+        val models=listOf(a.copy(model="X3",country="CH"),c.copy(model="X5",country="CH"),b.copy(model="X3",country="DE"),a.copy(model="X5"))
+        val byModel=driveRank(models,DrivePrefs(searches=true),emptySet(),listOf(DriveSearch(make="BMW",model="X3",countries=setOf("CH"))),emptyList(),now)
+        assertEquals(listOf("a"),byModel.filter{it.reasons.contains("driveReasonSearch")}.map{it.car.id})
+        assertEquals("X3",byModel.first{it.car.id=="a"}.car.model)
+        assertEquals(listOf("c"),driveRank(models,DrivePrefs(searches=true),emptySet(),listOf(DriveSearch(model="X5")),emptyList(),now).filter{it.reasons.contains("driveReasonSearch")}.map{it.car.id})
+        assertTrue(driveRank(pool,DrivePrefs(searches=true),emptySet(),listOf(DriveSearch(model="X3")),emptyList(),now).none{it.reasons.contains("driveReasonSearch")})
+        assertEquals(listOf("b","a","c"),driveDeck(listOf("b","a","b","missing"),listOf("a","b","c","c")))
     }
 }

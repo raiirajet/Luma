@@ -3597,7 +3597,7 @@ class MainActivity : Activity() {
         if(p.swipes)writeDrivePrefs(uid,driveRecord(p,driveCar(car),kind,System.currentTimeMillis()))
     }
     private fun rankDrive(cars:List<JSONObject>):List<DriveRank>{
-        val search=cloudSearches.mapNotNull{s->s.optJSONObject("filters")?.let{DriveSearch(it.optString("make"),it.optString("body"),it.optString("fuel"),jsonStrings(s.optJSONArray("countries")).toSet())}}
+        val search=cloudSearches.mapNotNull{s->s.optJSONObject("filters")?.let{DriveSearch(it.optString("make"),it.optString("body"),it.optString("fuel"),jsonStrings(s.optJSONArray("countries")).toSet(),model=it.optString("model"))}}
         return driveRank(cars.map(::driveCar),currentDrivePrefs(),cloudStars,search,(favoriteCars.values+cars).map(::driveCar),System.currentTimeMillis())
     }
     private fun showDriveSettings(){

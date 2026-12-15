@@ -142,7 +142,7 @@ export const DRIVE_TTL=30*86400000;
 const driveId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id)&&!id.startsWith('demo-')&&!id.startsWith('preview-');
 export const driveReal=car=>driveId(car?.id)&&car.status==='active'&&car.category==='vehicles'&&!car.isDemo&&!car.isPreview;
 const driveNorm=v=>typeof v==='string'?v.trim().toLowerCase().slice(0,80):'';
-const driveFields=['make','body','fuel'];
+const driveFields=['make','model','body','fuel'];
 export function normalizeDrivePrefs(raw,now=Date.now()){
  const p={favorites:raw?.favorites===true,searches:raw?.searches===true,swipes:raw?.swipes===true,history:[]};
  if(p.swipes&&Array.isArray(raw?.history)){
@@ -168,7 +168,9 @@ export function driveSimilarity(a,b){
 }
 export function driveRank(pool,{prefs={},favorites=[],searches=[],references=[],now=Date.now()}={}){
  const p=normalizeDrivePrefs(prefs,now);
- const real=[...new Map(pool.filter(driveReal).map(c=>[c.id,c])).values()];
+ const byId=new Map();
+ for(const car of pool)if(driveReal(car)&&!byId.has(car.id))byId.set(car.id,car);
+ const real=[...byId.values()];
  const ref=new Map([...references.filter(driveReal),...real].map(c=>[c.id,c]));
  const favoriteSet=new Set(favorites.filter(driveId));
  const fav=p.favorites?[...favoriteSet].map(id=>ref.get(id)).filter(Boolean).slice(0,100):[];
