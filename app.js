@@ -35,6 +35,7 @@ const DEMO=offlinePreview?[{
 function restore(name,fallback){try{return restoreClientValue(window.localStorage,name,fallback)}catch{return fallback}}
 function persist(name,val){try{persistClientValue(window.localStorage,name,val)}catch{}}
 let dashboardRecent=[];
+let dashboardAccountSwitching=false;
 let dashboardMarkup='';
 const state={locale:restore('language','de'),view:'home',filters:{...blankFilters},sort:'latest',radius:null,radiusName:'',countries:restore('countries',[]),favorites:restore('favorites',[]).filter(id=>!String(id).startsWith('demo-')||(offlinePreview&&id==='demo-nissan-gtr')),searches:restore('searches',[]),listings:[...(offlinePreview?restore('previewCars',[]).filter(x=>x?.isPreview&&x?.id):[]),...DEMO],swipeIndex:0,user:null,firebaseReady:false,fb:null,photoIndex:0,swipeSeen:restore('swipeSeen',false)};
 const previewSession=offlinePreview?restore('previewSession',null):null;if(typeof previewSession?.username==='string'&&/^[a-z0-9._-]{3,32}$/.test(previewSession.username)&&previewSession.username!=='limba'){const username=previewSession.username;state.user={uid:'preview-'+username,email:username,isPreview:true,emailVerified:true};state.favorites=restore('user:'+state.user.uid+':favorites',[]);state.searches=restore('user:'+state.user.uid+':searches',[]);state.countries=restore('user:'+state.user.uid+':countries',[])}
@@ -61,6 +62,7 @@ function searchChanged(){
  renderAll();
 }
 function switchAccount(user){
+ dashboardAccountSwitching=true;
  const previousUid=state.user?.uid;
  if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')||(previousUid&&($('detailBack')||$('sellForm')))))closeModal();
  state.user=user;
@@ -78,6 +80,7 @@ function switchAccount(user){
  state.favorites=restore(suffix+'favorites',[]).filter(x=>!String(x).startsWith('demo-')||(offlinePreview&&x==='demo-nissan-gtr'));
  state.searches=restore(suffix+'searches',[]);
  state.countries=restore(suffix+'countries',[]);
+ dashboardAccountSwitching=false;renderDashboard();
 }
 let legacyAtLimit=false;
 let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
@@ -471,8 +474,7 @@ function showView(view,{fromHistory=false,searchTab=false}={}){
  const changed=state.view!==view;
  if(changed&&state.view==='home')rememberSearchAnchor();
  if(changed&&view==='home')restoreAnchorPending=true;
- const changedSearchTab=!changed&&view==='home'&&mobileSearchSelected!==searchTab;
- if((changed||changedSearchTab)&&!fromHistory)history.pushState({lumaView:view,lumaSearchTab:view==='home'},'',location.pathname+location.search);
+ if(changed&&!fromHistory)history.pushState({lumaView:view,lumaSearchTab:view==='home'},'',location.pathname+location.search);
  state.view=view;
  mobileSearchSelected=view==='home';
  renderHeaderSection();
@@ -675,7 +677,7 @@ async function openListing(id,{guard=()=>true,fromHistory=false,focusSpecs=false
  try{
   const listing=await fetchListing(id,{fresh:fresh||!offlinePreview});
   if(!guard())return;
-  if(!listing)throw Error('Listing unavailable');
+  if(!listing||(state.view==='dashboard'&&(listing.status!=='active'||isDemo(listing))))throw Error('Listing unavailable');
   if(dashboardPersonal()&&!isDemo(listing)&&listing.status==='active'){dashboardRecent=[id,...dashboardRecent.filter(v=>v!==id)].slice(0,20);renderDashboard();}
   showDetails(id,{fromHistory,listing,focusSpecs});
  }catch{if(guard())toast(L('listingUnavailable'))}
@@ -1423,7 +1425,7 @@ function dashboardPersonal(){
  return Boolean(state.user&&!state.user.isPreview&&restore('user:'+state.user.uid+':homePersonal',false));
 }
 function renderDashboard(){
- const target=$('dashboardModules');if(!target)return;
+ const target=$('dashboardModules');if(!target||dashboardAccountSwitching)return;
  const realAccount=Boolean(state.user&&!state.user.isPreview);
  const personal=dashboardPersonal();
  const profile=$('dashboardProfile');
@@ -1438,21 +1440,37 @@ function renderDashboard(){
  const actions=personal?'<section class="dashboard-section dashboard-actions"><button type="button" class="outline-btn" id="dashboardNotices">'+icon('notifications')+' '+h(L('notifications'))+(info.unreadNotifications?' · '+number(info.unreadNotifications):'')+'</button><button type="button" class="outline-btn" id="dashboardChats">'+icon('messages')+' '+h(L('messages'))+(info.unreadChats?' · '+number(info.unreadChats):'')+'</button><button type="button" class="outline-btn" id="dashboardRadar">'+icon('radar')+' '+h(L('homeRadar'))+'</button></section>':realAccount?'<button type="button" class="outline-btn" id="dashboardEnable">'+h(L('homeEnable'))+'</button>':'';
  const saved=personal&&state.searches.length?'<section class="dashboard-section"><h2>'+h(T('savedSearches'))+'</h2><div class="dashboard-actions">'+state.searches.slice(0,5).map((s,i)=>'<button type="button" class="outline-btn" data-apply="'+i+'">'+h(s.name||T('yourSavedSearch'))+'</button>').join('')+'</div></section>':'';
  const categories=data.categories.length?'<section class="dashboard-section dashboard-actions">'+data.categories.map(v=>'<button type="button" class="outline-btn" data-home-category="'+h(v)+'">'+h(T(v))+'</button>').join('')+'</section>':'';
- const markup=actions+saved+categories+section(L('homeRecent'),data.recent)+section(L('homeMatches'),data.matches)+section(L('priceDrop'),data.drops)+(data.newest.length?'<p class="muted-copy">'+h(L('homeAvailable'))+'</p>':'')+section(L('homeNew'),data.newest);
+ const unavailable=!data.newest.length?'<div class="empty-panel"><p>'+h((marketplaceSearch.enabled?marketplaceSearch.pending:listingLoad==='loading')?L('loading'):(marketplaceSearch.enabled?marketplaceSearch.failed:listingLoad==='failed')?L('searchLoadError'):T('emptyCars'))+'</p><button type="button" class="outline-btn" id="dashboardBrowse">'+h(L('searchNav'))+'</button></div>':'';
+ const markup=actions+saved+categories+section(L('homeRecent'),data.recent)+section(L('homeMatches'),data.matches)+section(L('priceDrop'),data.drops)+(data.newest.length?'<p class="muted-copy">'+h(L('homeAvailable'))+'</p>':'')+section(L('homeNew'),data.newest)+unavailable;
  if(markup!==dashboardMarkup){target.innerHTML=markup;dashboardMarkup=markup;}
  $('dashboardBorderless').classList.toggle('hidden',!data.newest.length);
 }
 function wire(){
- $('dashboardSearch').addEventListener('submit',e=>{e.preventDefault();setFilter('keyword',$('dashboardKeyword').value.trim());showView('home',{searchTab:true});restoreAnchorPending=false;$('searchAnchor').scrollIntoView({block:'start',behavior:'instant'});});
+ $('dashboardSearch').addEventListener('submit',e=>{e.preventDefault();$('keyword').value=$('dashboardKeyword').value.trim();setFilter('keyword',$('keyword').value);showView('home',{searchTab:true});restoreAnchorPending=false;$('searchAnchor').scrollIntoView({block:'start',behavior:'instant'});});
  $('homePersonalization').addEventListener('change',e=>{if(!state.user||state.user.isPreview)return;persistAccount('homePersonal',e.target.checked);if(!e.target.checked)dashboardRecent=[];renderDashboard();});
  $('dashboardTiles').querySelectorAll('[data-experience-icon-tile]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.experienceIconTile)));
- $('dashboardBorderless').addEventListener('click',()=>{const pool=marketplaceSearch.enabled?marketplaceSearch.items:serverActive;const car=dashboardListings(pool).newest[0];if(car)void openListing(car.id,{fresh:true});});
+ $('dashboardBorderless').addEventListener('click',()=>{
+  const cars=dashboardListings(marketplaceSearch.enabled?marketplaceSearch.items:serverActive).newest;
+  if(!cars.length)return;
+  modal('<h2 id="modalTitle">Limba Borderless</h2><div class="market-list">'+cars.map(car=>'<button type="button" class="outline-btn" data-border-car="'+h(car.id)+'">'+h(car.title)+' · '+h(displayPrice(car.price))+'</button>').join('')+'</div>');
+  $('modal').querySelectorAll('[data-border-car]').forEach(button=>button.addEventListener('click',async()=>{
+   try{
+    const car=await fetchListing(button.dataset.borderCar,{fresh:true});
+    if(!button.isConnected)return;
+    if(car?.status!=='active'||isDemo(car))throw Error('unavailable');
+    modal('<h2 id="modalTitle">Limba Borderless</h2><p>'+h(car.title)+' · '+h(displayPrice(car.price))+'</p>'+luxUI.borderless(car));
+    $('borderlessForm').closest('details').open=true;luxUI.attachBorderless(car);
+   }catch{if(button.isConnected)toast(L('listingUnavailable'));}
+  }));
+ });
+ $('dashboardShowroom').addEventListener('click',()=>{showView('home');restoreAnchorPending=false;requestAnimationFrame(()=>{const spot=$('showroomSpotlight');if(!spot.classList.contains('hidden'))spot.scrollIntoView({block:'start',behavior:'instant'});});});
  $('dashboardModules').addEventListener('click',e=>{
-  if(e.target.closest('#dashboardNotices'))marketUI.openInbox('notifications');
+  if(e.target.closest('#dashboardBrowse'))showView('home',{searchTab:true});
+  else if(e.target.closest('#dashboardNotices'))marketUI.openInbox('notifications');
   else if(e.target.closest('#dashboardChats'))marketUI.openInbox();
   else if(e.target.closest('#dashboardRadar')){showView('settings');$('savedSearchesList').focus();}
   else if(e.target.closest('#dashboardEnable')){showView('settings');$('homePersonalization').focus();}
-  else {const category=e.target.closest('[data-home-category]');if(category){setFilter('body',category.dataset.homeCategory);showView('home',{searchTab:true});}}
+  else {const category=e.target.closest('[data-home-category]');if(category){$('body').value=category.dataset.homeCategory;setFilter('body',category.dataset.homeCategory);showView('home',{searchTab:true});}}
  });
  window.visualViewport?.addEventListener('resize',syncKeyboardNavigation);
  window.addEventListener('resize',syncKeyboardNavigation);
