@@ -1,4 +1,4 @@
-export function createWebMarketplaceSearch({request, criteria, update}) {
+export function createWebMarketplaceSearch({request, criteria, update, valid=()=>true}) {
   let enabled = false;
   let timer;
   let generation = 0;
@@ -12,6 +12,7 @@ export function createWebMarketplaceSearch({request, criteria, update}) {
 
   function refresh({immediate = false, force = false} = {}) {
     if (!enabled) return;
+    if(!valid()){invalidate();update();return;}
     // Snapshot mutable UI filters before the debounce or pagination request.
     const nextKey = JSON.stringify(criteria());
     const input = JSON.parse(nextKey);
@@ -54,6 +55,7 @@ export function createWebMarketplaceSearch({request, criteria, update}) {
 
   function more() {
     if (!enabled || pending) return;
+    if(!valid()){invalidate();update();return;}
     if(JSON.stringify(criteria())!==key){refresh({immediate:true});return;}
     if (!cursor && failed) {
       refresh({immediate: true, force: true});
