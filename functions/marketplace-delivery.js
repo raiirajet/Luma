@@ -265,10 +265,17 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
       if (!(await stillEligible())) return;
       return deliverAndroidPush({uid,kind:'priceDrop',target:{listingId:match.listingId},sourceId:notificationId,createdAt:millis(match.changedAt),stillEligible});
     }
-    const listing = (await listings.doc(match.listingId).get()).data();
-    if (!activeVehicle(listing) || listing.uid === uid) return;
+    const stillEligible=async()=>{
+      const [notice, car, hold]=await db.getAll(db.doc(`users/${uid}/notifications/${notificationId}`),listings.doc(match.listingId),db.doc(`listingModeration/${match.listingId}`));
+      const row=notice.data(), listing=car.data();
+      if (!row || row.read!==false || hold.exists || !activeVehicle(listing) || listing.uid===uid) return false;
+      if (!row.radarAlertId) return true; // Legacy notices retain their prior semantics.
+      const alert=(await db.doc(`users/${uid}/searchAlerts/${row.radarAlertId}`).get()).data();
+      return publicSearchListing(match.listingId,listing) && !!alert && millis(alert.createdAt)>0 && millis(alert.createdAt)<=millis(row.createdAt) && matchesSearch(listing,alert,alert.matchMode==='smart-v1');
+    };
+    if (!(await stillEligible())) return;
     return deliverAndroidPush({ uid, kind: 'searchMatch', target: { listingId: match.listingId },
-      sourceId: notificationId, createdAt: millis(match.createdAt) });
+      sourceId: notificationId, createdAt: millis(match.createdAt), stillEligible });
   }
 
   async function renderListingShare(request, response) {

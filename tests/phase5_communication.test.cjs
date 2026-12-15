@@ -54,6 +54,7 @@ test('legacy messages do not create fabricated receipts',async()=>{
 let deliveryHandlers;
 Module._load=function(name,...args){
  if(name==='firebase-admin/firestore')return {FieldValue:{},Timestamp:{fromMillis:n=>({toMillis:()=>n})}};
+ if(name==='firebase-functions')return {logger:{error(){},warn(){},info(){}}};
  if(name==='firebase-functions/v2/https')return {HttpsError};
  return load.call(this,name,...args);
 };

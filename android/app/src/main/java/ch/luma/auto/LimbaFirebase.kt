@@ -892,7 +892,7 @@ class LimbaFirebase(private val activity: Activity) {
             val out = ByteArrayOutputStream()
             require(edited!!.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out))
             // New JPEG contains no copied source EXIF/GPS tags.
-            return out.toByteArray().also { require(it.size in 1 until 5*1024*1024) }
+            return out.toByteArray().also { require(it.size in 1 until 5*1024*1024 && listingJpegMetadataFree(it)) }
         } finally {
             edited?.let { if (it !== rotated && it !== image) it.recycle() }
             if (rotated !== image) rotated.recycle()

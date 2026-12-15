@@ -217,3 +217,21 @@ test('price push is separately opted in, rollout gated, private and retry safe',
  await register(false);now+=10;await db.doc('users/buyer/notifications/price3').set({...row,changedAt:Timestamp.fromMillis(now-1)});
  await delivery.deliverSearchMatchPush({params:{uid:'buyer',notificationId:'price3'}});assert.equal(sent.length,1);
 });
+
+test('Radar push checks current profile and moderation before dispatch',withEmulator,async t=>{
+ const db=firebaseForTest(t),sent=[];let now=Date.now();
+ const delivery=deliveryHandlers(db,{send:async m=>sent.push(m)},null,()=>now);
+ await delivery.setAndroidPushRegistration(request('buyer',{installationId:'device',token:'buyer-installation-token',messages:false,searchMatches:true,priceDrops:true}));
+ await db.doc('marketplaceRelease/v1_9').set({priceAlertPushEnabled:true,radarPriceDropsEnabled:true});
+ await db.doc('listings/car').set({...listing,make:'BMW',model:'M4'});
+ const profile=db.doc('users/buyer/searchAlerts/profile');
+ await profile.set({name:'BMW',filters:{make:'BMW'},countries:[],priceDrops:true,createdAt:Timestamp.fromMillis(now),priceDropsSince:Timestamp.fromMillis(now)});
+ now+=100;
+ const row={listingId:'car',read:false,createdAt:Timestamp.fromMillis(now-1),radarAlertId:'profile'};
+ const price={...row,kind:'priceDrop',price:12500,previousPrice:15000,changedAt:Timestamp.fromMillis(now-1)};
+ async function push(id,data){await db.doc('users/buyer/notifications/'+id).set(data);await delivery.deliverSearchMatchPush({params:{uid:'buyer',notificationId:id}});}
+ await push('valid',price);assert.equal(sent.length,1);
+ await profile.update({priceDrops:false});await push('revoked',price);assert.equal(sent.length,1);
+ await db.doc('listingModeration/car').set({active:true});await push('held',row);assert.equal(sent.length,1);
+ await db.doc('listingModeration/car').delete();await profile.delete();await push('deleted',row);assert.equal(sent.length,1);
+});

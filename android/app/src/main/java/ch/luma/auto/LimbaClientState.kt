@@ -53,6 +53,27 @@ internal fun profileLoadedCount(signedIn: Boolean, count: Int): Int? = count.tak
 internal fun wizardResumeStep(step:Int):Int = step.coerceIn(0,5)
 internal fun wizardValidInteger(value:String,min:Int,max:Int):Boolean = value.trim().matches(Regex("[0-9]+")) && value.trim().toIntOrNull()?.let { it in min..max } == true
 
+/** JPEG output is re-encoded, never copied. Reject metadata-bearing APP1/APP13/COM headers.
+ * Only inspect the bounded encoder output up to the first scan, not untrusted source files. */
+internal fun listingJpegMetadataFree(bytes: ByteArray): Boolean {
+    fun u(i: Int) = bytes[i].toInt() and 255
+    if (bytes.size < 8 || u(0)!=255 || u(1)!=216 || u(bytes.size-2)!=255 || u(bytes.size-1)!=217) return false
+    var pos=2
+    while(pos+3<bytes.size) {
+        if(u(pos++)!=255) return false
+        while(pos<bytes.size && u(pos)==255) pos++
+        if(pos+2>=bytes.size) return false
+        val marker=u(pos++)
+        if(marker==225 || marker==237 || marker==254) return false
+        if(marker==0 || marker==216 || marker==217 || marker in 208..215) return false
+        val length=u(pos)*256+u(pos+1)
+        if(length<2 || pos+length>bytes.size-2) return false
+        if(marker==218) return pos+length<bytes.size-2
+        pos+=length
+    }
+    return false
+}
+
 /** Center crop without stretching. Called only after bounded decoding. */
 internal data class PhotoCropBounds(val x: Int, val y: Int, val width: Int, val height: Int)
 internal fun listingPhotoCropBounds(width: Int, height: Int): PhotoCropBounds {

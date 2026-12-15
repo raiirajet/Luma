@@ -14,6 +14,15 @@ class LimbaWizardTest {
         assertTrue(wizardValidInteger(" 100 ",1,2000))
         for(value in listOf("","1.5","1e3","-1","2001","999999999999999999")) assertFalse(wizardValidInteger(value,1,2000))
     }
+    @Test fun jpegEncoderOutputMustNotContainMetadataHeaders() {
+        fun bytes(vararg values:Int) = values.map { it.toByte() }.toByteArray()
+        val head=bytes(255,216)
+        val scan=bytes(255,218,0,2,42,255,217)
+        assertTrue(listingJpegMetadataFree(head+bytes(255,224,0,4,1,2)+scan))
+        for(marker in listOf(225,237,254)) assertFalse(listingJpegMetadataFree(head+bytes(255,marker,0,4,1,2)+scan))
+        assertFalse(listingJpegMetadataFree(head+bytes(255,224,255,255)+scan))
+        assertFalse(listingJpegMetadataFree(head+scan.copyOf(scan.size-1)))
+    }
     @Test fun photoCenterCropKeepsCoordinatesAndBounds() {
         assertEquals(PhotoCropBounds(0,0,800,600), listingPhotoCropBounds(800,600))
         assertEquals(PhotoCropBounds(0,175,600,450), listingPhotoCropBounds(600,800))
