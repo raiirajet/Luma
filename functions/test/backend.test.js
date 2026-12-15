@@ -188,3 +188,18 @@ test('Radar price consent, matching, replay and favorite deduplication', {skip:!
  assert.equal((await db.collection('users/buyer/notifications').get()).size,1);
  assert.equal((await db.collection('users/radarOnly/notifications').get()).size,1);
 });
+
+test('Radar frequency is bounded per profile and stale interval updates cannot recreate alerts', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+ const project=`demo-interval-${randomUUID().slice(0,8)}`,app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app), alert=searchAlertHandler(db), track=trackListingHandler(db), run=processSearchJobsHandler(db);
+ const match=search({enabled:true});
+ const {alertId}=await alert(request('buyer',match));
+ await assert.rejects(alert(request('buyer',{...match,intervalMinutes:5})),{code:'invalid-argument'});
+ await assert.rejects(alert(request('missing',{...match,intervalMinutes:60})),{code:'failed-precondition'});
+ assert.equal((await alert(request('buyer',{...match,intervalMinutes:60}))).intervalMinutes,60);
+ async function create(id){const ref=db.doc('listings/'+id),before=await ref.get();await ref.create(fixture);await track({id,data:{before,after:await ref.get()}});await run();}
+ await create('first');await create('second');assert.equal((await db.collection('users/buyer/notifications').get()).size,1);
+ await db.doc('users/buyer/searchAlerts/'+alertId).update({lastNotificationAt:new Date(Date.now()-61*60000)});
+ await create('third');assert.equal((await db.collection('users/buyer/notifications').get()).size,2);
+ await alert(request('buyer',{...match,intervalMinutes:0}));await create('fourth');assert.equal((await db.collection('users/buyer/notifications').get()).size,3);
+});

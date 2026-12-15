@@ -7,6 +7,11 @@ const { normalizeListingQuery, publicSearchListing } = require('./listing-search
 const { enqueuePriceAlert, eligiblePriceDrop, currentDrop } = require('./price-alerts');
 const PRICE_FLAG = 'marketplaceRelease/v1_9';
 const MAX_PRICE_AGE = 86400000;
+const RADAR_INTERVALS = [0,60,1440];
+function radarIntervalReady(alert, now) {
+  const minutes = RADAR_INTERVALS.includes(alert.intervalMinutes) ? alert.intervalMinutes : 0;
+  return minutes === 0 || !alert.lastNotificationAt || now-ms(alert.lastNotificationAt) >= minutes*60000;
+}
 const ms = time => typeof time?.toMillis === 'function' ? time.toMillis() : NaN;
 
 function radarMatch(listing, alert, job) {
@@ -29,6 +34,9 @@ function searchAlertHandler(db) {
     if (data.priceDrops !== undefined && (typeof data.priceDrops !== 'boolean' || !data.enabled)) {
       throw new HttpsError('invalid-argument', 'Invalid radar price setting.');
     }
+    if (data.intervalMinutes !== undefined && (!data.enabled || !RADAR_INTERVALS.includes(data.intervalMinutes))) {
+      throw new HttpsError('invalid-argument', 'Invalid radar interval.');
+    }
     const search = normalizeSearch(data);
     // Validate new opt-ins against the same range constraints as vehicle search.
     if(data.enabled && data.priceDrops !== false)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
@@ -43,7 +51,7 @@ function searchAlertHandler(db) {
         throw new HttpsError('failed-precondition', 'Radar price notifications unavailable.');
       }
       // A delayed price-only request must not recreate an alert deleted on another device.
-      if (data.priceDrops !== undefined && !alert.exists) throw new HttpsError('failed-precondition', 'Search alert is no longer active.');
+      if ((data.priceDrops !== undefined || data.intervalMinutes !== undefined) && !alert.exists) throw new HttpsError('failed-precondition', 'Search alert is no longer active.');
       const count = limit.get('count') ?? 0;
       if (data.enabled && !alert.exists) {
         if (count >= MAX_ALERTS) {
@@ -54,15 +62,18 @@ function searchAlertHandler(db) {
         const smart=release.get('firestoreSearchEnabled')===true&&release.get('searchEnabled')!==true;
         transaction.create(alertRef, { ...search, ...(smart?{matchMode:'smart-v1'}:{}), createdAt: FieldValue.serverTimestamp() });
         transaction.set(limitRef, { count: count + 1 });
-      } else if (data.enabled && alert.exists && data.priceDrops !== undefined) {
-        if (data.priceDrops !== (alert.get('priceDrops') === true)) {
-          transaction.update(alertRef, data.priceDrops ? {priceDrops:true,priceDropsSince:FieldValue.serverTimestamp()} : {priceDrops:false,priceDropsSince:FieldValue.delete()});
+      } else if (data.enabled && alert.exists) {
+        const patch = {};
+        if (data.priceDrops !== undefined && data.priceDrops !== (alert.get('priceDrops') === true)) {
+          Object.assign(patch, data.priceDrops ? {priceDrops:true,priceDropsSince:FieldValue.serverTimestamp()} : {priceDrops:false,priceDropsSince:FieldValue.delete()});
         }
+        if (data.intervalMinutes !== undefined) patch.intervalMinutes=data.intervalMinutes;
+        if (Object.keys(patch).length) transaction.update(alertRef, patch);
       } else if (!data.enabled && alert.exists) {
         transaction.delete(alertRef);
         transaction.set(limitRef, { count: Math.max(0, count - 1) });
       }
-      return { alertId, enabled: data.enabled, ...(data.priceDrops !== undefined ? {priceDrops:data.priceDrops} : {}) };
+      return { alertId, enabled: data.enabled, ...(data.priceDrops !== undefined ? {priceDrops:data.priceDrops} : {}), ...(data.intervalMinutes !== undefined ? {intervalMinutes:data.intervalMinutes} : {}) };
     });
   };
 }
@@ -120,12 +131,17 @@ async function notifyMatch(db, refs, owner, job) {
     if (!publicSearchListing(job.get('listingId'),latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
     const data = job.data();
     if (data.kind === 'priceDrop' && (release.get('radarPriceDropsEnabled') !== true || !currentDrop(data, latest) || !(Date.now()-ms(data.listedAt)<=MAX_PRICE_AGE))) return;
-    const match = alerts.map(alert => alert.data()).find(alert => radarMatch(latest, alert, data));
-    if (!match) return;
+    const now = Date.now();
+    const matched = alerts.filter(row => radarMatch(latest, row.data(), data));
+    if (!matched.some(row => radarIntervalReady(row.data(), now))) return;
+    const match = matched.find(row => radarIntervalReady(row.data(), now));
+    // One notice consumes the interval of every matching profile in this transaction.
+    for (const row of matched) transaction.update(row.ref, {lastNotificationAt:FieldValue.serverTimestamp()});
     transaction.create(notification, {
       listingId: job.get('listingId'),
       listingTitle: latest.title,
-      searchName: match.name,
+      searchName: match.get('name'),
+      radarAlertId: match.id,
       ...(data.kind === 'priceDrop' ? {kind:'priceDrop', price:data.price, previousPrice:data.previousPrice, changedAt:data.listedAt} : {}),
       createdAt: FieldValue.serverTimestamp(),
       read: false,

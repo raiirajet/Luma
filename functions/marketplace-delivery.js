@@ -2,6 +2,8 @@ const { FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { activeDealerPackage } = require('./dealer-packages');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, inputId, inputObject, stableId, verifiedUid } = require('./model');
+const { publicSearchListing } = require('./listing-search');
+const { matchesSearch } = require('./search');
 
 const DAY = 86_400_000;
 const PUSH_LIFETIME = DAY;
@@ -17,6 +19,7 @@ const SHARE_CSP = "default-src 'none'; script-src 'self'; base-uri 'none'; frame
 const priceFormat = new Intl.NumberFormat('de-DE', {
   style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
 });
+const pushOptIn = kind => kind === 'message' ? 'messagesSince' : kind === 'priceDrop' ? 'priceDropsSince' : 'searchMatchesSince';
 const invalidTokens = new Set([
   'messaging/invalid-registration-token', 'messaging/registration-token-not-registered',
 ]);
@@ -121,14 +124,14 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
 
   async function setAndroidPushRegistration(request) {
     const uid = verifiedUid(request);
-    const { installationId, token, messages, searchMatches, locale = '' } = inputObject(request.data);
+    const { installationId, token, messages, searchMatches, priceDrops = false, locale = '' } = inputObject(request.data);
     inputId(installationId, 'installation ID');
     if (typeof token !== 'string' || !/^[A-Za-z0-9_:\-.]{20,4096}$/.test(token) ||
-        typeof messages !== 'boolean' || typeof searchMatches !== 'boolean' ||
+        typeof messages !== 'boolean' || typeof searchMatches !== 'boolean' || typeof priceDrops !== 'boolean' ||
         typeof locale !== 'string' || (locale && !/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8}){0,3}$/.test(locale))) {
       throw new HttpsError('invalid-argument', 'Invalid Android push registration.');
     }
-    if (!messages && !searchMatches) {
+    if (!messages && !searchMatches && !priceDrops) {
       await removeDevice(uid, installationId);
       return { registered: false };
     }
@@ -139,13 +142,14 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
       const devices = installations(await transaction.get(ref), now);
       const previous = devices.find(device => device.installationId === installationId);
       if (previous?.token === token && previous.messages === messages &&
-          previous.searchMatches === searchMatches &&
+          previous.searchMatches === searchMatches && (previous.priceDrops === true) === priceDrops &&
           isRecent(millis(previous.updatedAt), now, DAY)) return;
       const recent = devices.filter(device => device.installationId !== installationId && device.token !== token)
         .sort((a, b) => millis(b.updatedAt) - millis(a.updatedAt)).slice(0, MAX_INSTALLATIONS - 1);
-      const device = { installationId, token, messages, searchMatches, updatedAt: time };
+      const device = { installationId, token, messages, searchMatches, priceDrops, updatedAt: time };
       if (messages) device.messagesSince = previous?.messagesSince ?? time;
       if (searchMatches) device.searchMatchesSince = previous?.searchMatchesSince ?? time;
+      if (priceDrops) device.priceDropsSince = previous?.priceDropsSince ?? time;
       writeDevices(transaction, ref, [device, ...recent]);
     });
     return { registered: true };
@@ -169,7 +173,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     }
   }
 
-  async function sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, now }) {
+  async function sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, now, stillEligible }) {
     const receipt = deliveryReceipts.doc(stableId(eventId, device.installationId));
     const leaseUntil = now + PUSH_LEASE;
     const expires = expiry(createdAt + 2 * DAY);
@@ -189,11 +193,11 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     });
     try {
       // Recheck opt-in and token immediately before dispatch, after acquiring the lease.
-      const optIn = kind === 'message' ? 'messagesSince' : 'searchMatchesSince';
+      const optIn = pushOptIn(kind);
       const current = installations(await pushAccounts.doc(uid).get(), clock()).find(candidate =>
         candidate.installationId === device.installationId && candidate.token === device.token &&
         candidate[optIn] && millis(candidate[optIn]) <= createdAt);
-      if (!current || !(await pushAccountEligible(uid)) || !isRecent(createdAt, clock(), PUSH_LIFETIME)) {
+      if (!current || !(await pushAccountEligible(uid)) || !isRecent(createdAt, clock(), PUSH_LIFETIME) || (stillEligible && !(await stillEligible()))) {
         await finish(true);
         return;
       }
@@ -212,16 +216,16 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     await finish(true);
   }
 
-  async function deliverAndroidPush({ uid, kind, target, sourceId, createdAt }) {
+  async function deliverAndroidPush({ uid, kind, target, sourceId, createdAt, stillEligible }) {
     const now = clock();
     if (!isRecent(createdAt, now, PUSH_LIFETIME)) return;
-    const optIn = kind === 'message' ? 'messagesSince' : 'searchMatchesSince';
+    const optIn = pushOptIn(kind);
     const devices = installations(await pushAccounts.doc(uid).get(), now)
       .filter(device => device[optIn] && millis(device[optIn]) <= createdAt);
     if (!devices.length || !(await pushAccountEligible(uid))) return;
     const eventId = stableId('android-push', uid, kind, sourceId);
     const sent = await Promise.allSettled(devices.map(device =>
-      sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, now })));
+      sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, now, stillEligible })));
     if (sent.some(result => result.status === 'rejected')) throw new Error('Android push delivery needs retry.');
   }
 
@@ -244,8 +248,23 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
   async function deliverSearchMatchPush(event) {
     const { uid, notificationId } = event.params;
     const match = (await db.doc(`users/${uid}/notifications/${notificationId}`).get()).data();
-    // Price alerts are in-app only; search-match push consent is not price-alert consent.
-    if (!match || match.kind === 'priceDrop' || match.read !== false || typeof match.listingId !== 'string') return;
+    if (!match || match.read !== false || typeof match.listingId !== 'string') return;
+    if (match.kind === 'priceDrop') {
+      const noticeRef=db.doc(`users/${uid}/notifications/${notificationId}`);
+      const stillEligible=async()=>{
+        const [notice, listing, hold, flag] = await db.getAll(noticeRef, listings.doc(match.listingId), db.doc(`listingModeration/${match.listingId}`), db.doc('marketplaceRelease/v1_9'));
+        const row=notice.data(), car=listing.data();
+        if (!row || row.read!==false || flag.get('priceAlertPushEnabled')!==true || hold.exists || !activeVehicle(car) || car.uid===uid || car.price!==row.price || !(row.previousPrice>row.price) || !millis(row.changedAt)) return false;
+        if (row.radarAlertId) {
+          const alert=(await db.doc(`users/${uid}/searchAlerts/${row.radarAlertId}`).get()).data();
+          return flag.get('radarPriceDropsEnabled')===true && publicSearchListing(match.listingId,car) && alert?.priceDrops===true && millis(alert.priceDropsSince)>0 && millis(alert.priceDropsSince)<=millis(row.changedAt) && matchesSearch(car,alert,alert.matchMode==='smart-v1');
+        }
+        const [favorite, preference]=await db.getAll(db.doc(`users/${uid}/favorites/${match.listingId}`),db.doc(`users/${uid}/data/priceAlerts`));
+        return flag.get('priceAlertsEnabled')===true && favorite.exists && millis(favorite.get('createdAt'))>0 && millis(favorite.get('createdAt'))<=millis(row.changedAt) && preference.get('enabled')===true && millis(preference.get('updatedAt'))>0 && millis(preference.get('updatedAt'))<=millis(row.changedAt);
+      };
+      if (!(await stillEligible())) return;
+      return deliverAndroidPush({uid,kind:'priceDrop',target:{listingId:match.listingId},sourceId:notificationId,createdAt:millis(match.changedAt),stillEligible});
+    }
     const listing = (await listings.doc(match.listingId).get()).data();
     if (!activeVehicle(listing) || listing.uid === uid) return;
     return deliverAndroidPush({ uid, kind: 'searchMatch', target: { listingId: match.listingId },

@@ -195,3 +195,25 @@ test('dealer statistics deduplicate daily views and actual new buyer inquiries',
   await db.doc('dealerApplications/dealer').update({ status: 'rejected' });
   await assert.rejects(stats('dealer', 7), { code: 'permission-denied' });
 });
+
+test('price push is separately opted in, rollout gated, private and retry safe',withEmulator,async t=>{
+ const db=firebaseForTest(t),sent=[];let now=Date.now();
+ const delivery=deliveryHandlers(db,{send:async message=>sent.push(message)},null,()=>now);
+ const register=(priceDrops,searchMatches=true)=>delivery.setAndroidPushRegistration(request('buyer',{installationId:'device',token:'buyer-installation-token',messages:false,searchMatches,priceDrops}));
+ await db.doc('listings/car').set(listing);
+ await db.doc('marketplaceRelease/v1_9').set({priceAlertsEnabled:true});
+ await db.doc('users/buyer/favorites/car').set({createdAt:Timestamp.fromMillis(now-100)});
+ await db.doc('users/buyer/data/priceAlerts').set({enabled:true,updatedAt:Timestamp.fromMillis(now-100)});
+ await register(false);now+=10;
+ const event={params:{uid:'buyer',notificationId:'price1'}};
+ const row={kind:'priceDrop',listingId:'car',price:12500,previousPrice:15000,read:false,changedAt:Timestamp.fromMillis(now),createdAt:Timestamp.fromMillis(now)};
+ await db.doc('users/buyer/notifications/price1').set(row);await delivery.deliverSearchMatchPush(event);assert.equal(sent.length,0);
+ await db.doc('marketplaceRelease/v1_9').set({priceAlertPushEnabled:true},{merge:true});
+ now+=10;await register(true,false);await delivery.deliverSearchMatchPush(event);assert.equal(sent.length,0,'no retrospective consent');
+ now+=10;await db.doc('users/buyer/notifications/price2').set({...row,changedAt:Timestamp.fromMillis(now-1),createdAt:Timestamp.fromMillis(now-1)});
+ const fresh={params:{uid:'buyer',notificationId:'price2'}};
+ await delivery.deliverSearchMatchPush(fresh);await delivery.deliverSearchMatchPush(fresh);
+ assert.equal(sent.length,1);assert.equal(sent[0].data.kind,'priceDrop');assert.equal(sent[0].notification,undefined);assert.equal(sent[0].data.price,undefined);
+ await register(false);now+=10;await db.doc('users/buyer/notifications/price3').set({...row,changedAt:Timestamp.fromMillis(now-1)});
+ await delivery.deliverSearchMatchPush({params:{uid:'buyer',notificationId:'price3'}});assert.equal(sent.length,1);
+});
