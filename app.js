@@ -64,10 +64,11 @@ loadSearchState(state.user?.uid);
 function searchHistoryKey(){return (state.user?.uid?'user:'+state.user.uid+':':'')+'smartSearchHistory';}
 function readSmartHistory(){const stored=restore(searchHistoryKey(),[]);return Array.isArray(stored)?stored.filter(v=>typeof v==='string'&&v.trim()).slice(0,12):[];}
 function rememberSmartSearch(){const term=state.filters.keyword.trim().slice(0,120);if(term)persist(searchHistoryKey(),[term,...readSmartHistory().filter(v=>v!==term)].slice(0,12));}
-function refreshSmartSuggestions(){
- const loaded=filtered();const history=readSmartHistory();
+function refreshSmartSuggestions(loaded){
+ const history=readSmartHistory();
  const values=[...history,...CAR_MAKES,...loaded.map(c=>[c.make,c.model].filter(Boolean).join(' '))];
- const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=smartSuggestions(keyword.value,values).map(v=>`<option value="${h(v)}"></option>`).join('');
+ const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=(keyword.value.trim()?smartSuggestions(keyword.value,values):[...new Set([...history,...smartSuggestions('',values)])].slice(0,12)).map(v=>`<option value="${h(v)}"></option>`).join('');
+ $('clearSearchHistory').hidden=!history.length;
  const engine=$('engineTerm');if(engine)$('engineSuggestions').innerHTML=smartSuggestions(engine.value,['TDI','TSI','TFSI','dCi','HDi','V6','V8','V12','eHybrid',...loaded.map(c=>c.engineName)]).map(v=>`<option value="${h(v)}"></option>`).join('');
 }
 function searchChanged(){
@@ -436,7 +437,7 @@ function renderAll(){
  if($('detailLike')?.dataset.favoriteId)syncDetailFavorite($('detailLike').dataset.favoriteId);
  renderDashboard();
  const arr=filtered(), searching=marketplaceSearch.enabled;
- refreshSmartSuggestions();
+ refreshSmartSuggestions(arr);
  const pending = searching ? marketplaceSearch.pending : listingLoad === 'loading';
  const failed = searching ? marketplaceSearch.failed : listingLoad === 'failed';
  $('carGrid').setAttribute('aria-busy', String(pending));
@@ -1757,7 +1758,7 @@ function wire(){
   $('sellerType').value=button.dataset.sellerSegment;
   setFilter('sellerType',button.dataset.sellerSegment);
  }));
-wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('language');language.innerHTML=LANGS.map(([c,label])=>`<option value="${h(c)}">${h(label)}</option>`).join('');language.value=state.locale;language.addEventListener('change',e=>{state.locale=e.target.value;persist('language',state.locale);$('settingsLanguage').value=state.locale;applyTranslations()});document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>showView(el.dataset.view)));$('brandBtn').addEventListener('click',()=>showView('dashboard'));$('loginBtn').addEventListener('click',toggleAccountMenu);$('accountOpenBtn').addEventListener('click',()=>{closeAccountMenu();openAuth()});$('accountPreferencesBtn').addEventListener('click',()=>showView('settings'));document.addEventListener('click',e=>{if(!e.target.closest('#accountArea'))closeAccountMenu()});$('settingsLanguage').innerHTML=LANGS.map(([c,l])=>`<option value="${h(c)}">${h(l)}</option>`).join('');$('settingsLanguage').value=state.locale;$('settingsLanguage').addEventListener('change',e=>{state.locale=e.target.value;$('language').value=state.locale;persist('language',state.locale);applyTranslations()});$('saveSearchBtn').addEventListener('click',saveSearch);$('searchForm').addEventListener('submit',e=>{e.preventDefault();rememberSmartSearch();marketplaceSearch.refresh({immediate:true});renderAll();$('resultsSection').scrollIntoView({behavior:reducedMotion()?'instant':'smooth'})});$('advancedToggle').addEventListener('click',()=>setAdvancedFilters($('advancedFilters').classList.contains('hidden')));$('resultFilter').addEventListener('click',()=>{
+wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('language');language.innerHTML=LANGS.map(([c,label])=>`<option value="${h(c)}">${h(label)}</option>`).join('');language.value=state.locale;language.addEventListener('change',e=>{state.locale=e.target.value;persist('language',state.locale);$('settingsLanguage').value=state.locale;applyTranslations()});document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>showView(el.dataset.view)));$('brandBtn').addEventListener('click',()=>showView('dashboard'));$('loginBtn').addEventListener('click',toggleAccountMenu);$('accountOpenBtn').addEventListener('click',()=>{closeAccountMenu();openAuth()});$('accountPreferencesBtn').addEventListener('click',()=>showView('settings'));document.addEventListener('click',e=>{if(!e.target.closest('#accountArea'))closeAccountMenu()});$('settingsLanguage').innerHTML=LANGS.map(([c,l])=>`<option value="${h(c)}">${h(l)}</option>`).join('');$('settingsLanguage').value=state.locale;$('settingsLanguage').addEventListener('change',e=>{state.locale=e.target.value;$('language').value=state.locale;persist('language',state.locale);applyTranslations()});$('clearSearchHistory').addEventListener('click',()=>{persist(searchHistoryKey(),[]);refreshSmartSuggestions(filtered());});$('saveSearchBtn').addEventListener('click',saveSearch);$('searchForm').addEventListener('submit',e=>{e.preventDefault();rememberSmartSearch();marketplaceSearch.refresh({immediate:true});renderAll();$('resultsSection').scrollIntoView({behavior:reducedMotion()?'instant':'smooth'})});$('advancedToggle').addEventListener('click',()=>setAdvancedFilters($('advancedFilters').classList.contains('hidden')));$('resultFilter').addEventListener('click',()=>{
  setAdvancedFilters(true);
  $('advancedToggle').focus({preventScroll:true});
  $('advancedToggle').scrollIntoView({behavior:reducedMotion()?'instant':'smooth',block:'center'});
