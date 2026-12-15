@@ -236,7 +236,7 @@
     "homePersonalize": "Startseite personalisieren (auf diesem Gerät)",
     "homeRecent": "Zuletzt angesehen",
     "homeNew": "Neue Fahrzeuge",
-    "homeMatches": "Passend zu deinen gespeicherten Suchen",
+    "homeMatches": "Vorschläge aus deinen Suchpräferenzen",
     "homeAvailable": "Aus aktuell geladenen Inseraten",
     "homeEnable": "Personalisierung aktivieren",
     "homeRadar": "Suchalarme"
@@ -478,7 +478,7 @@
     "homePersonalize": "Personalize home (on this device)",
     "homeRecent": "Recently viewed",
     "homeNew": "New vehicles",
-    "homeMatches": "Matches your saved searches",
+    "homeMatches": "Suggestions from your search preferences",
     "homeAvailable": "From currently loaded listings",
     "homeEnable": "Enable personalization",
     "homeRadar": "Search alerts"
@@ -720,7 +720,7 @@
     "homePersonalize": "Personalizo kreun (në këtë pajisje)",
     "homeRecent": "Shikuar së fundmi",
     "homeNew": "Automjete të reja",
-    "homeMatches": "Sipas kërkimeve të ruajtura",
+    "homeMatches": "Sugjerime nga preferencat e kërkimit",
     "homeAvailable": "Nga shpalljet e ngarkuara",
     "homeEnable": "Aktivizo personalizimin",
     "homeRadar": "Njoftime kërkimi"
@@ -907,7 +907,7 @@
     "homePersonalize": "Ana sayfayı kişiselleştir (bu cihazda)",
     "homeRecent": "Son görüntülenenler",
     "homeNew": "Yeni araçlar",
-    "homeMatches": "Kayıtlı aramalarınıza uygun",
+    "homeMatches": "Arama tercihlerinize göre öneriler",
     "homeAvailable": "Yüklenen ilanlardan",
     "homeEnable": "Kişiselleştirmeyi etkinleştir",
     "homeRadar": "Arama bildirimleri"
@@ -1094,7 +1094,7 @@
     "homePersonalize": "Εξατομίκευση αρχικής (σε αυτή τη συσκευή)",
     "homeRecent": "Πρόσφατες προβολές",
     "homeNew": "Νέα οχήματα",
-    "homeMatches": "Ταιριάζουν στις αποθηκευμένες αναζητήσεις",
+    "homeMatches": "Προτάσεις από τις προτιμήσεις αναζήτησης",
     "homeAvailable": "Από τις φορτωμένες αγγελίες",
     "homeEnable": "Ενεργοποίηση εξατομίκευσης",
     "homeRadar": "Ειδοποιήσεις αναζήτησης"
@@ -1281,7 +1281,7 @@
     "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
     "homeRecent": "Nedavno pregledano",
     "homeNew": "Nova vozila",
-    "homeMatches": "Prema sačuvanim pretragama",
+    "homeMatches": "Predlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obaveštenja pretrage"
@@ -1468,7 +1468,7 @@
     "homePersonalize": "Прилагоди почетну (на овом уређају)",
     "homeRecent": "Недавно прегледано",
     "homeNew": "Нова возила",
-    "homeMatches": "Према сачуваним претрагама",
+    "homeMatches": "Предлози према жељама претраге",
     "homeAvailable": "Из учитаних огласа",
     "homeEnable": "Укључи персонализацију",
     "homeRadar": "Обавештења претраге"
@@ -1655,7 +1655,7 @@
     "homePersonalize": "Prilagodi začetno stran (na tej napravi)",
     "homeRecent": "Nedavno ogledano",
     "homeNew": "Nova vozila",
-    "homeMatches": "Po shranjenih iskanjih",
+    "homeMatches": "Predlogi po željah iskanja",
     "homeAvailable": "Iz naloženih oglasov",
     "homeEnable": "Vklopi prilagajanje",
     "homeRadar": "Obvestila o iskanju"
@@ -1842,7 +1842,7 @@
     "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
     "homeRecent": "Nedavno pregledano",
     "homeNew": "Nova vozila",
-    "homeMatches": "Prema spremljenim pretragama",
+    "homeMatches": "Prijedlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obavijesti pretrage"
@@ -2029,7 +2029,7 @@
     "homePersonalize": "Приспособи почетна (на овој уред)",
     "homeRecent": "Неодамна прегледано",
     "homeNew": "Нови возила",
-    "homeMatches": "Според зачуваните пребарувања",
+    "homeMatches": "Предлози според пребарувањата",
     "homeAvailable": "Од вчитаните огласи",
     "homeEnable": "Вклучи персонализација",
     "homeRadar": "Известувања за пребарување"
@@ -2216,7 +2216,7 @@
     "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
     "homeRecent": "Nedavno pregledano",
     "homeNew": "Nova vozila",
-    "homeMatches": "Prema sačuvanim pretragama",
+    "homeMatches": "Prijedlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obavijesti pretrage"
@@ -2403,7 +2403,7 @@
     "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
     "homeRecent": "Nedavno pregledano",
     "homeNew": "Nova vozila",
-    "homeMatches": "Prema sačuvanim pretragama",
+    "homeMatches": "Predlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
     "homeRadar": "Obavještenja pretrage"
@@ -2590,7 +2590,7 @@
     "homePersonalize": "Персонализирай началната страница (на това устройство)",
     "homeRecent": "Последно разглеждани",
     "homeNew": "Нови автомобили",
-    "homeMatches": "Според запазените търсения",
+    "homeMatches": "Предложения според предпочитанията за търсене",
     "homeAvailable": "От заредените обяви",
     "homeEnable": "Включи персонализация",
     "homeRadar": "Известия за търсене"
@@ -2777,7 +2777,7 @@
     "homePersonalize": "Personalizează pagina de start (pe acest dispozitiv)",
     "homeRecent": "Vizualizate recent",
     "homeNew": "Vehicule noi",
-    "homeMatches": "Potrivite căutărilor salvate",
+    "homeMatches": "Sugestii după preferințele de căutare",
     "homeAvailable": "Din anunțurile încărcate",
     "homeEnable": "Activează personalizarea",
     "homeRadar": "Alerte de căutare"
