@@ -1156,3 +1156,25 @@ body { overflow-x:clip; }
 .card-gallery .card-heart .ui-icon{width:25px;height:25px;object-fit:contain;padding:0;}
 .drive-photo-controls [data-card-compare][aria-pressed=true]{background:var(--selection);color:var(--ink);}
 @media(max-width:360px){.drive-photo-controls:has([data-drive-step]) [data-card-compare]{position:absolute;top:100%;right:0;margin-top:5px;}}
+
+/* Experience 1.6 – structured detail sections and persistent actions. */
+.market-detail .detail-section{border:1px solid var(--border);border-radius:20px;background:var(--paper);padding:clamp(12px,2.5vw,20px);margin:16px 0;scroll-margin-top:12px;overflow-wrap:anywhere;}
+.market-detail .detail-section>h3{margin:0 0 12px;font-size:1.2rem;}
+.market-detail .detail-head{align-items:flex-start;flex-wrap:wrap;}
+.market-detail .detail-price{font-size:clamp(1.6rem,4vw,2.15rem);display:flex;flex-direction:column;gap:6px;}
+.detail-summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.detail-summary>div{flex:1 1 110px;display:grid;gap:3px;background:var(--input-surface);border:1px solid var(--border);border-radius:12px;padding:10px;}
+.detail-summary small{color:var(--muted);}.detail-summary strong{color:var(--ink);}
+.detail-photo-stage{position:relative;overflow:hidden;border-radius:18px;touch-action:pan-y;}
+.market-detail .detail-gallery .details-image{aspect-ratio:16/11;max-height:500px;touch-action:pan-y;user-select:none;}
+.detail-section-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-block:12px 18px;}
+.detail-section-nav button{min-height:48px;white-space:normal;overflow-wrap:anywhere;}
+.detail-seller-summary{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;}.detail-seller-summary p{margin:4px 0;}.detail-seller-summary small{color:var(--muted);}
+.detail-seller-avatar,.detail-dealer-logo{width:56px;height:56px;object-fit:contain;border:1px solid var(--border);border-radius:14px;background:var(--input-surface);padding:4px;}
+.detail-dealer-card{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}.detail-dealer-card>div{flex:1;min-width:120px;}
+.market-detail .detail-floating-actions{position:sticky;bottom:0;z-index:5;background:var(--paper);border:1px solid var(--border);border-radius:18px;box-shadow:var(--air-surface-shadow);padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0 0;}
+.market-detail .detail-floating-actions button{min-height:48px;white-space:normal;overflow-wrap:anywhere;}
+.market-detail .detail-floating-actions #detailContact{grid-column:1/-1;}
+.market-detail .detail-floating-actions [aria-pressed=true]{background:var(--selection);color:var(--ink);border-color:var(--accent-ink);}
+.market-detail .detail-floating-actions:empty{display:none;}
+@media(max-width:600px){.detail-section-nav{grid-template-columns:repeat(2,minmax(0,1fr));}.market-detail .detail-floating-actions{bottom:-12px;padding-bottom:max(10px,env(safe-area-inset-bottom));}}
