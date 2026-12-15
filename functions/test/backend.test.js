@@ -139,3 +139,36 @@ test('price alerts require current saved vehicle, prior consent and a server rel
  const notices=await db.collection('users/yes/notifications').get();assert.equal(notices.size,1);assert.equal(notices.docs[0].get('kind'),'priceDrop');
  for(const uid of ['no','late','removed'])assert.equal((await db.collection(`users/${uid}/notifications`).get()).size,0);
 });
+
+test('Radar price consent, matching, replay and favorite deduplication', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t => {
+ const project = `demo-radar-${randomUUID().slice(0,8)}`;
+ const app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app), listing=db.doc('listings/car');
+ const alert=searchAlertHandler(db), track=trackListingHandler(db), run=processSearchJobsHandler(db);
+ const match=search({enabled:true, filters:{make:'VW',priceTo:'12500'}});
+ await listing.create(fixture);
+ await assert.rejects(alert(request('buyer',{...match,priceDrops:true})),{code:'failed-precondition'});
+ await db.doc('marketplaceRelease/v1_9').set({priceAlertsEnabled:true});
+ const {alertId}=await alert(request('buyer',match));
+ assert.equal((await alert(request('buyer',{...match,priceDrops:true}))).alertId,alertId);
+ await alert(request('buyer',{...match,name:'Second',priceDrops:true}));
+ await alert(request('no',match));
+ await alert(request('off',{...match,priceDrops:true}));
+ await alert(request('off',{...match,priceDrops:false}));
+ await alert(request('region',{...match,countries:['RS'],priceDrops:true}));
+ await alert(request('seller',{...match,priceDrops:true}));
+ await alert(request('radarOnly',{...match,priceDrops:true}));
+ await db.doc('users/buyer/favorites/car').set({createdAt:FieldValue.serverTimestamp()});
+ await db.doc('users/buyer/data/priceAlerts').set({enabled:true,updatedAt:FieldValue.serverTimestamp()});
+ const before=await listing.get();await listing.update({price:12000});const after=await listing.get();
+ await alert(request('late',{...match,priceDrops:true}));
+ const event={id:'radar-price',data:{before,after}};await track(event);await track(event);
+ await Promise.all([run(),processPriceAlertsHandler(db)()]);await run();
+ for(const uid of ['buyer','radarOnly']){const notices=await db.collection(`users/${uid}/notifications`).get();assert.equal(notices.size,1,uid);assert.equal(notices.docs[0].get('kind'),'priceDrop');}
+ for(const uid of ['no','off','region','seller','late'])assert.equal((await db.collection(`users/${uid}/notifications`).get()).size,0,uid);
+ const before2=await listing.get();await listing.update({price:11000});const after2=await listing.get();
+ await track({id:'radar-held',data:{before:before2,after:after2}});
+ await db.doc('listingModeration/car').set({active:true});await run();await processPriceAlertsHandler(db)();
+ assert.equal((await db.collection('users/buyer/notifications').get()).size,1);
+ assert.equal((await db.collection('users/radarOnly/notifications').get()).size,1);
+});

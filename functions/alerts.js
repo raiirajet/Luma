@@ -4,7 +4,16 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, createOnce, inputObject, stableId, verifiedUid } = require('./model');
 const { matchesSearch, normalizeSearch } = require('./search');
 const { normalizeListingQuery, publicSearchListing } = require('./listing-search');
-const { enqueuePriceAlert } = require('./price-alerts');
+const { enqueuePriceAlert, eligiblePriceDrop, currentDrop } = require('./price-alerts');
+const PRICE_FLAG = 'marketplaceRelease/v1_9';
+const MAX_PRICE_AGE = 86400000;
+const ms = time => typeof time?.toMillis === 'function' ? time.toMillis() : NaN;
+
+function radarMatch(listing, alert, job) {
+  if (!alert || !beforePublication(alert, job.listedAt)) return false;
+  if (job.kind === 'priceDrop' && (alert.priceDrops !== true || !(ms(alert.priceDropsSince) <= ms(job.listedAt)))) return false;
+  return matchesSearch(listing, alert, alert.matchMode === 'smart-v1');
+}
 
 const PAGE_SIZE = 100;
 const JOBS_PER_RUN = 5;
@@ -17,6 +26,9 @@ function searchAlertHandler(db) {
     if (typeof data.enabled !== 'boolean') {
       throw new HttpsError('invalid-argument', 'Invalid alert setting.');
     }
+    if (data.priceDrops !== undefined && (typeof data.priceDrops !== 'boolean' || !data.enabled)) {
+      throw new HttpsError('invalid-argument', 'Invalid radar price setting.');
+    }
     const search = normalizeSearch(data);
     // Validate new opt-ins against the same range constraints as vehicle search.
     if(data.enabled)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
@@ -27,6 +39,9 @@ function searchAlertHandler(db) {
     return db.runTransaction(async transaction => {
       const [alert, limit, restriction, release] = await transaction.getAll(alertRef, limitRef, db.doc(`accountRestrictions/${uid}`),db.doc('marketplaceRelease/v1_9'));
       if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
+      if (data.priceDrops === true && release.get('priceAlertsEnabled') !== true) {
+        throw new HttpsError('failed-precondition', 'Radar price notifications unavailable.');
+      }
       const count = limit.get('count') ?? 0;
       if (data.enabled && !alert.exists) {
         if (count >= MAX_ALERTS) {
@@ -35,8 +50,12 @@ function searchAlertHandler(db) {
         // Only newly enabled alerts adopt Smart text matching if Firestore Smart is active.
         // Preserve existing alert IDs and existing opt-in semantics.
         const smart=release.get('firestoreSearchEnabled')===true&&release.get('searchEnabled')!==true;
-        transaction.create(alertRef, { ...search, ...(smart?{matchMode:'smart-v1'}:{}), createdAt: FieldValue.serverTimestamp() });
+        transaction.create(alertRef, { ...search, ...(smart?{matchMode:'smart-v1'}:{}), createdAt: FieldValue.serverTimestamp(), ...(data.priceDrops === true ? {priceDrops:true, priceDropsSince:FieldValue.serverTimestamp()} : {}) });
         transaction.set(limitRef, { count: count + 1 });
+      } else if (data.enabled && alert.exists && data.priceDrops !== undefined) {
+        if (data.priceDrops !== (alert.get('priceDrops') === true)) {
+          transaction.update(alertRef, data.priceDrops ? {priceDrops:true,priceDropsSince:FieldValue.serverTimestamp()} : {priceDrops:false,priceDropsSince:FieldValue.delete()});
+        }
       } else if (!data.enabled && alert.exists) {
         transaction.delete(alertRef);
         transaction.set(limitRef, { count: Math.max(0, count - 1) });
@@ -68,6 +87,17 @@ function trackListingHandler(db) {
           changedAt: after.updateTime,
         });
         await enqueuePriceAlert(db, event);
+        if (eligiblePriceDrop(before.data(), listing) && publicSearchListing(listingId, listing) &&
+            (await db.doc(PRICE_FLAG).get()).get('priceAlertsEnabled') === true) {
+          const listedAt = after.updateTime;
+          const age = Date.now() - ms(listedAt);
+          if (Number.isFinite(age) && age >= -60000 && age <= MAX_PRICE_AGE) {
+            // Same notification ID as favorite price alerts: at most one notice per account/event.
+            await createOnce(db.collection('listingSearchJobs').doc(stableId('price-drop', event.id)), {
+              kind:'priceDrop', listingId, listedAt, sellerUid:listing.uid, price, previousPrice,
+            });
+          }
+        }
       }
     }
   };
@@ -81,18 +111,20 @@ async function notifyMatch(db, refs, owner, job) {
   const notification = owner.collection('notifications').doc(job.id);
   return db.runTransaction(async transaction => {
     if ((await transaction.get(notification)).exists) return;
-    const [fresh, hold, restriction, ...alerts] = await transaction.getAll(
+    const [fresh, hold, restriction, release, ...alerts] = await transaction.getAll(
       db.doc(`listings/${job.get('listingId')}`), db.doc(`listingModeration/${job.get('listingId')}`),
-      db.doc(`accountRestrictions/${owner.id}`), ...refs);
+      db.doc(`accountRestrictions/${owner.id}`), db.doc(PRICE_FLAG), ...refs);
     const latest = fresh.data();
     if (!publicSearchListing(job.get('listingId'),latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
-    const match = alerts.map(alert => alert.data()).find(alert =>
-      beforePublication(alert, job.get('listedAt')) && matchesSearch(latest, alert, alert?.matchMode==='smart-v1'));
+    const data = job.data();
+    if (data.kind === 'priceDrop' && (release.get('priceAlertsEnabled') !== true || !currentDrop(data, latest) || !(Date.now()-ms(data.listedAt)<=MAX_PRICE_AGE))) return;
+    const match = alerts.map(alert => alert.data()).find(alert => radarMatch(latest, alert, data));
     if (!match) return;
     transaction.create(notification, {
       listingId: job.get('listingId'),
       listingTitle: latest.title,
       searchName: match.name,
+      ...(data.kind === 'priceDrop' ? {kind:'priceDrop', price:data.price, previousPrice:data.previousPrice, changedAt:data.listedAt} : {}),
       createdAt: FieldValue.serverTimestamp(),
       read: false,
     });
@@ -112,9 +144,12 @@ async function advanceJob(db, job, cursor) {
 }
 
 async function processJob(db, job) {
-  const { listingId, listedAt, cursor } = job.data();
+  const data = job.data();
+  const { listingId, cursor } = data;
   const listing = (await db.collection('listings').doc(listingId).get()).data();
-  if (!publicSearchListing(listingId,listing)) {
+  if (!publicSearchListing(listingId,listing) || (data.kind === 'priceDrop' &&
+      (!currentDrop(data, listing) || !(Date.now()-ms(data.listedAt) <= MAX_PRICE_AGE) ||
+       (await db.doc(PRICE_FLAG).get()).get('priceAlertsEnabled') !== true))) {
     await advanceJob(db, job);
     return;
   }
@@ -127,7 +162,7 @@ async function processJob(db, job) {
     const owner = doc.ref.parent.parent;
     if (!owner || owner.parent.path !== 'users' || owner.id === listing.uid) continue;
     const alert = doc.data();
-    if (!beforePublication(alert, listedAt) || !matchesSearch(listing, alert, alert?.matchMode==='smart-v1')) continue;
+    if (!radarMatch(listing, alert, data)) continue;
     const existing = byOwner.get(owner.path);
     if (existing) existing.refs.push(doc.ref);
     else byOwner.set(owner.path, { owner, refs: [doc.ref] });
