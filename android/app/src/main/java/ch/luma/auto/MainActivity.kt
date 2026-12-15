@@ -3079,7 +3079,7 @@ class MainActivity : Activity() {
             }
         }
         fun integer(key: String, min: Double, max: Double, unit: String = "") =
-            numeric(key,min,max)?.let { number(it.toInt())+unit }.orEmpty()
+            numeric(key,min,max)?.let { (if(key=="year") it.toInt().toString() else number(it.toInt()))+unit }.orEmpty()
         val seller = choice("sellerType",setOf("dealer","privateSeller")).ifBlank { t("noInfo") }
         val country = value("country")
         val location = listOf(value("city"), country.takeIf{it.isNotBlank()}?.let(::countryName).orEmpty()).filter{it.isNotBlank()}.joinToString(" · ")
@@ -3150,6 +3150,7 @@ class MainActivity : Activity() {
                 }
             }
         }
+        if(publicLive) sellerPanel.addView(btn(t("shareCar"),false){shareListing(id)})
         val email=value("contactEmail")
         if(publicLive && !owner && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) sellerPanel.addView(btn(t("askSeller"),false) {
             runCatching { startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+Uri.encode(email)))) }.onFailure{toast(t("featureUnavailable"))}
@@ -3205,7 +3206,7 @@ class MainActivity : Activity() {
             actionRow.addView(detailCompareControl,LinearLayout.LayoutParams(0,-2,1f))
         }
         if(actionRow.childCount>0) {actions.addView(space(6));actions.addView(actionRow)}
-        if(publicLive) {actions.addView(space(6));actions.addView(btn(t("shareCar"),false){shareListing(id)})}
+
         if(actions.childCount>0)main.addView(actions,lp(-1,-2).apply{setMargins(px(10),px(4),px(10),px(8))})
         syncDetailActions()
     }
