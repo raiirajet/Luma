@@ -113,3 +113,25 @@ test('server reservations, photos and report quotas are scoped and retry-safe', 
   assert.equal(files.has(oldAttached), true);
   assert.equal(files.size, 3);
 });
+
+
+test('resumable grants are owner scoped, immutable, quota safe and acknowledge finished slots', {skip:!hasEmulator},async()=>{
+ const db=getFirestore(app),{createHash}=require('node:crypto'),hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const bytes=await sharp({create:{width:10,height:10,channels:3,background:'red'}}).jpeg().toBuffer();
+ const photos=new Map();const bucket={name:'limba-auto.firebasestorage.app',file:path=>({save:async(_bytes,opts)=>{photos.set(path,opts.metadata);},getMetadata:async()=>[photos.get(path)]})};
+ const market=marketHandlers(db,bucket),request=(uid,data)=>({auth:{uid,token:{email_verified:true}},data});
+ const release=db.doc('marketplaceRelease/v1_9');await release.set({listingUploadResumeEnabled:false},{merge:true});
+ const manifest=[hash(bytes),hash(bytes)],payload={count:2,resumeKey:'a'.repeat(64),manifest};
+ await assert.rejects(market.reserveListingUpload(request('resume-owner',payload)),{code:'failed-precondition'});
+ await release.set({listingUploadResumeEnabled:true},{merge:true});
+ const first=await market.reserveListingUpload(request('resume-owner',payload));const second=await market.reserveListingUpload(request('resume-owner',payload));assert.equal(first.listingId,second.listingId);assert.deepEqual(second.uploadedSlots,[]);
+ const other=await market.reserveListingUpload(request('resume-other',payload));assert.notEqual(other.listingId,first.listingId);
+ assert.equal((await db.doc('marketplaceQuotas/resume-owner/marketplaceQuotaWindows/listingUpload').get()).get('day.count'),1);
+ const photo={listingId:first.listingId,slot:0,mimeType:'image/jpeg',base64:bytes.toString('base64')};
+ await assert.rejects(market.uploadListingPhoto(request('resume-other',photo)),{code:'failed-precondition'});
+ await assert.rejects(market.uploadListingPhoto(request('resume-owner',{...photo,base64:Buffer.from('bad').toString('base64')})),{code:'failed-precondition'});
+ await market.uploadListingPhoto(request('resume-owner',photo));const progress=await market.reserveListingUpload(request('resume-owner',payload));assert.deepEqual(progress.uploadedSlots,[0]);assert.equal(progress.images,null);
+ await assert.rejects(market.reserveListingUpload(request('resume-owner',{...payload,manifest:['b'.repeat(64),manifest[1]]})),{code:'failed-precondition'});
+ const finished=await market.uploadListingPhoto(request('resume-owner',{...photo,slot:1}));const ready=await market.reserveListingUpload(request('resume-owner',payload));assert.equal(ready.images.length,2);assert.deepEqual(ready.images,finished.images);assert.equal(photos.size,2);
+ await db.doc('listingUploads/'+first.listingId).update({used:true});await assert.rejects(market.reserveListingUpload(request('resume-owner',payload)),{code:'failed-precondition'});
+});

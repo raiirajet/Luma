@@ -209,6 +209,8 @@ class LimbaFirebase(private val activity: Activity) {
     var aiEnabled = false
     var aiModelEnabled = false
     var aiTextEnabled = false
+    var listingUploadResumeEnabled = false
+        private set
     var radarEditingEnabled = false
         private set
     var radarDigestEnabled = false
@@ -226,6 +228,7 @@ class LimbaFirebase(private val activity: Activity) {
             aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
             aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
             aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
+            listingUploadResumeEnabled = task.isSuccessful && task.result.getBoolean("listingUploadResumeEnabled") == true
             radarEditingEnabled = task.isSuccessful && task.result.getBoolean("radarEditingEnabled") == true
             radarDigestEnabled = task.isSuccessful && task.result.getBoolean("radarDigestEnabled") == true
             driveEnabled = task.isSuccessful && task.result.getBoolean("limbaDriveRecommendationsEnabled") == true
@@ -1117,7 +1120,7 @@ class LimbaFirebase(private val activity: Activity) {
             .getOrElse { return done(it.localizedMessage ?: "Invalid vehicle data") }
         val draft = if (draftId == null) null else draftReference() ?: return done("Draft unavailable")
 
-        fun uploadPhotos(id: String, secure: Boolean) {
+        fun uploadPhotos(id: String, secure: Boolean, prepared:List<ByteArray>?=null, completed:Set<Int> = emptySet(), ready:List<String>?=null) {
             val document = service.collection("listings").document(id)
             val uploaded = mutableListOf<com.google.firebase.storage.StorageReference>()
             val legacyUrls = mutableListOf<String>()
@@ -1165,10 +1168,13 @@ class LimbaFirebase(private val activity: Activity) {
                     }
             }
 
+            var completeUrls=ready
             fun uploadAt(index: Int) {
                 if (auth?.currentUser?.uid != user.uid) return failure("Sign in required")
+                if(index>=selected.size){val urls=completeUrls;if(urls?.size==selected.size)writeListing(urls) else failure("Photos unavailable");return}
+                if(index in completed){progress(index+1,selected.size);uploadAt(index+1);return}
                 Thread {
-                    val photo = runCatching { compress(selected[index]) }
+                    val photo = runCatching { prepared?.get(index) ?: compress(selected[index]) }
                     activity.runOnUiThread {
                         if (photo.isFailure) {
                             failure(photo.exceptionOrNull()?.localizedMessage ?: "Invalid photo")
@@ -1185,13 +1191,9 @@ class LimbaFirebase(private val activity: Activity) {
                                 task.addOnSuccessListener { result ->
                                     if (auth?.currentUser?.uid != user.uid) return@addOnSuccessListener failure("Sign in required")
                                     progress(index + 1, selected.size)
-                                    if (index + 1 < selected.size) {
-                                        uploadAt(index + 1)
-                                    } else {
-                                        val urls = ((result.data as? Map<*, *>)?.get("images") as? List<*>)
-                                            ?.filterIsInstance<String>()
-                                        if (urls?.size == selected.size) writeListing(urls) else failure("Photos unavailable")
-                                    }
+                                    val urls=((result.data as? Map<*, *>)?.get("images") as? List<*>)?.filterIsInstance<String>()
+                                    if(urls?.size==selected.size)completeUrls=urls
+                                    uploadAt(index+1)
                                 }.addOnFailureListener { failure(it.localizedMessage ?: "Photo validation failed") }
                             }
                         } else {
@@ -1220,12 +1222,32 @@ class LimbaFirebase(private val activity: Activity) {
             if (!secure) {
                 uploadPhotos(service.collection("listings").document().id, false)
             } else {
-                val task = callMarketplace("reserveListingUpload", mapOf("count" to selected.size))
-                    ?: return@upload done("Marketplace unavailable")
-                task.addOnSuccessListener {
-                    val id = (it.data as? Map<*, *>)?.get("listingId") as? String
-                    if (id != null && isDocumentId(id)) uploadPhotos(id, true) else done("Upload unavailable")
-                }.addOnFailureListener { done(it.localizedMessage ?: "Upload unavailable") }
+                fun reserve(payload:Map<String,Any>,prepared:List<ByteArray>?=null){
+                    if(auth?.currentUser?.uid!=user.uid||closed){done("Sign in required");return}
+                    val task=callMarketplace("reserveListingUpload",payload)?:return done("Marketplace unavailable")
+                    task.addOnSuccessListener{
+                        val row=it.data as? Map<*,*>
+                        val id=row?.get("listingId") as? String
+                        val completed=(row?.get("uploadedSlots") as? List<*>)?.mapNotNull{(it as? Number)?.toInt()?.takeIf{slot->slot in selected.indices}}?.toSet().orEmpty()
+                        val ready=(row?.get("images") as? List<*>)?.filterIsInstance<String>()
+                        if(id!=null&&isDocumentId(id))uploadPhotos(id,true,prepared,completed,ready) else done("Upload unavailable")
+                    }.addOnFailureListener{done(it.localizedMessage?:"Upload unavailable")}
+                }
+                if(listingUploadResumeEnabled&&draftId!=null){
+                    Thread{
+                        val result=runCatching{
+                            val prepared=selected.map{compress(it)}
+                            fun sha(bytes:ByteArray)=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){b->"%02x".format(b.toInt() and 255)}
+                            val manifest=prepared.map(::sha)
+                            val key=sha(JSONArray().put(draftId).put(draftRevision).put(JSONArray(manifest)).put(System.currentTimeMillis()/3600000).toString().toByteArray(Charsets.UTF_8))
+                            Triple(prepared,manifest,key)
+                        }
+                        activity.runOnUiThread{
+                            result.onSuccess{(prepared,manifest,key)->reserve(mapOf("count" to selected.size,"resumeKey" to key,"manifest" to manifest),prepared)}
+                                .onFailure{done(it.localizedMessage?:"Photo preparation failed")}
+                        }
+                    }.start()
+                }else reserve(mapOf("count" to selected.size))
             }
         }
         if (draft == null) withMarketplaceMode(done, startUpload)

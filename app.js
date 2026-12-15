@@ -53,6 +53,7 @@ const X=k=>lux(k,state.locale);
 const S=k=>searchLabel(k,state.locale);
 const L=k=>releaseText(state.locale,k);
 let photoReplacementEnabled=false;
+let listingUploadResumeEnabled=false;
 let smartSpecsEnabled=offlinePreview;
 let warrantyEnabled=offlinePreview;
 let aiEnabled=false,aiModelEnabled=false,aiTextEnabled=false;
@@ -1493,12 +1494,25 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
  if(!currentEditor())throw new Error('Account or editor changed');
  let images;
  if(secure){
-  const {listingId}=await callSecureMarketplace('reserveListingUpload',{count:files.length});
+  const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  const prepared=[];let reservationPayload={count:files.length};
+  if(listingUploadResumeEnabled){
+   for(const file of files){if(!currentEditor())throw Error('Account or editor changed');prepared.push(await sanitizedListingPhoto(file));}
+   const manifest=await Promise.all(prepared.map(async blob=>sha(await blob.arrayBuffer())));
+   const resumeKey=await sha(new TextEncoder().encode(JSON.stringify([expected.draftId,expected.revision,manifest,Math.floor(Date.now()/3600000)])));
+   reservationPayload={...reservationPayload,resumeKey,manifest};
+  }
+  if(!currentEditor())throw Error('Account or editor changed');
+  const reservation=await callSecureMarketplace('reserveListingUpload',reservationPayload);
+  const {listingId}=reservation;if(typeof listingId!=='string'||!(/^[A-Za-z0-9_-]{1,128}$/.test(listingId)))throw Error('Upload unavailable');
+  const completed=new Set(listingUploadResumeEnabled&&Array.isArray(reservation.uploadedSlots)?reservation.uploadedSlots.filter(x=>Number.isInteger(x)&&x>=0&&x<files.length):[]);
+  images=reservation.images;
   listingDocument=m.doc(db,'listings',listingId);
   for(const [slot,file] of files.entries()){
    if(!currentEditor())throw new Error('Account or editor changed');
+   if(completed.has(slot)){uploadStatus(slot+1);continue;}
    uploadStatus(slot);
-   const clean=await sanitizedListingPhoto(file);
+   const clean=prepared[slot]||await sanitizedListingPhoto(file);
    if(!currentEditor())throw new Error('Account or editor changed');
    const base64=await new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -1706,8 +1720,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
- },()=>{state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
+  if(!snapshot.metadata.fromCache){listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{listingUploadResumeEnabled=false;state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){

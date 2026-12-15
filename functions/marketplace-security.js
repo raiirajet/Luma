@@ -1,4 +1,5 @@
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const { FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { logger } = require('firebase-functions');
@@ -83,21 +84,34 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     if (!Number.isInteger(count) || count < 1 || count > 6) {
       throw new HttpsError('invalid-argument', 'Select one to six photos.');
     }
-    const grant = grants.doc();
+    const resumeKey=request.data?.resumeKey, manifest=request.data?.manifest;
+    const resume=resumeKey!==undefined || manifest!==undefined;
+    if(resume && (typeof resumeKey!=='string'||!/^[a-f0-9]{64}$/.test(resumeKey)||!Array.isArray(manifest)||manifest.length!==count||manifest.some(x=>typeof x!=='string'||!/^[a-f0-9]{64}$/.test(x)))) {
+      throw new HttpsError('invalid-argument','Invalid upload manifest.');
+    }
+    const grant = resume ? grants.doc(sha256(JSON.stringify(['listing-upload-resume-v1',uid,resumeKey]))) : grants.doc();
     const now = Date.now();
-    const signal = await db.runTransaction(async transaction => {
-      const [snapshot, restriction, release] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'));
+    const result = await db.runTransaction(async transaction => {
+      const [snapshot, restriction, release, existing] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'), grant);
       assertWritable(restriction);
-      const result = consumeQuota(transaction, snapshot, now, 'listingUpload', 6, 20);
+      if(resume && release.get('listingUploadResumeEnabled')!==true)throw new HttpsError('failed-precondition','Upload resume unavailable.');
+      if(existing.exists){
+        const old=checkGrant(existing,uid);
+        if(!resume||old.used||old.count!==count||JSON.stringify(old.manifest)!==JSON.stringify(manifest))throw new HttpsError('failed-precondition','Upload session changed.');
+        const uploadedSlots=Object.keys(old.photos||{}).map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<count);
+        return {response:{listingId:grant.id,uploadedSlots,images:old.images??null}};
+      }
+      const signal = consumeQuota(transaction, snapshot, now, 'listingUpload', 6, 20);
       transaction.create(grant, {
         uid, count, used: false, rulePhotoMode: release.get('rulePhotoWritesEnabled') === true,
+        ...(resume?{manifest}:{}),
         expiresAt: Timestamp.fromMillis(now + GRANT_DURATION),
         cleanupAt: Timestamp.fromMillis(now + GRANT_DURATION + CLEANUP_DELAY),
       });
-      return result;
+      return {signal,response:{listingId:grant.id,...(resume?{uploadedSlots:[],images:null}:{})}};
     });
-    if (signal) logger.warn('Marketplace rate threshold reached', { action: signal });
-    return { listingId: grant.id };
+    if (result.signal) logger.warn('Marketplace rate threshold reached', { action: result.signal });
+    return result.response;
   }
 
   async function storePhoto(uid, listingId, slot, clean, ruleMode) {
@@ -146,12 +160,15 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
       throw new HttpsError('invalid-argument', 'Invalid photo.');
     }
     const ref = grants.doc(listingId);
+    const bytes=Buffer.from(base64,'base64');
+    const digest=sha256(bytes);
     const now = Date.now();
     const reservation = await db.runTransaction(async transaction => {
       const [snapshot, limit, restriction] = await transaction.getAll(ref, quota(db, uid, 'photo'), restrictionFor(uid));
       assertWritable(restriction);
       const grant = checkGrant(snapshot, uid);
       if (slot >= grant.count) throw new HttpsError('invalid-argument', 'Invalid photo position.');
+      if(grant.manifest && (mimeType!=='image/jpeg'||grant.manifest[slot]!==digest))throw new HttpsError('failed-precondition','Photo selection changed.');
       if (grant.photos?.[slot]) return { done: true, images: grant.images ?? null };
       if (grant.used) throw new HttpsError('failed-precondition', 'Upload already completed.');
       return { signal: consumeQuota(transaction, limit, now, 'photo', 48, 140), ruleMode: grant.rulePhotoMode === true };
@@ -159,13 +176,14 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     if (reservation.done) return { images: reservation.images };
     if (reservation.signal) logger.warn('Marketplace rate threshold reached', { action: reservation.signal });
 
-    const clean = await sanitize(Buffer.from(base64, 'base64'), mimeType);
+    const clean = await sanitize(bytes, mimeType);
     const url = await storePhoto(uid, listingId, slot, clean, reservation.ruleMode);
     return db.runTransaction(async transaction => {
       const [snapshot, restriction] = await transaction.getAll(ref, restrictionFor(uid));
       assertWritable(restriction);
       const grant = checkGrant(snapshot, uid);
       if (grant.photos?.[slot]) return { images: grant.images ?? null };
+      if(grant.manifest && grant.manifest[slot]!==digest)throw new HttpsError('failed-precondition','Photo selection changed.');
       if ((grant.rulePhotoMode === true) !== reservation.ruleMode) throw new HttpsError('aborted', 'Photo delivery mode changed.');
       const photos = { ...grant.photos, [slot]: url };
       const images = Object.keys(photos).length === grant.count
