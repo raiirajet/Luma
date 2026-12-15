@@ -1,3 +1,9 @@
+## Limba 3.0 – Phase 1.5 (Entwicklung)
+
+- Fahrzeugkarten 2.0: grössere Bilder, Foto-Wisch-/Pfeilnavigation, Bildposition, schwebender Favorit, Schnellvergleich, zusätzliche tatsächliche technische Daten und Händlerstatusprüfung auf Abruf.
+- Zeitbasierte Neu-Inserat-Kennzeichnung (7 Tage), Preisreduktionsmeldungen nur bei passendem aktuellen Preis; kein Trust-/Value-Fantasiewert. Bestehende sichere Fotoabrufe, Logo und Firebase-Regeln erhalten.
+- Neue Node-/JUnit-/Browser-Regressionen; erste Web-/Android-QA erfolgreich, aktuelle CI/Geräteabnahme separat prüfen. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1.4 (Entwicklung)
 
 - Eigenständige Startseite (Android/Web/PWA), neutrale Gastansicht, lokales Opt-in, sitzungsbezogener Verlauf, Suchpräferenzen, belegte Preisreduktionsmeldungen und Live-Inserate aus vorhandenen Daten.
