@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.2)
+
+Gemeinsame native Kontrollradien, Touchgrössen, Textgrössen, Eingabeflächen und Fokusrahmen ergänzt. Feldbeschriftung über labelFor verknüpft; gespeicherter Light/Dark/System-Modus bleibt erhalten. Lokale Kotlin/JVM-Tokenprüfung bestanden; vollständige Android-QA und Geräteabnahme offen. [Designbericht](../docs/LIMBA_3_DESIGN_SYSTEM.md).
+
 ## Limba 3.0 – Experience (Vorbereitung)
 
 Aktueller Ausgangsstand 2.0.3 / Build 28. [Arbeitsblock 1.1](../docs/LIMBA_3_PHASE1_BASELINE.md) dokumentiert die erfolgreiche Android-QA am Ausgangscommit und offene Design-/Geräteprüfungen. Noch keine native Codeänderung und keine APK.
