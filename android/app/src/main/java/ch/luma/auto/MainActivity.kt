@@ -2328,6 +2328,23 @@ class MainActivity : Activity() {
             cell.addView(text(item.optString("name"), 16f, ink, true))
             cell.addView(space(6))
             cell.addView(btn(t("showResults"), false) { applySavedSearch(item) })
+            val savedInCloud=production&&cloudSearches.any{backend.sameSavedSearch(it,item)}
+            val savedLocally=(0 until local.length()).mapNotNull(local::optJSONObject).any{backend.sameSavedSearch(canonicalSearch(it),item)}
+            if(savedLocally&&!savedInCloud)cell.addView(label(t("filterLocalOnly")))
+            if(savedInCloud||savedLocally)cell.addView(btn(t("delete"),false){
+                val key=savedSearchStorageKey();val uid=cloudUser?.uid
+                fun removeLocal(){
+                    if(key!=savedSearchStorageKey()||uid!=cloudUser?.uid)return
+                    val existing=savedSearchesOnDevice();val remaining=JSONArray()
+                    for(i in 0 until existing.length())existing.optJSONObject(i)?.takeUnless{backend.sameSavedSearch(canonicalSearch(it),item)}?.let{remaining.put(it)}
+                    prefs.edit().putString(key,remaining.toString()).apply()
+                    if(screen=="searches")renderSavedSearches()
+                }
+                if(savedInCloud)backend.removeSavedSearch(item){error->
+                    if(key!=savedSearchStorageKey()||uid!=cloudUser?.uid)return@removeSavedSearch
+                    if(error==null){cloudSearches=cloudSearches.filterNot{backend.sameSavedSearch(it,item)};removeLocal()}else toast(t("featureUnavailable"))
+                }else removeLocal()
+            })
             if (production) {
                 val enabled = searchAlerts.any { backend.sameSavedSearch(item, it) }
                 val status = when {
