@@ -1674,6 +1674,10 @@ function wireMarketplace(){
   const orphanRadar=event.target.closest('[data-orphan-radar-price]');
   if(orphanRadar)marketUI.toggleRadarPrice(Number(orphanRadar.dataset.orphanRadarPrice),true);
  });
+ $('savedSearchesList').addEventListener('change',event=>{
+  const select=event.target.closest('[data-radar-interval],[data-orphan-radar-interval]');
+  if(select)marketUI.setRadarInterval(Number(select.dataset.radarInterval??select.dataset.orphanRadarInterval),Number(select.value),select.hasAttribute('data-orphan-radar-interval'));
+ });
 }
 function setAdvancedFilters(expanded){
  $('advancedFilters').classList.toggle('hidden',!expanded);

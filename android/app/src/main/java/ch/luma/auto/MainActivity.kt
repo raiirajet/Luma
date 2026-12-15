@@ -2415,6 +2415,29 @@ class MainActivity : Activity() {
                     }
                     if (!priceEnabled) { priceToggle.isEnabled = false; radarEnableControls.add(priceToggle) }
                     cell.addView(priceToggle)
+                    val intervals = listOf(0,60,1440)
+                    val labels = listOf("radarImmediate","radarHourly","radarDaily").map { t(it) }
+                    val intervalIndex = intervals.indexOf(activeAlert.optInt("intervalMinutes",0)).coerceAtLeast(0)
+                    lateinit var frequency: TextView
+                    frequency = btn(t("radarFrequency") + ": " + labels[intervalIndex], false) {
+                        val owner = cloudUser?.uid
+                        if (owner != null && requireOnlineAccount(verified = true) != null) {
+                            dialogBuilder().setTitle(t("radarFrequency")).setSingleChoiceItems(labels.toTypedArray(),intervalIndex) { dialog, index ->
+                                dialog.dismiss()
+                                if (cloudUser?.uid == owner && screen == "searches") {
+                                    frequency.isEnabled=false
+                                    val radius=item.optJSONObject("radius")?.let { LimbaRadius(it.getString("placeId"),it.getInt("km")) }
+                                    backend.setSavedSearchAlert(item.optString("name"),item.getJSONObject("filters"),jsonStrings(item.optJSONArray("countries")),true,radius,intervalMinutes=intervals[index]) { error ->
+                                        if (cloudUser?.uid == owner && screen == "searches") {
+                                            frequency.isEnabled=true
+                                            toast(t(if(error==null) "radarFrequencySaved" else "featureUnavailable"))
+                                        }
+                                    }
+                                }
+                            }.setNegativeButton(t("cancel"),null).show()
+                        }
+                    }
+                    cell.addView(frequency)
                 }
             }
             content.addView(cell)
@@ -5375,19 +5398,21 @@ class MainActivity : Activity() {
         val prefs = LimbaPush.preferences(this)
         val message = CheckBox(this).apply { text = t("pushMessages"); setTextColor(ink); isChecked = prefs.messages }
         val matches = CheckBox(this).apply { text = t("pushSearchMatches"); setTextColor(ink); isChecked = prefs.searchMatches }
+        val prices = CheckBox(this).apply { text = t("pushPriceDrops"); setTextColor(ink); isChecked = prefs.priceDrops }
         val change = { enable: Boolean ->
-            LimbaPush.updatePreferences(this, backend, message.isChecked, matches.isChecked, locale)
+            LimbaPush.updatePreferences(this, backend, message.isChecked, matches.isChecked, locale, prices.isChecked)
             if (enable && !deviceNotificationsAllowed()) requestDeviceNotifications()
         }
         message.setOnCheckedChangeListener { _, enabled -> change(enabled) }
         matches.setOnCheckedChangeListener { _, enabled -> change(enabled) }
-        parent.addView(message); parent.addView(matches)
+        prices.setOnCheckedChangeListener { _, enabled -> change(enabled) }
+        parent.addView(message); parent.addView(matches); parent.addView(prices)
         parent.addView(text(permissionText("Einstellungen gelten für dieses Konto auf diesem Gerät. Zustellung erfordert Netzwerk und Systemfreigabe.", "Preferences apply to this account on this device. Delivery requires network access and system permission."), 12f, muted))
         parent.addView(btn(permissionText("Push erneut synchronisieren", "Retry push sync"), false) {
             LimbaPush.retrySync(this, backend, locale)
             toast(permissionText("Synchronisierung angefordert", "Sync requested"))
         })
-        if (!deviceNotificationsAllowed() && (prefs.messages || prefs.searchMatches)) {
+        if (!deviceNotificationsAllowed() && (prefs.messages || prefs.searchMatches || prefs.priceDrops)) {
             parent.addView(text(t("pushPermissionMissing"), 13f, muted))
             parent.addView(btn(t("pushSystemSettings"), false) { requestDeviceNotifications() })
         }

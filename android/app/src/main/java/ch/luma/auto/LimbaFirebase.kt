@@ -631,14 +631,15 @@ class LimbaFirebase(private val activity: Activity) {
 
     fun setSavedSearchAlert(
         name: String, filters: JSONObject, countries: List<String>, enabled: Boolean,
-        radius: LimbaRadius? = null, priceDrops: Boolean? = null, done: (String?) -> Unit
+        radius: LimbaRadius? = null, priceDrops: Boolean? = null, intervalMinutes: Int? = null, done: (String?) -> Unit
     ) {
         val data = mutableMapOf<String, Any>(
             "name" to name, "filters" to toFirestoreMap(filters), "countries" to countries, "enabled" to enabled
         )
         radius?.let { data["radius"] = it.request() }
         priceDrops?.let { data["priceDrops"] = it }
-        if (priceDrops == null) {
+        intervalMinutes?.let { data["intervalMinutes"] = it }
+        if (priceDrops == null && intervalMinutes == null) {
             callFeature("setSavedSearchAlert", data, done)
             return
         }
@@ -646,7 +647,8 @@ class LimbaFirebase(private val activity: Activity) {
         val task = callFeature("setSavedSearchAlert", data) ?: return done("Firebase unavailable")
         task.addOnSuccessListener { result ->
             if (auth?.currentUser?.uid != uid) return@addOnSuccessListener
-            if ((result.data as? Map<*, *>)?.get("priceDrops") == priceDrops) done(null)
+            val row = result.data as? Map<*, *>
+            if ((priceDrops == null || row?.get("priceDrops") == priceDrops) && (intervalMinutes == null || (row?.get("intervalMinutes") as? Number)?.toInt() == intervalMinutes)) done(null)
             else done("Radar backend unavailable")
         }.addOnFailureListener { error ->
             if (auth?.currentUser?.uid == uid) done(error.localizedMessage ?: "Firebase request failed")

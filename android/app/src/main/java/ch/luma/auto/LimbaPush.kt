@@ -19,8 +19,9 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import java.util.UUID
 import java.util.Locale
+import org.json.JSONObject
 
-data class LimbaPushPreferences(val messages: Boolean, val searchMatches: Boolean)
+data class LimbaPushPreferences(val messages: Boolean, val searchMatches: Boolean, val priceDrops: Boolean = false)
 data class LimbaPushTarget(val threadId: String? = null, val listingId: String? = null)
 
 object LimbaPush {
@@ -48,7 +49,7 @@ object LimbaPush {
     }
 
     private fun preferences(context: Context, uid: String) = storage(context).let {
-        LimbaPushPreferences(it.getBoolean("$uid.messages", false), it.getBoolean("$uid.searchMatches", false))
+        LimbaPushPreferences(it.getBoolean("$uid.messages", false), it.getBoolean("$uid.searchMatches", false), it.getBoolean("$uid.priceDrops", false))
     }
 
     @Synchronized
@@ -60,13 +61,13 @@ object LimbaPush {
     }
 
     fun updatePreferences(
-        context: Context, firebase: LimbaFirebase, messages: Boolean, searchMatches: Boolean, locale: String
+        context: Context, firebase: LimbaFirebase, messages: Boolean, searchMatches: Boolean, locale: String, priceDrops: Boolean = false
     ) {
         val uid = firebase.auth?.currentUser?.takeIf { it.isEmailVerified }?.uid ?: return
         val previous = preferences(context, uid)
-        if ((previous.messages && !messages) || (previous.searchMatches && !searchMatches)) context.getSystemService(NotificationManager::class.java).cancelAll()
+        if ((previous.messages && !messages) || (previous.searchMatches && !searchMatches) || (previous.priceDrops && !priceDrops)) context.getSystemService(NotificationManager::class.java).cancelAll()
         storage(context).edit().putBoolean("$uid.messages", messages)
-            .putBoolean("$uid.searchMatches", searchMatches).apply()
+            .putBoolean("$uid.searchMatches", searchMatches).putBoolean("$uid.priceDrops",priceDrops).apply()
         sync(context, firebase, locale)
     }
 
@@ -87,7 +88,7 @@ object LimbaPush {
         store.edit().putString(account, uid).putString("locale", locale.take(12)).apply()
         if (uid == null) return
         val selected = preferences(context, uid)
-        if (!allowed(context) || (!selected.messages && !selected.searchMatches)) {
+        if (!allowed(context) || (!selected.messages && !selected.searchMatches && !selected.priceDrops)) {
             revoke(context, uid)
             return
         }
@@ -138,7 +139,7 @@ object LimbaPush {
         val user = auth(context)?.currentUser?.takeIf { it.uid == uid && it.isEmailVerified } ?: return
         if (signingOut || store.getString(account, null) != user.uid || !allowed(context)) return
         val selected = preferences(context, uid)
-        if (!selected.messages && !selected.searchMatches) return
+        if (!selected.messages && !selected.searchMatches && !selected.priceDrops) return
         val locale = store.getString("locale", "de") ?: "de"
         val key = "$uid|$token|$selected|$locale"
         val now = System.currentTimeMillis()
@@ -150,13 +151,13 @@ object LimbaPush {
         store.edit().putBoolean("$uid.registered", true).apply()
         FirebaseFunctions.getInstance(app, "europe-west6").getHttpsCallable("setAndroidPushRegistration").call(mapOf(
             "installationId" to installationId(context), "token" to token,
-            "messages" to selected.messages, "searchMatches" to selected.searchMatches, "locale" to locale
+            "messages" to selected.messages, "searchMatches" to selected.searchMatches, "priceDrops" to selected.priceDrops, "locale" to locale
         )).addOnFailureListener { if (syncedRegistration == key) syncedRegistration = null }
     }
 
     private fun target(values: Map<String, String>): LimbaPushTarget? = when (values["kind"]) {
         "message" -> values["threadId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(threadId = it) }
-        "searchMatch" -> values["listingId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(listingId = it) }
+        "searchMatch", "priceDrop" -> values["listingId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(listingId = it) }
         else -> null
     }
 
@@ -180,18 +181,25 @@ object LimbaPush {
         val target = target(values) ?: return
         val selected = preferences(context, uid)
         val message = target.threadId != null
-        if ((message && !selected.messages) || (!message && !selected.searchMatches)) return
+        val price = values["kind"] == "priceDrop"
+        if ((message && !selected.messages) || (price && !selected.priceDrops) || (!message && !price && !selected.searchMatches)) return
         val seen = store.getString("$uid.events", "").orEmpty().split(',').filter { it.isNotEmpty() }
         if (event in seen) return
         store.edit().putString("$uid.events", (seen.takeLast(63) + event).joinToString(",")).apply()
-        val channel = if (message) "limba_messages" else "limba_search_matches"
+        val channel = if (message) "limba_messages" else if(price) "limba_price_drops" else "limba_search_matches"
         val title = if (message) R.string.push_messages_channel else R.string.push_search_channel
         val body = if (message) R.string.push_message_body else R.string.push_search_body
         val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
             setLocale(Locale.forLanguageTag(store.getString("locale", "de") ?: "de"))
         })
+        val priceText = if(price) runCatching {
+            val messages = JSONObject(context.assets.open("release-i18n.json").bufferedReader().use { it.readText() })
+            val language = store.getString("locale", "de") ?: "de"
+            val row = messages.optJSONObject(language) ?: messages.getJSONObject("en")
+            row.getString("pushPriceDrops") to row.getString("pushPriceBody")
+        }.getOrNull() ?: ("Price alerts" to "Open Limba to view a price update.") else null
         val notificationManager = context.getSystemService(NotificationManager::class.java)
-        notificationManager.createNotificationChannel(NotificationChannel(channel, localized.getString(title), NotificationManager.IMPORTANCE_DEFAULT))
+        notificationManager.createNotificationChannel(NotificationChannel(channel, priceText?.first ?: localized.getString(title), NotificationManager.IMPORTANCE_DEFAULT))
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(accountExtra, uid)
@@ -203,7 +211,7 @@ object LimbaPush {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         notificationManager.notify(event, 1, Notification.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_limba_notification).setContentTitle("Limba")
-            .setContentText(localized.getString(body)).setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentText(priceText?.second ?: localized.getString(body)).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(click).setAutoCancel(true).build())
     }
 }
