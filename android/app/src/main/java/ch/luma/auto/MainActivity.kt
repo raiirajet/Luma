@@ -210,14 +210,14 @@ class MainActivity : Activity() {
                 sender.isNotBlank() && sender != uid && thread.optLong("messageSequence") > thread.optLong(key)
             }
             updateNavigationBadges()
-            if (screen == "discover") renderDiscover()
+            if (screen == "discover" && dashboardViewport?.findFocus() !is EditText) renderDiscover()
         }
         navigationNotificationRegistration = backend.watchNotifications { items, error ->
             if (isDestroyed || cloudUser?.uid != uid || generation != navigationBadgeGeneration) return@watchNotifications
             dashboardNotices = if (error == null) items else emptyList()
             unreadNotificationCount = dashboardNotices.count { !it.optBoolean("read") }
             updateNavigationBadges()
-            if (screen == "discover") renderDiscover()
+            if (screen == "discover" && dashboardViewport?.findFocus() !is EditText) renderDiscover()
         }
     }
 
@@ -363,6 +363,8 @@ class MainActivity : Activity() {
                 val accountChanged = cloudUser?.uid != user?.uid
                 if (accountChanged) {
                     dashboardRecent.clear()
+                    cloudSearches = emptyList()
+                    searchAlerts = emptyList()
                     dashboardQueryDraft = null
                     dashboardScrollY = 0
                     clearMediaAction()
@@ -440,7 +442,7 @@ class MainActivity : Activity() {
                         if (cloudUser?.uid != it.uid) return@watchSavedSearches
                         cloudSearches = searches
                         if (screen == "searches") renderSavedSearches()
-                        if (screen == "discover") renderDiscover()
+                        if (screen == "discover" && dashboardViewport?.findFocus() !is EditText) renderDiscover()
                     }?.let(searchRegistrations::add)
                     backend.watchSavedSearchAlerts { alerts, error ->
                         searchAlerts = alerts
