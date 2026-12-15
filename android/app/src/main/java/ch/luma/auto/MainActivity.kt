@@ -1773,7 +1773,7 @@ class MainActivity : Activity() {
         val previous = dashboardNotices.firstOrNull { notice ->
             notice.optString("kind") == "priceDrop" && cardPriceDrop(real, car.optDouble("price"), notice.optDouble("previousPrice"), notice.optDouble("price"), notice.optString("listingId") == id)
         }?.optInt("previousPrice")
-        if (previous != null) content.addView(text(t("priceDrop") + " · " + euro(previous), 12f, orange, true))
+        if (previous != null) content.addView(text(t("priceDrop") + " · " + t("pricePrevious") + " " + euro(previous), 12f, orange, true))
         content.addView(priceRow)
         content.addView(text(vehicleDisplayName(car), 19f, foreground, true))
         content.addView(space(5))
@@ -2035,9 +2035,9 @@ class MainActivity : Activity() {
             pair.forEach{car->
                 val value=when(key){
                     "price"->euro(car.optInt(key))
-                    "mileage"->number(car.optInt(key))+" km"
+                    "mileage"->if(car.has(key)&&!car.isNull(key)&&car.optDouble(key).isFinite()&&car.optDouble(key)>=0) number(car.optInt(key))+" km" else t("noInfo")
                     "engineCapacity"->if(car.optInt(key)>0) number(car.optInt(key))+" cm³" else t("noInfo")
-                    "fuel","transmission"->t(car.optString(key))
+                    "fuel","transmission"->car.optString(key).takeIf{it.isNotBlank()}?.let(::t)?:t("noInfo")
                     else->car.optString(key).ifBlank{t("noInfo")}
                 }
                 row.addView(text(value,12f,ink,true),LinearLayout.LayoutParams(0,-2,1f))
@@ -2951,6 +2951,8 @@ class MainActivity : Activity() {
             if(target!=null){swipeIndex=target;renderSwipe()}else toast(t("noSimilar"))
         }.apply {background=c(0xffa16d21.toInt(),29);setTextColor(paper);textSize=22f;contentDescription=t("swipeSimilar")},lp(52,52))
         overlay.addView(buttons)
+        if (current != null && live && current.optString("status") == "active" && backend.ready)
+            overlay.addView(btn(t("compare"), false) { quickCompare(current) }.apply { isSelected = quickCompareId == current.optString("id"); if (isSelected) background = c(selectedSurface, 16, orange) })
         full.addView(overlay,fp(-1,-2,Gravity.BOTTOM).apply { setMargins(px(12), 0, px(12), px(12)) })
         if(!swipeSeen)root.post {if(screen=="swipe"&&!swipeSeen)showSwipeTutorial()}
     }
