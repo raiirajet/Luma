@@ -167,6 +167,8 @@ class MainActivity : Activity() {
     private var chatNavigationCell: View? = null
     private var notificationNavigationCell: View? = null
     private var navigationBadgeGeneration = 0
+    private var keyboardVisible = false
+    private var currentNavigationBar: View? = null
 
     private fun updateNavigationBadges() {
         fun update(badge: TextView?, cell: View?, count: Int, caption: String) {
@@ -280,6 +282,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         // Edge-to-edge visual layout, but never immersive: system status and gesture bars
         // remain visible and all touch targets stay inside the real safe area.
         if (Build.VERSION.SDK_INT >= 30) {
@@ -300,7 +303,10 @@ class MainActivity : Activity() {
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                keyboardVisible = insets.isVisible(WindowInsets.Type.ime())
+                view.setPadding(safe.left, safe.top, safe.right, maxOf(safe.bottom, ime.bottom))
+                currentNavigationBar?.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
             } else {
                 @Suppress("DEPRECATION")
                 view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
@@ -660,6 +666,7 @@ class MainActivity : Activity() {
         screenRegistration = null
         searchViewport = null
         redrawSearchResults = null
+        currentNavigationBar = null
         chatBadgeView = null; notificationBadgeView = null
         chatNavigationCell = null; notificationNavigationCell = null
         root.removeAllViews()
@@ -738,6 +745,8 @@ class MainActivity : Activity() {
             nav.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
             cell.setOnClickListener { if (route == "sell") showCarForm() else navigate(route) }
         }
+        currentNavigationBar = nav
+        nav.visibility = if (keyboardVisible) View.GONE else View.VISIBLE
         main.addView(nav, lp(-1, -2).apply { setMargins(px(12), px(4), px(12), px(10)) })
         updateNavigationBadges()
     }
