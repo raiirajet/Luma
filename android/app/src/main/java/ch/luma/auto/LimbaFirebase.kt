@@ -809,7 +809,7 @@ class LimbaFirebase(private val activity: Activity) {
         resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it,null,bounds) }
         require(bounds.outWidth > 0 && bounds.outHeight > 0)
         var sample = 1
-        while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+        while ((bounds.outWidth.toLong() + sample - 1) / sample > 1600 || (bounds.outHeight.toLong() + sample - 1) / sample > 1600) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         val orientation = runCatching {
             resolver.openInputStream(uri)?.use {
