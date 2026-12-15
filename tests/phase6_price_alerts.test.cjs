@@ -84,3 +84,13 @@ test('Radar client requires explicit server acknowledgment and isolates switched
  callbacks[1]({docs:[{data:()=>({...item,priceDrops:true})}]});
  assert.doesNotMatch(ui.savedAlertButton(item,0),/radarPriceOff/);
 });
+
+test('per-vehicle rules require prior consent, EUR target and percentage together',()=>{
+ const {matchesPriceSettings,eligibleAvailability}=require('../functions/price-alerts');
+ const settings={enabled:true,targetPrice:18000,minPercent:10,updatedAt:stamp(now-2000)};
+ assert(matchesPriceSettings(jobData,settings,true));assert(!matchesPriceSettings(jobData,settings,false));
+ assert(!matchesPriceSettings(jobData,{...settings,targetPrice:17999},true));assert(!matchesPriceSettings(jobData,{...settings,minPercent:11},true));
+ assert(!matchesPriceSettings(jobData,{...settings,enabled:false},true));assert(!matchesPriceSettings(jobData,{...settings,updatedAt:stamp(now)},true));
+ assert(eligibleAvailability({...before,status:'paused'},after));assert(!eligibleAvailability({...before,status:'paused'},{...after,uid:'other'}));
+ assert(!matchesPriceSettings({...jobData,kind:'availableAgain'},null,true));assert(matchesPriceSettings({...jobData,kind:'availableAgain'},{...settings,availableAgain:true},true));
+});

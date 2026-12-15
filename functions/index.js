@@ -19,7 +19,7 @@ const {
 } = require('./listing-search');
 
 const { firestoreListingSearchHandler } = require('./firestore-listing-search');
-const { processPriceAlertsHandler } = require('./price-alerts');
+const { processPriceAlertsHandler, setVehiclePriceAlertHandler } = require('./price-alerts');
 const { dealerMediaHandler } = require('./dealer-media');
 const { photoReplacementHandlers } = require('./listing-photo-replacement');
 const { reorderListingPhotosHandler } = require('./listing-photo-order');
@@ -40,6 +40,7 @@ exports.markListingChatRead = onCall(callableOptions, guarded(chat.markListingCh
 exports.setListingChatBlocked = onCall(callableOptions, guarded(chat.setListingChatBlocked));
 exports.reportListingChat = onCall(callableOptions, guarded(chat.reportListingChat));
 exports.setSavedSearchAlert = onCall(callableOptions, guarded(searchAlertHandler(db)));
+exports.setVehiclePriceAlert = onCall(callableOptions, guarded(setVehiclePriceAlertHandler(db)));
 
 exports.trackListingChanges = onDocumentWritten({
   region,

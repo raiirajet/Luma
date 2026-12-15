@@ -90,6 +90,7 @@ function trackListingHandler(db) {
       const jobId = stableId(listingId, listedAt.seconds, listedAt.nanoseconds);
       await createOnce(db.collection('listingSearchJobs').doc(jobId), { listingId, listedAt });
     } else if (before.exists) {
+      await enqueuePriceAlert(db, event);
       const previousPrice = before.get('price');
       const price = listing.price;
       if (Number.isFinite(previousPrice) && Number.isFinite(price) && previousPrice !== price) {
@@ -99,7 +100,6 @@ function trackListingHandler(db) {
           previousPrice,
           changedAt: after.updateTime,
         });
-        await enqueuePriceAlert(db, event);
         if (eligiblePriceDrop(before.data(), listing) && publicSearchListing(listingId, listing) &&
             (await db.doc(PRICE_FLAG).get()).get('radarPriceDropsEnabled') === true) {
           const listedAt = after.updateTime;

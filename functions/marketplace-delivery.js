@@ -4,6 +4,7 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, inputId, inputObject, stableId, verifiedUid } = require('./model');
 const { publicSearchListing } = require('./listing-search');
 const { matchesSearch } = require('./search');
+const { matchesPriceSettings } = require('./price-alerts');
 
 const DAY = 86_400_000;
 const PUSH_LIFETIME = DAY;
@@ -249,18 +250,18 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     const { uid, notificationId } = event.params;
     const match = (await db.doc(`users/${uid}/notifications/${notificationId}`).get()).data();
     if (!match || match.read !== false || typeof match.listingId !== 'string') return;
-    if (match.kind === 'priceDrop') {
+    if (match.kind === 'priceDrop' || match.kind === 'availableAgain') {
       const noticeRef=db.doc(`users/${uid}/notifications/${notificationId}`);
       const stillEligible=async()=>{
         const [notice, listing, hold, flag] = await db.getAll(noticeRef, listings.doc(match.listingId), db.doc(`listingModeration/${match.listingId}`), db.doc('marketplaceRelease/v1_9'));
         const row=notice.data(), car=listing.data();
-        if (!row || row.read!==false || flag.get('priceAlertPushEnabled')!==true || hold.exists || !activeVehicle(car) || car.uid===uid || car.price!==row.price || !(row.previousPrice>row.price) || !millis(row.changedAt)) return false;
+        if (!row || row.read!==false || flag.get('priceAlertPushEnabled')!==true || hold.exists || !activeVehicle(car) || car.uid===uid || car.isDemo || car.isPreview || (row.kind==='priceDrop' && (car.price!==row.price || !(row.previousPrice>row.price))) || !millis(row.changedAt)) return false;
         if (row.radarAlertId) {
           const alert=(await db.doc(`users/${uid}/searchAlerts/${row.radarAlertId}`).get()).data();
           return flag.get('radarPriceDropsEnabled')===true && publicSearchListing(match.listingId,car) && alert?.priceDrops===true && millis(alert.priceDropsSince)>0 && millis(alert.priceDropsSince)<=millis(row.changedAt) && matchesSearch(car,alert,alert.matchMode==='smart-v1');
         }
         const [favorite, preference]=await db.getAll(db.doc(`users/${uid}/favorites/${match.listingId}`),db.doc(`users/${uid}/data/priceAlerts`));
-        return flag.get('priceAlertsEnabled')===true && favorite.exists && millis(favorite.get('createdAt'))>0 && millis(favorite.get('createdAt'))<=millis(row.changedAt) && preference.get('enabled')===true && millis(preference.get('updatedAt'))>0 && millis(preference.get('updatedAt'))<=millis(row.changedAt);
+        return flag.get('priceAlertsEnabled')===true && favorite.exists && millis(favorite.get('createdAt'))>0 && millis(favorite.get('createdAt'))<=millis(row.changedAt) && preference.get('enabled')===true && millis(preference.get('updatedAt'))>0 && millis(preference.get('updatedAt'))<=millis(row.changedAt) && matchesPriceSettings(row,favorite.get('priceAlert'),flag.get('priceAlertsV2Enabled')===true);
       };
       if (!(await stillEligible())) return;
       return deliverAndroidPush({uid,kind:'priceDrop',target:{listingId:match.listingId},sourceId:notificationId,createdAt:millis(match.changedAt),stillEligible});

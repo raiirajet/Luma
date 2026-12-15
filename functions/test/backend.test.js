@@ -203,3 +203,20 @@ test('Radar frequency is bounded per profile and stale interval updates cannot r
  await create('third');assert.equal((await db.collection('users/buyer/notifications').get()).size,2);
  await alert(request('buyer',{...match,intervalMinutes:0}));await create('fourth');assert.equal((await db.collection('users/buyer/notifications').get()).size,3);
 });
+
+test('vehicle-specific price settings and availability are owner scoped and explicit', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+ const project=`demo-pricev2-${randomUUID().slice(0,8)}`,app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),listing=db.doc('listings/car'),track=trackListingHandler(db),run=processPriceAlertsHandler(db);
+ const {setVehiclePriceAlertHandler}=require('../price-alerts');const configure=setVehiclePriceAlertHandler(db);
+ await listing.create(fixture);await db.doc('marketplaceRelease/v1_9').set({priceAlertsEnabled:true,priceAlertsV2Enabled:true});
+ for(const uid of ['buyer','off']){await db.doc(`users/${uid}/favorites/car`).set({createdAt:FieldValue.serverTimestamp()});await db.doc(`users/${uid}/data/priceAlerts`).set({enabled:true,updatedAt:FieldValue.serverTimestamp()});}
+ const config={listingId:'car',enabled:true,targetPrice:12000,minPercent:5,availableAgain:true};
+ await assert.rejects(configure(request('other',config)),{code:'failed-precondition'});await assert.rejects(configure(request('buyer',{...config,minPercent:0})),{code:'invalid-argument'});
+ await configure(request('buyer',config));await configure(request('off',{...config,enabled:false,availableAgain:false}));
+ async function change(id,patch){const before=await listing.get();await listing.update(patch);await track({id,data:{before,after:await listing.get()}});await run();}
+ await change('small',{price:12800});assert.equal((await db.collection('users/buyer/notifications').get()).size,0);
+ await change('target',{price:12000});assert.equal((await db.collection('users/buyer/notifications').get()).size,1);
+ await change('pause',{status:'paused'});await change('return',{status:'active'});
+ const notices=await db.collection('users/buyer/notifications').get();assert.equal(notices.size,2);assert(notices.docs.some(x=>x.get('kind')==='availableAgain'));
+ assert.equal((await db.collection('users/off/notifications').get()).size,0);
+});
