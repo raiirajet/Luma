@@ -101,6 +101,26 @@ try:
    assert form.locator('#sellImages').evaluate('(input) => input.files.length')==0
    # Use a browser-generated valid JPEG for actual rotate/crop decoding.
    image_data = page.evaluate("""() => {const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,800,600);return c.toDataURL('image/jpeg').split(',')[1]}""")
+   # Attach a valid little-endian EXIF GPS IFD containing a synthetic latitude.
+   # Verify browser re-encoding strips the metadata without losing the image.
+   assert page.evaluate("""async (encoded) => {
+     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+     const tiff=new Uint8Array(80),v=new DataView(tiff.buffer);
+     tiff.set([73,73,42,0,8,0,0,0]);v.setUint16(8,1,true);
+     v.setUint16(10,0x8825,true);v.setUint16(12,4,true);v.setUint32(14,1,true);v.setUint32(18,26,true);
+     v.setUint16(26,2,true);v.setUint16(28,1,true);v.setUint16(30,2,true);v.setUint32(32,2,true);tiff[36]=78;
+     v.setUint16(40,2,true);v.setUint16(42,5,true);v.setUint32(44,3,true);v.setUint32(48,56,true);
+     // Synthetic EXIF pointer and rational data; no real location used.
+     v.setUint32(56,45,true);v.setUint32(60,1,true);v.setUint32(64,0,true);v.setUint32(68,1,true);v.setUint32(72,0,true);v.setUint32(76,1,true);
+     const payload=new Uint8Array([69,120,105,102,0,0,...tiff]);
+     const source=new File([bytes.slice(0,2),new Uint8Array([255,225,0,payload.length+2]),payload,bytes.slice(2)],'metadata.jpg',{type:'image/jpeg'});
+     const cleaned=await sanitizedListingPhoto(source);
+     const raw=new Uint8Array(await cleaned.arrayBuffer());
+     const marker=[69,120,105,102,0,0];
+     const contains=raw.some((_,i)=>marker.every((b,j)=>raw[i+j]===b));
+     const image=await createImageBitmap(cleaned);const dimensions=image.width===800&&image.height===600;image.close();
+     return !contains&&dimensions&&cleaned.type==='image/jpeg';
+   }""",image_data)
    form.locator('#sellImages').set_input_files({'name':'bumper.jpg','mimeType':'image/jpeg','buffer':base64.b64decode(image_data)})
    form.locator('[name="photoKind0"]').select_option('damage')
    form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
