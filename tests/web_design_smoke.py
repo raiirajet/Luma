@@ -42,6 +42,19 @@ with sync_playwright() as p:
         page.locator('#carGrid .card-details').first.click()
         page.locator('#modalTitle').wait_for()
         assert page.locator('#modal').is_visible()
+        assert page.locator('#detailOverview #modalTitle').count()==1
+        assert page.locator('#detailSpecs .spec-table').count()==1
+        assert page.locator('#detailHistory .limba-passport').count()==1
+        assert page.locator('#detailSeller').count()==1
+        assert page.locator('#detailContact').count()==0  # demo cannot contact
+        assert page.locator('.detail-floating-actions #detailLike').count()==1
+        assert page.locator('#detailPhotoPosition').inner_text().endswith('1 / 1')
+        assert page.locator('.detail-section-nav button').count()==4
+        page.locator('[data-detail-section="detailHistory"]').click()
+        assert page.evaluate("document.activeElement.id === 'detailHistoryTitle'")
+        assert page.locator('.detail-floating-actions').evaluate("(e)=>getComputedStyle(e).position")=='sticky'
+        assert page.locator('#modalContent').evaluate("(e)=>e.scrollWidth <= e.clientWidth+2")
+        page.locator('[data-detail-section="detailOverview"]').click()
         assert page.evaluate("document.querySelector('main').inert && document.querySelector('#siteHeader').inert")
         assert page.evaluate("document.activeElement.id==='modalClose'")
         page.keyboard.press('Escape')
