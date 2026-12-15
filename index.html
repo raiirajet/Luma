@@ -34,6 +34,17 @@
 <button class="icon-btn header-drive nav-with-count" id="headerNotifications" type="button"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/notifications.png" alt=""><span class="sr-only" data-release="notifications">Benachrichtigungen</span><span id="headerNotificationCount" class="market-inbox-count nav-count hidden"></span></button>
 </div></header>
 <main id="mainContent" tabindex="-1">
+<section id="dashboardView" class="wrap subpage hidden" aria-labelledby="dashboardTitle">
+ <div class="dashboard-hero"><div><p class="overline">LIMBA AUTO</p><h1 id="dashboardTitle" data-release="homeWelcome">Willkommen</h1><p id="dashboardName" class="muted-copy"></p></div><button id="dashboardProfile" class="icon-btn" type="button" data-view="account"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/profile.png" alt=""><span class="sr-only" data-release="accountNav">Konto</span></button>
+ <form id="dashboardSearch" role="search"><label class="sr-only" for="dashboardKeyword" data-i18n="searchTerms">Suche nach Marke oder Modell</label><input id="dashboardKeyword" maxlength="100" type="search" data-i18n-placeholder="keywordExample"><button class="primary-btn" type="submit" data-release="searchNav">Suche</button></form></div>
+ <div class="dashboard-tiles" id="dashboardTiles">
+ <button type="button" data-view="home" data-experience-icon-tile="showroom"><span data-lux="openShowroom">Showroom</span></button>
+ <button type="button" data-view="swipe" data-experience-icon-tile="drive"><span>Limba Drive</span></button>
+ <button type="button" data-view="favorites" data-experience-icon-tile="garage"><span data-lux="garage">Garage</span></button>
+ <button type="button" data-view="performance" data-experience-icon-tile="performance"><span data-lux="performance">Performance</span></button>
+ <button type="button" id="dashboardBorderless" data-experience-icon-tile="borderless"><span>Limba Borderless</span></button>
+ </div><div id="dashboardModules"></div>
+</section>
 <section id="homeView">
 <section class="market-hero" aria-labelledby="marketHeroTitle">
  <div class="wrap market-hero-heading">
@@ -133,6 +144,7 @@
 <h2 data-i18n="settings">Einstellungen</h2>
 <div class="settings-layout">
 <section class="settings-card"><h3 data-release="appearance">Darstellung</h3>
+<label class="settings-inline-label hidden" id="homePersonalizationRow"><input id="homePersonalization" type="checkbox"> <span data-release="homePersonalize">Startseite personalisieren (auf diesem Gerät)</span></label>
 <label for="settingsTheme" class="settings-inline-label" data-release="theme">Design</label>
 <select id="settingsTheme" class="settings-language-select"><option value="system" data-release="systemTheme">System</option><option value="light" data-release="lightTheme">Hell</option><option value="dark" data-release="darkTheme">Dunkel</option></select>
 <label for="settingsLanguage" id="settingsLanguageLabel" class="settings-inline-label">Sprache auswählen</label><select id="settingsLanguage" class="settings-language-select"></select>
@@ -152,7 +164,7 @@
 </main>
 <footer class="site-footer"><div class="wrap footer-layout"><div><div class="brand footer-brand"><img class="limba-wordmark limba-wordmark-footer" src="assets/limba/logos/wordmark.png" alt="Limba"></div><p data-i18n="footerCar">Dein Automarkt für Südosteuropa.</p><p class="muted-copy">Vehicle data by <a href="https://vehiclesdb.com" target="_blank" rel="noopener noreferrer">VehiclesDB</a></p></div><div class="footer-links"><button data-view="home" data-i18n="carsNav">Autos finden</button><button id="footerSafety" data-i18n="safeTrading">Sicher handeln</button><button id="footerPrivacy" data-i18n="privacy">Datenschutz</button></div></div></footer>
 <nav class="mobile-nav" aria-label="Mobile Navigation">
-<button type="button" data-view="home"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/home.png" alt=""><small data-release="homeNav">Start</small></button>
+<button type="button" data-view="dashboard"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/home.png" alt=""><small data-release="homeNav">Start</small></button>
 <button type="button" id="navSearch"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/search.png" alt=""><small data-release="searchNav">Suche</small></button>
 <button type="button" id="navSell" class="nav-sell"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/add_car.png" alt=""><small data-release="sellNav">Inserieren</small></button>
 <button type="button" id="navChats" class="nav-with-count"><img class="ui-icon limba-3d-icon" src="assets/limba/icons/messages.png" alt=""><small data-release="messages">Nachrichten</small><span id="navChatCount" class="market-inbox-count nav-count hidden"></span></button>
