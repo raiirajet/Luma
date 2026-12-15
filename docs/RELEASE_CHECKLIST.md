@@ -1,3 +1,11 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.6
+
+- [x] Strukturierte Android/Web/PWA-Details, Galerie, vorhandene Fahrzeugdaten, Vehicle Pass, Verkäufer-/Händlerprofil und Aktionsleiste implementiert.
+- [x] Erste [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49530839200) erfolgreich; Web-History-Konflikt korrigiert und neue Daten-/Navigations-/Foto-/Aktionsregressionen eingecheckt.
+- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49531238093) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49531265227) bestätigen.
+- [ ] Tatsächliche Geräte-/TalkBack-/Live-Firebase-/visuelle Abnahme. Fehlende technische Felder, Bewertungen, private Profilbilder und eigenständige Angebote/Termine bleiben bis späterer abgesicherter Umsetzung ausgeblendet.
+- [Bericht](LIMBA_3_VEHICLE_DETAILS.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.5
 
 - [x] Fahrzeugkarten 2.0, Galerie, Favoriten, Schnellvergleich, tatsächliche Daten, serverseitige Händlerprüfung und evidenzbasierte Preis-/Neu-Hinweise im Quellcode implementiert.
