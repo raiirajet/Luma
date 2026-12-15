@@ -15,7 +15,7 @@ import {createWebMarketplaceSearch} from './limba-web-search.js';
 import {mountListingWizard} from './limba-drafts.js';
 import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed} from './limba-client-state.js';
 import {listingBadges} from './functions/listing-badges.mjs';
-import {smartListingKeyword,smartTextMatch,smartSuggestions} from './functions/smart-search.mjs';
+import {smartListingKeyword,smartTextMatch,smartSuggestions,smartSpecRanges,smartSpecFilterKeys,smartSpecNumber,matchesSmartSpecs} from './functions/smart-search.mjs';
 
 const $=id=>document.getElementById(id);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -52,6 +52,11 @@ const X=k=>lux(k,state.locale);
 const S=k=>searchLabel(k,state.locale);
 const L=k=>releaseText(state.locale,k);
 let photoReplacementEnabled=false;
+let smartSpecsEnabled=offlinePreview;
+const compactSearchFilters=filters=>Object.fromEntries(Object.entries(filters).filter(([key,value])=>!smartSpecFilterKeys.includes(key)||String(value).trim()));
+function smartFilterState(){return compactSearchFilters(state.filters);}
+function smartSpecControls(existing){if(!smartSpecsEnabled)return '';return `<label class="full-span">${h(L('equipmentText'))}<textarea name="equipmentText" maxlength="500" rows="2">${h(existing?.equipmentText||'')}</textarea></label>`+Object.values(smartSpecRanges).map(([field,min,max])=>`<label>${h(L(field))}<input name="${field}" type="number" min="${min}" max="${max}" step="0.001" value="${h(existing?.[field]??'')}"></label>`).join('');}
+function smartListingFields(form,existing,fd){const result={};if(!form.elements.namedItem('equipmentText'))return result;const equipment=String(fd.get('equipmentText')||'').trim();if(equipment.length>500)return null;if(equipment)result.equipmentText=equipment;else if(existing?.equipmentText)result.equipmentText=null;for(const [field,min,max] of Object.values(smartSpecRanges)){const value=smartSpecNumber(fd.get(field),min,max);if(value===null)return null;if(value!==undefined)result[field]=value;else if(existing?.[field]!==undefined)result[field]=null;}return result;}
 function persistAccount(name,value){
  const uid=state.user?.uid;
  persist(uid?'user:'+uid+':'+name:name,value);
@@ -132,7 +137,7 @@ async function retryListingLoad() {
 }
 let listingSearchEndpoint = null;
 const marketplaceSearch=createWebMarketplaceSearch({request:(_, data)=>callSecureMarketplace(listingSearchEndpoint, data),
- criteria:()=>({filters:state.filters,countries:state.countries,sort:state.sort==='latest'?'recent':state.sort,
+ criteria:()=>({filters:smartFilterState(),countries:state.countries,sort:state.sort==='latest'?'recent':state.sort,
   ...(state.radius?{radius:state.radius}:{})}),update:mergeListings});
 function mergeListings(){
  const local=offlinePreview?restore('previewCars',[]).filter(x=>x?.isPreview&&x?.id):[];
@@ -329,7 +334,7 @@ function filtered(){if(marketplaceSearch.enabled)return marketplaceSearch.items;
  if(f.powerTo&&Number(x.power)>Number(f.powerTo))return false;
  if(f.engineTerm&&!smartTextMatch(f.engineTerm,x.engineName))return false;
  if(f.capacityFrom&&(!Number.isFinite(Number(x.engineCapacity))||!x.engineCapacity||Number(x.engineCapacity)<Number(f.capacityFrom)))return false;
- if(f.capacityTo&&(!Number.isFinite(Number(x.engineCapacity))||!x.engineCapacity||Number(x.engineCapacity)>Number(f.capacityTo)))return false;return true});
+ if(f.capacityTo&&(!Number.isFinite(Number(x.engineCapacity))||!x.engineCapacity||Number(x.engineCapacity)>Number(f.capacityTo)))return false;return matchesSmartSpecs(x,f)});
  if(state.sort==='priceLow')items.sort((a,b)=>a.price-b.price);else if(state.sort==='priceHigh')items.sort((a,b)=>b.price-a.price);else items.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));return items}
 function cardGallery(car,{favorite=true}={}){
  const photos=cardPhotoUrls(car,v=>v==='assets/limba/icons/car.png'?'':safeURL(v)), liked=state.favorites.includes(car.id);
@@ -497,6 +502,7 @@ function renderSavedSearches(){
  $('savedSearchesList').innerHTML=[...saved,...orphaned].join('')||`<p class="muted-copy">${h(T('noSearches'))}</p>`;
 }
 function searchFilterTitle(key){
+ if(key==='equipmentTerm')return L('equipmentText');if(smartSpecRanges[key]){const [field,,,direction]=smartSpecRanges[key];return (direction==='min'?'≥ ':'≤ ')+L(field);}
  const translated=S(key);
  return translated!==key?translated:T(key==='keyword'?'searchTerms':key);
 }
@@ -724,7 +730,8 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  const choice=(key,value,allowed)=>allowed.includes(value)?detailPair(key,T(value)):'';
  const seller=['dealer','privateSeller'].includes(x.sellerType)?T(x.sellerType):X('noInfo');
  const status=x.status==='active'||isDemo(x);
- const specs=word('make',x.make)+word('model',x.model)+word('modelExtension',x.modelExtension)+known('firstReg',x.year,'',1950,2100)+word('engineName',x.engineName)+known('power',x.power,' '+T('powerUnit'),1,2000)+known('engineCapacity',x.engineCapacity,' cm³',1,12000)+choice('fuel',x.fuel,['petrol','diesel','hybrid','electric'])+choice('transmission',x.transmission,['manual','automatic'])+choice('body',x.body,['suv','sedan','wagon','hatchback','coupe'])+(isSample(x)?detailPair('color',D('black'))+detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')+detailPair('drive',D('awd'))+detailPair('seats',D('fourSeats')):'');
+ const extraSpecs=Object.values(smartSpecRanges).flatMap(([field,min,max])=>typeof x[field]==='number'&&x[field]>=min&&x[field]<=max?[`<div><small>${h(L(field))}</small><strong>${h(x[field])}</strong></div>`]:[]).join('')+(typeof x.equipmentText==='string'&&x.equipmentText.trim()?`<div><small>${h(L('equipmentText'))}</small><strong>${h(x.equipmentText)}</strong></div>`:'');
+ const specs=extraSpecs+word('make',x.make)+word('model',x.model)+word('modelExtension',x.modelExtension)+known('firstReg',x.year,'',1950,2100)+word('engineName',x.engineName)+known('power',x.power,' '+T('powerUnit'),1,2000)+known('engineCapacity',x.engineCapacity,' cm³',1,12000)+choice('fuel',x.fuel,['petrol','diesel','hybrid','electric'])+choice('transmission',x.transmission,['manual','automatic'])+choice('body',x.body,['suv','sedan','wagon','hatchback','coupe'])+(isSample(x)?detailPair('color',D('black'))+detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')+detailPair('drive',D('awd'))+detailPair('seats',D('fourSeats')):'');
  const historyFacts=known('mileage',x.mileage,' '+T('kmUnit'),0,1500000)+(['new','used'].includes(x.condition)?detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed')):'')+detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))+word('conditionShort',x.conditionNote);
  const section=(id,title,body)=>`<section class="detail-section" id="${id}" aria-labelledby="${id}Title"><h3 id="${id}Title" tabindex="-1">${h(title)}</h3>${body}</section>`;
  const contactBar=`<div class="detail-contact-bar detail-floating-actions" role="group" aria-label="${h(T('vehicleDetails'))}">
@@ -865,7 +872,7 @@ async function toggleFavorite(id){
 }
 const searchIdentity=item=>savedSearchKey(item,Object.keys(state.filters));
 async function saveSearch(){
- const filters={...state.filters};
+ const filters=smartFilterState();
  const name=([filters.make,filters.model,filters.keyword].filter(Boolean).join(' ')||T('yourSavedSearch')).slice(0,120);
  const item={name,filters,countries:[...state.countries],...(marketplaceSearch.enabled&&state.radius?{radius:state.radius}:{})};
  const removed=await mutateSearches(items=>[item,...items.filter(other=>searchIdentity(other)!==searchIdentity(item))].slice(0,20));
@@ -896,10 +903,10 @@ async function mutateSearches(change){
    tx.set(ref,{items:transform(updated)});
    return updated;
   });
-  try{next=await persistChanges(items=>items)}
+  try{next=await persistChanges(items=>items.map(item=>({...item,filters:compactSearchFilters(item.filters||{})})))}
   catch(error){
    // Preserve advanced search filters locally if the older rules are still deployed.
-   if(error.code==='permission-denied'){
+   if(error.code==='permission-denied'&&!next.some(item=>smartSpecFilterKeys.some(key=>item.filters?.[key]))){
     const legacyKeys=['keyword','make','model','priceTo','yearFrom','mileageTo','fuel','transmission','body','sellerType','priceFrom','yearTo'];
     try{await persistChanges(items=>items.map(item=>({...item,filters:Object.fromEntries(legacyKeys.map(key=>[key,String(item.filters?.[key]??'')]))})))}
     catch(err){console.warn('search sync denied',err)}
@@ -1186,7 +1193,7 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
  const mk=CAR_MAKES.map(v=>`<option value="${h(v)}"></option>`).join('');const y=Array.from({length:new Date().getFullYear()-1949},(_,i)=>new Date().getFullYear()+1-i).map(v=>`<option value="${v}">${v}</option>`).join('');const cs=COUNTRIES.map(([c,fl])=>`<option value="${c}">${fl} ${h(countryLabel(c))}</option>`).join('');const chooser=(name,values)=>`<label>${h(T(name))}<select name="${name}" required>${values.map(v=>`<option value="${v}">${h(T(v))}</option>`).join('')}</select></label>`;
  modal(`<h2 id="modalTitle">${icon('add_car')} ${h(F('vehicleProfile'))}</h2><p class="sample-note">${h(state.user.isPreview?F('previewMode'):T('uploadPhotoNote'))}</p><form id="sellForm" class="form-grid"><div class="sell-catalog-label"><label for="sellMake">${h(T('make'))}</label><div class="catalog-select"><input id="sellMake" name="make" maxlength="35" required autocomplete="off" placeholder="${h(T('makeExample'))}" role="combobox" aria-controls="sellMakeDropdown" aria-expanded="false" aria-autocomplete="list"><button type="button" class="catalog-trigger" data-catalog-toggle="sellMake" aria-label="${h(S('showMakes'))}">▾</button><div id="sellMakeDropdown" class="catalog-options hidden" role="listbox"></div></div><datalist id="sellMakeOptions">${mk}</datalist></div><div class="sell-catalog-label"><label for="sellModel">${h(T('model'))}</label><div class="catalog-select"><input id="sellModel" name="model" maxlength="65" required autocomplete="off" role="combobox" aria-controls="sellModelDropdown" aria-expanded="false" aria-autocomplete="list"><button type="button" class="catalog-trigger" data-catalog-toggle="sellModel" aria-label="${h(S('showModels'))}">▾</button><div id="sellModelDropdown" class="catalog-options hidden" role="listbox"></div></div><datalist id="sellModelOptions"></datalist></div><label>${h(F('modelExtension'))}<input name="modelExtension" maxlength="40" autocomplete="off" placeholder="${h(F('modelExtensionHint'))}"></label><label>${h(T('firstReg'))}<select name="year" required>${y}</select></label><label>${h(T('mileage'))}<input name="mileage" type="number" min="0" max="1500000" required></label>${chooser('fuel',['petrol','diesel','hybrid','electric'])}${chooser('transmission',['manual','automatic'])}${chooser('body',['suv','sedan','wagon','hatchback','coupe'])}<label>${h(T('power'))} (${h(T('powerUnit'))})<input name="power" type="number" min="1" max="2000" required></label><label>${h(S('engineName'))}<input name="engineName" maxlength="80" autocomplete="off" placeholder="${h(S('engineInfo'))}"></label><label>${h(S('engineCapacity'))}<input name="engineCapacity" type="number" min="0" max="12000" inputmode="numeric" placeholder="cm³"></label><label>${h(T('price'))} (€)<input name="price" type="number" min="1" max="999999999" required></label>${chooser('sellerType',dealerApproved?['privateSeller','dealer']:['privateSeller'])}${!dealerApproved&&!state.user.isPreview?`<p class="helper">${h(L('dealerListingHint'))}</p>`:''}<label>${h(T('country'))}<select name="country" required>${cs}</select></label><div class="sell-place"><label for="sellCity">${h(T('location'))}</label><input id="sellCity" name="city" maxlength="90" autocomplete="off" required aria-describedby="sellPlaceStatus"><input name="placeId" type="hidden"><div id="sellPlaces" class="place-results hidden"></div><p id="sellPlaceStatus" class="helper" role="status"></p></div><label>${h(L('customsInListingCountry'))}<select name="customsStatus">
  <option value="unknown">${h(L('customsUnknown'))}</option><option value="cleared">${h(L('customsCleared'))}</option>
- <option value="importRequired">${h(L('customsRequired'))}</option></select></label><label>${h(T('carCondition'))}<select name="condition"><option value="used">${h(T('conditionUsed'))}</option><option value="new">${h(T('conditionNew'))}</option></select></label><label>${h(F('accidentCar'))}<select name="accidentStatus" required><option value="unknown">${h(F('accidentUnknown'))}</option><option value="no">${h(F('accidentNo'))}</option><option value="yes">${h(F('accidentYes'))}</option></select></label><label class="full-span">${h(F('conditionShort'))}<input name="conditionNote" maxlength="240" placeholder="${h(F('conditionShortHint'))}"></label><label class="full-span">${h(X('serviceHistory'))}<textarea name="serviceHistory" maxlength="500" rows="3" placeholder="${h(X('sellerClaims'))}"></textarea></label><label class="full-span">${h(X('tuningDetails'))}<textarea name="modificationNotes" maxlength="500" rows="3" placeholder="${h(X('sellerClaims'))}"></textarea></label><label class="full-span">${h(X('documentNotes'))}<textarea name="documentNotes" maxlength="240" rows="2" placeholder="${h(X('notVerified'))}"></textarea></label><label class="full-span">${h(T('vehicleDescription'))}<textarea name="description" required minlength="15" maxlength="3000"></textarea></label><label class="full-span">${icon('camera')} ${h(state.user.isPreview?F('optionalPhoto'):T('listingPhotos'))}<input id="sellImages" name="images" type="file" accept="image/jpeg,image/png,image/webp" ${state.user.isPreview||editing?'':'required'} multiple></label><fieldset class="market-listing-section full-span"><legend>${h(L('photoDetails'))}</legend><p>${h(L('photoGuide'))}</p><div class="market-photo-fields" id="marketPhotoFields"></div></fieldset>${marketUI.batteryFields(existing?.batteryReport||{})}<div class="full-span"><p class="helper" id="sellNote" role="status"></p><button id="sellSubmit" type="submit" class="primary-btn full-width">${h(state.user.isPreview?F('savePreviewCar'):T('publish'))}</button></div></form>`);const form=$('sellForm');
+ <option value="importRequired">${h(L('customsRequired'))}</option></select></label><label>${h(T('carCondition'))}<select name="condition"><option value="used">${h(T('conditionUsed'))}</option><option value="new">${h(T('conditionNew'))}</option></select></label><label>${h(F('accidentCar'))}<select name="accidentStatus" required><option value="unknown">${h(F('accidentUnknown'))}</option><option value="no">${h(F('accidentNo'))}</option><option value="yes">${h(F('accidentYes'))}</option></select></label><label class="full-span">${h(F('conditionShort'))}<input name="conditionNote" maxlength="240" placeholder="${h(F('conditionShortHint'))}"></label><label class="full-span">${h(X('serviceHistory'))}<textarea name="serviceHistory" maxlength="500" rows="3" placeholder="${h(X('sellerClaims'))}"></textarea></label><label class="full-span">${h(X('tuningDetails'))}<textarea name="modificationNotes" maxlength="500" rows="3" placeholder="${h(X('sellerClaims'))}"></textarea></label><label class="full-span">${h(X('documentNotes'))}<textarea name="documentNotes" maxlength="240" rows="2" placeholder="${h(X('notVerified'))}"></textarea></label><label class="full-span">${h(T('vehicleDescription'))}<textarea name="description" required minlength="15" maxlength="3000"></textarea></label><label class="full-span">${icon('camera')} ${h(state.user.isPreview?F('optionalPhoto'):T('listingPhotos'))}<input id="sellImages" name="images" type="file" accept="image/jpeg,image/png,image/webp" ${state.user.isPreview||editing?'':'required'} multiple></label><fieldset class="market-listing-section full-span"><legend>${h(L('photoDetails'))}</legend><p>${h(L('photoGuide'))}</p><div class="market-photo-fields" id="marketPhotoFields"></div></fieldset>${marketUI.batteryFields(existing?.batteryReport||{})}${smartSpecControls(existing)}<div class="full-span"><p class="helper" id="sellNote" role="status"></p><button id="sellSubmit" type="submit" class="primary-btn full-width">${h(state.user.isPreview?F('savePreviewCar'):T('publish'))}</button></div></form>`);const form=$('sellForm');
  if(!editing&&dealerApproved)form.elements.sellerType.value='dealer';
  if(existing){
   for(const name of ['make','model','modelExtension','year','mileage','power','engineName','engineCapacity','price','fuel','transmission','body','sellerType','country','city','placeId','customsStatus','condition','accidentStatus','conditionNote','serviceHistory','modificationNotes','documentNotes','description']){
@@ -1305,7 +1312,8 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
  const photoDetails=listingPhotoDetailsFromForm(fd,editing?attachmentCount:files.length);
  const batteryReport=listingBatteryFromForm(fd);
  if(batteryReport===false)return $('sellNote').textContent=L('batteryInvalid');
- const extras={...(Object.keys(photoDetails).length?{photoDetails}:{}),...(batteryReport?{batteryReport}:{})};
+ const optionalSpecs=smartListingFields(form,existing,fd);if(optionalSpecs===null)return $('sellNote').textContent=T('invalidPrice');
+ const extras={...(Object.keys(photoDetails).length?{photoDetails}:{}),...(batteryReport?{batteryReport}:{}),...optionalSpecs};
  const make=resolveCarMake(fd.get('make'));const model=String(fd.get('model')||'').trim();const modelExtension=String(fd.get('modelExtension')||'').trim().replace(/\s+/g,' ');const fullTitle=[make,model,modelExtension].filter(Boolean).join(' ');if(!validCarMake(make)||!model||model.length>65||modelExtension.length>40||fullTitle.length>110){return $('sellNote').textContent=T('brandRequired')}const priceValue=Number(fd.get('price'));const year=Number(fd.get('year'));const mileage=Number(fd.get('mileage'));const power=Number(fd.get('power'));const engineName=String(fd.get('engineName')||'').trim();const rawCapacity=String(fd.get('engineCapacity')||'').trim();const engineCapacity=rawCapacity===''?null:Number(rawCapacity);if(engineName.length>80||(engineCapacity!==null&&(!Number.isInteger(engineCapacity)||engineCapacity<0||engineCapacity>12000)))return $('sellNote').textContent=T('invalidPrice');if(!Number.isInteger(priceValue)||priceValue<1||priceValue>999999999||!Number.isInteger(mileage)||mileage<0||mileage>1500000||!Number.isInteger(power)||power<1||power>2000||year<1950||year>new Date().getFullYear()+1)return $('sellNote').textContent=T('invalidPrice');const passportFields=Object.fromEntries(['serviceHistory','modificationNotes','documentNotes'].map(k=>[k,String(fd.get(k)||'').trim()]));const engineFields={engineName,engineCapacity};const submit=$('sellSubmit');form.dataset.publishing='true';submit.disabled=true;submit.textContent=L('loading');
  const uploadMeter=document.createElement('progress');uploadMeter.className='wizard-progress';uploadMeter.hidden=true;uploadMeter.max=Math.max(1,files.length);uploadMeter.value=0;uploadMeter.setAttribute('aria-label',L('photoNumber'));submit.before(uploadMeter);
  const uploadStatus=(completed)=>{if(!form.isConnected)return;uploadMeter.hidden=false;uploadMeter.value=completed;form.querySelector('#sellNote').textContent=L('loading')+' '+completed+' / '+files.length;};
@@ -1329,13 +1337,14 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
  if(engineCapacity===null){if(existing?.engineCapacity!==undefined&&existing?.engineCapacity!==null)fields.engineCapacity=m.deleteField();else delete fields.engineCapacity}
  if(existing){
   if(!currentEditor()||existing.uid!==user.uid)throw Error('Not listing owner');
+  for(const [key,value] of Object.entries(optionalSpecs))if(value===null)fields[key]=m.deleteField();
   if(existing.photoDetails&&!extras.photoDetails)fields.photoDetails=m.deleteField();
   if(existing.batteryReport&&!extras.batteryReport)fields.batteryReport=m.deleteField();
   await m.updateDoc(m.doc(db,'listings',existing.id),fields);
   if(!currentEditor())return;
   Object.assign(existing,{...fields,modelExtension,...passportFields,...engineFields,...extras});
   if(!extras.photoDetails)delete existing.photoDetails;
-  if(!extras.batteryReport)delete existing.batteryReport;renderAll();closeModal({replaceHistory:true});toast(W('editAd'));showView('mine');return;
+  if(!extras.batteryReport)delete existing.batteryReport;for(const [key,value] of Object.entries(optionalSpecs))if(value===null)delete existing[key];renderAll();closeModal({replaceHistory:true});toast(W('editAd'));showView('mine');return;
  }
  const uid=user.uid;
  expected=await wizard.preparePublish();
@@ -1557,8 +1566,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
- },()=>{photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
+  if(!snapshot.metadata.fromCache){smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){
@@ -1664,6 +1673,7 @@ function wireMarketplace(){
 }
 function setAdvancedFilters(expanded){
  $('advancedFilters').classList.toggle('hidden',!expanded);
+ $('smartSpecsFilters').classList.toggle('hidden',!expanded||!smartSpecsEnabled);
  $('filterChevron').classList.toggle('rotated',expanded);
  for(const id of ['advancedToggle','resultFilter'])$(id).setAttribute('aria-expanded',String(expanded));
 }
@@ -1762,7 +1772,7 @@ wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('languag
  setAdvancedFilters(true);
  $('advancedToggle').focus({preventScroll:true});
  $('advancedToggle').scrollIntoView({behavior:reducedMotion()?'instant':'smooth',block:'center'});
-});$('clearAll').addEventListener('click',resetFilters);$('sort').addEventListener('change',e=>{state.sort=e.target.value;searchChanged()});Object.keys(state.filters).forEach(id=>$(id)?.addEventListener(['keyword','priceTo','priceFrom','mileageFrom','mileageTo','powerFrom','powerTo','engineTerm','capacityFrom','capacityTo','make','model'].includes(id)?'input':'change',e=>setFilter(id,e.target.value)));
+});$('clearAll').addEventListener('click',resetFilters);$('sort').addEventListener('change',e=>{state.sort=e.target.value;searchChanged()});Object.keys(state.filters).forEach(id=>$(id)?.addEventListener(['keyword','priceTo','priceFrom','mileageFrom','mileageTo','powerFrom','powerTo','engineTerm','capacityFrom','capacityTo','make','model',...smartSpecFilterKeys].includes(id)?'input':'change',e=>setFilter(id,e.target.value)));
  document.addEventListener('click',e=>{const step=e.target.closest('[data-card-step]');if(step){e.preventDefault();return stepCardPhoto(step.closest('.card-gallery'),Number(step.dataset.cardStep));}const gallery=e.target.closest('.card-gallery');if(gallery&&gallery===suppressGalleryClick){suppressGalleryClick=null;e.preventDefault();return;}const dealer=e.target.closest('[data-card-dealer]');if(dealer){e.preventDefault();return void verifyCardDealer(dealer);}const comparison=e.target.closest('[data-card-compare]');if(comparison){e.preventDefault();return void quickCompare(comparison.dataset.cardCompare,()=>comparison.id!=='detailCompare'||comparison.isConnected,comparison.id==='detailCompare'?comparison.dataset.cardCompare:null);}const heart=e.target.closest('[data-like]');if(heart){e.preventDefault();e.stopPropagation();return toggleFavorite(heart.dataset.like)}const card=e.target.closest('[data-open]');if(card)return openListing(card.dataset.open,{guard:()=>card.isConnected});const edit=e.target.closest('[data-edit]');if(edit)return openSell(edit.dataset.edit);const replacement=e.target.closest('[data-replace-photo]');if(replacement)return void openPhotoReplacement(replacement.dataset.replacePhoto);const reorder=e.target.closest('[data-reorder]');if(reorder)return void openPhotoOrder(reorder.dataset.reorder);
  const status=e.target.closest('[data-status-id]');if(status)return updateListingStatus(status.dataset.statusId,status.dataset.status);
  const del=e.target.closest('[data-delete]');if(del)return removeListing(del.dataset.delete);const apply=e.target.closest('[data-apply]');if(apply){const item=state.searches[Number(apply.dataset.apply)];if(item){const restored=normalizeStoredSearch(item);state.filters=restored.filters;state.countries=Array.isArray(item.countries)?item.countries.filter(code=>COUNTRIES.some(([valid])=>valid===code)):[];state.radius=restored.radius;state.radiusName='';void saveCountries({notify:false});renderInputs();renderRadius();searchChanged();showView('home');restoreAnchorPending=false;$('resultsSection').scrollIntoView({behavior:reducedMotion()?'instant':'smooth'})}return}const drop=e.target.closest('[data-drop]');if(drop){drop.disabled=true;void dropSearch(Number(drop.dataset.drop))}});
