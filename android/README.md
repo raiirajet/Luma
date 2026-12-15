@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.8)
 
-Nativer Zehn-Schritte-Assistent, Fortschritt, Pflichtfeld-/Zahlenprüfungen, private Textentwürfe mit lokaler Schrittposition, Vorschau und transaktional abgesicherte Veröffentlichung. Fotos sitzungsgebunden; bestehende Bearbeitung und Upload-Sicherheit erhalten. QA 49544139296 bestanden; aktuelle QA 49544443151 noch zu bestätigen. [Bericht](../docs/LIMBA_3_LISTING_WIZARD.md).
+Nativer Zehn-Schritte-Assistent, Fortschritt, Pflichtfeld-/Zahlenprüfungen, private Textentwürfe mit lokaler Schrittposition, Vorschau und transaktional abgesicherte Veröffentlichung. Fotos sitzungsgebunden; bestehende Bearbeitung und Upload-Sicherheit erhalten. Aktuelle QA 49544443151 bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_LISTING_WIZARD.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.7)
 
