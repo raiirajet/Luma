@@ -4,7 +4,7 @@
 
 - Android/Web/PWA: lokale Fotoauswahl, Einzelersatz/-löschung, Reihenfolge und Titelbild, Beschreibungserhalt, 90°-Drehung und mittiger 4:3-Zuschnitt; Web-Datei-Drop, Auflösungshinweise, Fortschritt pro bestätigtem Foto.
 - JPEG-Neukodierung ohne kopierte EXIF/GPS-Daten, native EXIF-Ausrichtung, begrenzte Bilddimensionen; bestehende sichere Upload-/Fotoarchitektur unverändert. Acht neue Texte in 14 Sprachen.
-- Browser-/JUnit-Regressionsprüfungen ergänzt; ältere Medien-Smokes mit decodierbaren Testbildern korrigiert. Android-QA 49547440780 und Web-QA 49547204053 bestanden; abschliessende Web-QA 49547460838 noch laufend. Fotoentwurfswiederaufnahme, Live-/Geräteprüfung und partielle Uploadfortsetzung bleiben offen. [Bericht](docs/LIMBA_3_PHOTO_MANAGEMENT.md).
+- Browser-/JUnit-Regressionsprüfungen ergänzt; ältere Medien-Smokes mit decodierbaren Testbildern korrigiert. Aktuelle Android-QA 49547440780 und abschliessende Web-QA 49547460838 erfolgreich. Fotoentwurfswiederaufnahme, Live-/Geräteprüfung und partielle Uploadfortsetzung bleiben offen. [Bericht](docs/LIMBA_3_PHOTO_MANAGEMENT.md).
 
 - Zehn-Schritte-Inseratassistent, Fortschrittsbalken, Pflichtfelder, Eingabevalidierung, lokale Schrittposition und bestehende private Textentwürfe, Vorschau und sichere transaktionale Veröffentlichung.
 - Vorhandene Marken-/Modell-/Ortsvorschläge, Fahrzeugfelder und Foto-/Firebase-Sicherheit erhalten. Keine dauerhafte Fotospeicherung im Entwurf. 14 Sprachen; neue Node-/JUnit-/Browserregressionen.
