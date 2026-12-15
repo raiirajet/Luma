@@ -937,7 +937,11 @@ class MainActivity : Activity() {
             setCompoundDrawablesWithIntrinsicBounds(0,0,android.R.drawable.arrow_down_float,0)
             compoundDrawablePadding=px(5)
             setPadding(px(13), px(11), px(13), px(11))
-            background = c(if (darkMode) paper else mist, 16, border)
+            background = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, orange))
+                addState(intArrayOf(), c(LimbaDesign.inputSurface(darkMode), LimbaDesign.ControlRadius, LimbaDesign.controlBorder(darkMode)))
+            }
+            minimumHeight = px(LimbaDesign.Touch)
             setAdapter(ArrayAdapter(fieldTheme(), android.R.layout.simple_dropdown_item_1line, suggestions))
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) post { showDropDown() } else callback(text.toString().trim()) }
             setOnClickListener { showDropDown() }
@@ -1000,7 +1004,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.BOTTOM or Gravity.START
                 setPadding(0, px(4), 0, px(6))
             }, lp(-1, -2))
-            addView(field, lp(-1, 48))
+            addView(field, lp(-1, -2))
         }
         if (resources.configuration.screenWidthDp < 360 || resources.configuration.fontScale > 1.25f) {
             parent.addView(cell(leftLabel, leftField)); parent.addView(cell(rightLabel, rightField))
@@ -4256,14 +4260,20 @@ class MainActivity : Activity() {
         publishStage.addView(uploadStatus)
         val makeList=mutableListOf<String>()
         brands.optJSONArray("makes")?.let {arr->for(i in 0 until arr.length())makeList.add(arr.optString(i))}
-        col.addView(label(t("make")+" *"))
-        val makeField=autoComplete(initial?.optString("make")?:"",t("make"),makeList) { };col.addView(makeField,lp(-1,48))
-        col.addView(label(t("model")+" *"))
+        val makeLabel = label(t("make")+" *")
+        col.addView(makeLabel)
+        val makeField=autoComplete(initial?.optString("make")?:"",t("make"),makeList) { }.apply { id = View.generateViewId() }
+        makeLabel.labelFor = makeField.id
+        col.addView(makeField,lp(-1,-2))
+        val modelLabel = label(t("model")+" *")
+        col.addView(modelLabel)
         val initialModels=mutableListOf<String>()
         brands.optJSONObject("models")?.optJSONArray(canonicalBrand(makeField.text.toString()))?.let { arr ->
             for(i in 0 until arr.length())initialModels.add(arr.optString(i))
         }
-        val modelField=autoComplete(initial?.optString("model")?:"",t("model"),initialModels){};col.addView(modelField,lp(-1,48))
+        val modelField=autoComplete(initial?.optString("model")?:"",t("model"),initialModels){}.apply { id = View.generateViewId() }
+        modelLabel.labelFor = modelField.id
+        col.addView(modelField,lp(-1,-2))
         val extension=editField(col,t("modelExtension"),initial?.optString("modelExtension")?:"",t("modelExtensionHint"))
         makeField.addTextChangedListener(object:android.text.TextWatcher {
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
@@ -4410,9 +4420,9 @@ class MainActivity : Activity() {
                     val remove = btn(t("removeCompanyPhoto"), false) {
                         if (slot in pickedImages.indices) { pickedImages.removeAt(slot); updatePickedPhotos() }
                     }
-                    actions.addView(up, LinearLayout.LayoutParams(0, px(48), 1f))
-                    actions.addView(down, LinearLayout.LayoutParams(0, px(48), 1f))
-                    actions.addView(remove, LinearLayout.LayoutParams(0, px(48), 3f))
+                    actions.addView(up, LinearLayout.LayoutParams(0, -2, 1f))
+                    actions.addView(down, LinearLayout.LayoutParams(0, -2, 1f))
+                    actions.addView(remove, LinearLayout.LayoutParams(0, -2, 3f))
                     photoControls.addView(actions)
                     val uri = Uri.parse(source)
                     val uid = cloudUser?.uid
