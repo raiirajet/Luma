@@ -40,6 +40,7 @@ PUBLIC_FILES = (
     "limba-drafts.js",
     "limba-web-search.js",
     "functions/listing-badges.mjs",
+    "functions/smart-search.mjs",
     "limba-theme.js",
     "limba-share.js",
     "mvp-i18n.js",
