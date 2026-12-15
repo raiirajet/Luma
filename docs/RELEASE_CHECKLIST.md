@@ -4,7 +4,8 @@
 - [x] Web/PWA und Android: historisches Diagramm, 13 neue Texte in 14 Sprachen inkl. Radar-Pause; bestehende Suchprofile und unabhängige native Preis-Push-Einwilligung erhalten.
 - [x] Server-only Preisalarm-Konfiguration in bestehendem Favoritenpfad; separate Freigabe standardmässig aus, Export/Löschung unverändert, Client-Überschreibung verhindert, neue Emulator-/Rules-/Web-/JUnit-Tests.
 - [x] 2.3 Abschluss-CI 49577537163, 49577537182, 49577537217 erfolgreich; erste 2.4 Firebase-QA 49591604679 31/31 Functions-Tests. Manuelle Funktionsliste nach CI-Fehler aktualisiert, kein Deploy ausgeführt.
-- [ ] Abschliessende CI, reale Geräte-/FCM-/Staging-/Last- und Kostenprüfung; Browser-Hintergrundpush, Radar-Sammelzustellung und übrige Altblocker offen. [Bericht](LIMBA_3_PRICE_ALERTS.md).
+- [x] Zwischenstand 2260797: Android 49592272209 und Firebase 49592272346 grün (32/32 Functions-Tests).
+- [ ] Abschluss-CI 1f55467: [Web 49592712286](https://github.com/raiirajet/Luma/actions/runs/49592712286), [Android 49592712363](https://github.com/raiirajet/Luma/actions/runs/49592712363), [Firebase 49592712379](https://github.com/raiirajet/Luma/actions/runs/49592712379) beim Abruf laufend; reale Geräte-/FCM-/Staging-/Last- und Kostenprüfung; Browser-Hintergrundpush, Radar-Sammelzustellung und übrige Altblocker offen. [Bericht](LIMBA_3_PRICE_ALERTS.md).
 - [x] Version 2.0.3 / Build 28 unverändert, keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.3
