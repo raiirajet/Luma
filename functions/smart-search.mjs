@@ -48,3 +48,30 @@ export function smartSuggestions(query,values,limit=12) {
       return prefix(a)-prefix(b)||a.localeCompare(b,'en');
     }).slice(0,limit);
 }
+
+
+// Optional seller-declared specs; absent values never satisfy an active numeric filter.
+export const smartSpecRanges = Object.freeze({
+ consumptionTo:['consumptionL100km',0.1,100,'max'],
+ electricConsumptionTo:['electricConsumptionKwh100km',0.1,200,'max'],
+ batteryCapacityFrom:['batteryCapacityKwh',0.1,500,'min'],
+ rangeFrom:['electricRangeKm',1,2000,'min']
+});
+export const smartSpecFilterKeys = ['equipmentTerm',...Object.keys(smartSpecRanges)];
+export function smartSpecNumber(raw,min,max){
+ const text=String(raw??'').trim();
+ if(!text)return undefined;
+ if(!/^\d+(?:[.,]\d{1,3})?$/.test(text))return null;
+ const number=Number(text.replace(',','.'));
+ return Number.isFinite(number)&&number>=min&&number<=max?number:null;
+}
+export function matchesSmartSpecs(car,filters){
+ if(filters.equipmentTerm&&!smartTextMatch(filters.equipmentTerm,car.equipmentText??'', ''))return false;
+ return Object.entries(smartSpecRanges).every(([key,[field,min,max,direction]])=>{
+  if(!filters[key])return true;
+  const raw=car[field];
+  const target=smartSpecNumber(filters[key],min,max);
+  return typeof raw==='number'&&Number.isFinite(raw)&&raw>=min&&raw<=max&&typeof target==='number'&&
+    (direction==='min'?raw>=target:raw<=target);
+ });
+}
