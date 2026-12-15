@@ -1474,5 +1474,6 @@ export const RELEASE202 = {
   }
 };
 
+const experienceNav = {"de":"Start","en":"Home","sq":"Kreu","tr":"Ana sayfa","el":"Αρχική","sr-Latn":"Početna","sr-Cyrl":"Почетна","sl":"Domov","hr":"Početna","mk":"Почетна","bs":"Početna","cnr":"Početna","bg":"Начало","ro":"Acasă"};
 export const releaseText = (locale, key) =>
-  RELEASE202[locale]?.[key] ?? RELEASE201[locale]?.[key] ?? RELEASE200[locale]?.[key] ?? RELEASE199[locale]?.[key] ?? PHASE6_TRANSLATIONS[locale]?.[key] ?? experience5Text[locale]?.[key] ?? phase5Text[locale]?.[key] ?? borderlessText[locale]?.[key] ?? RELEASE_TRANSLATIONS[locale]?.[key] ?? experience5Text.en[key] ?? phase5Text.en[key] ?? borderlessText.en[key] ?? RELEASE_TRANSLATIONS.en[key];
+  (key === 'homeNav' ? experienceNav[locale] ?? experienceNav.en : undefined) ?? RELEASE202[locale]?.[key] ?? RELEASE201[locale]?.[key] ?? RELEASE200[locale]?.[key] ?? RELEASE199[locale]?.[key] ?? PHASE6_TRANSLATIONS[locale]?.[key] ?? experience5Text[locale]?.[key] ?? phase5Text[locale]?.[key] ?? borderlessText[locale]?.[key] ?? RELEASE_TRANSLATIONS[locale]?.[key] ?? experience5Text.en[key] ?? phase5Text.en[key] ?? borderlessText.en[key] ?? RELEASE_TRANSLATIONS.en[key];
