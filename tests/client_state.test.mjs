@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings,cardPhotoUrls,cardEvidence} from '../limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities} from '../limba-client-state.js';
 const store = new Map();
 const storage = {getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val)};
 const set = (key,value)=>store.set(`luma_auto_${key}`,JSON.stringify(value));
@@ -64,3 +64,20 @@ for(const invalid of [{...card,id:'demo-x'},{...card,isPreview:true},{...card,st
 assert.equal(cardEvidence(card,[{...notice,previousPrice:'12000'}],now).drop,null);
 assert.equal(cardEvidence(card,[{...notice,listingId:'other'}],now).drop,null);
 console.log('PASS vehicle card media validation, photo cap, new-listing timestamp and price evidence');
+
+// Detail view must not infer missing information or publish unsupported actions.
+for (const invalid of [undefined,null,'0',NaN,Infinity,-1]) assert.equal(detailKnownNumber(invalid),null);
+assert.equal(detailKnownNumber(0),0);
+assert.equal(detailKnownNumber(0,1),null);
+assert.equal(detailKnownNumber(100,0,100),100);
+assert.deepEqual(detailPhotoEntries({images:['bad','https://x.test/a','https://x.test/a','https://x.test/b']},mediaValidator),[{slot:1,src:'https://x.test/a'},{slot:3,src:'https://x.test/b'}]);
+assert.deepEqual(detailPhotoEntries({image:'https://x.test/a'},mediaValidator),[{slot:0,src:'https://x.test/a'}]);
+assert.deepEqual(detailPhotoEntries({},mediaValidator),[]);
+const liveDetail={id:'live',uid:'seller',status:'active',sellerType:'dealer'};
+assert.deepEqual(detailCapabilities(liveDetail,'viewer'),{message:true,compare:true,share:true,report:true,dealer:true});
+assert.equal(detailCapabilities(liveDetail,'seller').message,false);
+assert.equal(detailCapabilities(liveDetail,'seller').report,false);
+assert.equal(detailCapabilities({...liveDetail,status:'sold'},'viewer').compare,false);
+assert.equal(detailCapabilities({...liveDetail,isPreview:true},'viewer').message,false);
+assert.equal(detailCapabilities({...liveDetail,isDemo:true},null).share,false);
+console.log('PASS detail data eligibility, photo slot preservation and action gates');
