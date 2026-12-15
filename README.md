@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.5)
 
-Fahrzeugkarten 2.0 mit grösserer Galerie, Fotowischen und Position, schwebenden Favoriten, Schnellvergleich, tatsächlichen technischen Daten, serverseitig abrufbarer Händlerfreigabe, belegten Preisreduktionen und zeitbasiertem Neu-Inserat-Hinweis. Drive-Fahrzeuggesten erhalten; bestehende Fotosicherheit und Assets unverändert. Erste Web-/Android-QA bestanden, aktuelle CI und Geräteabnahme offen. [Fahrzeugkarten-Bericht](docs/LIMBA_3_VEHICLE_CARDS.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
+Fahrzeugkarten 2.0 mit grösserer Galerie, Fotowischen und Position, schwebenden Favoriten, Schnellvergleich, tatsächlichen technischen Daten, serverseitig abrufbarer Händlerfreigabe, belegten Preisreduktionen und zeitbasiertem Neu-Inserat-Hinweis. Drive-Fahrzeuggesten erhalten; bestehende Fotosicherheit und Assets unverändert. Erweiterte Web-QA 49524021291 und Android-QA 49524048633 bestanden; letzte CI und Geräteabnahme offen. [Fahrzeugkarten-Bericht](docs/LIMBA_3_VEHICLE_CARDS.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.4)
 
