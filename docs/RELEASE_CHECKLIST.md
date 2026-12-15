@@ -1,3 +1,11 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.4
+
+- [x] Separate Android/Web/PWA-Startseite mit vorhandenen Daten, Gastansicht, lokalem Opt-in, Such-/Limba-Zugriffen und 14-Sprachen-Texten implementiert.
+- [x] Erste [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49521823738) bestanden; neue Daten-/Sprach-/Browser-/PWA-Regressionen eingecheckt.
+- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49522296867) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49522305634) bestätigen.
+- [ ] Geräte-/Live-Firebase-/visuelle Abnahme; tatsächliche Nutzerprofilbilder und vollständiger Radar in späteren Arbeitsschritten, keine Demo-Daten im Dashboard.
+- [Bericht](LIMBA_3_PERSONAL_HOME.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1 / Arbeitsblock 1.3
 
 - [x] Mobile Fünf-Tab-Navigation und neue Icon-Kataloge im Quellcode, getrennte kontobezogene Zähler und 14 Navigationsübersetzungen ergänzt.
