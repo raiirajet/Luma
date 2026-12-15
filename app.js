@@ -356,7 +356,7 @@ async function quickCompare(id,guard=()=>true,returnListing=null){
   if(generation!==quickCompareGeneration||uid!==state.user?.uid||view!==state.view||!guard())return;
   if(pair.some(car=>!car||car.status!=='active'||(!offlinePreview&&isDemo(car))))throw Error('unavailable');
   quickCompareId=null;syncQuickCompare();luxUI.showComparison(pair);
-  if(returnListing){const back=document.createElement('button');back.type='button';back.className='outline-btn detail-back';back.textContent=L('backToAd');back.addEventListener('click',()=>void openListing(returnListing,{fromHistory:true,fresh:true}));$('modalContent').prepend(back);}
+  if(returnListing){const back=document.createElement('button');back.type='button';back.className='outline-btn detail-back';back.textContent=L('backToAd');back.addEventListener('click',()=>void openListing(returnListing,{fromHistory:true,fresh:!offlinePreview}));$('modalContent').prepend(back);}
  }catch{if(generation===quickCompareGeneration){quickCompareId=null;syncQuickCompare();toast(L('listingUnavailable'));}}
 }
 function carCard(car, {performance = false} = {}) {
@@ -656,13 +656,13 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  const src=images[0].src;
  const legacyEmail=caps.message&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.contactEmail||'');
  const evidence=cardEvidence(x,marketUI.homeData().notices);
- const known=(k,v,unit='',min=0,max=Number.MAX_SAFE_INTEGER)=>detailKnownNumber(v,min,max)!==null?detailPair(k,number(v)+unit):'';
+ const known=(k,v,unit='',min=0,max=Number.MAX_SAFE_INTEGER)=>detailKnownNumber(v,min,max)!==null?detailPair(k,(k==='firstReg'?String(v):number(v))+unit):'';
  const word=(key,value)=>typeof value==='string'&&value.trim()?detailPair(key,value.trim()):'';
  const choice=(key,value,allowed)=>allowed.includes(value)?detailPair(key,T(value)):'';
  const seller=['dealer','privateSeller'].includes(x.sellerType)?T(x.sellerType):X('noInfo');
  const status=x.status==='active'||isDemo(x);
  const specs=word('make',x.make)+word('model',x.model)+word('modelExtension',x.modelExtension)+known('firstReg',x.year,'',1950,2100)+word('engineName',x.engineName)+known('power',x.power,' '+T('powerUnit'),1,2000)+known('engineCapacity',x.engineCapacity,' cm³',1,12000)+choice('fuel',x.fuel,['petrol','diesel','hybrid','electric'])+choice('transmission',x.transmission,['manual','automatic'])+choice('body',x.body,['suv','sedan','wagon','hatchback','coupe'])+(isSample(x)?detailPair('color',D('black'))+detailPair('engine','VR38DETT · 3.8 l V6 Bi-Turbo')+detailPair('drive',D('awd'))+detailPair('seats',D('fourSeats')):'');
- const history=known('mileage',x.mileage,' '+T('kmUnit'),0,1500000)+(['new','used'].includes(x.condition)?detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed')):'')+detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))+word('conditionShort',x.conditionNote);
+ const historyFacts=known('mileage',x.mileage,' '+T('kmUnit'),0,1500000)+(['new','used'].includes(x.condition)?detailPair('carCondition',T(x.condition==='new'?'conditionNew':'conditionUsed')):'')+detailPair('accidentHistory',F(x.accidentStatus==='yes'?'accidentYes':x.accidentStatus==='no'?'accidentNo':'accidentUnknown'))+word('conditionShort',x.conditionNote);
  const section=(id,title,body)=>`<section class="detail-section" id="${id}" aria-labelledby="${id}Title"><h3 id="${id}Title" tabindex="-1">${h(title)}</h3>${body}</section>`;
  const contactBar=`<div class="detail-contact-bar detail-floating-actions" role="group" aria-label="${h(T('vehicleDetails'))}">
  ${caps.message?`<button class="primary-btn" id="detailContact" type="button">${icon('messages')} ${h(L('sellerMessage'))}</button>`:''}
@@ -684,10 +684,10 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  <div class="detail-overview" id="detailOverview">${overview}${gallery}</div>
  <nav class="detail-section-nav" aria-label="${h(T('vehicleDetails'))}">${nav.map(([id,label])=>`<button type="button" class="outline-btn" data-detail-section="${id}">${h(label)}</button>`).join('')}</nav>
  ${section('detailSpecs',T('technicalData'),`<div id="specsHeading" class="spec-table">${specs||h(X('noInfo'))}</div>${marketUI.batteryReport(x)}`)}
- ${section('detailHistory',L('detailConditionHistory'),`<div class="spec-table">${history}</div>${luxUI.passport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div></section>`}`)}
+ ${section('detailHistory',L('detailConditionHistory'),`<div class="spec-table">${historyFacts}</div>${luxUI.passport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div></section>`}`)}
  ${section('detailDescription',T('vehicleDescription'),`<p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||X('noInfo')))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}`)}
  ${section('detailSeller',L('detailSeller'),`<div class="detail-seller-summary"><img src="assets/limba/icons/profile.png" alt="" class="detail-seller-avatar"><div><strong>${h(seller)}</strong><p>${h([x.city,x.country?countryLabel(x.country):''].filter(Boolean).join(', '))}</p><small>${h(X('sellerClaims'))}</small></div></div><div id="detailDealerPanel" class="listing-dealer"></div>${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}`)}
- <section class="detail-section"><h3>Limba Borderless</h3><div class="spec-table"><div><small>${h(L('customsInListingCountry'))}</small><strong>${h(customsLabel(x))}</strong></div></div>${luxUI.borderless(x)}</section>
+ <section class="detail-section"><h3>Limba Borderless</h3><div class="spec-table"><div><small>${h(L('customsInListingCountry'))}</small><strong>${h(customsLabel(x))}</strong></div></div>${detailKnownNumber(x.price,1)!==null?luxUI.borderless(x):''}</section>
  <div id="detailReportPanel"></div>${contactBar}`);
 
  detailModalOpening=false;
