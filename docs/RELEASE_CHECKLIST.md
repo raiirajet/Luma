@@ -2,7 +2,8 @@
 
 - [x] Mobile Fünf-Tab-Navigation und neue Icon-Kataloge im Quellcode, getrennte kontobezogene Zähler und 14 Navigationsübersetzungen ergänzt.
 - [x] Erste [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49518122948) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49517840707) für frühere Implementierungscommits bestanden; fehlendes where im Testdouble behoben.
-- [ ] Letzte [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49518808930) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49518822009) abschliessend prüfen.
+- [x] [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49518638062) inklusive Icon-/Sprach-/Badge- und Browserprüfungen und aktuelle [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49518822009) bestanden.
+- [ ] Abschliessende [Web-Browserregression](https://github.com/raiirajet/Luma/actions/runs/49518808930) des letzten Web-Commits bestätigen; Syntax und Node-Prüfungen bereits erfolgreich.
 - [ ] Geräte-/IME-/TalkBack-/Live-Firebase-Prüfung, visuelle Icon-Abnahme, native Auswahlanimation und Screenshots.
 - [Bericht](LIMBA_3_NAVIGATION_ICONS.md). Version 2.0.3 / Build 28 unverändert; keine APK, kein Merge, kein Deploy.
 
