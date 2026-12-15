@@ -184,7 +184,7 @@ export function createLimbaMarketplace(api) {
   renderSavedSearches();
   try {
    await call('setSavedSearchAlert', {
-    name: item.name, filters: item.filters, countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled
+    name: item.name, filters: Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())), countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled
    });
    if (accountGeneration !== generation) return false;
    // The snapshot can arrive before the callable resolves. Apply the same
