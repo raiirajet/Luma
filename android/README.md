@@ -1,8 +1,12 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.7)
+
+Persönliches Dashboard, tatsächliche Kontodaten und 13 native einklappbare Einstellungskategorien (Händler/Admin bedingt), bestehende Auth-, Länder-, Währungs-, Design-, Push-, Datenschutz- und Händlerfunktionen, rollenbasierter Adminzugriff sowie BuildConfig-Version/Changelog. Erste Android-QA 49534782955 bestanden; aktuelle QA 49535317816 und Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_DASHBOARD.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.6)
 
-Native Fahrzeugdetails mit strukturierten Bereichen und Sprungnavigation, vergrösserter Galerie mit Wisch-/Pfeilnavigation, tatsächlichen Daten, Vehicle Pass, Batteriebericht, Händlerlogo/-bestand und unten fixierten Nachricht-/Favoriten-/Vergleichsaktionen. Fehlende Angaben werden nicht aus dem Fahrzeugmodell abgeleitet. Erste QA 49530839200 erfolgreich; aktuelle QA 49531265227 und Geräteprüfung offen. [Bericht](../docs/LIMBA_3_VEHICLE_DETAILS.md).
+Native Fahrzeugdetails mit strukturierten Bereichen und Sprungnavigation, vergrösserter Galerie mit Wisch-/Pfeilnavigation, tatsächlichen Daten, Vehicle Pass, Batteriebericht, Händlerlogo/-bestand und unten fixierten Nachricht-/Favoriten-/Vergleichsaktionen. Fehlende Angaben werden nicht aus dem Fahrzeugmodell abgeleitet. Erste QA 49530839200 erfolgreich; QA 49531265227 ebenfalls bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_VEHICLE_DETAILS.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.5)
 
