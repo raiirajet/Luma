@@ -94,3 +94,13 @@ assert.equal(profileAdminAllowed({moderator:'true',dealerAdmin:1}),false);
 assert.equal(profileAdminAllowed({privacyAdmin:true}),true);
 assert.equal(profileAdminAllowed(null),false);
 console.log('PASS profile identity, account-scoped counters and server role eligibility');
+
+// Ten-stage mapping, strict numeric checks, photo-session resume and commit recognition.
+const {listingFieldStep,wizardInteger,wizardResumeStep,draftAlreadyPublished}=await import('../limba-drafts.js');
+assert.deepEqual(['body','make','power','description','serviceHistory','images','price','city'].map(listingFieldStep),[0,1,2,3,4,5,6,7]);
+for(const invalid of ['', '1.5','1e3','-1','Infinity'])assert.equal(wizardInteger(invalid,0,1500000),false);
+assert.equal(wizardInteger('0',0,1500000),true);assert.equal(wizardInteger('2001',1,2000),false);
+assert.equal(wizardResumeStep(9),5);assert.equal(wizardResumeStep(-1),0);assert.equal(wizardResumeStep('5'),0);
+assert.equal(draftAlreadyPublished({draftId:'same',state:'published',listingId:'listing'},'same'),true);
+assert.equal(draftAlreadyPublished({draftId:'other',state:'published',listingId:'listing'},'same'),false);
+console.log('PASS ten-step listing mapping, numeric validation and published-draft guard');
