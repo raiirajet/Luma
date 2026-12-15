@@ -158,6 +158,7 @@ export function createLimbaMarketplace(api) {
   el('navChats')?.setAttribute('aria-label', chatLabel);
   el('desktopChats')?.setAttribute('aria-label', chatLabel);
   if (el('inboxBtn')) el('inboxBtn').title = L('messages');
+  api.onHomeData?.();
  }
 
  function orphanedAlerts() {
@@ -568,6 +569,6 @@ export function createLimbaMarketplace(api) {
   </section>`;
  }
 
- return {connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
+ return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
   toggleAlert, startChat, loadPrices, photoFields, photoSummary, batteryFields, batteryReport};
 }
