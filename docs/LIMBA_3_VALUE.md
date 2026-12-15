@@ -29,3 +29,5 @@ Stand 15.12.2026. Ausgangs- und Entwicklungsversion 2.0.3 / Build 28. Basis 86ea
 ## Ergänzende Prüfungen
 - Parallele Branch-Änderungen erkannt und ohne Force-Push oder Überschreiben übernommen. Zusätzliche Plausibilitätsprüfung: Antwortklassifikation muss zu Preis/Quartilen passen, Datenalter maximal 90 Tage, unterstütztes Land; Land sichtbar, Web-Datum lokalisiert. Ungeeignete Länder und abweichende Modifikationshinweise werden serverseitig ausgeschlossen. Zusätzliche Regression für regionale/nationale Stichprobe, Streuung und Klassifikation. Abschluss-CI erforderlich. Exakte Erstzulassung und Antriebsart sind im vorhandenen Schema weiterhin nicht separat erfasst; keine Ableitung.
 - Altblocker Preisalarm: Wiederverfügbarkeitsjob verlangt zusätzlich unveränderten Preis. Reale FCM-Prüfung offen.
+
+- Zwischenstand 8f5d88d: Android 49593937446 und Web 49593937837 erfolgreich bestätigt. Ergänzende Prüfung c0abe8d: Firebase 49594431232, Android 49594431119, Web 49594431129 beim Abruf laufend; keine abschliessende Freigabe behauptet.

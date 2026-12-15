@@ -5,7 +5,8 @@
 - [x] Verifizierter Account, Konto-Quota, serverseitiges Release-Flag standardmässig aus, aggregierte Antwort ohne Verkäuferidentifikatoren, vorhandene Export-/Löschpfade.
 - [x] Android/Web/PWA Fahrzeugdetail, 19 Texte in 14 Sprachen, strikte Client-Validierung.
 - [x] Abschluss-CI 2.4 und [Firebase 49593635497](https://github.com/raiirajet/Luma/actions/runs/49593635497) grün (34/34 Functions-Tests).
-- [ ] [Android 49593937446](https://github.com/raiirajet/Luma/actions/runs/49593937446) und [Web 49593937837](https://github.com/raiirajet/Luma/actions/runs/49593937837) beim Abruf laufend. Live-Index, Staging, reale Datenqualität und Geräte-/Kosten-/Performance-Abnahme offen. Separates Antriebsfeld, Bewertung auf Fahrzeugkarten und frühere offene Abnahmeblocker nicht abgeschlossen. [Bericht](LIMBA_3_VALUE.md).
+- [x] [Android 49593937446](https://github.com/raiirajet/Luma/actions/runs/49593937446) und [Web 49593937837](https://github.com/raiirajet/Luma/actions/runs/49593937837) erfolgreich.
+- [ ] Ergänzende Abschluss-CI c0abe8d [Firebase 49594431232](https://github.com/raiirajet/Luma/actions/runs/49594431232), [Android 49594431119](https://github.com/raiirajet/Luma/actions/runs/49594431119), [Web 49594431129](https://github.com/raiirajet/Luma/actions/runs/49594431129) beim Abruf laufend. Live-Index, Staging, reale Datenqualität und Geräte-/Kosten-/Performance-Abnahme offen. Separates Antriebsfeld, Bewertung auf Fahrzeugkarten und frühere offene Abnahmeblocker nicht abgeschlossen. [Bericht](LIMBA_3_VALUE.md).
 - [x] Version 2.0.3 / Build 28 unverändert; keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.4 Preisalarme 2.0
