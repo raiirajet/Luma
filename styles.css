@@ -1103,3 +1103,25 @@ body { overflow-x:clip; }
 }
 
 @media(max-width:760px) { .nav-keyboard-open .mobile-nav { visibility:hidden;pointer-events:none; } }
+
+/* Limba Experience 1.4 – independent, data-driven dashboard. */
+#dashboardView {padding-block:18px 28px;}
+.dashboard-hero {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:clamp(16px,3vw,28px);border-radius:24px;border:1px solid var(--border);background:var(--paper);box-shadow:var(--air-surface-shadow);}
+.dashboard-hero h1 {font-size:clamp(1.5rem,4vw,2.4rem);margin:4px 0;color:var(--ink);overflow-wrap:anywhere;}
+.dashboard-hero #dashboardName:empty {display:none;}
+#dashboardProfile {width:48px;height:48px;}
+#dashboardProfile img {width:32px;height:32px;}
+#dashboardSearch {grid-column:1/-1;display:flex;gap:8px;align-items:stretch;}
+#dashboardKeyword {min-width:0;flex:1;border:1px solid var(--air-control-border);border-radius:16px;padding:12px;color:var(--ink);background:var(--input-surface);font:inherit;min-height:48px;}
+.dashboard-tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-block:16px;}
+.dashboard-tiles button {display:grid;place-items:center;gap:6px;min-height:94px;padding:10px 6px;border-radius:22px;border:1px solid var(--border);background:var(--paper);color:var(--ink);font:inherit;font-weight:650;overflow-wrap:anywhere;}
+.dashboard-tiles .experience-glyph {width:42px;height:42px;}
+:root[data-theme="light"] .dashboard-tiles button:nth-child(4n+1){background:var(--air-blue)}
+:root[data-theme="light"] .dashboard-tiles button:nth-child(4n+2){background:var(--air-peach)}
+:root[data-theme="light"] .dashboard-tiles button:nth-child(4n+3){background:var(--air-mint)}
+:root[data-theme="light"] .dashboard-tiles button:nth-child(4n+4){background:var(--air-lilac)}
+.dashboard-section {margin-block:18px;}
+.dashboard-section h2 {font-size:1.1rem;color:var(--ink);margin:0 0 10px;}
+.dashboard-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.dashboard-car-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;}
+@media(max-width:360px){#dashboardSearch {flex-direction:column;}.dashboard-tiles {grid-template-columns:repeat(2,minmax(0,1fr));}}
