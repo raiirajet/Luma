@@ -1009,3 +1009,66 @@ body { overflow-x:clip; }
   body { padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
   .swipe-full .swipe-actions { bottom:calc(24px + env(safe-area-inset-bottom)); }
 }
+
+/* Limba 3 Experience: shared semantic controls and system appearance parity. */
+:root {
+  --air-control-radius:16px; --air-gap:8px; --air-padding:16px; --air-touch:48px;
+  --air-control-border:#78879b; --air-surface-shadow:var(--air-shadow);
+  --air-error:#a4352c; --air-success:#246b43; --air-nav-surface:#fffffff5;
+}
+:root[data-theme="dark"] {
+  --accent2:#0965d5; --selection:#233b50; --raised:#182632; --input-surface:#182632;
+  --air-control-border:#8297a9; --air-surface-shadow:0 6px 18px #0004;
+  --air-error:#ffada5; --air-success:#9ce4b6; --air-nav-surface:#182632f5;
+}
+@media(prefers-color-scheme:dark) {
+  :root:not([data-theme]) {
+    --accent2:#0965d5; --selection:#233b50; --raised:#182632; --input-surface:#182632;
+    --air-control-border:#8297a9; --air-surface-shadow:0 6px 18px #0004;
+    --air-error:#ffada5; --air-success:#9ce4b6; --air-nav-surface:#182632f5;
+  }
+}
+/* System light previously had the palette but not the matching component rules. */
+@media(prefers-color-scheme:light) {
+  :root:not([data-theme]) .primary-btn { box-shadow:0 5px 12px #b7441026; }
+  :root:not([data-theme]) .market-hero { background:linear-gradient(125deg,#e5efff,#eee8ff); color:var(--ink); }
+  :root:not([data-theme]) .market-hero-heading .market-hero-brand { color:var(--accent-ink); }
+  :root:not([data-theme]) .market-hero-heading p { color:var(--muted); }
+  :root:not([data-theme]) .swipe-promo { background:linear-gradient(120deg,#e5efff,#eee8ff); color:var(--ink); }
+  :root:not([data-theme]) .swipe-promo :is(p,.overline) { color:var(--muted); }
+  :root:not([data-theme]) .site-footer { background:var(--air-blue); color:var(--ink); }
+  :root:not([data-theme]) .site-footer :is(button,p,a) { color:var(--ink); }
+  :root:not([data-theme]) #performanceView { --ink:#17263e;--paper:#fff;--soft:#f5f6fb;--border:#dfe4ef;--muted:#52617a; background:var(--air-lilac);color:var(--ink);border-radius:24px; }
+  :root:not([data-theme]) #performanceView :is(.dark-overline,.car-price,.car-price-overview) { color:var(--accent-ink); }
+  :root:not([data-theme]) #performanceView :is(.outline-btn,.empty-panel,.car-card .car-specs span) { background:var(--paper);color:var(--ink);border-color:var(--border); }
+  :root:not([data-theme]) #performanceView .car-card :is(.car-location,.customs-badge) { color:var(--muted); }
+  :root:not([data-theme]) #performanceView .tuning-badge { background:var(--air-peach);color:#85330d; }
+  :root:not([data-theme]) .quick-card:nth-child(4n+1) { background:var(--air-peach); }
+  :root:not([data-theme]) .quick-card:nth-child(4n+2) { background:var(--air-blue); }
+  :root:not([data-theme]) .quick-card:nth-child(4n+3) { background:var(--air-mint); }
+  :root:not([data-theme]) .quick-card:nth-child(4n+4) { background:var(--air-lilac); }
+  :root:not([data-theme]) .quick-card.is-selected { border-color:var(--accent);color:var(--accent-ink); }
+}
+:is(.primary-btn,.outline-btn,.white-btn,.icon-btn,.card-details,.modal-close,.catalog-trigger) {
+  min-height:var(--air-touch); border-radius:var(--air-control-radius);
+}
+:is(.primary-btn,.outline-btn,.white-btn,.card-details) { overflow-wrap:anywhere; white-space:normal; }
+:is(.icon-btn,.modal-close,.car-price-row .card-heart) { min-width:var(--air-touch); min-height:var(--air-touch); }
+:is(.search-field,.form-grid,.form-stack) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea),
+:is(.search-country-toggle,.catalog-trigger,.sort-select,.language-select,.settings-language-select) {
+  min-height:var(--air-touch); border-radius:var(--air-control-radius);
+  border-color:var(--air-control-border); color:var(--ink); background-color:var(--input-surface);
+}
+:is(.search-field,.form-grid,.form-stack) :is(input,select,textarea):focus-visible { border-color:var(--focus); }
+:is(.search-field,.form-grid,.form-stack) :is(input,textarea)::placeholder {color:var(--muted);opacity:1;}
+:is(.search-panel,.settings-card,.car-card,.modal-panel) {box-shadow:var(--air-surface-shadow);}
+.car-card .car-body {padding:var(--air-padding);}
+.limba-3d-icon {object-fit:contain;flex-shrink:0;}
+.error {color:var(--air-error)!important;}
+@media(max-width:760px) {
+  .mobile-nav {background:var(--paper);box-shadow:var(--air-surface-shadow);}
+  .mobile-nav button {min-height:var(--air-touch);}
+  @supports(backdrop-filter:blur(8px)) {
+    .mobile-nav {background:var(--air-nav-surface);backdrop-filter:blur(8px);}
+  }
+}
