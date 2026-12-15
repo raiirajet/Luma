@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.4)
+
+Neue Discover/Home-Startseite mit Suche, vorhandenen Limba-Kacheln, optionaler lokaler Personalisierung pro UID, Sitzungsverlauf, Suchpräferenzen und tatsächlichen Preisreduktionsmeldungen. Kein neuer Firebase-Dienst; Profil-Icon statt zusätzlichem Fotoabruf. Erste Android-QA 49521823738 bestanden; aktuelle QA 49522305634 noch zu bestätigen, Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_HOME.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.3)
 
 Fünf mobile Haupttabs (Home/Discover, Suche/Markt, Inserieren, Nachrichten, Konto), zentrale Aktion, getrennte kontobezogene Zähler, neue gemeinsame Vektor-Icon-Konzepte, NavigationHistory/Scroll und IME-Insetbehandlung. Aktuelle native QA (49518822009) inklusive Kotlin-Kompilierung, Unit-Tests und Lint bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_NAVIGATION_ICONS.md).
