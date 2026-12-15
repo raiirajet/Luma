@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Vorbereitung)
+
+Aktueller Ausgangsstand 2.0.3 / Build 28. [Arbeitsblock 1.1](../docs/LIMBA_3_PHASE1_BASELINE.md) dokumentiert die erfolgreiche Android-QA am Ausgangscommit und offene Design-/Geräteprüfungen. Noch keine native Codeänderung und keine APK.
+
 Limba Air: helle Standardansicht mit Pastellflächen, Orange-Akzenten, schwebender Navigation, bestehenden originalen 3D-Icons und unverändertem Logo. Web und native Android-App; Dark-/System-Modus bleiben wählbar. Keine Firebase- oder Funktionsänderungen. Geräte- und CI-Abnahme ausstehend.
 
 Neu: rollenbasierte native Administration unter Datenschutz; Händlerwiderruf und manuelle Paketverwaltung mit befristetem Statistikzusatznutzen. Kotlin-Kompilierung, Unit-Tests und Lint in GitHub-CI bestanden; Geräteabnahme offen. Siehe `../docs/RELEASE_202.md`.
