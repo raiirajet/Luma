@@ -1,8 +1,12 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Phase 1.11 Abnahme
+
+Version 2.0.3 / Build 28 bleibt unverändert. Aktuelle Firebase-Emulator-QA 49550650566 und erweiterte Web-QA 49550571119 bestanden; neue echte Offline-Browser-Screenshots für Smartphone/Desktop, beide Themes, 14-Sprachen-Layoutmatrix und Performance-Messdatei. Kamera-/Galerie- und Web-Editor-Kontowechsel-Guards ergänzt. Abschliessende Android-QA 49550847487 und Web-QA 49550932618 noch laufend; vollständige Geräte-/WCAG-/Live-Firebase-/Fotoentwurfsabnahme offen. [Phasenbericht](docs/LIMBA_3_PHASE1_ACCEPTANCE.md) · [Screenshot-Artefakt](https://github.com/raiirajet/Luma/actions/runs/49550571119/artifacts/16885471300). Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.10)
 
-Animationen und Barrierefreiheit: bewegungsarme Seiten-/Dialogübergänge, Systemreduktion, native Haptik, Skeleton-/Ladestatus, Fokus-/Tastaturbedienung, verknüpfte Labels, skalierbare Eingabefelder und bestätigte Uploadfortschrittsbalken. Native Vorschau aller Fotos; bestehende sichere Veröffentlichung erhalten. Aktuelle Android-QA 49549461417 und erste erweiterte Web-QA 49549104212 bestanden; abschliessende Web-QA 49549482029 noch laufend. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md). Keine APK, kein Merge, kein Deploy.
+Animationen und Barrierefreiheit: bewegungsarme Seiten-/Dialogübergänge, Systemreduktion, native Haptik, Skeleton-/Ladestatus, Fokus-/Tastaturbedienung, verknüpfte Labels, skalierbare Eingabefelder und bestätigte Uploadfortschrittsbalken. Native Vorschau aller Fotos; bestehende sichere Veröffentlichung erhalten. Aktuelle Android-QA 49549461417 und erste erweiterte Web-QA 49549104212 bestanden; abschliessende Web-QA 49549482029 erfolgreich. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md). Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.9)
 
