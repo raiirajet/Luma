@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.3)
+
+Fünf mobile Haupttabs (Home/Discover, Suche/Markt, Inserieren, Nachrichten, Konto), zentrale Aktion, getrennte kontobezogene Zähler, neue gemeinsame Vektor-Icon-Konzepte, NavigationHistory/Scroll und IME-Insetbehandlung. Erste native QA (49517840707) bestanden; finale Erweiterungen in separater QA, Geräteprüfung offen. [Bericht](../docs/LIMBA_3_NAVIGATION_ICONS.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.2)
 
 Gemeinsame native Kontrollradien, Touchgrössen, Textgrössen, Eingabeflächen und Fokusrahmen ergänzt. Feldbeschriftung über labelFor verknüpft; gespeicherter Light/Dark/System-Modus bleibt erhalten. Lokale Kotlin/JVM-Tokenprüfung bestanden; Android-QA (49516836919) inklusive Kompilierung, Unit-Tests und Lint bestanden; Geräteabnahme offen. [Designbericht](../docs/LIMBA_3_DESIGN_SYSTEM.md).
