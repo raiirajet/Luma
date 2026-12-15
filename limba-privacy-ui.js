@@ -1,5 +1,5 @@
 // Account-only UI. All permissions are enforced by Cloud Functions, not by this menu.
-export function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
+export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localComparison,clearLocalComparison}) {
   const text = (de,en) => state.locale === 'de' ? de : en;
   const label = (key,de,en) => L?.(key) || text(de,en);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,6 +50,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
         data.priceHistory=[];for(const listing of data.listings)data.priceHistory.push({listingId:listing.id,items:await collect('listingHistory',listing.id)});
         data.messages=[];for(const thread of data.threads)data.messages.push({threadId:thread.id,items:await collect('messages',thread.id)});
         ensure();
+        data.localComparisonIds=localComparison?.(uid)||[];
         const blob=new Blob([JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});
         if(blob.size>25*1024*1024)throw new Error('Export exceeds client memory limit');
         const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='limba-personal-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -59,7 +60,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
     deleteButton.onclick=async()=>{
       if(!window.confirm(text('Möchtest du einen Löschantrag einreichen? Das Konto wird dadurch noch nicht gelöscht.','Submit an account deletion request? This does not delete your account yet.')))return;
       exportButton.disabled=true;deleteButton.disabled=true;
-      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});say(statusLabel(result.status));}
+      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});if(['pending','in_review','approved','processing','completed'].includes(result.status))clearLocalComparison?.(uid);say(statusLabel(result.status));}
       catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
     };
     el('privacyBack').onclick=openAuth;

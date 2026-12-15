@@ -8,6 +8,7 @@ import java.time.Instant
 internal class LimbaPrivacyExport(
     private val current: () -> Boolean,
     private val call: (Map<String, Any>, (Result<Map<*, *>>) -> Unit) -> Unit,
+    private val localComparisonIds: List<String> = emptyList(),
     private val done: (Result<ByteArray>) -> Unit
 ) {
     private val budget = LimbaExportPolicy()
@@ -60,6 +61,7 @@ internal class LimbaPrivacyExport(
         }
         fun finish() {
             if (!active()) return
+            output.put("localComparisonIds", JSONArray(comparisonIds(localComparisonIds)))
             val bytes = JSONObject().put("schemaVersion", 1).put("exportedAt", Instant.now().toString())
                 .put("data", output).toString().toByteArray(Charsets.UTF_8)
             try { budget.finalSize(bytes.size) } catch (_: IllegalStateException) { fail("Export exceeds memory limit"); return }

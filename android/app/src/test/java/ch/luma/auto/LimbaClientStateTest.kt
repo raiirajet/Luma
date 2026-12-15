@@ -23,4 +23,13 @@ class LimbaClientStateTest {
         assertTrue(legacySearchFields.keys.all { it in searchFilterLengths })
         assertFalse("details" in limbaScreens)
     }
+    @Test fun comparisonContract() {
+        assertEquals(listOf("a","b","c","d"),comparisonIds(listOf("a","b","a","c","d","e","demo-x")))
+        assertEquals(listOf("a"),comparisonIds(listOf(null,"","a/b","demo-x","a")))
+        assertFalse(comparisonDiffers(listOf(null,10,10)))
+        assertTrue(comparisonDiffers(listOf(null,10,20)))
+        assertEquals(300.0,comparisonAnnualCost(100.0,200.0)!!,0.0)
+        assertNull(comparisonAnnualCost(Double.NaN,200.0))
+        assertNull(comparisonAnnualCost(-1.0,200.0))
+    }
 }

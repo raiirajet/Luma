@@ -4,7 +4,8 @@
 - [x] 2–4 Fahrzeuge, strukturierte Vergleichswerte, fehlende Daten, Unterschiede-Filter, Balken und lokale kontogebundene ID-Speicherung im Quellcode umgesetzt.
 - [x] Bestehende Firebase-Zugriffsregeln unverändert; Online-Vergleiche erneut abrufen, Limba Value über bestehende Freigabe; keine erfundenen Garantien oder Marktwerte.
 - [x] 15 neue Texte für 14 Sprachen; neue Vergleichs-/Übersetzungsregressionen in Web-QA eingebunden.
-- [ ] Neue main-CI abschliessend bestätigen; native UI-/Geräteprüfung, Browser-/PWA-Abnahme, reale Wert-/Import-/Unterhaltskosten-Abnahme. Garantie fehlt im validierten Schema, native Kosten-/Value-Ergebnisse noch nicht als gemeinsame Matrix, kontogebundene lokale Speicherung ohne Cloud-Sync.
+- [x] Native Vergleichs-Unit-Tests, horizontale Kosten-/Value-Karten, Datenschutzexport und lokale ID-Löschung nach erfolgreichem Löschantrag ergänzt.
+- [ ] Neue main-CI abschliessend bestätigen; native UI-/Geräteprüfung, Browser-/PWA-Abnahme, reale Wert-/Import-/Unterhaltskosten-Abnahme. Garantie fehlt im validierten Schema, kontogebundene lokale Speicherung ohne Cloud-Sync.
 - [ ] Frühere produktive Storage-/IAM-/Live-Index-, Codespaces- und Geräte-/WCAG-/FCM-Blocker bleiben offen.
 - [x] Version 2.0.3 / Build 28 unverändert; keine APK, kein Deploy.
 

@@ -178,3 +178,11 @@ internal fun recordedPriceChart(events:List<Pair<Long,Long>>):List<RecordedPrice
         if(low==high)0.5f else (1-((value-low).toDouble()/(high-low))).toFloat()
     )}
 }
+
+internal fun comparisonIds(values: List<Any?>): List<String> = values.filterIsInstance<String>()
+    .filter { it.isNotBlank() && it.length <= 1500 && '/' !in it && !it.startsWith("demo-") }.distinct().take(4)
+internal fun comparisonDiffers(values: List<Any?>): Boolean = values.filterNotNull().filter { it != "" }.distinct().size > 1
+internal fun comparisonAnnualCost(energy: Double?, other: Double?): Double? {
+    if (energy == null || other == null || !energy.isFinite() || !other.isFinite() || energy !in 0.0..100000000.0 || other !in 0.0..100000000.0) return null
+    return energy + other
+}

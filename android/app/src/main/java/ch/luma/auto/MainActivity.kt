@@ -40,6 +40,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
@@ -96,7 +97,7 @@ class MainActivity : Activity() {
     private var backFromDetail = "home"
     private var starred = false
     private val compareVehicleIds = linkedSetOf<String>()
-    private val quickCompareIds = linkedSetOf<String>()
+    private val quickCompareIds get() = compareVehicleIds
     private var comparisonDialog: AlertDialog? = null
     private var quickCompareGeneration = 0
     private var swipeSeen = false
@@ -2265,7 +2266,7 @@ class MainActivity : Activity() {
         val uid = cloudUser?.uid ?: return emptyList()
         return runCatching {
             val raw = JSONArray(prefs.getString("comparison:$uid", "[]"))
-            (0 until raw.length()).mapNotNull { i -> (raw.opt(i) as? String)?.takeIf { it.isNotBlank() && it.length <= 1500 && '/' !in it && !it.startsWith("demo-") } }.distinct().take(4)
+            comparisonIds((0 until raw.length()).map { i -> raw.opt(i) })
         }.getOrDefault(emptyList())
     }
 
@@ -2302,7 +2303,7 @@ class MainActivity : Activity() {
                 if (key in numeric) (raw as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= (if (key == "mileage") 0.0 else 0.001) && it <= 100000000.0 && (key != "year" || it in 1886.0..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1).toDouble()) }
                 else (raw as? String)?.trim()?.takeIf { it.isNotEmpty() }
             }
-            val differs = values.filterNotNull().distinct().size > 1
+            val differs = comparisonDiffers(values)
             val maximum = values.filterIsInstance<Double>().maxOrNull() ?: 0.0
             values.forEach { raw ->
                 val value = when {
@@ -2339,6 +2340,8 @@ class MainActivity : Activity() {
         panel.addView(text(t("sellerClaims"),12f,muted))
         panel.addView(text(t("compareScenario"),12f,muted))
         val valueTargets = mutableListOf<Pair<JSONObject, LinearLayout>>()
+        val costRow = row().apply { gravity = Gravity.TOP }
+        panel.addView(HorizontalScrollView(this).apply { addView(costRow) })
         pair.forEach { car ->
             val card = col(paper).apply { pad(this,10,8); background = c(paper,12,border) }
             card.addView(text(vehicleDisplayName(car),15f,ink,true))
@@ -2349,11 +2352,24 @@ class MainActivity : Activity() {
             val annual = text("",14f,ink,true)
             card.addView(btn(t("borderCalculate"),false) {
                 val amounts = listOf(energy,other).map { it.text.toString().trim().replace(',','.').toDoubleOrNull() }
-                annual.text = if (amounts.all { it != null && it.isFinite() && it in 0.0..100000000.0 }) NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(amounts.filterNotNull().sum()) else t("borderInvalid")
+                val total = comparisonAnnualCost(amounts[0],amounts[1])
+                annual.text = if (total != null) NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(total) else t("borderInvalid")
             })
             card.addView(annual)
-            card.addView(btn(t("compareImport"),false) { if (cloudUser?.uid == owner) showBorderless(car) })
-            panel.addView(card);panel.addView(space(8))
+            card.addView(label(t("compareImport")))
+            card.addView(text(t("borderDisclaimer"),12f,muted))
+            val importFields = listOf("borderTransport","borderCustoms","borderTax","borderRegistration").map { key ->
+                editField(card,t(key),"","",true).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
+            }
+            val importResult = text("",14f,ink,true)
+            card.addView(btn(t("borderCalculate"),false) {
+                val values = importFields.map { it.text.toString().trim().replace(',','.').toDoubleOrNull() ?: Double.NaN }
+                val estimate = LimbaBorderless.estimate(car.optDouble("price"),values[0],values[1],values[2],values[3])
+                val format = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }
+                importResult.text = if (estimate == null) t("borderInvalid") else t("borderTotal")+": "+format.format(estimate.total)
+            })
+            card.addView(importResult)
+            costRow.addView(card,lp(240,-2).apply { marginEnd = px(8) })
         }
         if (owner != null && pair.all { it.optString("status") == "active" && !it.optString("id").startsWith("demo-") }) {
             panel.addView(text(t("compareLocal"),12f,muted))
@@ -2372,7 +2388,18 @@ class MainActivity : Activity() {
         if (backend.ready) backend.readLimbaValueAvailability { available ->
             if (dialog.isShowing && cloudUser?.uid == owner && available) valueTargets.forEach { (car,target) ->
                 target.addView(text(t("valueDisclaimer"),12f,muted))
-                target.addView(btn(t("valueCheck"),false) { if (dialog.isShowing && cloudUser?.uid == owner) showLimbaValue(car) })
+                val result = col()
+                lateinit var button: TextView
+                button = btn(t("valueCheck"),false) {
+                    if (dialog.isShowing && cloudUser?.uid == owner) {
+                        if (cloudUser?.isEmailVerified != true) { toast(t("valueSignIn")) }
+                        else {
+                            button.isEnabled = false
+                            loadComparisonValue(car,result,{ dialog.isShowing && cloudUser?.uid == owner }) { button.isEnabled = true }
+                        }
+                    }
+                }
+                target.addView(button); target.addView(result)
             }
         }
     }
@@ -2388,7 +2415,7 @@ class MainActivity : Activity() {
             .put("title","Nissan GT-R R35 Black Edition").put("make","Nissan").put("model","GT-R")
             .put("price",68900).put("year",2013).put("mileage",49500).put("power",550)
             .put("fuel","petrol").put("transmission","automatic"))
-        compareVehicleIds.retainAll(cars.map{it.optString("id")}.toSet())
+        // Selection also includes active market vehicles outside the favorites list.
         val missing=if(cloudUser!=null)cloudStars.filter{id->cars.none{it.optString("id")==id}} else emptyList()
         if(cars.isEmpty()&&missing.isEmpty())emptyState(content,t("noGarage"))
         for(id in missing){
@@ -2408,6 +2435,7 @@ class MainActivity : Activity() {
                 isChecked=id in compareVehicleIds
                 minHeight=px(45)
                 setOnCheckedChangeListener {button,checked->
+                    quickCompareGeneration++
                     if(checked){
                         if(compareVehicleIds.size>=4){button.isChecked=false;toast(t("compareLimit"))}
                         else compareVehicleIds.add(id)
@@ -2416,8 +2444,8 @@ class MainActivity : Activity() {
             }
             content.addView(check);content.addView(space(12))
         }
-        if(cars.isNotEmpty()){
-            content.addView(btn(t("compare")+" ("+compareVehicleIds.size+"/4)",true){if(backend.ready)openFreshComparison(compareVehicleIds.toList())else showGarageComparison(cars)})
+        if(cars.isNotEmpty() || compareVehicleIds.isNotEmpty()){
+            content.addView(btn(t("compare"),true){if(backend.ready)openFreshComparison(compareVehicleIds.toList())else showGarageComparison(cars)})
             content.addView(space(7))
             content.addView(btn(t("clearCompare"),false){compareVehicleIds.clear();renderFavorites()})
         }
@@ -2596,8 +2624,15 @@ class MainActivity : Activity() {
         content.addView(label(t("valueDisclaimer")))
         val result=col();content.addView(result);result.addView(label(t("loading")))
         val dialog=dialogBuilder().setTitle("Limba Value").setView(ScrollView(this).apply{addView(content)}).setPositiveButton(t("cancel"),null).show()
+        loadComparisonValue(car,result,{dialog.isShowing&&cloudUser?.uid==owner}) {}
+    }
+
+    private fun loadComparisonValue(car: JSONObject, result: LinearLayout, current: () -> Boolean, completed: () -> Unit) {
+        result.removeAllViews()
+        result.addView(label(t("loading")))
         backend.getLimbaValue(car.optString("id")){row->
-            if(!dialog.isShowing||cloudUser?.uid!=owner)return@getLimbaValue
+            if(!current())return@getLimbaValue
+            completed()
             result.removeAllViews()
             fun line(value:String){result.addView(label(value))}
             if(row==null||row.optString("source")!="limba-asking-prices"||row.optLong("asOf")<=0||row.optInt("count",-1) !in 0..80){line(t("featureUnavailable"));return@getLimbaValue}
@@ -4110,7 +4145,7 @@ class MainActivity : Activity() {
         privacyExportUid = uid
         val current = { !isDestroyed && !isFinishing && privacyExportGeneration == generation && cloudUser?.uid == uid && backend.auth?.currentUser?.uid == uid }
         toast(permissionText("Datenexport wird erstellt …", "Preparing data export …"))
-        LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }) result@{ result ->
+        LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }, savedComparisonIds()) result@{ result ->
             if (!current()) return@result
             privacyExportBusy = false
             val bytes = result.getOrNull()
@@ -4142,6 +4177,7 @@ class MainActivity : Activity() {
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
                 if (isFinishing || isDestroyed || cloudUser?.uid != uid) return@privacyDeletionStatus
+                if (submit && status in setOf("pending","in_review","approved","processing","completed")) prefs.edit().remove("comparison:$uid").apply()
                 val label = when (status) {
                     "pending" -> permissionText("Eingegangen", "Submitted")
                     "in_review" -> permissionText("In Bearbeitung", "Under review")
@@ -5690,6 +5726,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        comparisonDialog?.dismiss(); comparisonDialog = null
         adminGeneration++
         adminDialog?.dismiss()
         adminDialog = null
