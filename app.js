@@ -1287,6 +1287,7 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
 }
 async function publishCar(e){e.preventDefault();const form=e.currentTarget;const fd=new FormData(form),wizard=listingWizard,user=state.user,fb=state.fb;const editing=Boolean(form.dataset.editId);const existing=editing?state.listings.find(x=>x.id===form.dataset.editId):null;
  if(!user||!form.isConnected||form.dataset.publishing==='true')return;
+ const currentEditor=()=>form.isConnected&&state.user?.uid===user.uid&&Boolean(state.user?.isPreview)===Boolean(user.isPreview);
  const files=Array.from(form.elements.images.files||[]);const allowed=['image/jpeg','image/png','image/webp'];if((!state.user?.isPreview&&!editing&&!files.length)||files.length>(state.user?.isPreview?1:6)||files.some(x=>!allowed.includes(x.type)||x.size>(state.user?.isPreview?800000:5*1024*1024))){return $('sellNote').textContent=T('fileError')}
  const attachmentCount=existing?.images?.length||(existing?.image?1:0);
  const photoDetails=listingPhotoDetailsFromForm(fd,editing?attachmentCount:files.length);
@@ -1299,7 +1300,7 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
  const uploadedRefs=[];let expected,listingDocument,listingData,commitAttempted=false,publishError;try{
  const requestedCustoms=String(fd.get('customsStatus')||'unknown');
  const customsStatus=['cleared','importRequired'].includes(requestedCustoms)?requestedCustoms:'unknown';
- if(state.user.isPreview){const photo=files[0]?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(files[0])}):(existing?.image||'assets/limba/icons/car.png');const item={id:existing?.id||'preview-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),category:'vehicles',uid:state.user.uid,isPreview:true,isDemo:true,status:'active',createdAt:Date.now(),title:fullTitle,description:String(fd.get('description')).trim(),price:priceValue,country:String(fd.get('country')),city:String(fd.get('city')).trim(),customsStatus,customsCountry:String(fd.get('country')),condition:String(fd.get('condition')),contactEmail:'',image:photo,images:[photo],make,model,modelExtension,year,mileage,power,...engineFields,fuel:String(fd.get('fuel')),transmission:String(fd.get('transmission')),body:String(fd.get('body')),sellerType:String(fd.get('sellerType')),accidentStatus:String(fd.get('accidentStatus')),conditionNote:String(fd.get('conditionNote')||'').trim(),...passportFields,...extras};state.listings=state.listings.filter(x=>x.id!==item.id);state.listings.unshift(item);
+ if(user.isPreview){const photo=files[0]?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(files[0])}):(existing?.image||'assets/limba/icons/car.png');if(!currentEditor())return;const item={id:existing?.id||'preview-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),category:'vehicles',uid:state.user.uid,isPreview:true,isDemo:true,status:'active',createdAt:Date.now(),title:fullTitle,description:String(fd.get('description')).trim(),price:priceValue,country:String(fd.get('country')),city:String(fd.get('city')).trim(),customsStatus,customsCountry:String(fd.get('country')),condition:String(fd.get('condition')),contactEmail:'',image:photo,images:[photo],make,model,modelExtension,year,mileage,power,...engineFields,fuel:String(fd.get('fuel')),transmission:String(fd.get('transmission')),body:String(fd.get('body')),sellerType:String(fd.get('sellerType')),accidentStatus:String(fd.get('accidentStatus')),conditionNote:String(fd.get('conditionNote')||'').trim(),...passportFields,...extras};state.listings=state.listings.filter(x=>x.id!==item.id);state.listings.unshift(item);
  persist('previewCars',state.listings.filter(x=>x.isPreview));wizard?.completePreview();closeModal({replaceHistory:true});toast(F('previewSaved'));showView('mine');return}
  const {db,storage,modules:m}=fb;
  const fields={title:fullTitle,description:String(fd.get('description')).trim(),price:priceValue,country:String(fd.get('country')),city:String(fd.get('city')).trim(),customsStatus,customsCountry:String(fd.get('country')),condition:String(fd.get('condition')),contactEmail:'',make,model,modelExtension,year,mileage,power,...engineFields,fuel:String(fd.get('fuel')),transmission:String(fd.get('transmission')),body:String(fd.get('body')),sellerType:String(fd.get('sellerType')),accidentStatus:String(fd.get('accidentStatus')),conditionNote:String(fd.get('conditionNote')||'').trim(),...passportFields,...extras};
@@ -1315,10 +1316,11 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
  }
  if(engineCapacity===null){if(existing?.engineCapacity!==undefined&&existing?.engineCapacity!==null)fields.engineCapacity=m.deleteField();else delete fields.engineCapacity}
  if(existing){
-  if(existing.uid!==state.user.uid)throw Error('Not listing owner');
+  if(!currentEditor()||existing.uid!==user.uid)throw Error('Not listing owner');
   if(existing.photoDetails&&!extras.photoDetails)fields.photoDetails=m.deleteField();
   if(existing.batteryReport&&!extras.batteryReport)fields.batteryReport=m.deleteField();
   await m.updateDoc(m.doc(db,'listings',existing.id),fields);
+  if(!currentEditor())return;
   Object.assign(existing,{...fields,modelExtension,...passportFields,...engineFields,...extras});
   if(!extras.photoDetails)delete existing.photoDetails;
   if(!extras.batteryReport)delete existing.batteryReport;renderAll();closeModal({replaceHistory:true});toast(W('editAd'));showView('mine');return;
@@ -1327,23 +1329,23 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
  expected=await wizard.preparePublish();
  const secure=await useSecureMarketplace();
  if(!secure)throw new Error('Secure listing upload unavailable');
- if(state.user?.uid!==uid)throw new Error('Account changed');
+ if(!currentEditor())throw new Error('Account or editor changed');
  let images;
  if(secure){
   const {listingId}=await callSecureMarketplace('reserveListingUpload',{count:files.length});
   listingDocument=m.doc(db,'listings',listingId);
   for(const [slot,file] of files.entries()){
-   if(state.user?.uid!==uid)throw new Error('Account changed');
+   if(!currentEditor())throw new Error('Account or editor changed');
    uploadStatus(slot);
    const clean=await sanitizedListingPhoto(file);
-   if(state.user?.uid!==uid)throw new Error('Account changed');
+   if(!currentEditor())throw new Error('Account or editor changed');
    const base64=await new Promise((resolve,reject)=>{
     const reader=new FileReader();
     reader.onload=()=>resolve(String(reader.result).split(',')[1]);
     reader.onerror=reject;
     reader.readAsDataURL(clean);
    });
-   if(state.user?.uid!==uid||!form.isConnected)throw new Error('Account or editor changed');
+   if(!currentEditor())throw new Error('Account or editor changed');
    ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,mimeType:clean.type,base64}));
    uploadStatus(slot+1);
   }
@@ -1360,10 +1362,11 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
    images.push(await m.getDownloadURL(ref));
   }
  }
- if(state.user?.uid!==uid||!form.isConnected)throw new Error('Account or editor changed');
+ if(!currentEditor())throw new Error('Account or editor changed');
  listingData={category:'vehicles',uid,status:'active',createdAt:m.serverTimestamp(),...fields,image:images[0],images};
  commitAttempted=true;
  await m.runTransaction(db,async transaction=>{
+  if(!currentEditor())throw new Error('Account or editor changed');
   await wizard.markPublished(transaction,expected,listingDocument.id);
   transaction.set(listingDocument,listingData);
   if(secure)transaction.update(m.doc(db,'listingUploads',listingDocument.id),{used:true});
