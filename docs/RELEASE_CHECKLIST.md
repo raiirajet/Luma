@@ -349,3 +349,5 @@ Android 49603109935 und Firebase 49603110007 erfolgreich. Web 49603109969: besch
 - [ ] P0: Backup/Restore mit Testdaten, Recovery-/Rollback-Plan, getrennte Rollen und Monitoring/Alarmierung prüfen.
 - [ ] P0: Keine kritischen Sicherheitsbefunde, Rechtsprüfung und dokumentierte manuelle Release-Freigabe.
 - [ ] APK erst nach ausdrücklichem separatem Auftrag; produktiver Deploy separat freigeben. Keine Freigabe durch blosses Ankreuzen.
+
+- Firebase-Zwischenlauf 49605668140: Legacy-Sechs-Foto-Update weiterhin über Ausdrucksbudget. Metadaten-Update verlangt unveränderte Bildliste und Titelbild, vollständige Metadaten-/Foto-Detail-/Batterievalidierung und gültige Bildform; URL-Regex bleibt bei Ersterstellung, Fotoänderungen nur über bisher abgesicherten Serverpfad. Keine neue Bild-URL durch Client-Update zulässig. Bestehende unveränderte Legacy-URLs werden nicht erneut regex-geprüft. Sicherheitsregression für sechs Fotos und ungültige Änderungen erweitert. Abschluss-CI ausstehend.

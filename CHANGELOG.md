@@ -242,3 +242,5 @@ Bestehende Suchprofile und neue Inserat-Alarme erweitert um explizite Preisreduk
 ## 1.9.1 (Build 16) – Ausgangsstand
 
 Aus dem Benutzerarchiv `44507087f1ad025523a3faf5afbaf4dc4dd5bf29`, datiert 2026-11-21. Bestehende Funktionen und Design-Assets übernommen; ältere Release-Historie bleibt in der ursprünglichen Dokumentation erhalten.
+
+- Firebase-Zwischenlauf 49605668140: Legacy-Sechs-Foto-Update weiterhin über Ausdrucksbudget. Metadaten-Update verlangt unveränderte Bildliste und Titelbild, vollständige Metadaten-/Foto-Detail-/Batterievalidierung und gültige Bildform; URL-Regex bleibt bei Ersterstellung, Fotoänderungen nur über bisher abgesicherten Serverpfad. Keine neue Bild-URL durch Client-Update zulässig. Bestehende unveränderte Legacy-URLs werden nicht erneut regex-geprüft. Sicherheitsregression für sechs Fotos und ungültige Änderungen erweitert. Abschluss-CI ausstehend.

@@ -242,6 +242,11 @@ try {
     engineName: 'Electric', engineCapacity: 0
   }));
   await assertSucceeds(updateDoc(fullListing, { price: 29000 }));
+  await assertSucceeds(updateDoc(fullListing, { warrantyStatus: 'yes' }));
+  await assertFails(updateDoc(fullListing, { warrantyStatus: 'invalid' }));
+  await assertFails(updateDoc(fullListing, { images: ['https://evil.example/photo.jpg'], image: 'https://evil.example/photo.jpg' }));
+  await assertFails(updateDoc(fullListing, { photoDetails: { '0': {kind:'other',note:'x'.repeat(161)} } }));
+  await assertFails(updateDoc(fullListing, { batteryReport: {...batteryReport,health:101} }));
   console.log('PASS legacy six-photo listing and edit');
 
   await assertSucceeds(getDocs(query(collection(dbGuest, 'listings'), where('status', '==', 'active'))));

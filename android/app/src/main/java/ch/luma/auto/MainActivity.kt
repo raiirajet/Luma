@@ -3404,9 +3404,10 @@ class MainActivity : Activity() {
                 if(selected in listOf("draft","facts","equipment")&&listingId==null){toast(t("aiChooseListing"))}
                 else {
                     submit.isEnabled=false;result.removeAllViews();result.addView(label(t("loading")))
+                    mode.isEnabled=false;language.isEnabled=false;consent.isEnabled=false
                     backend.runLimbaAi(selected,if(selected=="search")prompt.text.toString() else "",listingId,selected=="search"&&consent.isChecked&&backend.aiModelEnabled){data->
                         if(!current())return@runLimbaAi
-                        submit.isEnabled=true;result.removeAllViews()
+                        submit.isEnabled=true;mode.isEnabled=true;language.isEnabled=true;consent.isEnabled=true;result.removeAllViews()
                         fun line(value:String){result.addView(text(value,14f,ink).apply{setTextIsSelectable(true)})}
                         val checks=setOf("aiCheckService","aiCheckDrive","aiCheckEngine","aiCheckCosts")
                         val items=data?.optJSONArray("items")

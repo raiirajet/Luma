@@ -426,17 +426,18 @@ function openLimbaAi(listingId=null){
  const uid=state.user?.uid;if(!uid||!state.user.emailVerified||!aiEnabled||state.user.isPreview||!state.fb)return toast(L('featureUnavailable'));
  modal('<h2 id="modalTitle">Limba AI · '+h(L('aiTitle'))+'</h2><p>'+h(L('aiBounded'))+'</p><form id="limbaAiForm" class="form-stack"><label>'+h(L('aiTitle'))+'<select id="aiMode">'+Object.entries(aiModes).map(([k,v])=>'<option value="'+k+'" '+(k===(listingId?'facts':'search')?'selected':'')+'>'+h(L(v))+'</option>').join('')+'</select></label><label id="aiPromptRow">'+h(L('aiPrompt'))+'<textarea id="aiPrompt" maxlength="400" rows="3"></textarea></label><label>'+h(L('aiLanguage'))+'<select id="aiLanguage">'+LANGS.map(([code])=>'<option value="'+h(code)+'" '+(code===state.locale?'selected':'')+'>'+h(code)+'</option>').join('')+'</select></label>'+(aiModelEnabled?'<label><input type="checkbox" id="aiConsent"> '+h(L('aiConsent'))+'</label>':'')+'<button class="primary-btn" type="submit">'+h(L('aiReview'))+'</button></form><div id="aiOutput" aria-live="polite"></div>');
  const form=$('limbaAiForm'),out=$('aiOutput'),mode=$('aiMode'),prompt=$('aiPrompt'),language=$('aiLanguage'),consent=$('aiConsent');
+ let generation=0;
  const current=()=>form.isConnected&&state.user?.uid===uid&&aiEnabled;
- mode.onchange=()=>{$('aiPromptRow').hidden=mode.value!=='search';if(consent){consent.checked=false;consent.disabled=mode.value!=='search';}};
+ mode.onchange=()=>{generation++;out.replaceChildren();form.querySelector('button').disabled=false;$('aiPromptRow').hidden=mode.value!=='search';if(consent){consent.checked=false;consent.disabled=mode.value!=='search';}};
  mode.onchange();
  form.onsubmit=async e=>{
   e.preventDefault();if(!current())return;
-  const selected=mode.value,lang=language.value,paid=selected==='search'&&aiModelEnabled&&consent?.checked===true;
+  const requestGeneration=++generation,selected=mode.value,lang=language.value,paid=selected==='search'&&aiModelEnabled&&consent?.checked===true;
   if(['draft','facts','equipment'].includes(selected)&&!listingId){out.textContent=L('aiChooseListing');return;}
   const button=form.querySelector('button');button.disabled=true;out.textContent=L('loading');
   try{
    const data=await callSecureMarketplace(paid?'limbaAiModel':'limbaAiAssist',{mode:selected,prompt:selected==='search'?prompt.value:'',consent:paid,...(listingId&&selected!=='search'?{listingId}:{})});
-   if(!current())return;
+   if(!current()||requestGeneration!==generation)return;
    if(data?.mode!==selected||data.source!=='limba-listings'||!Array.isArray(data.items)||data.items.length>12||!Array.isArray(data.advice)||data.advice.some(k=>!aiAdvice.has(k)))throw Error('invalid');
    out.replaceChildren();
    const p=value=>{const el=document.createElement('p');el.textContent=value;out.append(el);};
@@ -449,16 +450,16 @@ function openLimbaAi(listingId=null){
     for(const key of known)if(filters[key])p((L(key)!==key?L(key):T(key))+' : '+filters[key]);
     if(Object.keys(data.filters).length){
      const apply=document.createElement('button');apply.className='outline-btn';apply.type='button';apply.textContent=txt('aiApply');
-     apply.onclick=()=>{if(!current())return;state.filters={...blankFilters,...filters};renderInputs();searchChanged();closeModal({replaceHistory:true});showView('home');};out.append(apply);
+     apply.onclick=()=>{if(!current()||requestGeneration!==generation)return;state.filters={...blankFilters,...filters};renderInputs();searchChanged();closeModal({replaceHistory:true});showView('home');};out.append(apply);
     }
     if(!data.items.length)p(txt('aiNoResults'));
-    for(const item of data.items){if(!/^[A-Za-z0-9_-]{1,128}$/.test(item.id))continue;const b=document.createElement('button');b.className='outline-btn';b.type='button';b.textContent=[item.facts?.make,item.facts?.model].filter(x=>typeof x==='string').join(' ')+' · '+(Number.isFinite(item.facts?.price)?price(item.facts.price):X('noInfo'));b.onclick=()=>{if(current())void openListing(item.id,{fresh:true,guard:current});};out.append(b);}
+    for(const item of data.items){if(!/^[A-Za-z0-9_-]{1,128}$/.test(item.id))continue;const b=document.createElement('button');b.className='outline-btn';b.type='button';b.textContent=[item.facts?.make,item.facts?.model].filter(x=>typeof x==='string').join(' ')+' · '+(Number.isFinite(item.facts?.price)?price(item.facts.price):X('noInfo'));b.onclick=()=>{if(current()&&requestGeneration===generation)void openListing(item.id,{fresh:true,guard:()=>current()&&requestGeneration===generation});};out.append(b);}
    }else{
     const facts=aiFactText(data.facts,lang);if(facts){const pre=document.createElement(selected==='draft'?'textarea':'div');pre.style.whiteSpace='pre-wrap';if(selected==='draft'){pre.value=facts;pre.readOnly=true;pre.rows=8;pre.setAttribute('aria-label',txt('aiDraft'));}else pre.textContent=facts;out.append(pre);}
     if(selected==='draft')p(txt('aiDraftReview'));
     for(const key of data.advice)p(txt(key));
    }
-  }catch{if(current())out.textContent=L('featureUnavailable');}finally{if(current())button.disabled=false;}
+  }catch{if(current()&&requestGeneration===generation)out.textContent=L('featureUnavailable');}finally{if(current()&&requestGeneration===generation)button.disabled=false;}
  };
 }
 function renderProfile(){
