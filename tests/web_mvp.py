@@ -127,7 +127,7 @@ try:
    assert 'MTM tuning, Stage 2, Gewindefahrwerk' in page.locator('.limba-passport').inner_text()
    page.locator('#detailLike').click()
    page.locator('#detailBack').click()
-   route=('.mobile-nav ' if width<500 else '.main-nav ')+'[data-view="performance"]'
+   route='#headerPerformance' if width<500 else '.main-nav [data-view="performance"]'
    page.locator(route).click()
    assert page.locator('#performanceGrid .car-card').count()==1
    assert page.locator('#performanceGrid .tuning-badge').count()==2
