@@ -1,0 +1,29 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {parseSearch,selectedFilters,publicFacts,modelProposal,reserve}=require('./limba-ai');
+test('explicit limits and unsupported drivetrain',()=>{
+ assert.deepEqual(parseSearch("sportlicher SUV mit Allrad, maximal 80'000 km, unter 35'000 Euro"),{body:'suv',mileageTo:'80000',priceTo:'35000'});
+ assert.deepEqual(parseSearch('BMW or Audi'),{});
+ assert.deepEqual(parseSearch('phone 123456789'),{});
+ assert.deepEqual(parseSearch('under 35000 EUR diesel automatic'),{fuel:'diesel',transmission:'automatic',priceTo:'35000'});
+ assert.deepEqual(parseSearch('kein Diesel'),{});
+});
+test('external output cannot invent a filter or data',()=>{
+ assert.throws(()=>selectedFilters({body:'suv'},{keys:['uid']}));
+ assert.throws(()=>selectedFilters({body:'suv'},{keys:['body','body']}));
+ assert.deepEqual(selectedFilters({body:'suv',priceTo:'30000'},{keys:['body']}),{body:'suv'});
+ assert.deepEqual(publicFacts({make:'BMW',price:30000,uid:'secret',contactEmail:'private@example.test',description:'private',batteryCapacityKwh:-1}),{make:'BMW',price:30000});
+});
+test('provider receives only recognized criteria and no raw text',async()=>{
+ const fake=async(url,opts)=>{assert.equal(url,'https://api.openai.com/v1/responses');const body=JSON.parse(opts.body);assert.equal(body.store,false);assert.equal(body.max_output_tokens,200);assert.deepEqual(JSON.parse(body.input),{recognizedFilters:{body:'suv'}});return {ok:true,text:async()=>JSON.stringify({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{"keys":["body"]}'}]}]})};};
+ assert.deepEqual(await modelProposal({body:'suv'},'fake',fake),{body:'suv'});
+});
+test('quota blocks disabled flags, restricted accounts and global paid budget',async()=>{
+ const snapshot=row=>({get:key=>row[key]});
+ const db=(flag,account={},quota={},total={})=>({doc:path=>path,runTransaction:fn=>fn({getAll:async()=>[flag,account,{},quota,total].map(snapshot),set:()=>{}})});
+ await assert.rejects(reserve(db({}), 'u',false,()=>0));
+ await assert.rejects(reserve(db({limbaAiEnabled:true},{active:true}), 'u',false,()=>0));
+ await assert.rejects(reserve(db({limbaAiEnabled:true,limbaAiModelEnabled:true},{},{},{day:0,paid:100}), 'u',true,()=>0));
+ await assert.rejects(reserve(db({limbaAiEnabled:true},{},{hour:0,count:6}), 'u',false,()=>0));
+ await reserve(db({limbaAiEnabled:true}), 'u',false,()=>0);
+});

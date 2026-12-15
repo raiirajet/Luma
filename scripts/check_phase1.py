@@ -21,7 +21,7 @@ for workflow in ['android-apk.yml', 'pages.yml', 'firebase-production.yml', 'rel
 deploy = (root / '.github/workflows/firebase-production.yml').read_text()
 functions = (root / 'functions/index.js').read_text()
 # Compare the manual allowlist with all unconditional exports (paid search is a separate workflow input).
-expected = set(re.findall(r'exports\.(\w+)\s*=', functions)) - {'searchListings','syncListingSearch','reconcileListingSearch'}
+expected = set(re.findall(r'exports\.(\w+)\s*=', functions)) - {'searchListings','syncListingSearch','reconcileListingSearch','limbaAiModel'}
 privacy_names = re.search(r'for \(const name of \[(.*?)\]\)', functions, re.S).group(1)
 expected.update(re.findall(r"'([A-Za-z]+)'", privacy_names))
 allowed = set(re.search(r'function_names=\((.*?)\)', deploy, re.S).group(1).split())

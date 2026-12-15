@@ -21,6 +21,7 @@ const {
 const { firestoreListingSearchHandler } = require('./firestore-listing-search');
 const { processPriceAlertsHandler, setVehiclePriceAlertHandler } = require('./price-alerts');
 const { limbaValueHandler } = require('./limba-value');
+const { limbaAiHandler, modelProposal } = require('./limba-ai');
 const { dealerMediaHandler } = require('./dealer-media');
 const { photoReplacementHandlers } = require('./listing-photo-replacement');
 const { reorderListingPhotosHandler } = require('./listing-photo-order');
@@ -65,6 +66,12 @@ exports.processPriceAlerts = onSchedule({
 
 const securityRegion = 'europe-west6';
 const protectedOptions = { ...callableOptions, region: securityRegion };
+const aiOptions={...protectedOptions,maxInstances:2,concurrency:2,timeoutSeconds:35};
+exports.limbaAiAssist=onCall(aiOptions,guarded(limbaAiHandler(db)));
+if(process.env.LIMBA_AI_PROVIDER_ENABLED==='true'){
+ const aiKey=defineSecret('LIMBA_OPENAI_API_KEY');
+ exports.limbaAiModel=onCall({...aiOptions,secrets:[aiKey]},guarded(limbaAiHandler(db,{provider:filters=>modelProposal(filters,aiKey.value())})));
+}
 const market = marketHandlers(db, getStorage().bucket());
 // New operations remain inactive until a deliberate Firebase deployment.
 for (const name of ['exportPersonalData', 'requestAccountDeletion', 'getDeletionStatus', 'getPrivacyRoles',

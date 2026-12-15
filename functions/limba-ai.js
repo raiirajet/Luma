@@ -1,0 +1,126 @@
+// Bounded vehicle assistant. No raw prompt, listing text or identifiers leave Firebase.
+const { HttpsError } = require('firebase-functions/v2/https');
+const { verifiedUid, inputObject, inputId, inputText } = require('./model');
+const { normalizeSearchCriteria, matchesSearch } = require('./search');
+const { publicSearchListing } = require('./listing-search');
+const advice = Object.freeze({search:[],facts:['aiCheckService','aiCheckEngine'],equipment:['aiCheckEngine'],draft:[],inspection:['aiCheckService','aiCheckDrive','aiCheckEngine'],decision:['aiCheckService','aiCheckDrive','aiCheckEngine','aiCheckCosts']});
+const alias = {
+ body:{suv:'suv',sedan:'sedan',limousine:'sedan',kombi:'wagon',wagon:'wagon',karavan:'wagon',break:'wagon',coupe:'coupe',hatchback:'hatchback'},
+ fuel:{diesel:'diesel',dizel:'diesel',дизел:'diesel',motorina:'diesel',petrol:'petrol',benzin:'petrol',benzine:'petrol',benzina:'petrol',бензин:'petrol',electric:'electric',elektro:'electric',elektrisch:'electric',elektrik:'electric',електрически:'electric',ηλεκτρικό:'electric',hibrid:'hybrid',hybrid:'hybrid',hibrit:'hybrid',хибрид:'hybrid'},
+ transmission:{automatic:'automatic',automatik:'automatic',automatikgetriebe:'automatic',otomatik:'automatic',automat:'automatic',автоматик:'automatic',автоматски:'automatic',αυτόματο:'automatic',manual:'manual',manuell:'manual',manuel:'manual',ručni:'manual',ручни:'manual',ръчна:'manual'}
+};
+const makes={vw:'Volkswagen',volkswagen:'Volkswagen',audi:'Audi',bmw:'BMW',mercedes:'Mercedes-Benz',toyota:'Toyota',skoda:'Škoda','škoda':'Škoda',seat:'SEAT',ford:'Ford',opel:'Opel',renault:'Renault',peugeot:'Peugeot',fiat:'Fiat',hyundai:'Hyundai',kia:'Kia',nissan:'Nissan',tesla:'Tesla',byd:'BYD',volvo:'Volvo',honda:'Honda',mazda:'Mazda',dacia:'Dacia',porsche:'Porsche'};
+const rangeBounds={priceTo:999999999,mileageTo:1500000,priceFrom:999999999,mileageFrom:1500000};
+function parseSearch(text){
+ const lower=text.normalize('NFKC').toLowerCase();
+ const words=lower.match(/[\p{L}\p{N}]+/gu)||[];
+ const filters={};
+ for(const [field,values] of Object.entries(alias)){
+  const matched=[...new Set(words.filter(w=>Object.hasOwn(values,w)).map(w=>values[w]))];
+  if(matched.length===1)filters[field]=matched[0];
+ }
+ const brands=[...new Set(words.filter(w=>Object.hasOwn(makes,w)).map(w=>makes[w]))];
+ if(brands.length===1)filters.make=brands[0];
+ const rx=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,3}(?:[ '\u2019.,]\d{3})+|\d{1,9})\s*(€|eur(?:o)?s?|km|kilometer|kilometra)(?=$|[^\p{L}\p{N}])/giu;
+ const candidates={};
+ for(const match of lower.matchAll(rx)){
+  const number=Number(match[2].replace(/[ '\u2019.,]/g,''));
+  const min=/^(min|mindestens|ab$|at least|from|en az|от$|de la)/u.test(match[1]);
+  const key=(match[3].startsWith('km')||match[3].startsWith('kilo')?'mileage':'price')+(min?'From':'To');
+  if(Number.isSafeInteger(number)&&number>=0&&number<=rangeBounds[key]){
+   if(!candidates[key])candidates[key]=new Set();candidates[key].add(String(number));
+  }
+ }
+ for(const [key,values] of Object.entries(candidates))if(values.size===1)filters[key]=[...values][0];
+ for(const prefix of ['price','mileage'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){delete filters[prefix+'From'];delete filters[prefix+'To'];}
+ // Negation/alternative logic is not understood: decline rather than invert a constraint.
+ if(/\b(?:nicht|kein(?:e|en)?|ohne|not|without|except|no|or|oder|sans|bez|ili|ne|degil)\b/iu.test(lower))return {};
+ return filters;
+}
+function selectedFilters(candidates,result){
+ if(!result||!Array.isArray(result.keys)||Object.keys(result).length!==1||result.keys.length>Object.keys(candidates).length||new Set(result.keys).size!==result.keys.length||result.keys.some(k=>typeof k!=='string'||!Object.hasOwn(candidates,k)))throw Error('invalid model output');
+ return Object.fromEntries(result.keys.map(k=>[k,candidates[k]]));
+}
+function publicFacts(row){
+ const out={};
+ for(const k of ['make','model','engineName','equipmentText'])if(typeof row[k]==='string'&&row[k].trim()&&row[k].length<=500)out[k]=row[k];
+ const enums={fuel:['petrol','diesel','hybrid','electric'],transmission:['manual','automatic'],body:['suv','sedan','wagon','hatchback','coupe'],condition:['new','used'],accidentStatus:['yes','no','unknown'],warrantyStatus:['yes','no','unknown']};
+ for(const [k,values] of Object.entries(enums))if(values.includes(row[k]))out[k]=row[k];
+ const ranges={price:[1,999999999],year:[1950,2100],mileage:[0,1500000],power:[1,2000],engineCapacity:[1,12000],consumptionL100km:[.1,100],electricConsumptionKwh100km:[.1,200],batteryCapacityKwh:[.1,500],electricRangeKm:[1,2000]};
+ for(const [k,[min,max]] of Object.entries(ranges))if(typeof row[k]==='number'&&Number.isFinite(row[k])&&row[k]>=min&&row[k]<=max)out[k]=row[k];
+ return out;
+}
+async function checkedListing(db,id,uid,allowOwn=false){
+ const doc=await db.doc('listings/'+id).get(),row=doc.data();
+ if(!row||row.category!=='vehicles'||row.isDemo||row.isPreview||id.startsWith('demo-')||typeof row.uid!=='string'||!row.uid||row.uid.includes('/')||row.uid.length>128||!(publicSearchListing(id,row)||(allowOwn&&row.uid===uid&&row.status==='paused')))return null;
+ const refs=[doc.ref,db.doc('listingModeration/'+id),db.doc('accountRestrictions/'+row.uid)];
+ if(row.sellerType==='dealer')refs.push(db.doc('dealerApplications/'+row.uid));
+ const [latest,hold,restriction,dealer]=await db.getAll(...refs);
+ if(hold.exists||restriction.get('active')===true||(dealer&&dealer.get('status')!=='approved')||!latest.updateTime?.isEqual(doc.updateTime))return null;
+ return {id,row};
+}
+async function reserve(db,uid,paid,clock){
+ const now=clock(),day=Math.floor(now/86400000),hour=Math.floor(now/3600000);
+ const release=db.doc('marketplaceRelease/v1_9'),account=db.doc('accountRestrictions/'+uid),deletion=db.doc('privacyDeletionRequests/'+uid);
+ const quota=db.doc('users/'+uid+'/data/aiQuota'),global=db.doc('internalAiBudget/current');
+ await db.runTransaction(async tx=>{
+  const [flag,restriction,deleteReq,old,total]=await tx.getAll(release,account,deletion,quota,global);
+  if(flag.get('limbaAiEnabled')!==true||(paid&&flag.get('limbaAiModelEnabled')!==true))throw new HttpsError('failed-precondition','Assistant unavailable.');
+  if(restriction.get('active')===true||['approved','processing','completed'].includes(deleteReq.get('status')))throw new HttpsError('permission-denied','Account restricted.');
+  const count=old.get('hour')===hour?(old.get('count')||0):0,dayCount=old.get('day')===day?(old.get('dayCount')||0):0;
+  const globalCount=total.get('day')===day?(total.get('count')||0):0,paidCount=total.get('day')===day?(total.get('paid')||0):0;
+  if(count>=6||dayCount>=20||globalCount>=500||paid&&paidCount>=100)throw new HttpsError('resource-exhausted','Assistant limit reached.');
+  tx.set(quota,{hour,count:count+1,day,dayCount:dayCount+1});
+  tx.set(global,{day,count:globalCount+1,paid:paidCount+(paid?1:0)});
+ });
+}
+async function modelProposal(candidates,key,fetcher=fetch){
+ const allowed=Object.keys(candidates);
+ if(!allowed.length)return {};
+ const body={model:'gpt-4.1-mini',store:false,max_output_tokens:200,
+  instructions:'Select only clear recognized search criteria from the provided candidate keys. Never create values or extra keys. Return JSON matching the schema. Keep all explicit criteria unless inconsistent.',
+  input:JSON.stringify({recognizedFilters:candidates}),
+  text:{format:{type:'json_schema',name:'limba_filter_selection',strict:true,schema:{type:'object',properties:{keys:{type:'array',items:{type:'string',enum:allowed}}},required:['keys'],additionalProperties:false}}}};
+ const response=await fetcher('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000),redirect:'error'});
+ if(!response.ok)throw Error('provider unavailable');
+ const raw=await response.text();if(raw.length>40000)throw Error('oversized model response');
+ const result=JSON.parse(raw);if(result.status!=='completed')throw Error('incomplete model result');
+ const parts=(result.output||[]).filter(x=>x.type==='message').flatMap(x=>x.content||[]).filter(x=>x.type==='output_text');
+ if(parts.length!==1||typeof parts[0].text!=='string'||parts[0].text.length>2000)throw Error('invalid model output');
+ return selectedFilters(candidates,JSON.parse(parts[0].text));
+}
+function limbaAiHandler(db,{provider=null,clock=Date.now}={}){
+ return async request=>{
+  const uid=verifiedUid(request),data=inputObject(request.data);
+  if(Object.keys(data).some(k=>!['mode','prompt','listingId','consent'].includes(k))||!Object.hasOwn(advice,data.mode)||typeof data.consent!=='boolean'||(provider&&data.consent!==true)||(!provider&&data.consent))throw new HttpsError('invalid-argument','Invalid assistant request.');
+  if(typeof data.prompt!=='string'||data.prompt.length>400)throw new HttpsError('invalid-argument','Invalid assistant prompt.');
+  const prompt=data.prompt.trim()?inputText(data.prompt,400,'search request'):'';
+  if(data.mode==='search'&&!prompt)throw new HttpsError('invalid-argument','Enter search criteria.');
+  if(data.mode!=='search'&&data.listingId!=null)inputId(data.listingId,'listing');
+  if(data.mode==='search'&&data.listingId!=null)throw new HttpsError('invalid-argument','Unexpected listing.');
+  if(provider&&data.mode!=='search')throw new HttpsError('invalid-argument','External mode only for search.');
+  await reserve(db,uid,Boolean(provider),clock);
+  const result={mode:data.mode,source:'limba-listings',partial:true,modelUsed:false,filters:{},items:[],facts:{},advice:advice[data.mode]};
+  if(data.mode==='search'){
+   let filters=parseSearch(prompt);
+   if(provider&&Object.keys(filters).length){try{filters=await provider(filters);result.modelUsed=true;}catch{throw new HttpsError('unavailable','External assistant unavailable.');}}
+   result.filters=filters;
+   if(Object.keys(filters).length){
+    const criteria=normalizeSearchCriteria({filters,countries:[]});
+    const sample=await db.collection('listings').where('status','==','active').where('category','==','vehicles').orderBy('createdAt','desc').limit(48).get();
+    for(const doc of sample.docs.filter(doc=>publicSearchListing(doc.id,doc.data())&&matchesSearch(doc.data(),criteria,true)).slice(0,12)){
+     const live=await checkedListing(db,doc.id,uid);
+     if(live&&matchesSearch(live.row,criteria,true))result.items.push({id:live.id,facts:publicFacts(live.row)});
+    }
+   }
+  }else if(data.listingId){
+   const live=await checkedListing(db,data.listingId,uid,data.mode==='draft');
+   if(!live)throw new HttpsError('not-found','Listing unavailable.');
+   result.facts=publicFacts(live.row);
+  }
+  const [flag,restriction]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid));
+  if(flag.get('limbaAiEnabled')!==true||(provider&&flag.get('limbaAiModelEnabled')!==true)||restriction.get('active')===true)throw new HttpsError('permission-denied','Assistant unavailable.');
+  return result;
+ };
+}
+module.exports={limbaAiHandler,parseSearch,selectedFilters,publicFacts,modelProposal,reserve};
