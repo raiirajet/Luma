@@ -1,5 +1,9 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Experience (Arbeitsblock 1.10)
+
+Animationen und Barrierefreiheit: bewegungsarme Seiten-/Dialogübergänge, Systemreduktion, native Haptik, Skeleton-/Ladestatus, Fokus-/Tastaturbedienung, verknüpfte Labels, skalierbare Eingabefelder und bestätigte Uploadfortschrittsbalken. Native Vorschau aller Fotos; bestehende sichere Veröffentlichung erhalten. Erste Android-QA 49548974830 und Web-QA 49549104212 bestanden; abschliessende Läufe 49549461417 / 49549482029 noch ausstehend. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md). Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.9)
 
 Fotoverwaltung 2.0: lokale Fotoauswahl, Ersetzen/Entfernen, Reihenfolge und Titelbild, Beschreibungserhalt, 90°-Drehung, mittiger 4:3-Zuschnitt, Auflösungshinweise, Web-Datei-Drop und bestätigter Uploadfortschritt. Neu kodierte JPEGs ohne kopierte EXIF/GPS-Daten; bestehende Pipeline und Sicherheitsregeln erhalten. Aktuelle Android-QA 49547440780 und abschliessende Web-QA 49547460838 erfolgreich abgeschlossen; reale Geräte-/Live-Abnahme offen. [Bericht](docs/LIMBA_3_PHOTO_MANAGEMENT.md). Keine APK, kein Deploy, kein Merge.
