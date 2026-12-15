@@ -1,3 +1,4 @@
+import {listingBatteryFromForm} from './limba-market-ui.js';
 const fieldLimits = {
   make: 35, model: 65, modelExtension: 40, year: 4, mileage: 12,
   fuel: 16, transmission: 16, body: 16, power: 10, engineName: 80, engineCapacity: 10,
@@ -255,6 +256,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
         showStep(0, false);
       }
       restore(remote?.state === 'open' ? remote.fields : {});
+      if(differentDraft){reached=0;showStep(0,false);}
       setStatus(remote?.state === 'open' ? 'draftSynced' : remote?.state === 'published' ? 'draftPublishedElsewhere' : '');
     }
     persist();
@@ -348,7 +350,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
       persist();
       clearPhotos();
       restore({});
-      showStep(0);
+      reached=0;showStep(0);
     } catch (error) {
       if (error.code === 'listing-draft-conflict') reconcile(error.remote);
       else failed = true;
@@ -415,9 +417,19 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     }
     if (index === 3) {
       const description = form.elements.namedItem('description');
-      const short = description.value.trim() && description.value.trim().length < description.minLength;
+      const short = description.value.trim().length < description.minLength;
       description.setCustomValidity(short ? L('draftDescriptionTooShort') : '');
     }
+    if(index===1){
+      const make=form.elements.namedItem('make'),model=form.elements.namedItem('model'),extension=form.elements.namedItem('modelExtension');
+      make.setCustomValidity(make.value.trim().length<2?L('wizardRequired'):'');
+      model.setCustomValidity(!model.value.trim()||[make.value,model.value,extension.value].map(v=>v.trim()).filter(Boolean).join(' ').length>110?L('wizardRequired'):'');
+    }
+    if(index===2){
+      const health=form.elements.namedItem('batteryHealth');
+      health?.setCustomValidity(listingBatteryFromForm(new FormData(form))===false?L('batteryInvalid'):'');
+    }
+    if(index===7){const city=form.elements.namedItem('city');city.setCustomValidity(!city.value.trim()?L('wizardRequired'):'');}
     const limits=index===2?{year:[1950,new Date().getFullYear()+1],mileage:[0,1500000],power:[1,2000],engineCapacity:[0,12000]}:index===6?{price:[1,999999999]}:{};
     for(const [name,[min,max]] of Object.entries(limits)){const control=form.elements.namedItem(name);if(control)control.setCustomValidity((name==='engineCapacity'&&!control.value)||wizardInteger(control.value,min,max)?'':L('wizardRequired'));}
     const invalid = inputSteps[index].find(input => input.willValidate && !input.checkValidity());
@@ -428,7 +440,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   }
 
   function advance() {
-    if(step<9&&!isBusy()&&validateStep(step)){queueEdit();showStep(step+1);}
+    if(step<9&&!isBusy()&&validateStep(step)&&(step!==7||Array.from({length:8},(_,i)=>i).every(validateStep))){queueEdit();showStep(step+1);}
   }
 
   function onSubmit(event) {
@@ -440,6 +452,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
 
   function onEdit(event) {
     if(event.target.setCustomValidity)event.target.setCustomValidity('');
+    if(event.target.name?.startsWith('battery'))form.elements.namedItem('batteryHealth')?.setCustomValidity('');
     if (Object.hasOwn(fieldLimits, event.target.name)) queueEdit();
   }
 
