@@ -322,3 +322,33 @@ test('Smart technical criteria exclude missing specifications and preserve blank
   assert(!matchesSearch(fixture,criteria,true));
   assert.throws(()=>normalizeListingQuery({filters:{rangeFrom:'9999'},countries:[]}),{code:'invalid-argument'});
 });
+
+
+test('new Smart alert opt-ins retain the existing identity and do not migrate old alerts', {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async t => {
+  const project='demo-filter-'+randomUUID().slice(0,8);
+  const app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+  const db=getFirestore(app);
+  const {searchAlertHandler}=require('../alerts');
+  const handler=searchAlertHandler(db);
+  const request=data=>({auth:{uid:'buyer',token:{email_verified:true}},data});
+  const search={name:'Golf',filters:{keyword:'VW Glof'},countries:['XK']};
+  const old=await handler(request({...search,enabled:true}));
+  const ref=db.doc('users/buyer/searchAlerts/'+old.alertId);
+  assert.equal((await ref.get()).get('matchMode'),undefined);
+  await db.doc('marketplaceRelease/v1_9').set({firestoreSearchEnabled:true});
+  assert.equal((await handler(request({...search,enabled:true}))).alertId,old.alertId);
+  assert.equal((await ref.get()).get('matchMode'),undefined);
+  await handler(request({...search,enabled:false}));
+  assert.equal((await ref.get()).exists,false);
+  const fresh=await handler(request({...search,enabled:true}));
+  assert.equal(fresh.alertId,old.alertId);
+  const alert=(await ref.get()).data();
+  assert.equal(alert.matchMode,'smart-v1');
+  assert(matchesSearch(fixture,alert,true));
+  assert(!matchesSearch(fixture,alert,false));
+  await assert.rejects(()=>handler(request({name:'invalid',filters:{priceFrom:'500',priceTo:'100'},countries:[],enabled:true})),{code:'invalid-argument'});
+  await handler(request({...search,enabled:false}));
+  assert.equal((await ref.get()).exists,false);
+});
