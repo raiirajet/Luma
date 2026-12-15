@@ -33,3 +33,12 @@ internal fun isNewCard(createdAt: Long, now: Long, real: Boolean): Boolean =
     real && createdAt > 0 && createdAt <= now && now - createdAt <= 7L * 86400000L
 internal fun cardPriceDrop(real: Boolean, price: Double, previous: Double, observed: Double, matchesId: Boolean): Boolean =
     real && matchesId && price.isFinite() && price > 0 && previous.isFinite() && observed == price && previous > price
+
+/** Presentation must preserve missing values, including unknown mileage vs actual zero. */
+internal fun knownDetailNumber(value: Any?, min: Double = 0.0, max: Double = Double.MAX_VALUE): Double? =
+    (value as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= min && it <= max }
+internal data class DetailActionEligibility(val message: Boolean, val save: Boolean, val compare: Boolean, val share: Boolean, val report: Boolean)
+internal fun detailActionEligibility(active: Boolean, live: Boolean, owner: Boolean, backendReady: Boolean, validSeller: Boolean): DetailActionEligibility {
+    val publicLive = active && live && backendReady && validSeller
+    return DetailActionEligibility(publicLive && !owner, active, publicLive, publicLive, publicLive && !owner)
+}
