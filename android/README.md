@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.6)
+
+Native Fahrzeugdetails mit strukturierten Bereichen und Sprungnavigation, vergrösserter Galerie mit Wisch-/Pfeilnavigation, tatsächlichen Daten, Vehicle Pass, Batteriebericht, Händlerlogo/-bestand und unten fixierten Nachricht-/Favoriten-/Vergleichsaktionen. Fehlende Angaben werden nicht aus dem Fahrzeugmodell abgeleitet. Erste QA 49530839200 erfolgreich; aktuelle QA 49531265227 und Geräteprüfung offen. [Bericht](../docs/LIMBA_3_VEHICLE_DETAILS.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.5)
 
 Gemeinsame Fahrzeugkarten mit 236dp Galerie, Swipe/Pfeilen, Bildzähler, schwebendem Favoriten, Schnellvergleich, technischen Angaben und belegten Statusinformationen. Drive-Foto-Pfeile trennen Fotowechsel von Fahrzeuggesten; regelbasierte Fotoabrufe ohne permanenten Downloadtoken unverändert. Aktuelle Android-QA 49524346312 mit Kotlin-Kompilierung, JUnit-Tests, Lint und Release-Guards bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_VEHICLE_CARDS.md).
