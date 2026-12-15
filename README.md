@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.10)
 
-Animationen und Barrierefreiheit: bewegungsarme Seiten-/Dialogübergänge, Systemreduktion, native Haptik, Skeleton-/Ladestatus, Fokus-/Tastaturbedienung, verknüpfte Labels, skalierbare Eingabefelder und bestätigte Uploadfortschrittsbalken. Native Vorschau aller Fotos; bestehende sichere Veröffentlichung erhalten. Erste Android-QA 49548974830 und Web-QA 49549104212 bestanden; abschliessende Läufe 49549461417 / 49549482029 noch ausstehend. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md). Keine APK, kein Merge, kein Deploy.
+Animationen und Barrierefreiheit: bewegungsarme Seiten-/Dialogübergänge, Systemreduktion, native Haptik, Skeleton-/Ladestatus, Fokus-/Tastaturbedienung, verknüpfte Labels, skalierbare Eingabefelder und bestätigte Uploadfortschrittsbalken. Native Vorschau aller Fotos; bestehende sichere Veröffentlichung erhalten. Aktuelle Android-QA 49549461417 und erste erweiterte Web-QA 49549104212 bestanden; abschliessende Web-QA 49549482029 noch laufend. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md). Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.9)
 
