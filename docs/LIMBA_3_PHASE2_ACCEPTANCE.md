@@ -1,0 +1,38 @@
+# Limba Auto 3.0 – Phase 2 / Arbeitsblock 2.9: vorläufiger Abnahmebericht
+
+Stand 15.12.2026. **Teilweise implementiert und geprüft; vollständige Abnahme blockiert.** Grundlage: ursprünglicher Masterprompt Schreiben.txt, Abschnitte 2.1–2.9 und verbindliches Berichtsformat. Die formale Abschlussfreigabe von 2.8 bleibt bis zur erneuten QA offen.
+
+## 1–3. Version und Referenz
+- Ausgangs- und Entwicklungsversion 2.0.3 / Build 28 unverändert; Zielversion 2.2.0 nicht gesetzt.
+- Vollständig grüne Ausgangs-QA: `f9d88542bc797c080a443c5bae060079d853425d`.
+- Letzter fachlicher Commit: `91c750f7b8935a105751e046eee1c16eef889234`; QA beim Abruf laufend. Ausschliesslich main.
+
+## 4–6. Funktionsinventur und offene Masterprompt-Kriterien
+| Block | Nachgewiesener Umfang / Status | Verbleibende Lücke |
+| --- | --- | --- |
+| 2.1 Suche | Implementiert, Emulator-/Client-Regression: Pagination über 300, Filtervertrag, Synonyme, Tippfehler, stabile Cursor | Vollständiger Motorisierungskatalog, Live-Index, Last-/Kostenmessung, keine Snapshot-Garantie bei gleichzeitiger Änderung |
+| 2.2 Filter | Implementiert und automatisiert geprüft: 23 Felder, Bereiche, Zähler, Speicherung, Navigation | Geräte-/Live-Abnahme, globale Trefferzahl nur bei erschöpfter Pagination |
+| 2.3 Radar | Teilweise implementiert: deduplizierte Ereignisse, Pausieren, Intervalle und unabhängige Einstellungen | Echte Sammelzustellung statt Unterdrückung, direkte Kriterienbearbeitung, Geräte-/FCM-Abnahme |
+| 2.4 Preisalarme | Implementiert, Emulator-/Client-Regression: Zielpreis, Prozent, Verlauf, Wiederverfügbarkeit derselben ID, separates Push-Opt-in | Reale FCM-Zustellung, Browser-Hintergrundpush und Staging |
+| 2.5 Value | Implementiert, kontrollierte Stichprobentests dokumentiert: echte EUR-Angebotspreise, Quartile, Ausschlüsse, Quota | Keine Verkaufspreise, keine automatische Kartenbewertung, separate Antriebsdaten fehlen; Live-Daten-/Kostenprüfung |
+| 2.6 Vergleich | Implementiert, Browser-Test mit vier Fahrzeugen, fehlenden Werten, Filtern, Kostenszenario und Kontotrennung | Geräteprüfung, manuelle Import-/Unterhaltsannahmen, Garantie nur Verkäuferangabe |
+| 2.7 AI | Teilweise implementiert: begrenzter Parser, belegte Fakten, Motorvergleich, Definitionen, Entwürfe, simulierte Provider-/Quota-Tests | Kein freier Dialog; echte Provider-/Sprach-/Datenschutzprüfung, keine externe Freigabe |
+| 2.8 Drive | Implementiert, Abnahme ausstehend: Einwilligung, Ranking, Gründe, Swipe/Undo/Reset, lokale Kontotrennung | Neue Modellpräferenz-Regression, reale Gerätegesten, nur geladene Inserate; Undo nicht für Favoriten-Servermutation; keine bezahlten Empfehlungen |
+
+Korrigierte Befunde in dieser Fortsetzung: zeitabhängiger Händlerstatistik-Test (43/43 Functions-Tests danach); fehlende explizite Modellpräferenz im Drive-Ranking, JS/Kotlin-Duplikatparität und Mengen-basierte Deck-Berechnung. Keine Sicherheitsgrenze gelockert.
+
+## 7–12. Dateien, Firebase, Sicherheit und Übersetzungen
+Fachlicher Folgecommit: limba-client-state.js, LimbaClientState.kt, MainActivity.kt, tests/client_state.test.mjs, LimbaClientStateTest.kt sowie README.md, CHANGELOG.md, android/README.md, docs/RELEASE_CHECKLIST.md, docs/LIMBA_3_DRIVE.md. Dieser Bericht neu; keine Dateien bewusst entfernt. Keine produktiven Firebase-Regeln, IAM, Daten, Flags oder Provider-Konfiguration verändert. Bestehende 14 Sprachen und Original-Assets unverändert; vorhandene Gründe wiederverwendet. Keine neue Datenstruktur. Keine vollständige manuelle Sprachabnahme behauptet.
+
+## 13–15. Testnachweise
+| QA | Ausgangscommit f9d8854 | Fachlicher Folgecommit 91c750f (Abrufstatus) |
+| --- | --- | --- |
+| Android | [49616365332](https://github.com/raiirajet/Luma/actions/runs/49616365332) erfolgreich, Kompilierung, Unit-Tests, Lint, Release-Guard ohne APK | [49616865367](https://github.com/raiirajet/Luma/actions/runs/49616865367) laufend |
+| Web/PWA | [49616365246](https://github.com/raiirajet/Luma/actions/runs/49616365246) erfolgreich, 54/54 CJS-Tests plus separate Node-/Browser-Suites, Drive/Comparison/Privacy, PWA-Registrierung, Offline-Recovery, CSP | [49616865370](https://github.com/raiirajet/Luma/actions/runs/49616865370) laufend |
+| Firebase | [49616365297](https://github.com/raiirajet/Luma/actions/runs/49616365297) erfolgreich, 43/43 Functions-Tests, Sechs-Foto-Pfade, Firestore/Storage-Regeln, >300 Suchdatensätze | [49616865362](https://github.com/raiirajet/Luma/actions/runs/49616865362) laufend |
+
+## 16–17. Performance und Abnahmeblocker
+Keine repräsentative Latenz-, Speicher-, Akku-, Kosten- oder Lastmessung durchgeführt. Kotlin-Deck vermeidet wiederholte lineare Mitgliedschaftsprüfungen, kein gemessener Geschwindigkeitsgewinn behauptet. Weiterhin offen: oben genannte Funktionslücken; Phase-1-Restpunkte (private Fotoentwürfe über Neustart, Teilupload-Resume, freie Ausschnittwahl, sichere Remote-Fotoeditierung); reale Android-/PWA-Geräte, TalkBack/WCAG, native Metadatenprüfung, Live-Firebase/Storage/IAM/Index, Codespaces, Staging, FCM, Provider und manuelle visuelle Abnahme. Die Phase ist nicht vollständig freigabefähig.
+
+## 18–20. Entscheidungen, Kosten und nächster Schritt
+Drive berücksichtigt nur freiwillig freigegebene exakte Marke/Modell/Karosserie/Kraftstoff/Land, keine Behauptung vollständiger Suchfilterübereinstimmung. Erste gültige ID gewinnt plattformübergreifend. Kein neuer Anbieter, keine neuen festen Gebühren; bestehende CI-Minuten sowie Firestore-/Functions-Kosten bei späterer Freigabe möglich, nicht gemessen. Nächster Schritt: neue QA abschliessend prüfen, technisch lösbare Restlücken 2.8/2.9 abarbeiten; Phase 3 erst nach gesonderter Freigabe. Keine APK, keine Versionserhöhung, kein Deploy, kein kostenpflichtiger KI-Aufruf.
