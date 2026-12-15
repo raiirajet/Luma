@@ -544,6 +544,7 @@ class MainActivity : Activity() {
                         if (screen == "discover" && dashboardViewport?.findFocus() !is EditText) renderDiscover()
                     }?.let(searchRegistrations::add)
                     backend.watchSavedSearchAlerts { alerts, error ->
+                        if (cloudUser?.uid != it.uid) return@watchSavedSearchAlerts
                         searchAlerts = alerts
                         searchAlertsLoaded = error == null
                         searchAlertsLoadFailed = error != null
@@ -2326,7 +2327,8 @@ class MainActivity : Activity() {
         val main = container()
         toolbar(main, t("yourSavedSearch"), { navigate("home") })
         val content = col().apply { pad(this, 17, 20) }
-        content.addView(text(t("yourSavedSearch"), 22f, ink, true))
+        content.addView(text("Limba Radar", 22f, ink, true))
+        content.addView(label(t("radarIntro")))
         content.addView(space(12))
         val production = cloudUser != null && previewUser.isBlank()
         if (production) {
@@ -2365,7 +2367,8 @@ class MainActivity : Activity() {
                 }else removeLocal()
             })
             if (production) {
-                val enabled = searchAlerts.any { backend.sameSavedSearch(item, it) }
+                val activeAlert = searchAlerts.firstOrNull { backend.sameSavedSearch(item, it) }
+                val enabled = activeAlert != null
                 val status = when {
                     searchAlertsLoadFailed -> "featureUnavailable"
                     !searchAlertsLoaded -> "loading"
@@ -2388,6 +2391,26 @@ class MainActivity : Activity() {
                 toggle.isEnabled = searchAlertsLoaded
                 toggle.alpha = if (searchAlertsLoaded) 1f else .55f
                 cell.addView(toggle)
+                if (activeAlert != null && searchAlertsLoaded) {
+                    val priceEnabled = activeAlert.optBoolean("priceDrops", false)
+                    lateinit var priceToggle: TextView
+                    priceToggle = btn(t(if(priceEnabled) "radarPriceOff" else "radarPriceOn"), false) {
+                        val owner = cloudUser?.uid
+                        if (requireOnlineAccount(verified = true) != null && owner != null) {
+                            priceToggle.isEnabled = false
+                            toggle.isEnabled = false
+                            val radius = item.optJSONObject("radius")?.let { LimbaRadius(it.getString("placeId"), it.getInt("km")) }
+                            backend.setSavedSearchAlert(item.optString("name"), item.getJSONObject("filters"),
+                                jsonStrings(item.optJSONArray("countries")), true, radius, priceDrops = !priceEnabled) { error ->
+                                if (cloudUser?.uid != owner) return@setSavedSearchAlert
+                                priceToggle.isEnabled = true
+                                toggle.isEnabled = true
+                                toast(t(if (error != null) "featureUnavailable" else if(priceEnabled) "radarPriceDisabled" else "radarPriceEnabled"))
+                            }
+                        }
+                    }
+                    cell.addView(priceToggle)
+                }
             }
             content.addView(cell)
             content.addView(space(9))

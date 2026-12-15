@@ -171,12 +171,14 @@ export function createLimbaMarketplace(api) {
   if (!canUseAccount() || !state.user.emailVerified) return '';
   const enabled = orphaned || hasAlert(item);
   const attribute = orphaned ? 'data-orphan-alert' : 'data-alert';
+  const priceEnabled = alerts?.find(alert=>searchKey(alert)===searchKey(item))?.priceDrops === true;
+  const disabled = !alerts || busyAlertKeys.has(searchKey(item));
   return `<button type="button" ${attribute}="${index}" aria-pressed="${enabled}"
     ${!alerts || busyAlertKeys.has(searchKey(item)) ? 'disabled' : ''}>
-    ${h(L(enabled ? 'searchAlertDisable' : 'searchAlertEnable'))}</button>`;
+    ${h(L(enabled ? 'searchAlertDisable' : 'searchAlertEnable'))}</button>${enabled && alerts ? `<button type="button" ${orphaned?'data-orphan-radar-price':'data-radar-price'}="${index}" aria-pressed="${priceEnabled}" ${disabled?'disabled':''}>${h(L(priceEnabled?'radarPriceOff':'radarPriceOn'))}</button>`:''}`;
  }
 
- async function setAlert(item, enabled) {
+ async function setAlert(item, enabled, priceDrops) {
   const key = searchKey(item);
   const generation = accountGeneration;
   if (!canUseAccount() || !alerts || busyAlertKeys.has(key)) return false;
@@ -184,15 +186,16 @@ export function createLimbaMarketplace(api) {
   renderSavedSearches();
   try {
    await call('setSavedSearchAlert', {
-    name: item.name, filters: Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())), countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled
+    name: item.name, filters: Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())), countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled, ...(typeof priceDrops==='boolean'?{priceDrops}:{})
    });
    if (accountGeneration !== generation) return false;
    // The snapshot can arrive before the callable resolves. Apply the same
    // change locally so the control stays consistent while it is in flight.
-   if (alerts) alerts = enabled
-    ? [...alerts.filter(alert => searchKey(alert) !== key), item]
-    : alerts.filter(alert => searchKey(alert) !== key);
-   toast(L(enabled ? 'searchAlertOn' : 'searchAlertOff'));
+   if (alerts) {
+    if (typeof priceDrops==='boolean') alerts=alerts.map(alert=>searchKey(alert)===key?{...alert,priceDrops}:alert);
+    else alerts = enabled ? [...alerts.filter(alert => searchKey(alert) !== key), alerts.find(alert=>searchKey(alert)===key)||item] : alerts.filter(alert => searchKey(alert) !== key);
+   }
+   toast(L(typeof priceDrops==='boolean'?(priceDrops?'radarPriceEnabled':'radarPriceDisabled'):(enabled ? 'searchAlertOn' : 'searchAlertOff')));
    return true;
   } catch {
    if (accountGeneration === generation) toast(L('featureUnavailable'));
@@ -208,6 +211,12 @@ export function createLimbaMarketplace(api) {
  function toggleAlert(index, orphaned = false) {
   const item = (orphaned ? orphanedAlerts() : state.searches)[index];
   if (item) return setAlert(item, !orphaned && !hasAlert(item));
+ }
+
+ function toggleRadarPrice(index, orphaned = false) {
+  const item=(orphaned?orphanedAlerts():state.searches)[index];
+  const alert=item&&alerts?.find(a=>searchKey(a)===searchKey(item));
+  if(alert)return setAlert(item,true,alert.priceDrops!==true);
  }
 
  function openInbox(tab = 'messages') {
@@ -570,5 +579,5 @@ export function createLimbaMarketplace(api) {
  }
 
  return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
-  toggleAlert, startChat, loadPrices, photoFields, photoSummary, batteryFields, batteryReport};
+  toggleAlert, toggleRadarPrice, startChat, loadPrices, photoFields, photoSummary, batteryFields, batteryReport};
 }

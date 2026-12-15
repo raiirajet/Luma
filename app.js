@@ -498,7 +498,7 @@ function renderSavedSearches(){
  <button type="button" data-drop="${index}" aria-label="${h(T('delete'))}">${icon('close')}</button></div>`);
  const orphaned=state.user?.emailVerified?marketUI.orphanedAlerts().map((item,index)=>`<div class="saved-search-row">
  <span>${h(item.name||T('yourSavedSearch'))}</span>${marketUI.savedAlertButton(item,index,true)}</div>`):[];
- $('savedSearchesList').innerHTML=[...saved,...orphaned].join('')||`<p class="muted-copy">${h(T('noSearches'))}</p>`;
+ $('savedSearchesList').innerHTML=`<p class="muted-copy"><strong>Limba Radar</strong> · ${h(L('radarIntro'))}</p>`+([...saved,...orphaned].join('')||`<p class="muted-copy">${h(T('noSearches'))}</p>`);
 }
 function searchFilterTitle(key){
  if(key==='equipmentTerm')return L('equipmentText');if(smartSpecRanges[key]){const [field,,,direction]=smartSpecRanges[key];return (direction==='min'?'≥ ':'≤ ')+L(field);}
@@ -1669,6 +1669,10 @@ function wireMarketplace(){
   if(toggle)marketUI.toggleAlert(Number(toggle.dataset.alert));
   const orphan=event.target.closest('[data-orphan-alert]');
   if(orphan)marketUI.toggleAlert(Number(orphan.dataset.orphanAlert),true);
+  const radar=event.target.closest('[data-radar-price]');
+  if(radar)marketUI.toggleRadarPrice(Number(radar.dataset.radarPrice));
+  const orphanRadar=event.target.closest('[data-orphan-radar-price]');
+  if(orphanRadar)marketUI.toggleRadarPrice(Number(orphanRadar.dataset.orphanRadarPrice),true);
  });
 }
 function setAdvancedFilters(expanded){

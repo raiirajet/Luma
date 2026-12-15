@@ -623,12 +623,13 @@ class LimbaFirebase(private val activity: Activity) {
 
     fun setSavedSearchAlert(
         name: String, filters: JSONObject, countries: List<String>, enabled: Boolean,
-        radius: LimbaRadius? = null, done: (String?) -> Unit
+        radius: LimbaRadius? = null, priceDrops: Boolean? = null, done: (String?) -> Unit
     ) {
         val data = mutableMapOf<String, Any>(
             "name" to name, "filters" to toFirestoreMap(filters), "countries" to countries, "enabled" to enabled
         )
         radius?.let { data["radius"] = it.request() }
+        priceDrops?.let { data["priceDrops"] = it }
         callFeature("setSavedSearchAlert", data, done)
     }
 

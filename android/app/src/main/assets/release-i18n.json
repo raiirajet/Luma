@@ -296,7 +296,12 @@
     "filterGroupEngine": "Motor und Antrieb",
     "filterGroupEfficiency": "Ausstattung und Effizienz",
     "filterInvalid": "Bitte gültige Filterbereiche eingeben.",
-    "filterLocalOnly": "Nur auf diesem Gerät gespeichert"
+    "filterLocalOnly": "Nur auf diesem Gerät gespeichert",
+    "radarIntro": "Passende neue Inserate und optionale Preisreduktionen im Posteingang. Preisreduktionen ohne Push.",
+    "radarPriceOn": "Preisreduktionen aktivieren",
+    "radarPriceOff": "Preisreduktionen deaktivieren",
+    "radarPriceEnabled": "Preisreduktionen aktiviert",
+    "radarPriceDisabled": "Preisreduktionen deaktiviert"
   },
   "en": {
     "messages": "Messages",
@@ -595,7 +600,12 @@
     "filterGroupEngine": "Engine and drivetrain",
     "filterGroupEfficiency": "Equipment and efficiency",
     "filterInvalid": "Enter valid filter ranges.",
-    "filterLocalOnly": "Saved on this device only"
+    "filterLocalOnly": "Saved on this device only",
+    "radarIntro": "Matching new listings and optional price drops in your inbox. No push for price drops.",
+    "radarPriceOn": "Enable price drops",
+    "radarPriceOff": "Disable price drops",
+    "radarPriceEnabled": "Price drops enabled",
+    "radarPriceDisabled": "Price drops disabled"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -894,7 +904,12 @@
     "filterGroupEngine": "Motori dhe transmisioni",
     "filterGroupEfficiency": "Pajisje dhe efikasitet",
     "filterInvalid": "Vendosni intervale të vlefshme.",
-    "filterLocalOnly": "Ruajtur vetëm në këtë pajisje"
+    "filterLocalOnly": "Ruajtur vetëm në këtë pajisje",
+    "radarIntro": "Shpallje të reja që përputhen dhe ulje çmimesh opsionale në njoftime. Pa push për uljet.",
+    "radarPriceOn": "Aktivizo uljet e çmimit",
+    "radarPriceOff": "Çaktivizo uljet e çmimit",
+    "radarPriceEnabled": "Uljet u aktivizuan",
+    "radarPriceDisabled": "Uljet u çaktivizuan"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1138,7 +1153,12 @@
     "filterGroupEngine": "Motor ve aktarma",
     "filterGroupEfficiency": "Donanım ve verimlilik",
     "filterInvalid": "Geçerli filtre aralıkları girin.",
-    "filterLocalOnly": "Yalnızca bu cihazda kaydedildi"
+    "filterLocalOnly": "Yalnızca bu cihazda kaydedildi",
+    "radarIntro": "Gelen kutusunda eşleşen yeni ilanlar ve isteğe bağlı fiyat düşüşleri. Fiyat düşüşleri için push yok.",
+    "radarPriceOn": "Fiyat düşüşlerini aç",
+    "radarPriceOff": "Fiyat düşüşlerini kapat",
+    "radarPriceEnabled": "Fiyat düşüşleri açıldı",
+    "radarPriceDisabled": "Fiyat düşüşleri kapatıldı"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1382,7 +1402,12 @@
     "filterGroupEngine": "Κινητήρας και μετάδοση",
     "filterGroupEfficiency": "Εξοπλισμός και απόδοση",
     "filterInvalid": "Εισαγάγετε έγκυρα όρια φίλτρων.",
-    "filterLocalOnly": "Αποθηκεύτηκε μόνο σε αυτή τη συσκευή"
+    "filterLocalOnly": "Αποθηκεύτηκε μόνο σε αυτή τη συσκευή",
+    "radarIntro": "Νέες αγγελίες που ταιριάζουν και προαιρετικές μειώσεις τιμών στα εισερχόμενα. Χωρίς push για μειώσεις.",
+    "radarPriceOn": "Ενεργοποίηση μειώσεων τιμών",
+    "radarPriceOff": "Απενεργοποίηση μειώσεων τιμών",
+    "radarPriceEnabled": "Μειώσεις τιμών ενεργές",
+    "radarPriceDisabled": "Μειώσεις τιμών ανενεργές"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1626,7 +1651,12 @@
     "filterGroupEngine": "Motor i pogon",
     "filterGroupEfficiency": "Oprema i efikasnost",
     "filterInvalid": "Unesite ispravne opsege filtera.",
-    "filterLocalOnly": "Sačuvano samo na ovom uređaju"
+    "filterLocalOnly": "Sačuvano samo na ovom uređaju",
+    "radarIntro": "Novi odgovarajući oglasi i opcionalna sniženja cena u sandučetu. Bez push obaveštenja za sniženja.",
+    "radarPriceOn": "Uključi sniženja cena",
+    "radarPriceOff": "Isključi sniženja cena",
+    "radarPriceEnabled": "Sniženja cena uključena",
+    "radarPriceDisabled": "Sniženja cena isključena"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1870,7 +1900,12 @@
     "filterGroupEngine": "Мотор и погон",
     "filterGroupEfficiency": "Опрема и ефикасност",
     "filterInvalid": "Унесите исправне опсеге филтера.",
-    "filterLocalOnly": "Сачувано само на овом уређају"
+    "filterLocalOnly": "Сачувано само на овом уређају",
+    "radarIntro": "Нови одговарајући огласи и опциона снижења цена у сандучету. Без push обавештења за снижења.",
+    "radarPriceOn": "Укључи снижења цена",
+    "radarPriceOff": "Искључи снижења цена",
+    "radarPriceEnabled": "Снижења цена укључена",
+    "radarPriceDisabled": "Снижења цена искључена"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2114,7 +2149,12 @@
     "filterGroupEngine": "Motor in pogon",
     "filterGroupEfficiency": "Oprema in učinkovitost",
     "filterInvalid": "Vnesite veljavne obsege filtrov.",
-    "filterLocalOnly": "Shranjeno samo v tej napravi"
+    "filterLocalOnly": "Shranjeno samo v tej napravi",
+    "radarIntro": "Novi ustrezni oglasi in izbirna znižanja cen v nabiralniku. Brez potisnih obvestil za znižanja.",
+    "radarPriceOn": "Vklopi znižanja cen",
+    "radarPriceOff": "Izklopi znižanja cen",
+    "radarPriceEnabled": "Znižanja cen vklopljena",
+    "radarPriceDisabled": "Znižanja cen izklopljena"
   },
   "hr": {
     "messages": "Poruke",
@@ -2358,7 +2398,12 @@
     "filterGroupEngine": "Motor i pogon",
     "filterGroupEfficiency": "Oprema i učinkovitost",
     "filterInvalid": "Unesite valjane raspone filtara.",
-    "filterLocalOnly": "Spremljeno samo na ovom uređaju"
+    "filterLocalOnly": "Spremljeno samo na ovom uređaju",
+    "radarIntro": "Novi odgovarajući oglasi i izborna sniženja cijena u pretincu. Bez push obavijesti za sniženja.",
+    "radarPriceOn": "Uključi sniženja cijena",
+    "radarPriceOff": "Isključi sniženja cijena",
+    "radarPriceEnabled": "Sniženja cijena uključena",
+    "radarPriceDisabled": "Sniženja cijena isključena"
   },
   "mk": {
     "messages": "Пораки",
@@ -2602,7 +2647,12 @@
     "filterGroupEngine": "Мотор и погон",
     "filterGroupEfficiency": "Опрема и ефикасност",
     "filterInvalid": "Внесете важечки опсези.",
-    "filterLocalOnly": "Зачувано само на овој уред"
+    "filterLocalOnly": "Зачувано само на овој уред",
+    "radarIntro": "Нови соодветни огласи и изборни намалувања на цените во сандачето. Без push известувања за намалувања.",
+    "radarPriceOn": "Вклучи намалувања на цени",
+    "radarPriceOff": "Исклучи намалувања на цени",
+    "radarPriceEnabled": "Намалувањата се вклучени",
+    "radarPriceDisabled": "Намалувањата се исклучени"
   },
   "bs": {
     "messages": "Poruke",
@@ -2846,7 +2896,12 @@
     "filterGroupEngine": "Motor i pogon",
     "filterGroupEfficiency": "Oprema i efikasnost",
     "filterInvalid": "Unesite ispravne raspone filtera.",
-    "filterLocalOnly": "Sačuvano samo na ovom uređaju"
+    "filterLocalOnly": "Sačuvano samo na ovom uređaju",
+    "radarIntro": "Novi odgovarajući oglasi i opcionalna sniženja cijena u sandučetu. Bez push obavijesti za sniženja.",
+    "radarPriceOn": "Uključi sniženja cijena",
+    "radarPriceOff": "Isključi sniženja cijena",
+    "radarPriceEnabled": "Sniženja cijena uključena",
+    "radarPriceDisabled": "Sniženja cijena isključena"
   },
   "cnr": {
     "messages": "Poruke",
@@ -3090,7 +3145,12 @@
     "filterGroupEngine": "Motor i pogon",
     "filterGroupEfficiency": "Oprema i efikasnost",
     "filterInvalid": "Unesite ispravne opsege filtera.",
-    "filterLocalOnly": "Sačuvano samo na ovom uređaju"
+    "filterLocalOnly": "Sačuvano samo na ovom uređaju",
+    "radarIntro": "Novi odgovarajući oglasi i opcionalna sniženja cijena u sandučetu. Bez push obavještenja za sniženja.",
+    "radarPriceOn": "Uključi sniženja cijena",
+    "radarPriceOff": "Isključi sniženja cijena",
+    "radarPriceEnabled": "Sniženja cijena uključena",
+    "radarPriceDisabled": "Sniženja cijena isključena"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3334,7 +3394,12 @@
     "filterGroupEngine": "Двигател и задвижване",
     "filterGroupEfficiency": "Оборудване и ефективност",
     "filterInvalid": "Въведете валидни диапазони.",
-    "filterLocalOnly": "Запазено само на това устройство"
+    "filterLocalOnly": "Запазено само на това устройство",
+    "radarIntro": "Нови подходящи обяви и незадължителни намаления на цените във входящата кутия. Без push за намаления.",
+    "radarPriceOn": "Включи намаленията на цените",
+    "radarPriceOff": "Изключи намаленията на цените",
+    "radarPriceEnabled": "Намаленията са включени",
+    "radarPriceDisabled": "Намаленията са изключени"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3578,6 +3643,11 @@
     "filterGroupEngine": "Motor și transmisie",
     "filterGroupEfficiency": "Echipare și eficiență",
     "filterInvalid": "Introduceți intervale valide.",
-    "filterLocalOnly": "Salvat doar pe acest dispozitiv"
+    "filterLocalOnly": "Salvat doar pe acest dispozitiv",
+    "radarIntro": "Anunțuri noi potrivite și reduceri opționale de preț în mesaje. Fără notificări push pentru reduceri.",
+    "radarPriceOn": "Activează reducerile de preț",
+    "radarPriceOff": "Dezactivează reducerile de preț",
+    "radarPriceEnabled": "Reducerile de preț sunt activate",
+    "radarPriceDisabled": "Reducerile de preț sunt dezactivate"
   }
 }
