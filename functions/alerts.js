@@ -3,6 +3,7 @@ const { logger } = require('firebase-functions');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, createOnce, inputObject, stableId, verifiedUid } = require('./model');
 const { matchesSearch, normalizeSearch } = require('./search');
+const { normalizeListingQuery, publicSearchListing } = require('./listing-search');
 const { enqueuePriceAlert } = require('./price-alerts');
 
 const PAGE_SIZE = 100;
@@ -17,19 +18,24 @@ function searchAlertHandler(db) {
       throw new HttpsError('invalid-argument', 'Invalid alert setting.');
     }
     const search = normalizeSearch(data);
+    // Validate new opt-ins against the same range constraints as vehicle search.
+    if(data.enabled)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
     const alertId = stableId(search);
     const alertRef = db.collection('users').doc(uid).collection('searchAlerts').doc(alertId);
     const limitRef = db.collection('limbaLimits').doc(stableId('alertCount', uid));
 
     return db.runTransaction(async transaction => {
-      const [alert, limit, restriction] = await transaction.getAll(alertRef, limitRef, db.doc(`accountRestrictions/${uid}`));
+      const [alert, limit, restriction, release] = await transaction.getAll(alertRef, limitRef, db.doc(`accountRestrictions/${uid}`),db.doc('marketplaceRelease/v1_9'));
       if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
       const count = limit.get('count') ?? 0;
       if (data.enabled && !alert.exists) {
         if (count >= MAX_ALERTS) {
           throw new HttpsError('resource-exhausted', 'Turn off an existing search alert first.');
         }
-        transaction.create(alertRef, { ...search, createdAt: FieldValue.serverTimestamp() });
+        // Only newly enabled alerts adopt Smart text matching if Firestore Smart is active.
+        // Preserve existing alert IDs and existing opt-in semantics.
+        const smart=release.get('firestoreSearchEnabled')===true&&release.get('searchEnabled')!==true;
+        transaction.create(alertRef, { ...search, ...(smart?{matchMode:'smart-v1'}:{}), createdAt: FieldValue.serverTimestamp() });
         transaction.set(limitRef, { count: count + 1 });
       } else if (!data.enabled && alert.exists) {
         transaction.delete(alertRef);
@@ -79,9 +85,9 @@ async function notifyMatch(db, refs, owner, job) {
       db.doc(`listings/${job.get('listingId')}`), db.doc(`listingModeration/${job.get('listingId')}`),
       db.doc(`accountRestrictions/${owner.id}`), ...refs);
     const latest = fresh.data();
-    if (!activeVehicle(latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
+    if (!publicSearchListing(job.get('listingId'),latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
     const match = alerts.map(alert => alert.data()).find(alert =>
-      beforePublication(alert, job.get('listedAt')) && matchesSearch(latest, alert));
+      beforePublication(alert, job.get('listedAt')) && matchesSearch(latest, alert, alert?.matchMode==='smart-v1'));
     if (!match) return;
     transaction.create(notification, {
       listingId: job.get('listingId'),
@@ -108,7 +114,7 @@ async function advanceJob(db, job, cursor) {
 async function processJob(db, job) {
   const { listingId, listedAt, cursor } = job.data();
   const listing = (await db.collection('listings').doc(listingId).get()).data();
-  if (!activeVehicle(listing)) {
+  if (!publicSearchListing(listingId,listing)) {
     await advanceJob(db, job);
     return;
   }
@@ -121,7 +127,7 @@ async function processJob(db, job) {
     const owner = doc.ref.parent.parent;
     if (!owner || owner.parent.path !== 'users' || owner.id === listing.uid) continue;
     const alert = doc.data();
-    if (!beforePublication(alert, listedAt) || !matchesSearch(listing, alert)) continue;
+    if (!beforePublication(alert, listedAt) || !matchesSearch(listing, alert, alert?.matchMode==='smart-v1')) continue;
     const existing = byOwner.get(owner.path);
     if (existing) existing.refs.push(doc.ref);
     else byOwner.set(owner.path, { owner, refs: [doc.ref] });
