@@ -276,7 +276,15 @@
     "wizardRequired": "Pflichtfelder ausfüllen (*)",
     "wizardContact": "Kontakt über Limba-Nachrichten",
     "wizardConfirm": "Inserat veröffentlichen?",
-    "wizardPublished": "Bereits veröffentlicht"
+    "wizardPublished": "Bereits veröffentlicht",
+    "photoCover": "Titelbild",
+    "photoMoveUp": "Nach oben verschieben",
+    "photoMoveDown": "Nach unten verschieben",
+    "photoRotate": "90° drehen",
+    "photoCrop": "Mittig auf 4:3 zuschneiden",
+    "photoLowResolution": "Niedrige Bildauflösung",
+    "photoProcessingFailed": "Foto konnte nicht verarbeitet werden",
+    "photoDrop": "Fotos hierher ziehen"
   },
   "en": {
     "messages": "Messages",
@@ -555,7 +563,15 @@
     "wizardRequired": "Complete required fields (*)",
     "wizardContact": "Contact via Limba messages",
     "wizardConfirm": "Publish listing?",
-    "wizardPublished": "Already published"
+    "wizardPublished": "Already published",
+    "photoCover": "Cover photo",
+    "photoMoveUp": "Move up",
+    "photoMoveDown": "Move down",
+    "photoRotate": "Rotate 90°",
+    "photoCrop": "Center crop to 4:3",
+    "photoLowResolution": "Low image resolution",
+    "photoProcessingFailed": "Photo could not be processed",
+    "photoDrop": "Drop photos here"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -834,7 +850,15 @@
     "wizardRequired": "Plotëso fushat e detyrueshme (*)",
     "wizardContact": "Kontakt me mesazhet Limba",
     "wizardConfirm": "Publiko shpalljen?",
-    "wizardPublished": "Publikuar tashmë"
+    "wizardPublished": "Publikuar tashmë",
+    "photoCover": "Foto e kopertinës",
+    "photoMoveUp": "Lëviz lart",
+    "photoMoveDown": "Lëviz poshtë",
+    "photoRotate": "Rrotullo 90°",
+    "photoCrop": "Prit në qendër në 4:3",
+    "photoLowResolution": "Rezolucion i ulët i fotos",
+    "photoProcessingFailed": "Fotoja nuk u përpunua",
+    "photoDrop": "Tërhiq fotot këtu"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1058,7 +1082,15 @@
     "wizardRequired": "Zorunlu alanları doldurun (*)",
     "wizardContact": "Limba mesajları ile iletişim",
     "wizardConfirm": "İlan yayınlansın mı?",
-    "wizardPublished": "Zaten yayınlandı"
+    "wizardPublished": "Zaten yayınlandı",
+    "photoCover": "Kapak fotoğrafı",
+    "photoMoveUp": "Yukarı taşı",
+    "photoMoveDown": "Aşağı taşı",
+    "photoRotate": "90° döndür",
+    "photoCrop": "Ortadan 4:3 kırp",
+    "photoLowResolution": "Düşük görüntü çözünürlüğü",
+    "photoProcessingFailed": "Fotoğraf işlenemedi",
+    "photoDrop": "Fotoğrafları buraya bırakın"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1282,7 +1314,15 @@
     "wizardRequired": "Συμπληρώστε τα υποχρεωτικά πεδία (*)",
     "wizardContact": "Επικοινωνία μέσω Limba",
     "wizardConfirm": "Δημοσίευση αγγελίας;",
-    "wizardPublished": "Ήδη δημοσιευμένο"
+    "wizardPublished": "Ήδη δημοσιευμένο",
+    "photoCover": "Φωτογραφία εξωφύλλου",
+    "photoMoveUp": "Μετακίνηση πάνω",
+    "photoMoveDown": "Μετακίνηση κάτω",
+    "photoRotate": "Περιστροφή 90°",
+    "photoCrop": "Κεντρική περικοπή 4:3",
+    "photoLowResolution": "Χαμηλή ανάλυση εικόνας",
+    "photoProcessingFailed": "Η επεξεργασία απέτυχε",
+    "photoDrop": "Σύρετε φωτογραφίες εδώ"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1506,7 +1546,15 @@
     "wizardRequired": "Popunite obavezna polja (*)",
     "wizardContact": "Kontakt putem Limba poruka",
     "wizardConfirm": "Objaviti oglas?",
-    "wizardPublished": "Već objavljeno"
+    "wizardPublished": "Već objavljeno",
+    "photoCover": "Naslovna fotografija",
+    "photoMoveUp": "Pomeri gore",
+    "photoMoveDown": "Pomeri dole",
+    "photoRotate": "Rotiraj 90°",
+    "photoCrop": "Iseci sredinu na 4:3",
+    "photoLowResolution": "Niska rezolucija slike",
+    "photoProcessingFailed": "Obrada fotografije nije uspela",
+    "photoDrop": "Prevuci fotografije ovde"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1730,7 +1778,15 @@
     "wizardRequired": "Попуните обавезна поља (*)",
     "wizardContact": "Контакт путем Limba порука",
     "wizardConfirm": "Објавити оглас?",
-    "wizardPublished": "Већ објављено"
+    "wizardPublished": "Већ објављено",
+    "photoCover": "Насловна фотографија",
+    "photoMoveUp": "Помери горе",
+    "photoMoveDown": "Помери доле",
+    "photoRotate": "Ротирај 90°",
+    "photoCrop": "Исеци средину на 4:3",
+    "photoLowResolution": "Ниска резолуција слике",
+    "photoProcessingFailed": "Обрада фотографије није успела",
+    "photoDrop": "Превуци фотографије овде"
   },
   "sl": {
     "messages": "Sporočila",
@@ -1954,7 +2010,15 @@
     "wizardRequired": "Izpolnite obvezna polja (*)",
     "wizardContact": "Stik prek sporočil Limba",
     "wizardConfirm": "Objavi oglas?",
-    "wizardPublished": "Že objavljeno"
+    "wizardPublished": "Že objavljeno",
+    "photoCover": "Naslovna fotografija",
+    "photoMoveUp": "Premakni gor",
+    "photoMoveDown": "Premakni dol",
+    "photoRotate": "Zavrti za 90°",
+    "photoCrop": "Sredinsko obreži na 4:3",
+    "photoLowResolution": "Nizka ločljivost slike",
+    "photoProcessingFailed": "Fotografije ni bilo mogoče obdelati",
+    "photoDrop": "Povlecite fotografije sem"
   },
   "hr": {
     "messages": "Poruke",
@@ -2178,7 +2242,15 @@
     "wizardRequired": "Ispunite obvezna polja (*)",
     "wizardContact": "Kontakt putem Limba poruka",
     "wizardConfirm": "Objaviti oglas?",
-    "wizardPublished": "Već objavljeno"
+    "wizardPublished": "Već objavljeno",
+    "photoCover": "Naslovna fotografija",
+    "photoMoveUp": "Pomakni gore",
+    "photoMoveDown": "Pomakni dolje",
+    "photoRotate": "Zakreni 90°",
+    "photoCrop": "Središnje obreži na 4:3",
+    "photoLowResolution": "Niska razlučivost slike",
+    "photoProcessingFailed": "Obrada fotografije nije uspjela",
+    "photoDrop": "Povucite fotografije ovamo"
   },
   "mk": {
     "messages": "Пораки",
@@ -2402,7 +2474,15 @@
     "wizardRequired": "Пополнете ги задолжителните полиња (*)",
     "wizardContact": "Контакт преку Limba пораки",
     "wizardConfirm": "Објави оглас?",
-    "wizardPublished": "Веќе објавено"
+    "wizardPublished": "Веќе објавено",
+    "photoCover": "Насловна фотографија",
+    "photoMoveUp": "Помести нагоре",
+    "photoMoveDown": "Помести надолу",
+    "photoRotate": "Ротирај 90°",
+    "photoCrop": "Исечи централно на 4:3",
+    "photoLowResolution": "Ниска резолуција на сликата",
+    "photoProcessingFailed": "Фотографијата не се обработи",
+    "photoDrop": "Повлечете фотографии тука"
   },
   "bs": {
     "messages": "Poruke",
@@ -2626,7 +2706,15 @@
     "wizardRequired": "Popunite obavezna polja (*)",
     "wizardContact": "Kontakt putem Limba poruka",
     "wizardConfirm": "Objaviti oglas?",
-    "wizardPublished": "Već objavljeno"
+    "wizardPublished": "Već objavljeno",
+    "photoCover": "Naslovna fotografija",
+    "photoMoveUp": "Pomjeri gore",
+    "photoMoveDown": "Pomjeri dolje",
+    "photoRotate": "Rotiraj 90°",
+    "photoCrop": "Izreži sredinu na 4:3",
+    "photoLowResolution": "Niska rezolucija slike",
+    "photoProcessingFailed": "Obrada fotografije nije uspjela",
+    "photoDrop": "Povucite fotografije ovdje"
   },
   "cnr": {
     "messages": "Poruke",
@@ -2850,7 +2938,15 @@
     "wizardRequired": "Popunite obavezna polja (*)",
     "wizardContact": "Kontakt putem Limba poruka",
     "wizardConfirm": "Objaviti oglas?",
-    "wizardPublished": "Već objavljeno"
+    "wizardPublished": "Već objavljeno",
+    "photoCover": "Naslovna fotografija",
+    "photoMoveUp": "Pomjeri gore",
+    "photoMoveDown": "Pomjeri dolje",
+    "photoRotate": "Rotiraj 90°",
+    "photoCrop": "Izreži sredinu na 4:3",
+    "photoLowResolution": "Niska rezolucija slike",
+    "photoProcessingFailed": "Obrada fotografije nije uspjela",
+    "photoDrop": "Prevucite fotografije ovdje"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3074,7 +3170,15 @@
     "wizardRequired": "Попълнете задължителните полета (*)",
     "wizardContact": "Контакт чрез Limba съобщения",
     "wizardConfirm": "Публикуване на обявата?",
-    "wizardPublished": "Вече публикувано"
+    "wizardPublished": "Вече публикувано",
+    "photoCover": "Основна снимка",
+    "photoMoveUp": "Премести нагоре",
+    "photoMoveDown": "Премести надолу",
+    "photoRotate": "Завърти на 90°",
+    "photoCrop": "Централно изрязване до 4:3",
+    "photoLowResolution": "Ниска резолюция на изображението",
+    "photoProcessingFailed": "Снимката не можа да се обработи",
+    "photoDrop": "Плъзнете снимки тук"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3298,6 +3402,14 @@
     "wizardRequired": "Completați câmpurile obligatorii (*)",
     "wizardContact": "Contact prin mesaje Limba",
     "wizardConfirm": "Publicați anunțul?",
-    "wizardPublished": "Deja publicat"
+    "wizardPublished": "Deja publicat",
+    "photoCover": "Fotografie de copertă",
+    "photoMoveUp": "Mută în sus",
+    "photoMoveDown": "Mută în jos",
+    "photoRotate": "Rotește 90°",
+    "photoCrop": "Decupează central la 4:3",
+    "photoLowResolution": "Rezoluție redusă a imaginii",
+    "photoProcessingFailed": "Fotografia nu a putut fi procesată",
+    "photoDrop": "Trageți fotografiile aici"
   }
 }
