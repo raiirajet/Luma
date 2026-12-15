@@ -3,7 +3,8 @@ const LEGACY_KEYS = Object.freeze({language:'locale', countries:'preferredCountr
 export const SEARCH_FILTER_LENGTHS = Object.freeze({
  keyword:120, make:35, model:65, priceTo:12, yearFrom:4, mileageTo:12,
  fuel:16, transmission:16, body:16, sellerType:20, priceFrom:12, yearTo:4,
- mileageFrom:12, powerFrom:10, powerTo:10, engineTerm:80, capacityFrom:10, capacityTo:10
+ mileageFrom:12, powerFrom:10, powerTo:10, engineTerm:80, capacityFrom:10, capacityTo:10,
+ equipmentTerm:120, consumptionTo:10, electricConsumptionTo:10, batteryCapacityFrom:10, rangeFrom:10
 });
 export const blankFilters = Object.freeze(Object.fromEntries(Object.keys(SEARCH_FILTER_LENGTHS).map(key=>[key,''])));
 function isRecord(value){return value !== null && typeof value==='object' && !Array.isArray(value)}
