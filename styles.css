@@ -1101,3 +1101,5 @@ body { overflow-x:clip; }
  .site-header .head-row {gap:12px;}
  .site-header .main-nav {margin-left:10px;}
 }
+
+@media(max-width:760px) { .nav-keyboard-open .mobile-nav { visibility:hidden;pointer-events:none; } }
