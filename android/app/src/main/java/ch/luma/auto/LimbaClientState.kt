@@ -16,7 +16,8 @@ internal val searchFilterLengths = mapOf(
     "keyword" to 120, "make" to 35, "model" to 65, "priceTo" to 12, "yearFrom" to 4,
     "mileageTo" to 12, "fuel" to 16, "transmission" to 16, "body" to 16, "sellerType" to 20,
     "priceFrom" to 12, "yearTo" to 4, "mileageFrom" to 12, "powerFrom" to 10, "powerTo" to 10,
-    "engineTerm" to 80, "capacityFrom" to 10, "capacityTo" to 10
+    "engineTerm" to 80, "capacityFrom" to 10, "capacityTo" to 10,
+    "equipmentTerm" to 120, "consumptionTo" to 10, "electricConsumptionTo" to 10, "batteryCapacityFrom" to 10, "rangeFrom" to 10
 )
 internal val legacySearchFields = mapOf(
     "priceTo" to "maxPrice", "priceFrom" to "minPrice", "mileageFrom" to "minMileage",
@@ -103,4 +104,19 @@ internal fun smartTextMatch(query: String, value: String, identity: String = val
 internal fun smartSearchHistory(previous: List<String>, term: String): List<String> {
     val clean=term.trim().take(120)
     return (listOf(clean)+previous).filter { it.isNotBlank() && it.length<=120 }.distinct().take(12)
+}
+
+
+internal data class SmartSpecRange(val field:String,val min:Double,val max:Double,val minimum:Boolean)
+internal val smartSpecRanges=linkedMapOf(
+    "consumptionTo" to SmartSpecRange("consumptionL100km",0.1,100.0,false),
+    "electricConsumptionTo" to SmartSpecRange("electricConsumptionKwh100km",0.1,200.0,false),
+    "batteryCapacityFrom" to SmartSpecRange("batteryCapacityKwh",0.1,500.0,true),
+    "rangeFrom" to SmartSpecRange("electricRangeKm",1.0,2000.0,true)
+)
+internal val smartSpecFilterKeys=setOf("equipmentTerm")+smartSpecRanges.keys
+internal fun smartSpecNumber(raw:String,min:Double,max:Double):Double? {
+    val text=raw.trim()
+    if(!text.matches(Regex("[0-9]+([.,][0-9]{1,3})?")))return null
+    return text.replace(',','.').toDoubleOrNull()?.takeIf{it.isFinite()&&it in min..max}
 }
