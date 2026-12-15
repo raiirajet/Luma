@@ -239,7 +239,8 @@
     "homeMatches": "Vorschläge aus deinen Suchpräferenzen",
     "homeAvailable": "Aus aktuell geladenen Inseraten",
     "homeEnable": "Personalisierung aktivieren",
-    "homeRadar": "Suchalarme"
+    "homeRadar": "Suchalarme",
+    "cardNewListing": "Neu inseriert"
   },
   "en": {
     "messages": "Messages",
@@ -481,7 +482,8 @@
     "homeMatches": "Suggestions from your search preferences",
     "homeAvailable": "From currently loaded listings",
     "homeEnable": "Enable personalization",
-    "homeRadar": "Search alerts"
+    "homeRadar": "Search alerts",
+    "cardNewListing": "New listing"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -723,7 +725,8 @@
     "homeMatches": "Sugjerime nga preferencat e kërkimit",
     "homeAvailable": "Nga shpalljet e ngarkuara",
     "homeEnable": "Aktivizo personalizimin",
-    "homeRadar": "Njoftime kërkimi"
+    "homeRadar": "Njoftime kërkimi",
+    "cardNewListing": "Shpallje e re"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -910,7 +913,8 @@
     "homeMatches": "Arama tercihlerinize göre öneriler",
     "homeAvailable": "Yüklenen ilanlardan",
     "homeEnable": "Kişiselleştirmeyi etkinleştir",
-    "homeRadar": "Arama bildirimleri"
+    "homeRadar": "Arama bildirimleri",
+    "cardNewListing": "Yeni ilan"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1097,7 +1101,8 @@
     "homeMatches": "Προτάσεις από τις προτιμήσεις αναζήτησης",
     "homeAvailable": "Από τις φορτωμένες αγγελίες",
     "homeEnable": "Ενεργοποίηση εξατομίκευσης",
-    "homeRadar": "Ειδοποιήσεις αναζήτησης"
+    "homeRadar": "Ειδοποιήσεις αναζήτησης",
+    "cardNewListing": "Νέα αγγελία"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1284,7 +1289,8 @@
     "homeMatches": "Predlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
-    "homeRadar": "Obaveštenja pretrage"
+    "homeRadar": "Obaveštenja pretrage",
+    "cardNewListing": "Novi oglas"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1471,7 +1477,8 @@
     "homeMatches": "Предлози према жељама претраге",
     "homeAvailable": "Из учитаних огласа",
     "homeEnable": "Укључи персонализацију",
-    "homeRadar": "Обавештења претраге"
+    "homeRadar": "Обавештења претраге",
+    "cardNewListing": "Нови оглас"
   },
   "sl": {
     "messages": "Sporočila",
@@ -1658,7 +1665,8 @@
     "homeMatches": "Predlogi po željah iskanja",
     "homeAvailable": "Iz naloženih oglasov",
     "homeEnable": "Vklopi prilagajanje",
-    "homeRadar": "Obvestila o iskanju"
+    "homeRadar": "Obvestila o iskanju",
+    "cardNewListing": "Nov oglas"
   },
   "hr": {
     "messages": "Poruke",
@@ -1845,7 +1853,8 @@
     "homeMatches": "Prijedlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
-    "homeRadar": "Obavijesti pretrage"
+    "homeRadar": "Obavijesti pretrage",
+    "cardNewListing": "Novi oglas"
   },
   "mk": {
     "messages": "Пораки",
@@ -2032,7 +2041,8 @@
     "homeMatches": "Предлози според пребарувањата",
     "homeAvailable": "Од вчитаните огласи",
     "homeEnable": "Вклучи персонализација",
-    "homeRadar": "Известувања за пребарување"
+    "homeRadar": "Известувања за пребарување",
+    "cardNewListing": "Нов оглас"
   },
   "bs": {
     "messages": "Poruke",
@@ -2219,7 +2229,8 @@
     "homeMatches": "Prijedlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
-    "homeRadar": "Obavijesti pretrage"
+    "homeRadar": "Obavijesti pretrage",
+    "cardNewListing": "Novi oglas"
   },
   "cnr": {
     "messages": "Poruke",
@@ -2406,7 +2417,8 @@
     "homeMatches": "Predlozi prema željama pretrage",
     "homeAvailable": "Iz učitanih oglasa",
     "homeEnable": "Uključi personalizaciju",
-    "homeRadar": "Obavještenja pretrage"
+    "homeRadar": "Obavještenja pretrage",
+    "cardNewListing": "Novi oglas"
   },
   "bg": {
     "messages": "Съобщения",
@@ -2593,7 +2605,8 @@
     "homeMatches": "Предложения според предпочитанията за търсене",
     "homeAvailable": "От заредените обяви",
     "homeEnable": "Включи персонализация",
-    "homeRadar": "Известия за търсене"
+    "homeRadar": "Известия за търсене",
+    "cardNewListing": "Нова обява"
   },
   "ro": {
     "messages": "Mesaje",
@@ -2780,6 +2793,7 @@
     "homeMatches": "Sugestii după preferințele de căutare",
     "homeAvailable": "Din anunțurile încărcate",
     "homeEnable": "Activează personalizarea",
-    "homeRadar": "Alerte de căutare"
+    "homeRadar": "Alerte de căutare",
+    "cardNewListing": "Anunț nou"
   }
 }
