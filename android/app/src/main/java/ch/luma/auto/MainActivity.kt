@@ -2127,7 +2127,7 @@ class MainActivity : Activity() {
             }
             col.addView(row)
         }
-        col.addView(space(9));historyStage.addView(text(t("sellerClaims"),12f,muted))
+        col.addView(space(9));col.addView(text(t("sellerClaims"),12f,muted))
         val scroll=ScrollView(this).apply{addView(col)}
         dialogBuilder().setTitle(t("compare")).setView(scroll)
             .setPositiveButton(t("cancel"), null).show()
@@ -4290,7 +4290,7 @@ class MainActivity : Activity() {
         initial?.let {accident.setSelection(accidents.indexOf(it.optString("accidentStatus")).coerceAtLeast(0))}
         val note=editField(historyStage,t("conditionShort"),initial?.optString("conditionNote")?:"",t("conditionShortHint"))
         historyStage.addView(text(t("vehiclePass"),19f,ink,true))
-        col.addView(text(t("sellerClaims"),12f,muted))
+        historyStage.addView(text(t("sellerClaims"),12f,muted))
         val service=passportField(historyStage,t("serviceHistory"),initial?.optString("serviceHistory")?:"",500)
         val mods=passportField(equipmentStage,t("tuningDetails"),initial?.optString("modificationNotes")?:"",500)
         val docs=passportField(historyStage,t("documentNotes"),initial?.optString("documentNotes")?:"",240)
@@ -4517,7 +4517,7 @@ class MainActivity : Activity() {
                 val line=row()
                 group.forEach { index ->
                     val control=btn((index+1).toString(),false) {
-                        if(index<=reached && index<8 && (0 until index).all(::validStage)){step=index;showStep(editor)}
+                        if(!stopAutosave && pendingPublish==null && index<=reached && index<8 && (0 until index).all(::validStage)){step=index;showStep(editor)}
                     }.apply { contentDescription="${index+1} · ${t(steps[index])}";minimumHeight=px(48) }
                     stepControls.add(control);line.addView(control,LinearLayout.LayoutParams(0,-2,1f))
                 }
@@ -4559,6 +4559,7 @@ class MainActivity : Activity() {
                         }
                     }
                     dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                        if (pendingPublish!=null || stopAutosave) return@setOnClickListener
                         if (wizard && step > 0) { step--; showStep(dlg) } else dlg.dismiss()
                     }
                     dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
@@ -4579,6 +4580,7 @@ class MainActivity : Activity() {
                             }.setNegativeButton(t("cancel"), null).show()
                     }
                     dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    if(stopAutosave || pendingPublish!=null)return@setOnClickListener
                     if(wizard && step < 7){
                         if(!validStage(step)){toast(t("wizardRequired"));return@setOnClickListener}
                         captureDraftFields();flushDraft();step++;showStep(dlg);return@setOnClickListener
@@ -4675,18 +4677,22 @@ class MainActivity : Activity() {
                         if(existing==null && pickedImages.isEmpty()) {
                             toast(t("listingPhotos"));return@setOnClickListener
                         }
-                        val publish = {
+                        val publish = publish@{
+                            if(draft!=null && cloudUser?.uid!=draft.uid)return@publish
                             val submit = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
                             val cancel = dlg.getButton(AlertDialog.BUTTON_NEGATIVE)
                             submit.isEnabled = false
                             cancel.isEnabled = false
+                            stopAutosave = true
+                            autosaveHandler.removeCallbacks(autosave)
+                            stepControls.forEach { it.isEnabled=false }
                             dlg.setCancelable(false)
                             val done: (String?) -> Unit = { error ->
                                 if (dlg.isShowing) {
                                     submit.isEnabled = true
                                     cancel.isEnabled = true
                                     dlg.setCancelable(true)
-                                    if (error != null) toast(error) else {
+                                    if (error != null) { stopAutosave=false;showStep(dlg);toast(error) } else {
                                         stopAutosave = true
                                         draft?.let { prefs.edit().remove(draftStorageKey(it.uid)).apply() }
                                         dlg.dismiss(); navigate("mine"); toast(t("carPublished"))
