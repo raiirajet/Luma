@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.3)
 
-Fünf mobile Haupttabs, zentraler Inserieren-Button, getrennte kontobezogene Chat-/Benachrichtigungszähler, 16 neue skalierbare Icon-Konzepte und 14-Sprachen-Navigationsbeschriftungen. Original-Assets und Firebase-Sicherheitsregeln unverändert. Web-QA 49518638062 und aktuelle Android-QA 49518822009 bestanden; abschliessende Web-Browserregression 49518808930 noch in Arbeit, Geräteabnahme offen. [Navigations- und Icon-Bericht](docs/LIMBA_3_NAVIGATION_ICONS.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
+Fünf mobile Haupttabs, zentraler Inserieren-Button, getrennte kontobezogene Chat-/Benachrichtigungszähler, 16 neue skalierbare Icon-Konzepte und 14-Sprachen-Navigationsbeschriftungen. Original-Assets und Firebase-Sicherheitsregeln unverändert. Aktuelle Web-QA 49518808930 und Android-QA 49518822009 bestanden; Geräteabnahme offen. [Navigations- und Icon-Bericht](docs/LIMBA_3_NAVIGATION_ICONS.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.2)
 
