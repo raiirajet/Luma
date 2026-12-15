@@ -157,7 +157,7 @@ test('Android push is opted in, recipient scoped, private and retry-safe', withE
 
 test('dealer statistics deduplicate daily views and actual new buyer inquiries', withEmulator, async t => {
   const db = firebaseForTest(t);
-  let now = Date.now() + 10000;
+  let now = Date.now();
   const day = 86_400_000;
   const delivery = deliveryHandlers(db, undefined, undefined, () => now);
   const chat = chatHandlers(db);
@@ -183,7 +183,16 @@ test('dealer statistics deduplicate daily views and actual new buyer inquiries',
   const events = await Promise.all(messages.map(async ({ messageId }) => ({
     params: { threadId, messageId }, data: await db.doc(`chatThreads/${threadId}/messages/${messageId}`).get(),
   })));
-  assert.equal(events.filter(event => event.data.get('dealerInquiry') === true).length, 1);
+  const inquiries = events.filter(event => event.data.get('dealerInquiry') === true);
+  assert.equal(inquiries.length, 1);
+  const inquiryTime = inquiries[0].data.get('createdAt').toMillis();
+  // Firestore sets timestamps at commit time; transaction retries may take arbitrarily long.
+  // Verify the future-event guard explicitly, then advance the injected clock to committed time.
+  const initialClock = now;
+  now = inquiryTime - 1;
+  await delivery.recordDealerInquiry(inquiries[0]);
+  assert.equal((await db.doc(`dealerAnalyticsInquiries/${threadId}`).get()).exists, false);
+  now = Math.max(initialClock, Date.now(), ...events.map(event => event.data.get('createdAt').toMillis()));
   await Promise.all([...events, ...events].map(delivery.recordDealerInquiry));
   assert.deepEqual(await stats('dealer', 7), { views: 1, inquiries: 1, days: 7 });
   assert.deepEqual(await stats('dealer', 30), { views: 2, inquiries: 1, days: 30 });
