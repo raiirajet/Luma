@@ -98,6 +98,10 @@ try:
    page.wait_for_function("""() => document.querySelector('#sellImages').files[0]?.lastModified > 0 && document.querySelector('.market-photo-slot img')?.naturalWidth===600 && document.querySelector('.market-photo-slot img')?.naturalHeight===800""")
    assert form.locator('[name="photoKind0"]').input_value()=='damage'
    assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
+   page.once('dialog',lambda d:d.accept())
+   form.locator('.market-photo-slot button').nth(5).click()
+   page.wait_for_function("""() => document.querySelector('.market-photo-slot img')?.naturalWidth===600 && document.querySelector('.market-photo-slot img')?.naturalHeight===450""")
+   assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
    form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
    next_step.click()
    form.locator('[name="price"]').fill('14800')
