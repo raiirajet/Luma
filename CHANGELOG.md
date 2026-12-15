@@ -1,8 +1,14 @@
+## Limba 3.0 – Phase 1.8 (Entwicklung)
+
+- Zehn-Schritte-Inseratassistent, Fortschrittsbalken, Pflichtfelder, Eingabevalidierung, lokale Schrittposition und bestehende private Textentwürfe, Vorschau und sichere transaktionale Veröffentlichung.
+- Vorhandene Marken-/Modell-/Ortsvorschläge, Fahrzeugfelder und Foto-/Firebase-Sicherheit erhalten. Keine dauerhafte Fotospeicherung im Entwurf. 14 Sprachen; neue Node-/JUnit-/Browserregressionen.
+- Vorherige Web-QA 49535636849 und korrigierte Android-QA 49544139296 bestanden; aktuelle QA und Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 1.7 (Entwicklung)
 
 - Persönliches Dashboard und 13 einklappbare Einstellungskategorien für Android/Web/PWA mit tatsächlichen Kontodaten, Händlerstatus, geladenen Einträgen und bestehenden Funktionen.
 - Länderwahl direkt aus Einstellungen, synchronisierte Anzeigewährung, separate Nachrichten-/Mitteilungszähler, rollenbasierter Adminzugriff, Version/Changelog und 14-Sprachen-Texte. Original-Assets und Sicherheitsregeln erhalten.
-- Neue Node-/JUnit-/Browser-Regressionsprüfungen; Android-QA 49535317816 und neue Web-Profiltests erfolgreich; abschliessende Web-QA 49535636849 noch zu bestätigen; Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
+- Neue Node-/JUnit-/Browser-Regressionsprüfungen; Android-QA 49535317816 und neue Web-Profiltests erfolgreich; abschliessende Web-QA 49535636849 bestanden; Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 1.6 (Entwicklung)
 
