@@ -52,3 +52,8 @@ assert(!matchesSmartSpecs({electricRangeKm:'420'}, {rangeFrom:'400'}));
 assert(!matchesSmartSpecs({electricRangeKm:399}, {rangeFrom:'400'}));
 assert(!matchesSmartSpecs({consumptionL100km:8}, {consumptionTo:'7'}));
 console.log('PASS Smart technical filters: units, bounds and missing data');
+
+let valid=true;const guardedRequests=[];
+const guarded=createWebMarketplaceSearch({valid:()=>valid,criteria:()=>({filters:{}}),update:()=>{},request:(_,data)=>new Promise(resolve=>guardedRequests.push(resolve))});
+guarded.setEnabled(true);valid=false;guarded.refresh();guardedRequests[0]({items:[item('stale')],nextCursor:null});await flush();assert.equal(guarded.items.length,0);assert.equal(guarded.pending,false);assert.equal(guardedRequests.length,1);
+valid=true;guarded.refresh({immediate:true});guardedRequests[1]({items:[item('fresh')],nextCursor:null});await flush();assert.deepEqual(guarded.items.map(x=>x.id),['fresh']);
