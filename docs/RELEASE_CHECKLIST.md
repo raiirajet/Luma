@@ -2,7 +2,7 @@
 
 - [x] Zehn-Schritte-Assistent mit Fortschritt, Validierung, Entwurf, Resume, Vorschau und transaktionaler Veröffentlichung implementiert.
 - [x] Vorherige [Web-QA 1.7](https://github.com/raiirajet/Luma/actions/runs/49535636849) und korrigierte [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544139296) bestanden.
-- [ ] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49544428341) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544443151) bestätigen.
+- [x] Aktuelle [Web-QA](https://github.com/raiirajet/Luma/actions/runs/49544428341) und [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544443151) erfolgreich abgeschlossen.
 - [ ] Geräte-, Neustart-, Live-Firebase-, Upload-/Parallelitätsabnahme; sichere Pipeline-Freigabe prüfen. Fotos nach Neustart erneut wählen; ein aktueller Entwurf je Konto.
 - [Bericht](LIMBA_3_LISTING_WIZARD.md). Version 2.0.3 / Build 28, keine APK, kein Merge, kein Deploy.
 
