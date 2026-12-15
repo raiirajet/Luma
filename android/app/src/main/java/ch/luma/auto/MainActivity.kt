@@ -3318,6 +3318,8 @@ class MainActivity : Activity() {
             t("fuel") to choice("fuel",setOf("petrol","diesel","hybrid","electric")),t("transmission") to choice("transmission",setOf("manual","automatic")),
             t("body") to choice("body",setOf("suv","sedan","wagon","hatchback","coupe"))
         ))
+        val extraFacts=smartSpecRanges.values.mapNotNull{range->numeric(range.field,range.min,range.max)?.let{t(range.field) to it.toString()}} + listOf(t("equipmentText") to value("equipmentText")).filter{it.second.isNotBlank()}
+        if(extraFacts.isNotEmpty())facts(specs,extraFacts)
         specs.addView(text(t("sellerClaims"),12f,muted))
         showDetailBattery(specs,car)
         val history = section(t("detailConditionHistory"))
