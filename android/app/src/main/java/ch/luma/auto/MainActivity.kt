@@ -3051,10 +3051,11 @@ class MainActivity : Activity() {
         val live = previewCars.none { it.optString("id") == id }
         val active = car.optString("status") == "active"
         val owner = cloudUser?.uid != null && cloudUser?.uid == car.optString("uid")
-        val publicLive = live && active && backend.ready && car.optString("uid").isNotBlank() && !id.startsWith("demo-")
+        val capabilities = detailActionEligibility(active, live, owner, backend.ready, car.optString("uid").isNotBlank() && !id.startsWith("demo-"))
+        val publicLive = capabilities.share
         fun value(key: String) = (car.opt(key) as? String)?.trim().orEmpty()
         fun numeric(key: String, min: Double, max: Double = Double.MAX_VALUE): Double? =
-            (car.opt(key) as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= min && it <= max }
+            knownDetailNumber(car.opt(key),min,max)
         fun choice(key: String, options: Set<String>) = value(key).takeIf { it in options }?.let(::t).orEmpty()
         fun section(title: String): LinearLayout = col(paper).apply {
             background = c(paper, 20, border); pad(this, 14, 14)
@@ -3159,7 +3160,7 @@ class MainActivity : Activity() {
         val customs = value("customsStatus").takeIf { country==value("customsCountry") }
         borderless.addView(text(t(when(customs){"cleared"->"customsCleared";"importRequired"->"customsRequired";else->"customsUnknown"}),13f,muted))
         if(numeric("price",1.0)!=null) borderless.addView(btn(t("borderless"),false){showBorderless(car)})
-        if(publicLive && !owner) sellerPanel.addView(btn(t("reportCar"),false) {
+        if(capabilities.report) sellerPanel.addView(btn(t("reportCar"),false) {
             if(cloudUser==null) showAccount()
             else if(cloudUser?.isEmailVerified!=true) toast(t("verifiedRequired"))
             else dialogBuilder().setTitle(t("reportCar")).setItems(arrayOf(t("reportFraud"),t("reportDuplicate"),t("reportInappropriate"),t("reportOther"))) { _,choice ->
@@ -3181,9 +3182,9 @@ class MainActivity : Activity() {
         content.addView(btn(t("backToListing"),false){activePreviewCar=null;goBack()})
         scroll=body(main,content)
         val actions=col(paper).apply { background=c(paper,20,border);pad(this,12,8) }
-        if(publicLive && !owner) actions.addView(btn(t("sellerMessage")){startSellerChat(car)})
+        if(capabilities.message) actions.addView(btn(t("sellerMessage")){startSellerChat(car)})
         val actionRow=row()
-        if(active) {
+        if(capabilities.save) {
             detailFavoriteControl=btn(t("saveFavourites"),false) {
                 if (live) {
                     val uid = cloudUser?.uid
@@ -3200,7 +3201,7 @@ class MainActivity : Activity() {
             }
             actionRow.addView(detailFavoriteControl,LinearLayout.LayoutParams(0,-2,1f))
         }
-        if(publicLive) {
+        if(capabilities.compare) {
             if(actionRow.childCount>0)actionRow.addView(spaceHorizontal(8))
             detailCompareControl=btn(t("compare"),false){quickCompare(car)}
             actionRow.addView(detailCompareControl,LinearLayout.LayoutParams(0,-2,1f))
@@ -3227,11 +3228,7 @@ class MainActivity : Activity() {
         locationRow.addView(text("🇭🇷 Zagreb · "+t("conditionUsed"),13f,muted))
         info.addView(locationRow)
         info.addView(space(17))
-        val actions=row()
-        actions.addView(iconText(R.drawable.limba_favorites,t("saved"),{setFavorite(!starred);renderDetails()}),LinearLayout.LayoutParams(0,px(49),1f))
-        actions.addView(spaceHorizontal(9))
-        actions.addView(iconText(R.drawable.ic_share,t("shareCar"),{shareWebsite()}),LinearLayout.LayoutParams(0,px(49),1f))
-        info.addView(actions);info.addView(space(24))
+        info.addView(space(12));info.addView(text(t("detailOverview"),16f,muted,true));info.addView(space(12))
         info.addView(text(t("technicalData"),22f,ink,true));info.addView(space(13))
         val specs=listOf(
             t("make") to "Nissan", t("model") to "GT-R R35",
@@ -3255,6 +3252,7 @@ class MainActivity : Activity() {
         info.addView(descriptionRow);info.addView(space(10))
         info.addView(text(t("description"),14f,ink).apply {setLineSpacing(px(5).toFloat(),1f)})
         info.addView(space(20))
+        info.addView(text(t("detailConditionHistory"),22f,ink,true));info.addView(space(8))
         showVehiclePassport(info,null)
         info.addView(space(15))
         info.addView(btn(t("photoCredit")+" Joshua Spence · CC BY-SA 4.0",false) {
@@ -3263,6 +3261,11 @@ class MainActivity : Activity() {
         info.addView(space(10))
         info.addView(btn(if(backFromDetail=="swipe")t("backToSwipe")else t("backToListing"),true){goBack()})
         content.addView(info);body(main,content)
+        val actions=row(paper).apply { background=c(paper,20,border);pad(this,12,8) }
+        actions.addView(btn(t("saveFavourites"),false){setFavorite(!starred);renderDetails()}.apply{isSelected=starred},LinearLayout.LayoutParams(0,-2,1f))
+        actions.addView(spaceHorizontal(8))
+        actions.addView(btn(t("shareCar"),false){shareWebsite()},LinearLayout.LayoutParams(0,-2,1f))
+        main.addView(actions,lp(-1,-2))
     }
     private fun shareWebsite() {
         val i=Intent(Intent.ACTION_SEND).apply {type="text/plain";putExtra(Intent.EXTRA_TEXT,"Limba Auto · https://limba-auto.web.app/")}
