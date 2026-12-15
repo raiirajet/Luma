@@ -135,3 +135,12 @@ internal fun validSearchFilterRanges(filters:Map<String,String>):Boolean {
     }
     return smartSpecRanges.all{(key,range)->filters[key].isNullOrBlank()||smartSpecNumber(filters.getValue(key),range.min,range.max)!=null}
 }
+
+
+internal fun smartCatalogSuggestions(query:String, values:List<String>, limit:Int=60):List<String> {
+    val clean=query.trim()
+    val unique=values.filter{it.isNotBlank()&&it.length<=120}.distinct()
+    if(clean.isEmpty())return unique
+    val prefix=smartTokens(clean).joinToString(" ")
+    return unique.filter{smartTextMatch(clean,it)}.sortedWith(compareBy<String>{if(smartTokens(it).joinToString(" ").startsWith(prefix))0 else 1}.thenBy{it.lowercase(java.util.Locale.ROOT)}).take(limit)
+}
