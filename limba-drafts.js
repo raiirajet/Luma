@@ -7,10 +7,16 @@ const fieldLimits = {
   batteryHealth: 16, batteryMeasuredAt: 10, batteryIssuer: 120, batteryUrl: 500,
 };
 
-const priceFields = new Set([
-  'price', 'sellerType', 'country', 'city', 'placeId', 'customsStatus', 'description',
-]);
-const stepLabels = ['draftVehicleStep', 'draftPhotosStep', 'draftPriceStep', 'draftPreviewStep'];
+const fieldSteps = [
+ ['body'], ['make','model','modelExtension'], ['year','mileage','fuel','transmission','power','engineName','engineCapacity','batteryHealth','batteryMeasuredAt','batteryIssuer','batteryUrl'],
+ ['modificationNotes','description'], ['condition','accidentStatus','conditionNote','serviceHistory','documentNotes'], ['images'],
+ ['price','sellerType','customsStatus'], ['country','city','placeId'], [], []
+];
+const stepLabels=Array.from({length:10},(_,i)=>'wizardStep'+(i+1));
+export function listingFieldStep(name){const index=fieldSteps.findIndex(fields=>fields.includes(name));return index<0?2:index;}
+export function wizardInteger(value,min,max){return /^\d+$/.test(String(value).trim())&&Number.isSafeInteger(Number(value))&&Number(value)>=min&&Number(value)<=max;}
+export function wizardResumeStep(value){return Number.isInteger(value)?Math.max(0,Math.min(5,value)):0;}
+export function draftAlreadyPublished(record,id){return Boolean(id&&record?.draftId===id&&record.state==='published'&&record.listingId);}
 
 function draftVersion(record) {
   return record ? `${record.draftId}:${record.revision}:${record.state}` : '';
@@ -62,7 +68,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   const belongsToAccount = () => state.user?.uid === uid;
 
   function readCache() {
-    if (!reference) return {};
+    if (!uid) return {};
     try {
       return JSON.parse(localStorage.getItem(cacheKey)) || {};
     } catch {
@@ -82,7 +88,10 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   let deferredRemote;
   let timer;
   let destroyed = false;
-  let step = 0;
+  let step = wizardResumeStep(cache.step);
+  let reached=step;
+  let previewFields=cache.previewFields||{};
+  let completedPreview=false;
   let photoUrls = [];
   let localSaved = true;
 
@@ -94,13 +103,18 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   const submit = form.querySelector('#sellSubmit');
   const note = form.querySelector('#sellNote');
   const submitRow = submit.parentElement;
-  const inputSteps = Array.from({ length: 4 }, () => []);
+  const inputSteps = Array.from({ length: 10 }, () => []);
 
   const shell = element('div', 'listing-wizard full-span');
   const steps = element('ol', 'listing-wizard-steps');
-  const progress = stepLabels.map(label => element('li', '', L(label)));
+  const progress=stepLabels.map((label,index)=>{
+    const item=element('li');const control=button(String(index+1),'wizard-step-button',()=>{if(!isBusy()&&index<=reached){if(index<=step||Array.from({length:index},(_,i)=>i).every(validateStep))showStep(index);}});
+    control.setAttribute('aria-label',String(index+1)+' · '+L(label));item.append(control);return item;
+  });
   steps.append(...progress);
-  shell.append(steps);
+  const meter=element('progress','wizard-progress');meter.max=10;meter.setAttribute('aria-label',L('draftVehicleStep'));
+  const counter=element('p','wizard-counter');counter.setAttribute('role','status');
+  shell.append(counter,meter,steps,element('p','helper full-span',L('wizardRequired')));
   const panes = stepLabels.map((label, index) => {
     const heading = element('h3', 'listing-wizard-heading', L(label));
     heading.tabIndex = -1;
@@ -117,18 +131,21 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   for (const child of [...form.children]) {
     if (child === submitRow) continue;
     const input = child.matches('input, select, textarea') ? child : child.querySelector('input, select, textarea');
-    let destination = 0;
-    if (input === photoInput || child === photosSection) destination = 1;
-    else if (priceFields.has(input?.name) || child.matches('.helper')) destination = 2;
+    let destination=listingFieldStep(input?.name);
+    if(input===photoInput||child===photosSection)destination=5;
+    else if(child.matches('.helper'))destination=6;
     panes[destination].pane.append(child);
   }
   for (let index = 0; index < panes.length; index++) {
     inputSteps[index] = [...panes[index].pane.querySelectorAll('input, select, textarea')];
   }
   const photosHint = element('p', 'helper full-span', L('draftPhotosLocal'));
-  if (reference) panes[1].pane.append(photosHint);
+  panes[5].pane.append(photosHint);
+  panes[7].pane.append(element('p','helper full-span',L('wizardContact')));
+  panes[9].pane.append(element('p','helper full-span',L('wizardConfirm')));
+  for(const input of form.querySelectorAll('[required]')){const label=input.closest('label')||form.querySelector('label[for="'+input.id+'"]');if(label)label.append(element('span','wizard-required',' *'));}
   const summary = element('div', 'listing-draft-preview full-span');
-  panes[3].pane.append(summary);
+  panes[8].pane.append(summary);
 
   const status = element('p', 'helper');
   status.setAttribute('role', 'status');
@@ -136,6 +153,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   warning.append(element('p', '', L('draftConflict')));
   const keep = button(L('draftKeepDevice'), 'primary-btn', async () => {
     if (isBusy() || !pending) return;
+    if(draftAlreadyPublished(remote,pending.draftId)){pending=null;conflict=false;persist();clearPhotos();restore({});showStep(0);setStatus('wizardPublished');return;}
     pending = {
       base: draftVersion(remote),
       draftId: remote?.state === 'open' ? remote.draftId : crypto.randomUUID(),
@@ -160,7 +178,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   const discard = button(L('draftDiscard'), 'outline-btn compact-btn', () => void discardDraft());
   const tools = element('div', 'listing-draft-tools');
   tools.append(status, warning, retry, discard);
-  if (reference) shell.append(tools);
+  shell.append(tools);
 
   const previous = button(L('draftPrevious'), 'outline-btn', () => showStep(step - 1));
   const next = button(L('draftNext'), 'primary-btn', advance);
@@ -175,9 +193,9 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   form.noValidate = true;
 
   function persist() {
-    if (!reference) return;
+    if (!uid||!belongsToAccount()) return;
     try {
-      localStorage.setItem(cacheKey, JSON.stringify({ remote, pending }));
+      localStorage.setItem(cacheKey, JSON.stringify({ remote, pending, step:wizardResumeStep(step), previewFields:preview?previewFields:undefined }));
       localSaved = true;
     } catch {
       localSaved = false;
@@ -195,7 +213,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     }
     form.elements.namedItem('fuel')?.dispatchEvent(new Event('change'));
     onRestored(fields);
-    if (step === 3) renderPreview();
+    if (step === 8) renderPreview();
   }
 
   function clearPhotos() {
@@ -208,7 +226,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     status.textContent = key ? L(key === 'draftOffline' && !localSaved ? 'draftRetry' : key) : '';
     warning.hidden = !conflict;
     retry.hidden = key !== 'draftOffline' || !pending || conflict;
-    discard.hidden = conflict || (!pending && remote?.state !== 'open');
+    discard.hidden = conflict || (preview?!Object.keys(previewFields).length:(!pending && remote?.state !== 'open'));
     for (const control of [keep, load, retry, discard, previous, next]) control.disabled = isBusy();
     for (const { pane } of panes) pane.inert = isBusy();
   }
@@ -217,6 +235,9 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     const changed = draftVersion(remote) !== draftVersion(incoming);
     const differentDraft = remote?.draftId !== incoming?.draftId || incoming?.state !== 'open';
     remote = incoming;
+    if(pending&&draftAlreadyPublished(remote,pending.draftId)){
+      pending=null;conflict=false;clearPhotos();restore({});reached=0;showStep(0,false);setStatus('wizardPublished');persist();return;
+    }
     if (pending) {
       conflict = pending.base !== draftVersion(remote);
       if (conflict && remote?.state === 'open' && remote.draftId === pending.draftId &&
@@ -253,8 +274,10 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   }
 
   function queueEdit() {
-    if (!reference || !active() || isBusy()) return;
+    if (!active() || isBusy()) return;
     const fields = draftFields(form);
+    if(preview){previewFields=fields;persist();setStatus('draftSynced');return;}
+    if(!reference)return;
     const previousFields = pending?.fields ?? remote?.fields;
     if (previousFields && sameFields(fields, previousFields)) return;
     pending = {
@@ -301,6 +324,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
 
   async function discardDraft() {
     if (isBusy() || conflict || !confirm(L('draftDiscardConfirm'))) return;
+    if(preview){previewFields={};clearPhotos();restore({});reached=0;showStep(0);persist();setStatus('');return;}
     discarding = true;
     clearTimeout(timer);
     setStatus('draftSaving');
@@ -364,33 +388,37 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   }
 
   function showStep(index, focus = true) {
-    step = index;
+    step = Math.max(0,Math.min(9,index));reached=Math.max(reached,step);persist();
+    meter.value=step+1;counter.textContent=(step+1)+' / 10 · '+L(stepLabels[step]);
     panes.forEach(({ pane }, position) => { pane.hidden = position !== step; });
     progress.forEach((item, position) => {
+      item.querySelector('button').disabled=position>reached||isBusy();
       if (position === step) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
     previous.hidden = step === 0;
-    next.hidden = step === 3;
-    submit.hidden = step !== 3;
+    next.hidden = step === 9;
+    submit.hidden = step !== 9;
     note.textContent = '';
-    if (step === 3) renderPreview();
+    if (step === 8) renderPreview();
     if (focus) panes[step].heading.focus();
   }
 
   function validateStep(index) {
-    if (index === 1) {
+    if (index === 5) {
       const files = [...photoInput.files];
       const maxSize = preview ? 800000 : 5 * 1024 * 1024;
       const allowed = ['image/jpeg', 'image/png', 'image/webp'];
       const invalid = files.length > (preview ? 1 : 6) || files.some(file => file.size > maxSize || !allowed.includes(file.type));
       photoInput.setCustomValidity(invalid ? T('fileError') : '');
     }
-    if (index === 2) {
+    if (index === 3) {
       const description = form.elements.namedItem('description');
       const short = description.value.trim() && description.value.trim().length < description.minLength;
       description.setCustomValidity(short ? L('draftDescriptionTooShort') : '');
     }
+    const limits=index===2?{year:[1950,new Date().getFullYear()+1],mileage:[0,1500000],power:[1,2000],engineCapacity:[0,12000]}:index===6?{price:[1,999999999]}:{};
+    for(const [name,[min,max]] of Object.entries(limits)){const control=form.elements.namedItem(name);if(control)control.setCustomValidity((name==='engineCapacity'&&!control.value)||wizardInteger(control.value,min,max)?'':L('wizardRequired'));}
     const invalid = inputSteps[index].find(input => input.willValidate && !input.checkValidity());
     if (!invalid) return true;
     if (step !== index) showStep(index);
@@ -399,18 +427,18 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   }
 
   function advance() {
-    if (step < 3 && !isBusy() && validateStep(step)) showStep(step + 1);
+    if(step<9&&!isBusy()&&validateStep(step)){queueEdit();showStep(step+1);}
   }
 
   function onSubmit(event) {
-    if (step === 3 && !isBusy() && [0, 1, 2].every(validateStep)) return;
+    if (step === 9 && !isBusy() && Array.from({length:8},(_,i)=>i).every(validateStep)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (step < 3 && !isBusy()) advance();
+    if (step < 9 && !isBusy()) advance();
   }
 
   function onEdit(event) {
-    if (event.target === photoInput || event.target.name === 'description') event.target.setCustomValidity('');
+    if(event.target.setCustomValidity)event.target.setCustomValidity('');
     if (Object.hasOwn(fieldLimits, event.target.name)) queueEdit();
   }
 
@@ -422,8 +450,11 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   form.addEventListener('input', onEdit);
   form.addEventListener('change', onEdit);
   if (reference) window.addEventListener('online', onOnline);
-  if (pending || remote?.state === 'open') restore(pending?.fields ?? remote.fields);
-  showStep(0, false);
+  if(preview&&Object.keys(previewFields).length)restore(previewFields);
+  else if(pending||remote?.state==='open')restore(pending?.fields??remote.fields);
+  else step=0;
+  for(let i=0;i<step;i++){if(!validateStep(i)){step=i;break;}}
+  reached=step;showStep(step,false);
   setStatus(pending ? 'draftSaving' : remote?.state === 'open' ? 'draftSynced' : '');
   const unsubscribe = reference && modules.onSnapshot(reference, { includeMetadataChanges: true }, snapshot => {
     if (!active() || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
@@ -434,6 +465,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   if (pending) schedule();
 
   return {
+    completePreview(){completedPreview=true;previewFields={};step=0;persist();},
     async preparePublish() {
       if (!reference) return null;
       if (!belongsToAccount() || isBusy()) throw new Error(L('draftOffline'));
@@ -466,7 +498,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
       const cached = readCache();
       if (cached.remote?.draftId && cached.remote.draftId !== expected.draftId) return;
       remote = { draftId: expected.draftId, revision: expected.revision + 1, state: 'published', listingId };
-      pending = null;
+      pending = null;step=0;
       persist();
     },
     async commitStatus(expected, listingId) {
@@ -506,6 +538,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
       form.removeEventListener('input', onEdit);
       form.removeEventListener('change', onEdit);
       window.removeEventListener('online', onOnline);
+      if (preview&&!completedPreview)persist();
       if (pending && !isBusy()) void save();
     },
   };
