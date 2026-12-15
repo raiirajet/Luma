@@ -166,6 +166,7 @@ class MainActivity : Activity() {
     private val dashboardRecent = mutableListOf<String>()
     private var dashboardViewport: ScrollView? = null
     private var dashboardScrollY = 0
+    private var dashboardQueryDraft: String? = null
     private fun dashboardPersonal(): Boolean = cloudUser?.uid?.let { prefs.getBoolean("homePersonal:$it", false) } == true
     private var chatBadgeView: TextView? = null
     private var notificationBadgeView: TextView? = null
@@ -362,6 +363,7 @@ class MainActivity : Activity() {
                 val accountChanged = cloudUser?.uid != user?.uid
                 if (accountChanged) {
                     dashboardRecent.clear()
+                    dashboardQueryDraft = null
                     dashboardScrollY = 0
                     clearMediaAction()
                     clearPrivacyExport()
@@ -435,6 +437,7 @@ class MainActivity : Activity() {
                         if (screen == "home" || screen == "settings") render()
                     }
                     backend.watchSavedSearches(it.uid) { searches, _ ->
+                        if (cloudUser?.uid != it.uid) return@watchSavedSearches
                         cloudSearches = searches
                         if (screen == "searches") renderSavedSearches()
                         if (screen == "discover") renderDiscover()
@@ -2547,11 +2550,17 @@ class MainActivity : Activity() {
         if (cloudUser != null) welcome.addView(iconButton(R.drawable.limba_profile, t("accountNav")) { navigate("account") }, lp(48, 48))
         hero.addView(welcome)
         if (personal) cloudUser?.displayName?.trim()?.take(70)?.takeIf { it.isNotBlank() }?.let { hero.addView(text(it, 15f, muted)) }
-        val query = input(keyword, t("searchTerms"))
+        val query = input(dashboardQueryDraft ?: keyword, t("searchTerms"))
+        query.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { dashboardQueryDraft = s?.toString()?.take(100) }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
         hero.addView(query)
         hero.addView(space(8))
         hero.addView(btn(t("searchNav")) {
             keyword = query.text.toString().trim().take(100)
+            dashboardQueryDraft = null
             searchScrollY = 0; persistSearchState(); resetSearchPage(); navigate("home")
         })
         content.addView(hero)
@@ -2573,7 +2582,15 @@ class MainActivity : Activity() {
             t("garage") to ("garage" to { navigate("favorites") }),
             t("performance") to ("performance" to { navigate("performance") })
         )
-        if (newest.isNotEmpty()) tiles.add("Limba Borderless" to ("borderless" to { openCard(newest.first()) }))
+        if (newest.isNotEmpty()) tiles.add("Limba Borderless" to ("borderless" to {
+            dialogBuilder().setTitle(t("borderless")).setItems(newest.map { vehicleDisplayName(it) }.toTypedArray()) { _, index ->
+                backend.fetchServerListing(newest[index].optString("id")) { car, _ ->
+                    if (!isDestroyed && screen == "discover") {
+                        if (car?.optString("status") == "active") showBorderless(car) else toast(t("listingUnavailable"))
+                    }
+                }
+            }.setNegativeButton(t("cancel"), null).show()
+        }))
         tiles.chunked(2).forEachIndexed { rowIndex, items ->
             val line = row()
             items.forEachIndexed { i, item ->
@@ -2630,6 +2647,10 @@ class MainActivity : Activity() {
         } else if (cloudUser != null) content.addView(btn(t("homeEnable"), false) { navigate("settings") })
         if (newest.isNotEmpty()) content.addView(text(t("homeAvailable"), 12f, muted))
         cars(t("homeNew"), newest)
+        if (newest.isEmpty()) {
+            content.addView(text(t(if (searchLoading || !listingsLoaded) "loading" else if (searchFailure) "searchLoadError" else "emptyCars"), 14f, muted))
+            content.addView(btn(t("searchNav"), false) { navigate("home") })
+        }
         val viewport = body(main, content)
         dashboardViewport = viewport
         val target = dashboardScrollY
