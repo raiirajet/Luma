@@ -317,7 +317,11 @@
     "priceAlertSaved": "Preisalarm gespeichert",
     "priceSaveFirst": "Zuerst Fahrzeug in Favoriten speichern.",
     "priceMasterConsent": "Benötigt zusätzlich globale Preisalarm-Einwilligung. Wenn beide Grenzen gesetzt sind, müssen beide zutreffen.",
-    "priceTrend": "Aufgezeichneter Preisverlauf"
+    "priceTrend": "Aufgezeichneter Preisverlauf",
+    "radarPause": "Radar pausieren",
+    "radarResume": "Radar fortsetzen",
+    "radarPaused": "Radar pausiert",
+    "radarResumed": "Radar fortgesetzt"
   },
   "en": {
     "messages": "Messages",
@@ -637,7 +641,11 @@
     "priceAlertSaved": "Price alert saved",
     "priceSaveFirst": "Save the vehicle to favorites first.",
     "priceMasterConsent": "Also requires global price alert consent. If both limits are set, both must match.",
-    "priceTrend": "Recorded price trend"
+    "priceTrend": "Recorded price trend",
+    "radarPause": "Pause radar",
+    "radarResume": "Resume radar",
+    "radarPaused": "Radar paused",
+    "radarResumed": "Radar resumed"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -957,7 +965,11 @@
     "priceAlertSaved": "Alarmi u ruajt",
     "priceSaveFirst": "Ruaje automjetin te të preferuarat.",
     "priceMasterConsent": "Kërkon edhe pëlqimin e përgjithshëm. Të dy kufijtë e vendosur duhet të plotësohen.",
-    "priceTrend": "Historiku i regjistruar i çmimit"
+    "priceTrend": "Historiku i regjistruar i çmimit",
+    "radarPause": "Pezullo radarin",
+    "radarResume": "Rifillo radarin",
+    "radarPaused": "Radari u pezullua",
+    "radarResumed": "Radari rifilloi"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1222,7 +1234,11 @@
     "priceAlertSaved": "Fiyat alarmı kaydedildi",
     "priceSaveFirst": "Önce aracı favorilere ekleyin.",
     "priceMasterConsent": "Genel fiyat alarmı onayı da gerekir. İki sınır girilirse ikisi de sağlanmalıdır.",
-    "priceTrend": "Kaydedilen fiyat geçmişi"
+    "priceTrend": "Kaydedilen fiyat geçmişi",
+    "radarPause": "Radarı duraklat",
+    "radarResume": "Radarı sürdür",
+    "radarPaused": "Radar duraklatıldı",
+    "radarResumed": "Radar sürdürüldü"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1487,7 +1503,11 @@
     "priceAlertSaved": "Η ειδοποίηση αποθηκεύτηκε",
     "priceSaveFirst": "Αποθήκευσε πρώτα το όχημα στα αγαπημένα.",
     "priceMasterConsent": "Απαιτείται και γενική συγκατάθεση. Αν οριστούν δύο όρια, πρέπει να ισχύουν και τα δύο.",
-    "priceTrend": "Καταγεγραμμένη πορεία τιμής"
+    "priceTrend": "Καταγεγραμμένη πορεία τιμής",
+    "radarPause": "Παύση ραντάρ",
+    "radarResume": "Συνέχιση ραντάρ",
+    "radarPaused": "Το ραντάρ σε παύση",
+    "radarResumed": "Το ραντάρ συνεχίστηκε"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1752,7 +1772,11 @@
     "priceAlertSaved": "Alarm cene sačuvan",
     "priceSaveFirst": "Prvo sačuvaj vozilo u omiljene.",
     "priceMasterConsent": "Potrebna je i opšta saglasnost. Ako su postavljene obe granice, obe moraju važiti.",
-    "priceTrend": "Zabeleženo kretanje cene"
+    "priceTrend": "Zabeleženo kretanje cene",
+    "radarPause": "Pauziraj radar",
+    "radarResume": "Nastavi radar",
+    "radarPaused": "Radar pauziran",
+    "radarResumed": "Radar nastavljen"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2017,7 +2041,11 @@
     "priceAlertSaved": "Аларм цене сачуван",
     "priceSaveFirst": "Прво сачувај возило у омиљене.",
     "priceMasterConsent": "Потребна је и општа сагласност. Ако су постављене обе границе, обе морају важити.",
-    "priceTrend": "Забележено кретање цене"
+    "priceTrend": "Забележено кретање цене",
+    "radarPause": "Паузирај радар",
+    "radarResume": "Настави радар",
+    "radarPaused": "Радар паузиран",
+    "radarResumed": "Радар настављен"
   },
   "sl": {
     "messages": "Sporočila",
@@ -2282,7 +2310,11 @@
     "priceAlertSaved": "Cenovni alarm shranjen",
     "priceSaveFirst": "Najprej shrani vozilo med priljubljene.",
     "priceMasterConsent": "Potrebno je tudi splošno soglasje. Če sta nastavljeni obe meji, morata veljati obe.",
-    "priceTrend": "Zabeležen potek cene"
+    "priceTrend": "Zabeležen potek cene",
+    "radarPause": "Začasno ustavi radar",
+    "radarResume": "Nadaljuj radar",
+    "radarPaused": "Radar zaustavljen",
+    "radarResumed": "Radar nadaljevan"
   },
   "hr": {
     "messages": "Poruke",
@@ -2547,7 +2579,11 @@
     "priceAlertSaved": "Alarm cijene spremljen",
     "priceSaveFirst": "Prvo spremi vozilo u favorite.",
     "priceMasterConsent": "Potrebna je i opća suglasnost. Ako su postavljene obje granice, obje moraju vrijediti.",
-    "priceTrend": "Zabilježeno kretanje cijene"
+    "priceTrend": "Zabilježeno kretanje cijene",
+    "radarPause": "Pauziraj radar",
+    "radarResume": "Nastavi radar",
+    "radarPaused": "Radar pauziran",
+    "radarResumed": "Radar nastavljen"
   },
   "mk": {
     "messages": "Пораки",
@@ -2812,7 +2848,11 @@
     "priceAlertSaved": "Алармот е зачуван",
     "priceSaveFirst": "Прво зачувај го возилото во омилени.",
     "priceMasterConsent": "Потребна е и општа согласност. Ако се поставени двете граници, двете мора да важат.",
-    "priceTrend": "Забележано движење на цената"
+    "priceTrend": "Забележано движење на цената",
+    "radarPause": "Паузирај радар",
+    "radarResume": "Продолжи радар",
+    "radarPaused": "Радарот е паузиран",
+    "radarResumed": "Радарот е продолжен"
   },
   "bs": {
     "messages": "Poruke",
@@ -3077,7 +3117,11 @@
     "priceAlertSaved": "Alarm cijene sačuvan",
     "priceSaveFirst": "Prvo sačuvaj vozilo u favorite.",
     "priceMasterConsent": "Potrebna je i opća saglasnost. Ako su postavljene obje granice, obje moraju važiti.",
-    "priceTrend": "Zabilježeno kretanje cijene"
+    "priceTrend": "Zabilježeno kretanje cijene",
+    "radarPause": "Pauziraj radar",
+    "radarResume": "Nastavi radar",
+    "radarPaused": "Radar pauziran",
+    "radarResumed": "Radar nastavljen"
   },
   "cnr": {
     "messages": "Poruke",
@@ -3342,7 +3386,11 @@
     "priceAlertSaved": "Alarm cijene sačuvan",
     "priceSaveFirst": "Prvo sačuvaj vozilo u omiljene.",
     "priceMasterConsent": "Potrebna je i opšta saglasnost. Ako su postavljene obje granice, obje moraju važiti.",
-    "priceTrend": "Zabilježeno kretanje cijene"
+    "priceTrend": "Zabilježeno kretanje cijene",
+    "radarPause": "Pauziraj radar",
+    "radarResume": "Nastavi radar",
+    "radarPaused": "Radar pauziran",
+    "radarResumed": "Radar nastavljen"
   },
   "bg": {
     "messages": "Съобщения",
@@ -3607,7 +3655,11 @@
     "priceAlertSaved": "Алармата е запазена",
     "priceSaveFirst": "Първо запази автомобила в любими.",
     "priceMasterConsent": "Нужно е и общо съгласие. Ако са зададени две граници, и двете трябва да са изпълнени.",
-    "priceTrend": "Записана динамика на цената"
+    "priceTrend": "Записана динамика на цената",
+    "radarPause": "Пауза на радара",
+    "radarResume": "Възобнови радара",
+    "radarPaused": "Радарът е на пауза",
+    "radarResumed": "Радарът е възобновен"
   },
   "ro": {
     "messages": "Mesaje",
@@ -3872,6 +3924,10 @@
     "priceAlertSaved": "Alerta de preț a fost salvată",
     "priceSaveFirst": "Salvează mai întâi vehiculul la favorite.",
     "priceMasterConsent": "Este necesar și acordul general. Dacă sunt stabilite ambele limite, ambele trebuie îndeplinite.",
-    "priceTrend": "Evoluția înregistrată a prețului"
+    "priceTrend": "Evoluția înregistrată a prețului",
+    "radarPause": "Pune radarul pe pauză",
+    "radarResume": "Reia radarul",
+    "radarPaused": "Radar în pauză",
+    "radarResumed": "Radar reluat"
   }
 }

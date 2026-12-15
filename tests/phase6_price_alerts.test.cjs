@@ -80,6 +80,7 @@ test('Radar client requires explicit server acknowledgment and isolates switched
  response={enabled:true,intervalMinutes:60};
  assert.equal(await ui.setRadarInterval(0,60),true);assert.equal(request.intervalMinutes,60);
  assert.match(ui.savedAlertButton(item,0),/value="60" selected/);
+ response={enabled:true,paused:true};assert.equal(await ui.toggleRadarPause(0),true);assert.equal(request.paused,true);assert.match(ui.savedAlertButton(item,0),/radarResume/);
  state.user={uid:'other',emailVerified:true};ui.connectAccount(state.user);
  callbacks[1]({docs:[{data:()=>({...item,priceDrops:true})}]});
  assert.doesNotMatch(ui.savedAlertButton(item,0),/radarPriceOff/);

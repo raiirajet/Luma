@@ -15,7 +15,7 @@ function radarIntervalReady(alert, now) {
 const ms = time => typeof time?.toMillis === 'function' ? time.toMillis() : NaN;
 
 function radarMatch(listing, alert, job) {
-  if (!alert || !beforePublication(alert, job.listedAt)) return false;
+  if (!alert || alert.paused===true || !beforePublication(alert, job.listedAt) || (alert.resumedAt&&alert.resumedAt.valueOf()>job.listedAt.valueOf())) return false;
   if (job.kind === 'priceDrop' && (alert.priceDrops !== true || !alert.priceDropsSince || alert.priceDropsSince.valueOf() > job.listedAt.valueOf())) return false;
   return matchesSearch(listing, alert, alert.matchMode === 'smart-v1');
 }
@@ -37,9 +37,10 @@ function searchAlertHandler(db) {
     if (data.intervalMinutes !== undefined && (!data.enabled || !RADAR_INTERVALS.includes(data.intervalMinutes))) {
       throw new HttpsError('invalid-argument', 'Invalid radar interval.');
     }
+    if(data.paused!==undefined&&(!data.enabled||typeof data.paused!=='boolean'))throw new HttpsError('invalid-argument','Invalid radar pause setting.');
     const search = normalizeSearch(data);
     // Validate new opt-ins against the same range constraints as vehicle search.
-    if(data.enabled && data.priceDrops !== false)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
+    if(data.enabled && data.priceDrops !== false && data.paused!==true)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
     const alertId = stableId(search);
     const alertRef = db.collection('users').doc(uid).collection('searchAlerts').doc(alertId);
     const limitRef = db.collection('limbaLimits').doc(stableId('alertCount', uid));
@@ -51,7 +52,7 @@ function searchAlertHandler(db) {
         throw new HttpsError('failed-precondition', 'Radar price notifications unavailable.');
       }
       // A delayed price-only request must not recreate an alert deleted on another device.
-      if ((data.priceDrops !== undefined || data.intervalMinutes !== undefined) && !alert.exists) throw new HttpsError('failed-precondition', 'Search alert is no longer active.');
+      if ((data.priceDrops !== undefined || data.intervalMinutes !== undefined || data.paused !== undefined) && !alert.exists) throw new HttpsError('failed-precondition', 'Search alert is no longer active.');
       const count = limit.get('count') ?? 0;
       if (data.enabled && !alert.exists) {
         if (count >= MAX_ALERTS) {
@@ -68,12 +69,16 @@ function searchAlertHandler(db) {
           Object.assign(patch, data.priceDrops ? {priceDrops:true,priceDropsSince:FieldValue.serverTimestamp()} : {priceDrops:false,priceDropsSince:FieldValue.delete()});
         }
         if (data.intervalMinutes !== undefined) patch.intervalMinutes=data.intervalMinutes;
+        if(data.paused!==undefined&&data.paused!==(alert.get('paused')===true)){
+          patch.paused=data.paused;
+          if(!data.paused)patch.resumedAt=FieldValue.serverTimestamp();
+        }
         if (Object.keys(patch).length) transaction.update(alertRef, patch);
       } else if (!data.enabled && alert.exists) {
         transaction.delete(alertRef);
         transaction.set(limitRef, { count: Math.max(0, count - 1) });
       }
-      return { alertId, enabled: data.enabled, ...(data.priceDrops !== undefined ? {priceDrops:data.priceDrops} : {}), ...(data.intervalMinutes !== undefined ? {intervalMinutes:data.intervalMinutes} : {}) };
+      return { alertId, enabled: data.enabled, ...(data.priceDrops !== undefined ? {priceDrops:data.priceDrops} : {}), ...(data.intervalMinutes !== undefined ? {intervalMinutes:data.intervalMinutes} : {}), ...(data.paused!==undefined?{paused:data.paused}:{}) };
     });
   };
 }
@@ -142,6 +147,7 @@ async function notifyMatch(db, refs, owner, job) {
       listingTitle: latest.title,
       searchName: match.get('name'),
       radarAlertId: match.id,
+      radarEventAt:data.listedAt,
       ...(data.kind === 'priceDrop' ? {kind:'priceDrop', price:data.price, previousPrice:data.previousPrice, changedAt:data.listedAt} : {}),
       createdAt: FieldValue.serverTimestamp(),
       read: false,

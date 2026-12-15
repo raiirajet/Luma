@@ -220,3 +220,14 @@ test('vehicle-specific price settings and availability are owner scoped and expl
  const notices=await db.collection('users/buyer/notifications').get();assert.equal(notices.size,2);assert(notices.docs.some(x=>x.get('kind')==='availableAgain'));
  assert.equal((await db.collection('users/off/notifications').get()).size,0);
 });
+
+test('Radar pause preserves configuration and does not replay events on resume', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+ const project=`demo-pause-${randomUUID().slice(0,8)}`,app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),alert=searchAlertHandler(db),track=trackListingHandler(db),run=processSearchJobsHandler(db),match=search({enabled:true});
+ const {alertId}=await alert(request('buyer',match));await alert(request('buyer',{...match,intervalMinutes:60}));await alert(request('buyer',{...match,paused:true}));
+ const profile=db.doc('users/buyer/searchAlerts/'+alertId);assert.equal((await profile.get()).get('intervalMinutes'),60);
+ const car=db.doc('listings/paused-car'),before=await car.get();await car.create(fixture);await track({id:'paused',data:{before,after:await car.get()}});
+ await alert(request('buyer',{...match,paused:false}));await run();assert.equal((await db.collection('users/buyer/notifications').get()).size,0);
+ const next=db.doc('listings/next-car'),empty=await next.get();await next.create(fixture);await track({id:'next',data:{before:empty,after:await next.get()}});await run();assert.equal((await db.collection('users/buyer/notifications').get()).size,1);
+ await assert.rejects(alert(request('missing',{...match,paused:false})),{code:'failed-precondition'});
+});

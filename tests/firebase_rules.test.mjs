@@ -343,6 +343,13 @@ try {
     createdAt: serverTimestamp(), extra: true
   }));
 
+  // Individual price settings are server-owned even on an otherwise client-owned favorite.
+  await env.withSecurityRulesDisabled(async context=>updateDoc(doc(context.firestore(),favorite.path),{priceAlert:{enabled:true,targetPrice:10000,minPercent:5,availableAgain:true,updatedAt:new Date()}}));
+  await assertSucceeds(getDoc(favorite));
+  await assertFails(getDoc(doc(dbB,favorite.path)));
+  await assertFails(updateDoc(favorite,{priceAlert:{enabled:false}}));
+  await assertFails(setDoc(favorite,{createdAt:serverTimestamp()}));
+  await env.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),favorite.path),{createdAt:new Date()}));
   const searches = doc(dbA, 'users', 'alice', 'data', 'searches');
   await assertSucceeds(setDoc(searches, { items: [validSearch] }));
   await assertFails(setDoc(doc(dbB, 'users', 'alice', 'data', 'searches'), { items: [validSearch] }));

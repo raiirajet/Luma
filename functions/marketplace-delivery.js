@@ -258,7 +258,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
         if (!row || row.read!==false || flag.get('priceAlertPushEnabled')!==true || hold.exists || !activeVehicle(car) || car.uid===uid || car.isDemo || car.isPreview || (row.kind==='priceDrop' && (car.price!==row.price || !(row.previousPrice>row.price))) || !millis(row.changedAt)) return false;
         if (row.radarAlertId) {
           const alert=(await db.doc(`users/${uid}/searchAlerts/${row.radarAlertId}`).get()).data();
-          return flag.get('radarPriceDropsEnabled')===true && publicSearchListing(match.listingId,car) && alert?.priceDrops===true && millis(alert.priceDropsSince)>0 && millis(alert.priceDropsSince)<=millis(row.changedAt) && matchesSearch(car,alert,alert.matchMode==='smart-v1');
+          return flag.get('radarPriceDropsEnabled')===true && publicSearchListing(match.listingId,car) && alert?.paused!==true && (!alert?.resumedAt||millis(alert.resumedAt)<=millis(row.changedAt)) && alert?.priceDrops===true && millis(alert.priceDropsSince)>0 && millis(alert.priceDropsSince)<=millis(row.changedAt) && matchesSearch(car,alert,alert.matchMode==='smart-v1');
         }
         const [favorite, preference]=await db.getAll(db.doc(`users/${uid}/favorites/${match.listingId}`),db.doc(`users/${uid}/data/priceAlerts`));
         return flag.get('priceAlertsEnabled')===true && favorite.exists && millis(favorite.get('createdAt'))>0 && millis(favorite.get('createdAt'))<=millis(row.changedAt) && preference.get('enabled')===true && millis(preference.get('updatedAt'))>0 && millis(preference.get('updatedAt'))<=millis(row.changedAt) && matchesPriceSettings(row,favorite.get('priceAlert'),flag.get('priceAlertsV2Enabled')===true);
@@ -272,7 +272,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
       if (!row || row.read!==false || hold.exists || !activeVehicle(listing) || listing.uid===uid) return false;
       if (!row.radarAlertId) return true; // Legacy notices retain their prior semantics.
       const alert=(await db.doc(`users/${uid}/searchAlerts/${row.radarAlertId}`).get()).data();
-      return publicSearchListing(match.listingId,listing) && !!alert && millis(alert.createdAt)>0 && millis(alert.createdAt)<=millis(row.createdAt) && matchesSearch(listing,alert,alert.matchMode==='smart-v1');
+      return publicSearchListing(match.listingId,listing) && !!alert && alert.paused!==true && (!alert.resumedAt||millis(alert.resumedAt)<=millis(row.radarEventAt||row.createdAt)) && millis(alert.createdAt)>0 && millis(alert.createdAt)<=millis(row.radarEventAt||row.createdAt) && matchesSearch(listing,alert,alert.matchMode==='smart-v1');
     };
     if (!(await stillEligible())) return;
     return deliverAndroidPush({ uid, kind: 'searchMatch', target: { listingId: match.listingId },

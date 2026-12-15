@@ -2374,6 +2374,7 @@ class MainActivity : Activity() {
                 val status = when {
                     searchAlertsLoadFailed -> "featureUnavailable"
                     !searchAlertsLoaded -> "loading"
+                    activeAlert?.optBoolean("paused")==true -> "radarPaused"
                     enabled -> "searchAlertOn"
                     else -> "searchAlertOff"
                 }
@@ -2415,6 +2416,18 @@ class MainActivity : Activity() {
                     }
                     if (!priceEnabled) { priceToggle.isEnabled = false; radarEnableControls.add(priceToggle) }
                     cell.addView(priceToggle)
+                    val paused=activeAlert.optBoolean("paused",false)
+                    lateinit var pause:TextView
+                    pause=btn(t(if(paused) "radarResume" else "radarPause"),false){
+                        val owner=cloudUser?.uid
+                        if(owner!=null&&requireOnlineAccount(verified=true)!=null){
+                            pause.isEnabled=false
+                            val radius=item.optJSONObject("radius")?.let{LimbaRadius(it.getString("placeId"),it.getInt("km"))}
+                            backend.setSavedSearchAlert(item.optString("name"),item.getJSONObject("filters"),jsonStrings(item.optJSONArray("countries")),true,radius,paused=!paused){error->
+                                if(cloudUser?.uid==owner&&screen=="searches"){pause.isEnabled=true;toast(t(if(error!=null)"featureUnavailable" else if(paused)"radarResumed" else "radarPaused"))}
+                            }
+                        }
+                    };cell.addView(pause)
                     val intervals = listOf(0,60,1440)
                     val labels = listOf("radarImmediate","radarHourly","radarDaily").map { t(it) }
                     val intervalIndex = intervals.indexOf(activeAlert.optInt("intervalMinutes",0)).coerceAtLeast(0)

@@ -186,12 +186,13 @@ export function createLimbaMarketplace(api) {
   const interval = [0,60,1440].includes(active?.intervalMinutes)?active.intervalMinutes:0;
   const disabled = !alerts || busyAlertKeys.has(searchKey(item));
   const frequencies = active ? `<label>${h(L('radarFrequency'))} <select ${orphaned?'data-orphan-radar-interval':'data-radar-interval'}="${index}" ${disabled?'disabled':''}>${[[0,'radarImmediate'],[60,'radarHourly'],[1440,'radarDaily']].map(([value,label])=>`<option value="${value}" ${value===interval?'selected':''}>${h(L(label))}</option>`).join('')}</select></label>`:'';
-  return frequencies+`<button type="button" ${attribute}="${index}" aria-pressed="${enabled}"
+  const pause=active?`<button type="button" ${orphaned?'data-orphan-radar-pause':'data-radar-pause'}="${index}" aria-pressed="${active.paused===true}" ${disabled?'disabled':''}>${h(L(active.paused?'radarResume':'radarPause'))}</button>`:'';
+  return frequencies+pause+`<button type="button" ${attribute}="${index}" aria-pressed="${enabled}"
     ${!alerts || busyAlertKeys.has(searchKey(item)) ? 'disabled' : ''}>
     ${h(L(enabled ? 'searchAlertDisable' : 'searchAlertEnable'))}</button>${enabled && alerts ? `<button type="button" ${orphaned?'data-orphan-radar-price':'data-radar-price'}="${index}" aria-pressed="${priceEnabled}" ${disabled||(!priceEnabled&&state.radarPriceDropsEnabled!==true)?'disabled':''}>${h(L(priceEnabled?'radarPriceOff':'radarPriceOn'))}${!priceEnabled&&state.radarPriceDropsEnabled!==true?' · '+h(L('featureUnavailable')):''}</button>`:''}`;
  }
 
- async function setAlert(item, enabled, priceDrops, intervalMinutes) {
+ async function setAlert(item, enabled, priceDrops, intervalMinutes, paused) {
   const key = searchKey(item);
   const generation = accountGeneration;
   if (!canUseAccount() || !alerts || busyAlertKeys.has(key)) return false;
@@ -199,18 +200,19 @@ export function createLimbaMarketplace(api) {
   renderSavedSearches();
   try {
    const result = await call('setSavedSearchAlert', {
-    name: item.name, filters: Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())), countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled, ...(typeof priceDrops==='boolean'?{priceDrops}:{}), ...(intervalMinutes!==undefined?{intervalMinutes}:{})
+    name: item.name, filters: Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())), countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled, ...(typeof priceDrops==='boolean'?{priceDrops}:{}), ...(intervalMinutes!==undefined?{intervalMinutes}:{}), ...(paused!==undefined?{paused}:{})
    });
    if (accountGeneration !== generation) return false;
-   if ((typeof priceDrops==='boolean' && result?.priceDrops !== priceDrops) || (intervalMinutes!==undefined && result?.intervalMinutes!==intervalMinutes)) throw new Error('Radar backend unavailable');
+   if ((typeof priceDrops==='boolean' && result?.priceDrops !== priceDrops) || (intervalMinutes!==undefined && result?.intervalMinutes!==intervalMinutes) || (paused!==undefined && result?.paused!==paused)) throw new Error('Radar backend unavailable');
    // The snapshot can arrive before the callable resolves. Apply the same
    // change locally so the control stays consistent while it is in flight.
    if (alerts) {
-    if (intervalMinutes!==undefined) alerts=alerts.map(alert=>searchKey(alert)===key?{...alert,intervalMinutes}:alert);
+    if(paused!==undefined) alerts=alerts.map(alert=>searchKey(alert)===key?{...alert,paused}:alert);
+    else if (intervalMinutes!==undefined) alerts=alerts.map(alert=>searchKey(alert)===key?{...alert,intervalMinutes}:alert);
     else if (typeof priceDrops==='boolean') alerts=alerts.map(alert=>searchKey(alert)===key?{...alert,priceDrops}:alert);
     else alerts = enabled ? [...alerts.filter(alert => searchKey(alert) !== key), alerts.find(alert=>searchKey(alert)===key)||item] : alerts.filter(alert => searchKey(alert) !== key);
    }
-   toast(L(intervalMinutes!==undefined?'radarFrequencySaved':typeof priceDrops==='boolean'?(priceDrops?'radarPriceEnabled':'radarPriceDisabled'):(enabled ? 'searchAlertOn' : 'searchAlertOff')));
+   toast(L(paused!==undefined?(paused?'radarPaused':'radarResumed'):intervalMinutes!==undefined?'radarFrequencySaved':typeof priceDrops==='boolean'?(priceDrops?'radarPriceEnabled':'radarPriceDisabled'):(enabled ? 'searchAlertOn' : 'searchAlertOff')));
    return true;
   } catch {
    if (accountGeneration === generation) toast(L('featureUnavailable'));
@@ -237,6 +239,11 @@ export function createLimbaMarketplace(api) {
  function setRadarInterval(index, value, orphaned=false) {
   const item=(orphaned?orphanedAlerts():state.searches)[index];
   if(item&&hasAlert(item)&&[0,60,1440].includes(value))return setAlert(item,true,undefined,value);
+ }
+
+ function toggleRadarPause(index,orphaned=false){
+  const item=(orphaned?orphanedAlerts():state.searches)[index],alert=item&&alerts?.find(a=>searchKey(a)===searchKey(item));
+  if(alert)return setAlert(item,true,undefined,undefined,alert.paused!==true);
  }
 
  function openInbox(tab = 'messages') {
@@ -626,5 +633,5 @@ export function createLimbaMarketplace(api) {
  }
 
  return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
-  toggleAlert, toggleRadarPrice, setRadarInterval, startChat, loadPrices, attachVehiclePriceAlert, photoFields, photoSummary, batteryFields, batteryReport};
+  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, startChat, loadPrices, attachVehiclePriceAlert, photoFields, photoSummary, batteryFields, batteryReport};
 }
