@@ -24,6 +24,11 @@ class LimbaSmartSearchTest {
         assertFalse(validSearchFilterRanges(mapOf("powerTo" to "2001")))
         assertFalse(validSearchFilterRanges(mapOf("rangeFrom" to "NaN")))
     }
+    @Test fun smartSuggestionsHandleTyposAndAliases() {
+        assertEquals(listOf("Golf"),smartCatalogSuggestions("Glof",listOf("Golf","Polo","Passat")))
+        assertEquals(listOf("Volkswagen"),smartCatalogSuggestions("VW",listOf("Audi","Volkswagen")))
+        assertEquals(emptyList<String>(),smartCatalogSuggestions("A4",listOf("A5","A6")))
+    }
     @Test fun historyIsBoundedAndDeduplicated() {
         assertEquals(listOf("Golf","Audi"),smartSearchHistory(listOf("Audi","Golf")," Golf "))
         assertEquals(12,smartSearchHistory((1..20).map{ "car $it" },"new").size)
