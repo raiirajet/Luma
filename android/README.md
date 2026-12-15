@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Phase 2.1 Intelligente Fahrzeugsuche
+
+Native verzögerte Suche (300 ms), kontobezogene lokale Historie (12 Begriffe), Katalog-/Motorisierungsvorschläge, 23 Filterfelder, optionale Verkäufer-Technikdaten und Cursor-/Generationsschutz. Live-Technikfelder standardmässig aus, unbekannte Werte ausgeschlossen. Android-QA 49554437685 erfolgreich; abschliessende QA 49555271747 siehe [Bericht](../docs/LIMBA_3_SMART_SEARCH.md). Geräte-, TalkBack-, Fotoentwurfs- und Live-Abnahme offen. Version 2.0.3 / Build 28, keine APK.
+
 ## Limba 3.0 – Phase 1.11 Abnahme
 
 Version 2.0.3 / Build 28. Kamera-, Galerie- und Berechtigungsrückmeldungen an den ursprünglichen Inseratassistenten und Account gebunden. 1.10 Android-QA 49549461417 erfolgreich; aktuelle Android-QA 49550847487 erfolgreich. Reale Geräte-, TalkBack-, Fotoentwurfs-/Neustart- und Live-Firebase-Abnahme offen. Keine APK oder Installation zur Screenshot-Erstellung. [Phasenbericht](../docs/LIMBA_3_PHASE1_ACCEPTANCE.md).
