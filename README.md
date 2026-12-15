@@ -1,5 +1,9 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Experience (in Vorbereitung)
+
+Arbeitsblock 1.1: GitHub-Basis, CI und erste Design-/Strukturplanung dokumentiert. [Bestandsaufnahme und offene Punkte](docs/LIMBA_3_PHASE1_BASELINE.md). Noch keine App-Funktionsänderungen; Version 2.0.3 / Build 28 unverändert. Keine APK, kein Deploy, kein Merge.
+
 ## Version 2.0.3 · Build 28
 Limba Air: helle Standardansicht mit Pastellflächen, Orange-Akzenten, schwebender Navigation, bestehenden originalen 3D-Icons und unverändertem Logo. Web und native Android-App; Dark-/System-Modus bleiben wählbar. Keine Firebase- oder Funktionsänderungen. Geräte- und CI-Abnahme ausstehend.
 
