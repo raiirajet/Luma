@@ -55,3 +55,6 @@ for(const locale of Object.keys(native))for(const key of ["radarPause","radarRes
 
 for(const locale of Object.keys(native))for(const key of ["valueCheck","valueDisclaimer","valueSignIn","valueInsufficient","valueBelow","valueTypical","valueAbove","valueRange","valueMedian","valueSample","valueRegional","valueNational","valueQuality","valueModerate","valueLimited","valueUpdated","valueDates","valueCapped","valueMethod"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log('PASS Limba Value labels in 14 locales');
+
+for(const locale of Object.keys(native))for(const key of ["comparePick","compareLimit","compareDifferences","compareSave","compareLoad","compareDeleteSaved","compareLocal","compareSaved","compareWarranty","compareMaintenance","compareEnergyCost","compareOtherCost","compareScenario","compareNoDifferences","compareEmptySaved"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS comparison labels in all 14 locales');

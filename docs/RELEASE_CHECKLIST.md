@@ -1,3 +1,13 @@
+## Limba 3.0 – Arbeitsblock 2.6 Fahrzeugvergleich
+
+- [x] Ausgangs-CI auf main grün; Masterprompt 2.6 geprüft.
+- [x] 2–4 Fahrzeuge, strukturierte Vergleichswerte, fehlende Daten, Unterschiede-Filter, Balken und lokale kontogebundene ID-Speicherung im Quellcode umgesetzt.
+- [x] Bestehende Firebase-Zugriffsregeln unverändert; Online-Vergleiche erneut abrufen, Limba Value über bestehende Freigabe; keine erfundenen Garantien oder Marktwerte.
+- [x] 15 neue Texte für 14 Sprachen; neue Vergleichs-/Übersetzungsregressionen in Web-QA eingebunden.
+- [ ] Neue main-CI abschliessend bestätigen; native UI-/Geräteprüfung, Browser-/PWA-Abnahme, reale Wert-/Import-/Unterhaltskosten-Abnahme. Garantie fehlt im validierten Schema, native Kosten-/Value-Ergebnisse noch nicht als gemeinsame Matrix, kontogebundene lokale Speicherung ohne Cloud-Sync.
+- [ ] Frühere produktive Storage-/IAM-/Live-Index-, Codespaces- und Geräte-/WCAG-/FCM-Blocker bleiben offen.
+- [x] Version 2.0.3 / Build 28 unverändert; keine APK, kein Deploy.
+
 ## Branch-Umstellung 15.12.2026 – main
 
 - [x] Alter main (03f1ec8) unter `backup/main-before-limba-3-2026-12-15` gesichert.
@@ -5,7 +15,7 @@
 - [x] Sieben eingecheckte Workflows geprüft: APK, Pages und Firebase-Produktion nur manuell; Android-QA ohne APK, Firebase-QA mit demo-limba-Emulator.
 - [x] Alle 391 historischen Runs des Entwicklungsbranches sowie 158 main-Runs zum Abrufzeitpunkt (inkl. Codespaces-Prebuild in Arbeit) anhand Status geprüft; historische Fehler bleiben sichtbar, aktuelle fachliche QA vor Übernahme grün.
 - [x] Entwicklerregeln in AGENTS.md; alle drei QA-Workflows bei jedem Push auf main, PR- und manuelle QA weiterhin möglich.
-- [ ] Neue QA auf finalem main-Commit erfolgreich bestätigen: Android, Web/PWA, Firebase-Emulator. Keine APK / kein produktiver Deploy / keine Versionserhöhung.
+- [x] Branch-Umstellungs-QA 6172cb0: Android 49598113392, Web 49598113431, Firebase 49598113398 erfolgreich. Keine APK / kein produktiver Deploy / keine Versionserhöhung.
 - [ ] Produktionsabnahme: Abweichende Storage-Regeln, IAM/OIDC und Live-Index erst mit gesonderter Freigabe klären; keine produktive Änderung in diesem Arbeitsblock.
 - [ ] Codespaces-Prebuild/Template-Upload separat untersuchen; externe Pages-/Deployment- und Repository-Einstellungen nicht vollständig einsehbar. Geräte-, TalkBack-, WCAG-, Staging-, FCM-, Kosten- und Performance-Abnahme weiterhin offen.
 

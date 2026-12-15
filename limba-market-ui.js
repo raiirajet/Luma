@@ -574,8 +574,7 @@ export function createLimbaMarketplace(api) {
   }catch{if(current())target.textContent=L('featureUnavailable');}
  }
 
- function attachLimbaValue(car) {
-  const target=el('listingValue');const uid=state.user?.uid;
+ function attachLimbaValue(car, target=el('listingValue')) {const uid=state.user?.uid;
   if(!target||!state.fb||car.isDemo||car.isPreview||String(car.id).startsWith('demo-'))return;
   const current=()=>target.isConnected&&state.user?.uid===uid;
   const m=state.fb.modules;

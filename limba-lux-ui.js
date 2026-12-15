@@ -4,9 +4,23 @@ export function borderlessEstimate(price, transport, customsRate, taxRate, regis
  const customs=(price+transport)*customsRate/100, tax=(price+transport+customs)*taxRate/100;
  return {customs,tax,total:price+transport+customs+tax+registration};
 }
+export function comparisonIds(values) {
+ return Array.isArray(values)?[...new Set(values.filter(id=>typeof id==='string'&&id.length>0&&id.length<=1500&&!id.includes('/')&&!id.startsWith('demo-')))].slice(0,4):[];
+}
+export function comparisonNumber(value,min=0,max=100000000) {
+ return typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max?value:null;
+}
+export function comparisonDiffers(values) {
+ return new Set(values.filter(value=>value!==null&&value!==undefined&&value!=='')).size>1;
+}
+export function comparisonAnnualCost(energy,other) {
+ const a=comparisonNumber(energy),b=comparisonNumber(other);
+ return a===null||b===null?null:a+b;
+}
 export const createLimbaExperiences=function createLimbaExperiences(api){
- const {el,state,filtered,carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails,modal,toast} = api;
+ const {el,state,filtered,carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails,modal,toast,fetchFresh,loadSaved,saveSaved,attachValue,allowPreview,clearQuick} = api;
  const selected=new Set();
+ let selectionGeneration=0;
  let spotlightId=null;
  function passport(car){
   const detail=key=>h(car[key]||X('noInfo'));
@@ -27,19 +41,59 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
   if(!cars.length)return `<div class="empty-panel"><h3>${h(X('noGarage'))}</h3></div>`;
   return cars.map(car=>`<div class="garage-item">${carCard(car)}<label class="garage-pick"><input type="checkbox" data-garage-pick="${h(car.id)}" ${selected.has(car.id)?'checked':''}><span>${h(X('compare'))}</span></label></div>`).join('');
  }
- function compare(){
-  const pair=[...selected].map(id=>state.listings.find(car=>car.id===id&&car.status==='active'&&state.favorites.includes(id))).filter(Boolean);
-  if(pair.length!==2){toast(X('selectTwo'));return;}
-  showComparison(pair);
+ async function compare(ids=[...selected]){
+  const generation=++selectionGeneration,uid=state.user?.uid,view=state.view;
+  const unique=[...new Set(ids)].slice(0,4);
+  if(unique.length<2){toast(L('comparePick'));return;}
+  try{
+   const cars=await Promise.all(unique.map(fetchFresh));
+   if(generation!==selectionGeneration||uid!==state.user?.uid||view!==state.view)return;
+   if(cars.some(car=>!car||car.status!=='active'||(!allowPreview&&isDemo(car)))){toast(L('listingUnavailable'));return;}
+   showComparison(cars);
+  }catch{if(generation===selectionGeneration&&uid===state.user?.uid&&view===state.view)toast(L('listingUnavailable'));}
  }
  function showComparison(pair){
+  if(pair.length<2||pair.length>4||new Set(pair.map(c=>c.id)).size!==pair.length)return;
+  const uid=state.user?.uid;
+  const str=(v)=>typeof v==='string'&&v.trim()?v.trim():null;
+  const n=(c,k,min=0,max=100000000)=>comparisonNumber(c[k],min,max);
+  const year=c=>n(c,'year',1886,new Date().getFullYear()+1);
+  const label=k=>{const l=L(k);return l!==k?l:X(k)!==k?X(k):T(k);};
   const data=[
-   ['make',car=>car.make],['model',car=>[car.model,car.modelExtension].filter(Boolean).join(' ')],
-   ['firstReg',car=>Number(car.year)>0?car.year:X('noInfo')],['mileage',car=>car.mileage!=null&&Number.isFinite(Number(car.mileage))&&Number(car.mileage)>=0?`${number(car.mileage)} ${T('kmUnit')}`:X('noInfo')],
-   ['power',car=>Number(car.power)>0?`${number(car.power)} ${T('powerUnit')}`:X('noInfo')],['fuel',car=>car.fuel?T(car.fuel):X('noInfo')],
-   ['transmission',car=>car.transmission?T(car.transmission):X('noInfo')],['engineName',car=>car.engineName||X('noInfo')],['engineCapacity',car=>car.engineCapacity?`${number(car.engineCapacity)} cm³`:X('noInfo')],['serviceHistory',car=>car.serviceHistory||X('noInfo')],
-   ['tuningDetails',car=>car.modificationNotes||X('noInfo')],['documentNotes',car=>car.documentNotes||X('noInfo')]];
-  modal(`<h2 id="modalTitle">${h(X('compare'))}</h2><div class="compare-table" role="table"><div class="compare-row compare-names"><span></span>${pair.map(car=>`<strong>${h(car.title)}<br>${price(car.price)}</strong>`).join('')}</div>${data.map(([k,fn])=>`<div class="compare-row"><span>${h(X(k)!==k?X(k):T(k))}</span>${pair.map(car=>`<strong>${h(fn(car))}</strong>`).join('')}</div>`).join('')}</div><p class="lux-disclaimer">${h(X('sellerClaims'))}</p>`);
+   ['price',c=>n(c,'price',1),price,true],
+   ['make',c=>str(c.make)],['model',c=>str([c.model,c.modelExtension].filter(Boolean).join(' '))],
+   ['firstReg',year,String],['mileage',c=>n(c,'mileage'),v=>number(v)+' '+T('kmUnit'),true],
+   ['power',c=>n(c,'power',1),v=>number(v)+' '+T('powerUnit'),true],
+   ['fuel',c=>str(c.fuel),T],['transmission',c=>str(c.transmission),T],
+   ['engineName',c=>str(c.engineName)],['engineCapacity',c=>n(c,'engineCapacity',1),v=>number(v)+' cm³'],
+   ['consumptionL100km',c=>n(c,'consumptionL100km',0.001,100),number,true],
+   ['electricConsumptionKwh100km',c=>n(c,'electricConsumptionKwh100km',0.001,300),number,true],
+   ['electricRangeKm',c=>n(c,'electricRangeKm',1,3000),number,true],
+   ['batteryCapacityKwh',c=>n(c,'batteryCapacityKwh',0.001,1000),number,true],
+   ['equipmentText',c=>str(c.equipmentText)],['compareWarranty',()=>null],
+   ['condition',c=>str(c.condition),T],['accidentStatus',c=>str(c.accidentStatus),T],['conditionNote',c=>str(c.conditionNote)],
+   ['sellerType',c=>str(c.sellerType),T],['filterCountry',c=>str(c.country),countryLabel],['city',c=>str(c.city)],
+   ['serviceHistory',c=>str(c.serviceHistory)],['tuningDetails',c=>str(c.modificationNotes)],['documentNotes',c=>str(c.documentNotes)]
+  ];
+  const rows=data.map(([key,read,format=String,chart=false])=>{
+   const vals=pair.map(read),diff=comparisonDiffers(vals),max=chart?Math.max(0,...vals.filter(v=>v!==null)):0;
+   return '<tr data-comparison-difference="'+diff+'"><th scope="row">'+h(label(key))+'</th>'+vals.map(v=>'<td class="'+(diff?'compare-different':'')+'">'+h(v===null?X('noInfo'):format(v))+(chart&&v!==null&&max>0?'<meter min="0" max="'+max+'" value="'+v+'" aria-label="'+h(label(key))+'"></meter>':'')+'</td>').join('')+'</tr>';
+  }).join('');
+  const save=uid&&!state.user?.isPreview&&pair.every(c=>!isDemo(c));
+  const costs=pair.map((car,i)=>'<section class="compare-cost-card"><h3>'+h(car.title)+'</h3><div data-compare-value="'+i+'">'+h(L('featureUnavailable'))+'</div><details><summary>'+h(L('compareMaintenance'))+'</summary><p>'+h(L('compareScenario'))+'</p><form data-annual-cost class="form-stack">'+['compareEnergyCost','compareOtherCost'].map(k=>'<label>'+h(L(k))+'<input required type="number" min="0" max="100000000" step="any"></label>').join('')+'<button type="submit" class="outline-btn">'+h(L('borderCalculate'))+'</button><output aria-live="polite"></output></form></details><details><summary>'+h(L('compareImport'))+'</summary><p>'+h(L('borderDisclaimer'))+'</p><form data-import-cost="'+i+'" class="form-stack">'+['borderTransport','borderCustoms','borderTax','borderRegistration'].map((k,j)=>'<label>'+h(L(k))+'<input required type="number" min="0" max="'+(j===1||j===2?100:100000000)+'" step="any"></label>').join('')+'<button type="submit" class="outline-btn">'+h(L('borderCalculate'))+'</button><output aria-live="polite"></output></form></details></section>').join('');
+  modal('<h2 id="modalTitle">'+h(X('compare'))+' ('+pair.length+'/4)</h2><div class="garage-toolbar"><label><input type="checkbox" id="compareDifferences">'+h(L('compareDifferences'))+'</label><button class="outline-btn" type="button" id="compareResetQuick">'+h(X('clearCompare'))+'</button>'+(save?'<button class="outline-btn" type="button" id="compareSave">'+h(L('compareSave'))+'</button>':'')+'</div><p>'+h(L('compareLocal'))+'</p><div class="compare-table"><table class="compare-v2-table"><thead><tr><th scope="col"></th>'+pair.map(c=>'<th scope="col">'+h(c.title)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div><p id="compareNoDifferences" hidden>'+h(L('compareNoDifferences'))+'</p><p class="lux-disclaimer">'+h(X('sellerClaims'))+'</p><div class="compare-cost-grid">'+costs+'</div>');
+  const root=el('modalContent'),check=el('compareDifferences');
+  check.onchange=()=>{let visible=0;root.querySelectorAll('[data-comparison-difference]').forEach(row=>{row.hidden=check.checked&&row.dataset.comparisonDifference!=='true';if(!row.hidden)visible++;});el('compareNoDifferences').hidden=visible!==0;};
+  el('compareResetQuick').onclick=()=>{selected.clear();clearQuick?.();render();};
+  if(save)el('compareSave').onclick=()=>{if(state.user?.uid===uid)toast(saveSaved(comparisonIds(pair.map(c=>c.id)))?L('compareSaved'):L('featureUnavailable'));};
+  root.querySelectorAll('[data-compare-value]').forEach((target,i)=>attachValue?.(pair[i],target));
+  root.querySelectorAll('[data-annual-cost],[data-import-cost]').forEach(form=>form.onsubmit=event=>{
+   event.preventDefault();if(state.user?.uid!==uid)return;
+   const nums=[...form.querySelectorAll('input')].map(input=>input.value.trim()===''?NaN:input.valueAsNumber);
+   const out=form.querySelector('output');
+   if(form.hasAttribute('data-annual-cost')){const total=comparisonAnnualCost(...nums);out.textContent=total===null?L('borderInvalid'):price(total);}
+   else{const estimate=borderlessEstimate(pair[Number(form.dataset.importCost)].price,...nums);out.textContent=estimate?L('borderTotal')+': '+price(estimate.total):L('borderInvalid');}
+  });
  }
  function render(){
   const arr=filtered(),spot=el('showroomSpotlight');
@@ -57,18 +111,20 @@ export const createLimbaExperiences=function createLimbaExperiences(api){
    performance.innerHTML=cars.length?`<p class="lux-disclaimer full-span">${h(L('performanceClaimNote'))}</p>`+cars.map(car=>carCard(car,{performance:true})).join(''):`<div class="empty-panel"><h3>${h(X('noPerformance'))}</h3><p>${h(X('performanceDesc'))}</p></div>`;
   }
   const summary=el('garageComparison');
-  if(summary)summary.innerHTML=`<div class="garage-toolbar"><p>${h(X('garageDesc'))}</p><div><button type="button" class="outline-btn" data-compare-clear>${h(X('clearCompare'))}</button><button type="button" class="primary-btn" data-compare-open ${selected.size===2?'':'disabled'}>${h(X('compare'))} (${selected.size}/2)</button></div></div>`;
+  if(summary)summary.innerHTML=`<div class="garage-toolbar"><p>${h(X('garageDesc'))}</p><div><button type="button" class="outline-btn" data-compare-clear>${h(X('clearCompare'))}</button><button type="button" class="primary-btn" data-compare-open ${selected.size>=2?'':'disabled'}>${h(X('compare'))} (${selected.size}/4)</button>${state.user?.uid&&!state.user?.isPreview?`<button type="button" class="outline-btn" data-compare-load>${h(L('compareLoad'))}</button><button type="button" class="outline-btn" data-compare-delete>${h(L('compareDeleteSaved'))}</button>`:''}</div></div>`;
  }
  document.addEventListener('change',event=>{
   const check=event.target.closest?.('[data-garage-pick]');if(!check)return;
   const id=check.dataset.garagePick;
-  if(check.checked){if(selected.size>=2){check.checked=false;toast(X('compareTooMany'));return;}selected.add(id)}
+  if(check.checked){if(selected.size>=4){check.checked=false;toast(L('compareLimit'));return;}selected.add(id)}
   else selected.delete(id);
   render();
  });
  document.addEventListener('click',event=>{
-  if(event.target.closest?.('[data-compare-clear]')){selected.clear();render();}
-  if(event.target.closest?.('[data-compare-open]'))compare();
+  if(event.target.closest?.('[data-compare-clear]')){selected.clear();selectionGeneration++;render();}
+  if(event.target.closest?.('[data-compare-open]'))void compare();
+  if(event.target.closest?.('[data-compare-load]')){const ids=comparisonIds(loadSaved());if(ids.length<2)toast(L('compareEmptySaved'));else void compare(ids);}
+  if(event.target.closest?.('[data-compare-delete]')){selectionGeneration++;toast(saveSaved([])?L('compareDeleteSaved'):L('featureUnavailable'));}
  });
- return {passport,borderless,attachBorderless,garageCards,render,showComparison,clearSelection:id=>{selected.delete(id)}};
+ return {passport,borderless,attachBorderless,garageCards,render,showComparison,clearSelection:id=>{selected.delete(id);selectionGeneration++},clearAll:()=>{selected.clear();selectionGeneration++}};
 };

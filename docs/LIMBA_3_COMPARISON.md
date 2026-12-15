@@ -1,0 +1,17 @@
+# Limba 3.0 – Fahrzeugvergleich 2.0
+
+Stand 15.12.2026; main; Version 2.0.3 / Build 28.
+
+## Limba 3.0 – Arbeitsblock 2.6 Fahrzeugvergleich (Entwicklung)
+
+- main-Basis 6172cb0: alle sechs fachlichen QA-Läufe nach Branch-Übernahme grün; finale Ausgangsläufe [Android 49598113392](https://github.com/raiirajet/Luma/actions/runs/49598113392), [Web 49598113431](https://github.com/raiirajet/Luma/actions/runs/49598113431), [Firebase 49598113398](https://github.com/raiirajet/Luma/actions/runs/49598113398). Codespaces- und produktive Abnahme bleiben getrennt.
+- Vergleich 2–4 Fahrzeuge, technische Daten, Verkäuferart/Standort, Zustandsdaten, Ausstattung, Verbrauch, Reichweite und Batterie; strukturierte Tabelle, bekannte Unterschiede und Wertebalken, unbekannte Daten nicht als Null anzeigen. Garantie im aktuellen freigegebenen Inseratschema nicht erfasst; keine erfundenen Daten.
+- Kontogebunden auf dem Gerät speicherbare Vergleichs-IDs (keine Cloud-Synchronisation, keine gespeicherten Fahrzeugdetails); erneuter Serverabruf, kein Vergleich inaktiver Angebote im Onlinebetrieb. Explizite Kostenannahmen, bestehender Borderless-Rechner und freigabegesteuerte Limba-Value-Abfrage. Native Value/Import als Einzeldialog; noch keine gemeinsame native Ergebnis-Kostenmatrix. 15 zusätzliche Texte in 14 Sprachen.
+- Neue QA und reale Geräte-/Live-/Barrierefreiheits-/Performance-Abnahme ausstehend. Version 2.0.3 / Build 28 unverändert; keine APK, kein Deploy. 
+
+
+## Abnahmegrenzen
+- Unterhaltskosten sind eine Summe vom Nutzer eingegebener jährlicher Energie- und sonstiger laufender Kosten; keine automatische Prognose. Borderless ist ein manuell eingegebenes Szenario und keine länderspezifische Steuerberechnung. Die Eingaben werden nicht gespeichert.
+- Die Geräteablage enthält nur IDs; neuer Serverabruf prüft Zugriffsrechte und aktiven Status. Kein produktiver Zugriff auf zusätzliche Collections und keine Rules-Lockerung. Löschen des lokalen Vergleichs möglich; vollständige Integration in lokale Datenschutz-Export-/Löschpfade noch zu prüfen.
+- Keine Garantieangabe im bestehenden validierten Schema, keine Ableitung aus Freitext. Exaktes Erstzulassungsdatum nicht gespeichert, Baujahr wird gezeigt. Native Value- und Importdetails öffnen bestehende Einzeldialoge. Vollständige parallele Ergebnisansicht und echte Geräte-/Staging-Abnahme bleiben offen.
+- Weitere Arbeit nach erfolgreicher 2.6-Abnahme: 2.7 Limba AI gemäss Schreiben.txt.

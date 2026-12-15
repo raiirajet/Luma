@@ -96,7 +96,8 @@ class MainActivity : Activity() {
     private var backFromDetail = "home"
     private var starred = false
     private val compareVehicleIds = linkedSetOf<String>()
-    private var quickCompareId: String? = null
+    private val quickCompareIds = linkedSetOf<String>()
+    private var comparisonDialog: AlertDialog? = null
     private var quickCompareGeneration = 0
     private var swipeSeen = false
     private var swipeGuideView: View? = null
@@ -482,7 +483,7 @@ class MainActivity : Activity() {
                     ownCars.clear()
                     cloudStars.clear()
                     compareVehicleIds.clear()
-                    quickCompareId = null; quickCompareGeneration++
+                    quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); comparisonDialog = null
                     drivePhotoId = null; drivePhotoIndex = 0
                     if (formerUid != null) {
                         screenRegistration?.remove(); screenRegistration = null
@@ -1852,24 +1853,33 @@ class MainActivity : Activity() {
     private fun quickCompare(car: JSONObject) {
         val id = car.optString("id")
         fun refreshCompare() { if (screen == "details") syncDetailActions() else render() }
-        if (quickCompareId == id) { quickCompareId = null; quickCompareGeneration++; refreshCompare(); return }
-        val first = quickCompareId
-        if (first == null) { quickCompareId = id; refreshCompare(); toast(t("selectTwo")); return }
+        if (id in quickCompareIds) { quickCompareIds.remove(id); quickCompareGeneration++; refreshCompare(); return }
+        if (quickCompareIds.size >= 4) { toast(t("compareLimit")); return }
+        quickCompareIds.add(id); refreshCompare()
+        if (quickCompareIds.size < 2) { toast(t("comparePick")); return }
+        openFreshComparison(quickCompareIds.toList())
+    }
+
+    private fun openFreshComparison(ids: List<String>) {
+        val selected = ids.distinct().take(4)
+        if (selected.size < 2) { toast(t("comparePick")); return }
         val generation = ++quickCompareGeneration
         val uid = cloudUser?.uid
         val from = screen
-        fun current() = !isDestroyed && quickCompareGeneration == generation && cloudUser?.uid == uid && screen == from && (from != "details" || activePreviewCar?.optString("id") == id)
-        backend.fetchServerListing(first) { a, _ ->
-            if (!current()) return@fetchServerListing
-            if (a?.optString("status") != "active") { quickCompareId = null; refreshCompare(); toast(t("listingUnavailable")); return@fetchServerListing }
-            backend.fetchServerListing(id) second@{ b, _ ->
-                if (!current()) return@second
-                quickCompareId = null
-                refreshCompare()
-                if (b?.optString("status") == "active") showGarageComparison(listOf(a, b), listOf(first, id))
-                else toast(t("listingUnavailable"))
+        val loaded = mutableListOf<JSONObject>()
+        fun current() = !isDestroyed && !isFinishing && generation == quickCompareGeneration && cloudUser?.uid == uid && screen == from
+        fun next(index: Int) {
+            if (!current()) return
+            if (index == selected.size) { showGarageComparison(loaded, selected); return }
+            backend.fetchServerListing(selected[index]) { car, _ ->
+                if (!current()) return@fetchServerListing
+                if (car == null || car.optString("status") != "active" || car.optString("id") != selected[index]) {
+                    toast(t("listingUnavailable")); return@fetchServerListing
+                }
+                loaded.add(car); next(index + 1)
             }
         }
+        next(0)
     }
 
     private fun cardGallery(car: JSONObject, live: Boolean, liked: Boolean, open: () -> Unit, favorite: () -> Unit): FrameLayout {
@@ -2032,7 +2042,7 @@ class MainActivity : Activity() {
         }
         content.addView(space(9))
         content.addView(iconText(R.drawable.limba_info, t("vehicleProfile"), open))
-        if (real && backend.ready) content.addView(btn(t("compare"), false) { quickCompare(car) }.apply { isSelected = quickCompareId == id; if (isSelected) background = c(selectedSurface, 16, orange) })
+        if (real && backend.ready) content.addView(btn(t("compare"), false) { quickCompare(car) }.apply { isSelected = id in quickCompareIds; if (isSelected) background = c(selectedSurface, 16, orange) })
         view.addView(content)
         return view
     }
@@ -2251,39 +2261,120 @@ class MainActivity : Activity() {
         navigate("details")
     }
 
+    private fun savedComparisonIds(): List<String> {
+        val uid = cloudUser?.uid ?: return emptyList()
+        return runCatching {
+            val raw = JSONArray(prefs.getString("comparison:$uid", "[]"))
+            (0 until raw.length()).mapNotNull { i -> (raw.opt(i) as? String)?.takeIf { it.isNotBlank() && it.length <= 1500 && '/' !in it && !it.startsWith("demo-") } }.distinct().take(4)
+        }.getOrDefault(emptyList())
+    }
+
     private fun showGarageComparison(cars: List<JSONObject>, ids: Collection<String> = compareVehicleIds) {
-        val pair=ids.mapNotNull {id->cars.firstOrNull{it.optString("id")==id}}
-        if(pair.size!=2){toast(t("selectTwo"));return}
-        val col=col().apply{setPadding(px(12),px(8),px(12),px(8))}
-        val head=row(navy).apply{setPadding(px(8),px(12),px(8),px(12))}
-        head.addView(text("",11f,onAccent),LinearLayout.LayoutParams(0,-2,.75f))
-        pair.forEach{head.addView(text(vehicleDisplayName(it),12f,onAccent,true),LinearLayout.LayoutParams(0,-2,1f))}
-        col.addView(head)
-        val fields=listOf(
-            t("price") to "price",t("firstReg") to "year",t("mileage") to "mileage",
-            t("power") to "power",t("fuel") to "fuel",t("transmission") to "transmission",
-            t("engineName") to "engineName",t("engineCapacity") to "engineCapacity",
-            t("serviceHistory") to "serviceHistory",t("tuningDetails") to "modificationNotes",t("documentNotes") to "documentNotes"
+        val pair = ids.distinct().mapNotNull { id -> cars.firstOrNull { it.optString("id") == id } }
+        if (pair.size !in 2..4) { toast(t("comparePick")); return }
+        val owner = cloudUser?.uid
+        val panel = col().apply { pad(this,12,8) }
+        val filter = CheckBox(this).apply { text = t("compareDifferences"); setTextColor(ink) }
+        panel.addView(filter)
+        val table = col()
+        val horizontal = HorizontalScrollView(this).apply { isFillViewport = true; addView(table) }
+        panel.addView(horizontal)
+        val head = row(navy).apply { pad(this,8,8) }
+        head.addView(text("",12f,onAccent),lp(130,-2))
+        pair.forEach { head.addView(text(vehicleDisplayName(it),13f,onAccent,true),lp(150,-2)) }
+        table.addView(head)
+        val fields = listOf(
+            "price" to "price", "make" to "make", "model" to "model", "firstReg" to "year", "mileage" to "mileage",
+            "power" to "power", "fuel" to "fuel", "transmission" to "transmission", "engineName" to "engineName", "engineCapacity" to "engineCapacity",
+            "consumptionL100km" to "consumptionL100km", "electricConsumptionKwh100km" to "electricConsumptionKwh100km",
+            "electricRangeKm" to "electricRangeKm", "batteryCapacityKwh" to "batteryCapacityKwh", "equipmentText" to "equipmentText",
+            "compareWarranty" to "", "condition" to "condition", "accidentStatus" to "accidentStatus", "conditionNote" to "conditionNote",
+            "sellerType" to "sellerType", "filterCountry" to "country", "city" to "city", "serviceHistory" to "serviceHistory", "tuningDetails" to "modificationNotes", "documentNotes" to "documentNotes"
         )
-        fields.forEachIndexed{idx,(title,key)->
-            val row=row(if(idx%2==0)paper else mist).apply{setPadding(px(7),px(11),px(7),px(11))}
-            row.addView(text(title,11f,muted,true),LinearLayout.LayoutParams(0,-2,.75f))
-            pair.forEach{car->
-                val value=when(key){
-                    "price"->euro(car.optInt(key))
-                    "mileage"->if(car.has(key)&&!car.isNull(key)&&car.optDouble(key).isFinite()&&car.optDouble(key)>=0) number(car.optInt(key))+" km" else t("noInfo")
-                    "engineCapacity"->if(car.optInt(key)>0) number(car.optInt(key))+" cm³" else t("noInfo")
-                    "fuel","transmission"->car.optString(key).takeIf{it.isNotBlank()}?.let(::t)?:t("noInfo")
-                    else->car.optString(key).ifBlank{t("noInfo")}
-                }
-                row.addView(text(value,12f,ink,true),LinearLayout.LayoutParams(0,-2,1f))
+        val numeric = setOf("price","year","mileage","power","engineCapacity","consumptionL100km","electricConsumptionKwh100km","electricRangeKm","batteryCapacityKwh")
+        val graph = setOf("price","mileage","power","consumptionL100km","electricConsumptionKwh100km","electricRangeKm","batteryCapacityKwh")
+        val rows = mutableListOf<Pair<View,Boolean>>()
+        fields.forEachIndexed { idx, (title,key) ->
+            val line = row(if (idx % 2 == 0) paper else mist).apply { pad(this,8,8) }
+            line.addView(text(t(title),12f,muted,true),lp(130,-2))
+            val values = pair.map { car ->
+                val raw = car.opt(key)
+                if (key in numeric) (raw as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= (if (key == "mileage") 0.0 else 0.001) && it <= 100000000.0 && (key != "year" || it in 1886.0..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)+1).toDouble()) }
+                else (raw as? String)?.trim()?.takeIf { it.isNotEmpty() }
             }
-            col.addView(row)
+            val differs = values.filterNotNull().distinct().size > 1
+            val maximum = values.filterIsInstance<Double>().maxOrNull() ?: 0.0
+            values.forEach { raw ->
+                val value = when {
+                    raw == null -> t("noInfo")
+                    raw is Double -> when(key) {
+                        "price" -> euro(raw.toInt())
+                        "year" -> raw.toInt().toString()
+                        "mileage" -> number(raw.toInt())+" km"
+                        "engineCapacity" -> number(raw.toInt())+" cm³"
+                        "power" -> number(raw.toInt())+" PS"
+                        else -> NumberFormat.getNumberInstance(Locale.forLanguageTag(locale)).format(raw)
+                    }
+                    key in setOf("fuel","transmission","condition","accidentStatus","sellerType") -> t(raw.toString())
+                    else -> raw.toString()
+                }
+                val cell = col().apply { pad(this,6,2) }
+                if (differs) cell.background = c(selectedSurface,8)
+                cell.addView(text(value,13f,ink,differs))
+                if (key in graph && raw is Double && maximum > 0) {
+                    cell.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                        max = 1000; progress = (raw/maximum*1000).toInt().coerceIn(0,1000); contentDescription = t(title)+": "+value
+                    },lp(-1,8))
+                }
+                line.addView(cell,lp(150,-2))
+            }
+            table.addView(line); rows.add(line to differs)
         }
-        col.addView(space(9));col.addView(text(t("sellerClaims"),12f,muted))
-        val scroll=ScrollView(this).apply{addView(col)}
-        dialogBuilder().setTitle(t("compare")).setView(scroll)
-            .setPositiveButton(t("cancel"), null).show()
+        val noDifferences = text(t("compareNoDifferences"),13f,muted).apply { visibility = View.GONE }
+        panel.addView(noDifferences)
+        filter.setOnCheckedChangeListener { _, checked ->
+            rows.forEach { (view,differs) -> view.visibility = if (checked && !differs) View.GONE else View.VISIBLE }
+            noDifferences.visibility = if (checked && rows.none { it.second }) View.VISIBLE else View.GONE
+        }
+        panel.addView(text(t("sellerClaims"),12f,muted))
+        panel.addView(text(t("compareScenario"),12f,muted))
+        val valueTargets = mutableListOf<Pair<JSONObject, LinearLayout>>()
+        pair.forEach { car ->
+            val card = col(paper).apply { pad(this,10,8); background = c(paper,12,border) }
+            card.addView(text(vehicleDisplayName(car),15f,ink,true))
+            val value = col(); card.addView(value); valueTargets.add(car to value)
+            card.addView(label(t("compareMaintenance")))
+            val energy = editField(card,t("compareEnergyCost"),"","",true)
+            val other = editField(card,t("compareOtherCost"),"","",true)
+            val annual = text("",14f,ink,true)
+            card.addView(btn(t("borderCalculate"),false) {
+                val amounts = listOf(energy,other).map { it.text.toString().trim().replace(',','.').toDoubleOrNull() }
+                annual.text = if (amounts.all { it != null && it.isFinite() && it in 0.0..100000000.0 }) NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(amounts.filterNotNull().sum()) else t("borderInvalid")
+            })
+            card.addView(annual)
+            card.addView(btn(t("compareImport"),false) { if (cloudUser?.uid == owner) showBorderless(car) })
+            panel.addView(card);panel.addView(space(8))
+        }
+        if (owner != null && pair.all { it.optString("status") == "active" && !it.optString("id").startsWith("demo-") }) {
+            panel.addView(text(t("compareLocal"),12f,muted))
+            panel.addView(btn(t("compareSave"),false) {
+                if (cloudUser?.uid == owner) {
+                    val ok = prefs.edit().putString("comparison:$owner",JSONArray(pair.map { it.optString("id") }).toString()).commit()
+                    toast(t(if (ok) "compareSaved" else "featureUnavailable"))
+                }
+            })
+        }
+        panel.addView(btn(t("clearCompare"),false) { compareVehicleIds.clear(); quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); if (screen == "details") syncDetailActions() else render() })
+        comparisonDialog?.dismiss()
+        val dialog = dialogBuilder().setTitle(t("compare")+" ("+pair.size+"/4)").setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"),null).show()
+        comparisonDialog = dialog
+        dialog.setOnDismissListener { if (comparisonDialog === dialog) comparisonDialog = null }
+        if (backend.ready) backend.readLimbaValueAvailability { available ->
+            if (dialog.isShowing && cloudUser?.uid == owner && available) valueTargets.forEach { (car,target) ->
+                target.addView(text(t("valueDisclaimer"),12f,muted))
+                target.addView(btn(t("valueCheck"),false) { if (dialog.isShowing && cloudUser?.uid == owner) showLimbaValue(car) })
+            }
+        }
     }
     private fun renderFavorites() {
         val main=container();toolbar(main,t("garage"))
@@ -2318,7 +2409,7 @@ class MainActivity : Activity() {
                 minHeight=px(45)
                 setOnCheckedChangeListener {button,checked->
                     if(checked){
-                        if(compareVehicleIds.size>=2){button.isChecked=false;toast(t("compareTooMany"))}
+                        if(compareVehicleIds.size>=4){button.isChecked=false;toast(t("compareLimit"))}
                         else compareVehicleIds.add(id)
                     } else compareVehicleIds.remove(id)
                 }
@@ -2326,9 +2417,13 @@ class MainActivity : Activity() {
             content.addView(check);content.addView(space(12))
         }
         if(cars.isNotEmpty()){
-            content.addView(btn(t("compare"),true){showGarageComparison(cars)})
+            content.addView(btn(t("compare")+" ("+compareVehicleIds.size+"/4)",true){if(backend.ready)openFreshComparison(compareVehicleIds.toList())else showGarageComparison(cars)})
             content.addView(space(7))
             content.addView(btn(t("clearCompare"),false){compareVehicleIds.clear();renderFavorites()})
+        }
+        if (cloudUser != null) {
+            content.addView(btn(t("compareLoad"),false) { val ids = savedComparisonIds(); if (ids.size < 2) toast(t("compareEmptySaved")) else openFreshComparison(ids) })
+            content.addView(btn(t("compareDeleteSaved"),false) { cloudUser?.uid?.let { uid -> prefs.edit().remove("comparison:$uid").apply(); toast(t("compareDeleteSaved")) } })
         }
         body(main,content);navigation(main)
     }
@@ -3429,7 +3524,7 @@ class MainActivity : Activity() {
         }.apply {background=c(0xffa16d21.toInt(),29);setTextColor(paper);textSize=22f;contentDescription=t("swipeSimilar")},lp(52,52))
         overlay.addView(buttons)
         if (current != null && live && current.optString("status") == "active" && backend.ready)
-            overlay.addView(btn(t("compare"), false) { quickCompare(current) }.apply { isSelected = quickCompareId == current.optString("id"); if (isSelected) background = c(selectedSurface, 16, orange) })
+            overlay.addView(btn(t("compare"), false) { quickCompare(current) }.apply { isSelected = current.optString("id") in quickCompareIds; if (isSelected) background = c(selectedSurface, 16, orange) })
         full.addView(overlay,fp(-1,-2,Gravity.BOTTOM).apply { setMargins(px(12), 0, px(12), px(12)) })
         if(!swipeSeen)root.post {if(screen=="swipe"&&!swipeSeen)showSwipeTutorial()}
     }
@@ -3492,7 +3587,7 @@ class MainActivity : Activity() {
             contentDescription = t("saveFavourites")
         }
         detailCompareControl?.apply {
-            isSelected = quickCompareId == id
+            isSelected = id in quickCompareIds
             background = c(if (isSelected) selectedSurface else paper, 16, if (isSelected) orange else border)
         }
     }

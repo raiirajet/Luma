@@ -37,7 +37,7 @@ function restore(name,fallback){try{return restoreClientValue(window.localStorag
 function persist(name,val){try{persistClientValue(window.localStorage,name,val)}catch{}}
 let dashboardRecent=[];
 let profileRoleGeneration=0,profileRoles=null,profileRolesUid=null;
-let quickCompareId=null;
+const quickCompareIds=new Set();
 let quickCompareGeneration=0;
 let drivePhotoId=null,drivePhotoIndex=0;
 let dashboardAccountSwitching=false;
@@ -92,7 +92,7 @@ function switchAccount(user){
   dashboardRecent=[];
   profileRoleGeneration++;profileRoles=null;profileRolesUid=null;
   $('settingsCatAdmin').hidden=true;$('settingsCatAdmin').open=false;$('settingsCatDealers').open=false;
-  quickCompareId=null;quickCompareGeneration++;drivePhotoId=null;drivePhotoIndex=0;
+  quickCompareIds.clear();luxUI.clearAll();quickCompareGeneration++;drivePhotoId=null;drivePhotoIndex=0;
   if($('dashboardKeyword'))$('dashboardKeyword').value='';
   loadSearchState(user?.uid);
   if(!pendingContact||previousUid)searchAnchor=null;
@@ -218,7 +218,7 @@ const labelFor=(field,v)=>T(v||field);
 const isSample=x=>x?.id==='demo-nissan-gtr';
 const isDemo=x=>Boolean(x?.isDemo||x?.isPreview||String(x?.id||'').startsWith('demo-'));
 const toast=(msg)=>{$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3200)};
-const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast});
+const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast,allowPreview:offlinePreview,fetchFresh:id=>fetchListing(id,{fresh:!offlinePreview}),loadSaved:()=>state.user?.uid&&!state.user.isPreview?restore('user:'+state.user.uid+':comparison',[]):[],saveSaved:ids=>!!state.user?.uid&&!state.user.isPreview&&persistClientValue(window.localStorage,'user:'+state.user.uid+':comparison',ids),attachValue:(car,target)=>marketUI.attachLimbaValue(car,target),clearQuick:()=>{quickCompareIds.clear();quickCompareGeneration++;syncQuickCompare();}});
 const marketUI=createLimbaMarketplace({el:$,state,h,price,number,L,T,F,W,X,modal,toast,openAuth,openListing,renderSavedSearches,queueContact,onHomeData:()=>{if(!dashboardAccountSwitching)renderAll();}});
 const privacyUI=createPrivacyUI({state,el:$,modal,toast,call:callSecureMarketplace,openAuth,L});
 const dealerUI=createDealerAccountUI({el:$,state,h,L,T,modal,toast,openAuth,carCard,openListing,countryLabel,COUNTRIES,number,callSecureMarketplace,onProfileChange:renderProfile});
@@ -364,19 +364,21 @@ async function verifyCardDealer(button){
 }
 function syncDetailFavorite(id){const button=$('detailLike');if(button){button.setAttribute('aria-pressed',String(state.favorites.includes(id)));button.dataset.favoriteId=id;}}
 function syncQuickCompare(){
- document.querySelectorAll('[data-card-compare]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cardCompare===quickCompareId)));
+ document.querySelectorAll('[data-card-compare]').forEach(b=>b.setAttribute('aria-pressed',String(quickCompareIds.has(b.dataset.cardCompare))));
 }
 async function quickCompare(id,guard=()=>true,returnListing=null){
- if(quickCompareId===id){quickCompareId=null;quickCompareGeneration++;syncQuickCompare();return;}
- if(!quickCompareId){quickCompareId=id;syncQuickCompare();toast(X('selectTwo'));return;}
- const first=quickCompareId,uid=state.user?.uid,view=state.view,generation=++quickCompareGeneration;
+ if(quickCompareIds.has(id)){quickCompareIds.delete(id);quickCompareGeneration++;syncQuickCompare();return;}
+ if(quickCompareIds.size>=4){toast(L('compareLimit'));return;}
+ quickCompareIds.add(id);syncQuickCompare();
+ if(quickCompareIds.size<2){toast(L('comparePick'));return;}
+ const uid=state.user?.uid,view=state.view,generation=++quickCompareGeneration;
  try{
-  const pair=await Promise.all([first,id].map(value=>fetchListing(value,{fresh:!offlinePreview})));
+  const pair=await Promise.all([...quickCompareIds].map(value=>fetchListing(value,{fresh:!offlinePreview})));
   if(generation!==quickCompareGeneration||uid!==state.user?.uid||view!==state.view||!guard())return;
   if(pair.some(car=>!car||car.status!=='active'||(!offlinePreview&&isDemo(car))))throw Error('unavailable');
-  quickCompareId=null;syncQuickCompare();luxUI.showComparison(pair);
+  luxUI.showComparison(pair);
   if(returnListing){const back=document.createElement('button');back.type='button';back.className='outline-btn detail-back';back.textContent=L('backToAd');back.addEventListener('click',()=>void openListing(returnListing,{fromHistory:true,fresh:!offlinePreview}));$('modalContent').prepend(back);}
- }catch{if(generation===quickCompareGeneration){quickCompareId=null;syncQuickCompare();toast(L('listingUnavailable'));}}
+ }catch{if(generation===quickCompareGeneration){quickCompareIds.delete(id);syncQuickCompare();toast(L('listingUnavailable'));}}
 }
 function carCard(car, {performance = false} = {}) {
  const evidence=cardEvidence(car,marketUI.homeData().notices);
@@ -397,7 +399,7 @@ function carCard(car, {performance = false} = {}) {
    <div class="car-location">${flag(car.country)} ${h(car.city)}, ${h(countryLabel(car.country))} · ${h(isDemo(car) ? F('previewOnly') : (['dealer','privateSeller'].includes(car.sellerType)?T(car.sellerType):X('noInfo')))}${Number.isFinite(car.distanceKm) ? ' · ' + h(number(car.distanceKm)) + ' ' + h(T('kmUnit')) : ''}</div>
    <div class="card-badges">${!isDemo(car)?`<span class="card-claims">${h(X('sellerClaims'))}</span>`:''}${car.sellerType==='dealer'&&!isDemo(car)&&car.uid&&car.uid!==state.user?.uid?`<button type="button" class="outline-btn card-dealer" data-card-dealer="${h(car.uid)}">${h(L('dealerProfile'))}</button>`:''}${evidence.recent?`<span class="card-new">${h(L('cardNewListing'))}</span>`:''}<span class="customs-badge">${h(customsLabel(car))}</span>
    ${badges.map(badge => `<span class="tuning-badge" title="${h(X('sellerClaims'))}">${h(L(badge))}</span>`).join('')}</div>
-   <div class="card-action-row"><button type="button" class="outline-btn card-details">${icon('info')} ${h(T('vehicleDetails'))}</button>${car.status==='active'?`<button type="button" class="outline-btn card-compare" data-card-compare="${h(car.id)}" aria-pressed="${quickCompareId===car.id}">${icon('comparison')} ${h(X('compare'))}</button>`:''}</div>
+   <div class="card-action-row"><button type="button" class="outline-btn card-details">${icon('info')} ${h(T('vehicleDetails'))}</button>${car.status==='active'?`<button type="button" class="outline-btn card-compare" data-card-compare="${h(car.id)}" aria-pressed="${quickCompareIds.has(car.id)}">${icon('comparison')} ${h(X('compare'))}</button>`:''}</div>
   </div></article>`;
 }
 
@@ -662,7 +664,7 @@ function renderSwipe(pending = marketplaceSearch.pending) {
  if(drivePhotoId!==car.id){drivePhotoId=car.id;drivePhotoIndex=0;}
  drivePhotoIndex=Math.min(drivePhotoIndex,Math.max(0,photos.length-1));
  $('drivePhotoControls').innerHTML=(photos.length>1?'<button type="button" data-drive-step="-1" aria-label="'+h(L('prevPhoto'))+'">'+icon('arrow_left')+'</button>':'')+(photos.length?'<span role="status">'+h(L('photoNumber'))+' '+(drivePhotoIndex+1)+' / '+photos.length+'</span>':'')+(photos.length>1?'<button type="button" data-drive-step="1" aria-label="'+h(L('nextPhoto'))+'">'+icon('arrow_right')+'</button>':'');
- if(car.status==='active'&&!isDemo(car))$('drivePhotoControls').insertAdjacentHTML('beforeend','<button type="button" data-card-compare="'+h(car.id)+'" aria-pressed="'+String(quickCompareId===car.id)+'" aria-label="'+h(X('compare'))+'">'+icon('comparison')+'</button>');
+ if(car.status==='active'&&!isDemo(car))$('drivePhotoControls').insertAdjacentHTML('beforeend','<button type="button" data-card-compare="'+h(car.id)+'" aria-pressed="'+String(quickCompareIds.has(car.id))+'" aria-label="'+h(X('compare'))+'">'+icon('comparison')+'</button>');
  $('drivePhotoControls').querySelectorAll('[data-drive-step]').forEach(b=>b.onclick=()=>{drivePhotoIndex=(drivePhotoIndex+Number(b.dataset.driveStep)+photos.length)%photos.length;renderSwipe();$('drivePhotoControls').querySelector('[data-drive-step="'+b.dataset.driveStep+'"]')?.focus({preventScroll:true});});
  $('swipeCard').innerHTML = `<img src="${h(photos[drivePhotoIndex] || 'assets/limba/icons/car.png')}" alt="${h(car.title)}" draggable="false">
   <div class="swipe-shade"></div><div class="swipe-details"><span class="swipe-demo-badge">${h(isDemo(car) ? F('previewOnly') : T('carsNav'))} · ${state.swipeIndex + 1}/${cars.length}</span>
@@ -741,7 +743,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  const contactBar=`<div class="detail-contact-bar detail-floating-actions" role="group" aria-label="${h(T('vehicleDetails'))}">
  ${caps.message?`<button class="primary-btn" id="detailContact" type="button">${icon('messages')} ${h(L('sellerMessage'))}</button>`:''}
  ${status?`<button class="outline-btn" id="detailLike" type="button" aria-pressed="${state.favorites.includes(x.id)}">${icon('heart')} ${h(T('saveFavourites'))}</button>`:''}
- ${caps.compare?`<button class="outline-btn" id="detailCompare" type="button" data-card-compare="${h(x.id)}" aria-pressed="${quickCompareId===x.id}">${icon('comparison')} ${h(X('compare'))}</button>`:''}
+ ${caps.compare?`<button class="outline-btn" id="detailCompare" type="button" data-card-compare="${h(x.id)}" aria-pressed="${quickCompareIds.has(x.id)}">${icon('comparison')} ${h(X('compare'))}</button>`:''}
  ${caps.share||isDemo(x)?`<button class="outline-btn" id="detailShare" type="button">${icon('share')} ${h(T('shareCar'))}</button>`:''}</div>`;
  const gallery=`<figure class="detail-gallery"><div class="detail-photo-stage"><img class="details-image" id="detailImage" src="${h(src)}" alt="${h(x.title)}" draggable="false"/>
  ${photos.length?`<span id="detailPhotoPosition" class="card-photo-count" role="status" aria-live="polite">${h(L('photoNumber'))} 1 / ${photos.length}</span>`:''}</div>
