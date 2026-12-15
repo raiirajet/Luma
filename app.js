@@ -406,10 +406,10 @@ function renderProfile(){
  const admin=real&&profileRolesUid===user.uid&&profileAdminAllowed(profileRoles);
  $('profileAdmin').classList.toggle('hidden',!admin);$('settingsCatAdmin').hidden=!admin;if(!admin)$('settingsCatAdmin').open=false;
  $('profileLoadedNote').hidden=!user;
- for(const [id,count] of [['profileMineCount',data.own],['profileFavoritesCount',data.favorites],['profileSearchCount',data.searches],['profileChatCount',data.chats],['profileNotificationCount',data.notifications]]){
+ for(const [id,count] of [['profileMineCount',data.own],['profileFavoritesCount',data.favorites],['profileSearchCount',data.searches],['profileNotificationCount',data.notifications]]){
   const el=$(id);el.hidden=!(Number.isInteger(count)&&count>0);el.textContent=el.hidden?'':number(count);
  }
- $('settingsCountrySummary').textContent=state.countries.map(countryLabel).join(' · ');
+ $('settingsCountrySummary').textContent=state.countries.map(countryLabel).join(' · ')||L('allCountries');
  $('accountSignIn').textContent=user?L('profileDetails'):T('login');
 }
 async function refreshProfileRoles(){
@@ -527,7 +527,7 @@ function openSearchCountries(trigger){
 function closeSearchCountries(){
  const dialog=$('searchCountryPanel');
  if(dialog.open)dialog.close();
- for(const id of ['searchCountryToggle','resultCountries'])$(id).setAttribute('aria-expanded','false');
+ for(const id of ['searchCountryToggle','resultCountries','settingsCountries'])$(id).setAttribute('aria-expanded','false');
 }
 function closeAccountMenu(){
  $('accountMenu').classList.add('hidden');$('loginBtn').setAttribute('aria-expanded','false');
@@ -990,7 +990,7 @@ function openAuth(){
  if(state.user){const preview=Boolean(state.user.isPreview);modal(`<h2 id="modalTitle">${icon('user')} ${h(state.user.email||'')}</h2>${preview?`<div class="sample-note">${h(F('previewMode'))} · ${h(F('previewNotSynced'))}</div>`:`<p>${h(T(state.user.emailVerified?'verifiedBadge':'notVerified'))}</p>`}<div class="detail-actions"><button id="logout" class="outline-btn">${h(F('signOut'))}</button>${!preview&&!state.user.emailVerified?`<button id="verification" class="primary-btn">${h(T('sendVerification'))}</button><button id="verificationRefresh" class="outline-btn">${h(D('refreshVerification'))}</button>`:''}</div>${preview?'':`<section id="dealerAccountPanel"></section><button type="button" id="privacyOpen" class="outline-btn"></button>`}`);
   if(!preview){dealerUI.renderAccount();void dealerUI.refreshReviewer();privacyUI.attach()}
   $('logout').addEventListener('click',async()=>{if(preview){switchAccount(null);persist('previewSession',null);closeModal();applyTranslations()}else if(state.fb){await state.fb.modules.signOut(state.fb.auth);closeModal()}});
-  if(!preview&&!state.user.emailVerified){$('verification').addEventListener('click',async()=>{try{await state.fb.modules.sendEmailVerification(state.user);toast(T('checkEmail'))}catch{toast(T('authFailure'))}});$('verificationRefresh').addEventListener('click',async()=>{try{await state.user.reload();await state.user.getIdToken(true);await dealerUI.submitVerified(state.user);applyTranslations();if(pendingContact&&state.user.emailVerified)void resumeContact();else openAuth()}catch{toast(T('authFailure'))}})}return;
+  if(!preview&&!state.user.emailVerified){$('verification').addEventListener('click',async()=>{try{await state.fb.modules.sendEmailVerification(state.user);toast(T('checkEmail'))}catch{toast(T('authFailure'))}});$('verificationRefresh').addEventListener('click',async()=>{try{await state.user.reload();await state.user.getIdToken(true);await dealerUI.submitVerified(state.user);applyTranslations();void refreshProfileRoles();if(pendingContact&&state.user.emailVerified)void resumeContact();else openAuth()}catch{toast(T('authFailure'))}})}return;
  }
  if(offlinePreview){openPreviewAuth();return}
  modal(`<h2 id="modalTitle">${icon('lock')} ${h(F('accountLogin'))}</h2>
