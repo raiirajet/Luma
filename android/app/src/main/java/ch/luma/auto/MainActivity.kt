@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         profileAdminUid = null
         backend.adminCall(uid,"getPrivacyRoles",emptyMap()) { roles ->
             if (isDestroyed || cloudUser?.uid != uid || profileRoleGeneration != generation) return@adminCall
-            profileAdminUid = uid.takeIf { listOf("moderator","privacyAdmin","dealerAdmin").any { key -> roles?.optBoolean(key)==true } }
+            profileAdminUid = uid.takeIf { profileRoleAllowed(roles?.opt("moderator"),roles?.opt("privacyAdmin"),roles?.opt("dealerAdmin")) }
             if (screen=="account") renderAccount()
             if (screen=="settings") renderSettings()
         }
@@ -193,8 +193,8 @@ class MainActivity : Activity() {
             "notifications" to if(real) unreadNotificationCount else 0
         )
         for((key,view) in profileCounters) {
-            val count=values[key]?:0
-            view.text=t(key)+(if(count>0) " · "+number(count) else "")
+            val count=profileLoadedCount(real||local,values[key]?:0)
+            view.text=t(key)+(count?.let { " · "+number(it) }.orEmpty())
         }
     }
     private var submittingDealerApplication = false
