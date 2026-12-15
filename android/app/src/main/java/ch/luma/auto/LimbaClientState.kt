@@ -47,3 +47,7 @@ internal fun detailActionEligibility(active: Boolean, live: Boolean, owner: Bool
 internal fun profileRoleAllowed(moderator: Any?, privacyAdmin: Any?, dealerAdmin: Any?): Boolean =
     listOf(moderator, privacyAdmin, dealerAdmin).any { it == true }
 internal fun profileLoadedCount(signedIn: Boolean, count: Int): Int? = count.takeIf { signedIn && it > 0 }
+
+/** Resume no later than photo selection: selected private files are session-bound. */
+internal fun wizardResumeStep(step:Int):Int = step.coerceIn(0,5)
+internal fun wizardValidInteger(value:String,min:Int,max:Int):Boolean = value.trim().matches(Regex("[0-9]+")) && value.trim().toIntOrNull()?.let { it in min..max } == true
