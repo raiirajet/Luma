@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {icon,LIMBA_EXPERIENCE_ICONS} from '../icons.js';
+import {releaseText} from '../release-i18n.js';
 import {LUX,lux} from '../limba-lux.js';
 import {createLimbaMarketplace} from '../limba-market-ui.js';
 for (const lang of ['de','en','sq','tr','el','sr-Latn','sr-Cyrl','sl','hr','mk','bs','cnr','bg','ro']) {
@@ -50,3 +53,32 @@ assert.equal(badges.get('headerNotificationCount').hidden,true);
 threadSnapshot(snapshot([{lastSenderUid:'seller',buyerUid:'buyer',messageSequence:10}]));
 assert.equal(badges.get('navChatCount').hidden,true);
 console.log('PASS Limba experiences: translations, saved search alerts, scoped unread badges and sign-out');
+
+// Verify the complete new vector catalogue and the existing original PNG inventory.
+const root = new URL('../', import.meta.url);
+const read = path => fs.readFileSync(new URL(path, root));
+const nativeIcons=read('android/app/src/main/java/ch/luma/auto/LimbaExperienceIcons.kt').toString('utf8');
+const keys=['showroom','drive','performance','garage','borderless','dealer','admin','vehicle_pass','comparison','radar','value','scan','trust','connect','mycar','ai_assistant'];
+assert.deepEqual(Object.keys(LIMBA_EXPERIENCE_ICONS),keys);
+for(const [name,paths] of Object.entries(LIMBA_EXPERIENCE_ICONS)){
+ const row=nativeIcons.split('\n').find(line=>line.includes('"'+name+'" to listOf('));
+ assert.ok(row,name);
+ const nativePaths=[...row.matchAll(/intArrayOf\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));
+ assert.deepEqual(nativePaths,paths,name);
+ assert.ok(paths.every(line=>line.length>=4&&line.length%2===0&&line.every(n=>Number.isInteger(n)&&n>=0&&n<=32)),name);
+ assert.match(icon(name),/<svg class="ui-icon experience-glyph /);
+ assert.match(icon(name),/aria-hidden="true"/);
+}
+for(const name of ['home','vehicle_cards','search','filter','favorites','add_car','messages','notifications','profile','car','location','settings','info','back','camera','security','lock','map']){
+ for(const path of ['assets/limba/icons/'+name+'.png','android/app/src/main/res/drawable-nodpi/limba_'+name+'.png']){
+  assert.equal(read(path).subarray(0,8).toString('hex'),'89504e470d0a1a0a',path);
+ }
+}
+assert.match(icon('home'),/assets\/limba\/icons\/home\.png/);
+assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
+const nativeLocale=JSON.parse(read('android/app/src/main/assets/release-i18n.json'));
+for(const lang of Object.keys(nativeLocale)){
+ assert.ok(nativeLocale[lang].homeNav?.trim());
+ assert.equal(releaseText(lang,'homeNav'),nativeLocale[lang].homeNav);
+}
+console.log('PASS original icon inventory, 16 vector concepts, shared geometry and 14 navigation translations');
