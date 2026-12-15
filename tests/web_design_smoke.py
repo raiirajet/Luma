@@ -42,6 +42,8 @@ with sync_playwright() as p:
         page.locator('#carGrid .card-details').first.click()
         page.locator('#modalTitle').wait_for()
         assert page.locator('#modal').is_visible()
+        assert page.evaluate("document.querySelector('main').inert && document.querySelector('#siteHeader').inert")
+        assert page.evaluate("document.activeElement.id==='modalClose'")
         assert page.locator('#detailOverview #modalTitle').count()==1
         assert page.locator('#detailSpecs .spec-table').count()==1
         assert page.locator('#detailHistory .limba-passport').count()==1
@@ -56,7 +58,6 @@ with sync_playwright() as p:
         assert page.locator('#modalContent').evaluate("(e)=>e.scrollWidth <= e.clientWidth+2")
         page.locator('[data-detail-section="detailOverview"]').click()
         assert page.evaluate("document.querySelector('main').inert && document.querySelector('#siteHeader').inert")
-        assert page.evaluate("document.activeElement.id==='modalClose'")
         page.keyboard.press('Escape')
         assert not page.locator('#modal').is_visible()
         assert not page.evaluate("document.querySelector('main').inert")
@@ -89,6 +90,21 @@ with sync_playwright() as p:
         assert '1 / 2' in gallery.locator('.card-photo-count').inner_text()
         assert page.locator('#dashboardView .card-new').count()==1
         assert page.locator('#dashboardView .card-reduction').count()==0
+        # Exercise the structured live detail with isolated data, not a real backend.
+        page.evaluate("""() => { showDetails('qa-real',{listing:{...serverActive[0],uid:'qa-seller',sellerType:'privateSeller',photoDetails:{1:{kind:'damage',note:'QA scratch'}},description:'QA description'},fromHistory:true}); }""")
+        assert page.locator('#detailContact').is_visible()
+        assert page.locator('#detailCompare').is_visible()
+        assert page.locator('#detailPhotoPosition').inner_text().endswith('1 / 2')
+        page.locator('#photoNext').click()
+        assert page.locator('#detailPhotoPosition').inner_text().endswith('2 / 2')
+        assert 'QA scratch' in page.locator('#detailPhotoCaption').inner_text()
+        page.locator('#photoPrev').click()
+        assert page.locator('#detailPhotoPosition').inner_text().endswith('1 / 2')
+        assert page.locator('#detailHistory .spec-table').count()==1
+        assert page.locator('#detailSpecs .market-battery').count()==0
+        page.evaluate("closeModal({fromHistory:true})")
+        assert page.locator('#modal').is_hidden()
+
         assert page.locator('#dashboardView .car-specs span').count()==6
         gallery.locator('[data-card-step="1"]').click()
         assert '2 / 2' in gallery.locator('.card-photo-count').inner_text()
