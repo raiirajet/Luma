@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Experience (Arbeitsblock 1.9)
+
+Native Fotoauswahl mit Ersatz, Entfernung, Reihenfolge, Titelbild, Beschriftungserhalt, 90°-Drehung, mittigem 4:3-Zuschnitt, Auflösungshinweis und bestätigtem Foto-Uploadfortschritt. Begrenzte JPEG-Neukodierung mit EXIF-Ausrichtung ohne kopierte EXIF/GPS-Metadaten. Private temporäre Bearbeitungsdateien im vorhandenen Kamera-Cache; keine persistente Fotoentwurfsbibliothek. QA 49546895940 bestanden; aktueller Lauf 49547440780 ausstehend. [Bericht](../docs/LIMBA_3_PHOTO_MANAGEMENT.md).
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.8)
 
 Nativer Zehn-Schritte-Assistent, Fortschritt, Pflichtfeld-/Zahlenprüfungen, private Textentwürfe mit lokaler Schrittposition, Vorschau und transaktional abgesicherte Veröffentlichung. Fotos sitzungsgebunden; bestehende Bearbeitung und Upload-Sicherheit erhalten. Aktuelle QA 49544443151 bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_LISTING_WIZARD.md).
