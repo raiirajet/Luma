@@ -2,7 +2,7 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import sys
+import sys, os
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qa_browser import launch_chromium
 import base64
@@ -10,6 +10,13 @@ import functools
 import threading
 
 root=Path(__file__).resolve().parents[1]
+capture_dir=Path(os.environ.get('LIMBA_QA_SCREENSHOTS',str(root/'qa-evidence'/'screenshots')))
+capture_dir.mkdir(parents=True,exist_ok=True)
+def capture_wizard(page,width,step):
+ for theme in ['light','dark']:
+  page.evaluate('(theme)=>setTheme(theme)',theme)
+  page.screenshot(path=str(capture_dir/f'{width}-{theme}-wizard-{step}.png'),animations='disabled')
+ page.evaluate("setTheme('light')")
 handler=functools.partial(SimpleHTTPRequestHandler,directory=str(root))
 server=ThreadingHTTPServer(('127.0.0.1',0),handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -19,6 +26,7 @@ try:
   for width,height in ((1440,900),(390,844)):
    ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<500,has_touch=width<500)
    page=ctx.new_page()
+   ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith(f'http://127.0.0.1:{server.server_port}/') else route.abort())
    page.set_default_timeout(7000)
    errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
@@ -45,6 +53,7 @@ try:
    assert form.is_visible()
    assert form.locator('#sellSubmit').is_hidden()
    assert form.locator('.wizard-counter').inner_text().startswith('1 / 10')
+   capture_wizard(page,width,1)
    assert form.locator('.wizard-progress').get_attribute('max')=='10'
    next_step.click()
    next_step.click()  # Missing make/model must block advancement.
@@ -74,6 +83,7 @@ try:
    form.locator('[name="documentNotes"]').fill('Invoices available on request.')
    next_step.click()
    assert form.locator('.wizard-counter').inner_text().startswith('6 / 10')
+   capture_wizard(page,width,6)
    # Reopen draft; text and progress survive, photo selection does not.
    page.reload(wait_until='domcontentloaded')
    page.locator('#carGrid .car-card').first.wait_for()
@@ -109,10 +119,12 @@ try:
    form.locator('[name="city"]').fill('Sarajevo')
    next_step.click()
    assert form.locator('.wizard-counter').inner_text().startswith('9 / 10')
+   capture_wizard(page,width,9)
    assert 'Toyota Corolla' in form.locator('.listing-draft-preview').inner_text()
    assert form.locator('[data-fixture="note"]').count()==0
    next_step.click()
    assert form.locator('.wizard-counter').inner_text().startswith('10 / 10')
+   capture_wizard(page,width,10)
    form.locator('#sellSubmit').click()
    page.locator('#modal').wait_for(state='hidden')
    assert page.locator('#mineGrid [data-edit]').count()==1
