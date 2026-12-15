@@ -4,7 +4,7 @@
 
 - Phase-1-Bestandsaufnahme, erneute CI-Prüfung, echte Offline-Web-Screenshot-Artefakte und 14 Sprachen in Light/Dark Mode mit vier Viewports; Reflow-Test und Offline-Performance-Protokoll.
 - Android-Fotoauswahl/Kamera an ursprünglichen Editor und Konto gebunden; zusätzliche Web-Account-/Editorprüfungen vor und nach asynchronen Veröffentlichungsschritten.
-- Firebase-Emulator-Tests für konkurrierende Entwurfsrevisionen und verbrauchte Upload-Freigaben erfolgreich (49550650566); Web-QA 49550571119 bestanden. Abschliessende Android-/Web-QA noch laufend.
+- Firebase-Emulator-Tests für konkurrierende Entwurfsrevisionen und verbrauchte Upload-Freigaben erfolgreich (49550650566); Web-QA 49550571119 bestanden. Abschliessende Android-QA 49550847487 und Web-QA 49550932618 erfolgreich; vollständige Browser-Screenshot-Artefakte inklusive Wizard vorhanden.
 - Zielversion 2.1.0 nicht freigegeben; 2.0.3 / Build 28 erhalten. [Abnahmebericht](docs/LIMBA_3_PHASE1_ACCEPTANCE.md).
 
 ## Limba 3.0 – Phase 1.10 (Entwicklung)
