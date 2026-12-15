@@ -256,6 +256,8 @@ with sync_playwright() as p:
   account_action(page,'settings')
   assert page.locator('#settingsView').is_visible()
   assert page.locator('#settingsView #countryChoices').count()==0
+  if not page.locator('#settingsCatCountries').evaluate('(e)=>e.open'):
+   page.locator('#settingsCatCountries summary').click()
   page.locator('#savedSearchesList [data-apply]').first.click()
   assert page.locator('#emptyResults').is_visible()
   form_countries.click()
@@ -272,6 +274,8 @@ with sync_playwright() as p:
   assert page.locator('#carGrid .car-card').count()==0
   account_action(page,'settings')
   assert page.locator('#savedSearchesList [data-apply]').count()>=1
+  if not page.locator('#settingsCatCountries').evaluate('(e)=>e.open'):
+   page.locator('#settingsCatCountries summary').click()
   page.locator('#savedSearchesList [data-apply]').first.click()
   assert page.locator('#carGrid .car-card').count()==1
   page.locator('#clearAll').click()
