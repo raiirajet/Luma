@@ -9,6 +9,7 @@ root = Path(__file__).resolve().parents[1]
 gradle = (root / 'android/app/build.gradle.kts').read_text()
 version = re.search(r'versionName = "([^"]+)"', gradle).group(1)
 build = re.search(r'versionCode = (\d+)', gradle).group(1)
+assert f'data-version="{version}" data-build="{build}"' in (root / 'index.html').read_text(), 'Profile version drift'
 for doc in ['README.md', 'android/README.md', 'CHANGELOG.md']:
     text = (root / doc).read_text()
     assert version in text and re.search(rf'\b{build}\b', text), f'Version drift: {doc}'
