@@ -17,6 +17,13 @@ class LimbaSmartSearchTest {
         assertNull(smartSpecNumber("201",0.1,200.0))
         assertNull(smartSpecNumber("1e1",0.1,200.0))
     }
+    @Test fun filterRangesRejectReversedAndUnknownNumbers() {
+        assertTrue(validSearchFilterRanges(mapOf("priceFrom" to "1000","priceTo" to "2000","mileageFrom" to "0")))
+        assertFalse(validSearchFilterRanges(mapOf("priceFrom" to "2000","priceTo" to "1000")))
+        assertFalse(validSearchFilterRanges(mapOf("yearFrom" to "1949")))
+        assertFalse(validSearchFilterRanges(mapOf("powerTo" to "2001")))
+        assertFalse(validSearchFilterRanges(mapOf("rangeFrom" to "NaN")))
+    }
     @Test fun historyIsBoundedAndDeduplicated() {
         assertEquals(listOf("Golf","Audi"),smartSearchHistory(listOf("Audi","Golf")," Golf "))
         assertEquals(12,smartSearchHistory((1..20).map{ "car $it" },"new").size)
