@@ -1,3 +1,12 @@
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.1
+
+- [x] Ausgangsversion, Android-ID, Firebase-Projekt, Node-Runtime und Gradle-Wrapper-Konfiguration im Repository geprüft.
+- [x] Android- und Web-QA für `03f1ec8` erfolgreich nachgewiesen; Firebase-QA für `327b5be` historisch erfolgreich.
+- [x] Erste Strukturvorschau und 18 rechnerische Farbkontraste dokumentiert: [Baseline](LIMBA_3_PHASE1_BASELINE.md).
+- [ ] Vollständige Quellcode-/Assetinventur und tatsächliche Designimplementierung mit Screenshots.
+- [ ] Neue Regressionstests, aktuelle Firebase-/Geräte-/Staging-Abnahme und Freigabe Phase 1.
+- Keine APK, kein Deploy, kein Merge; Version 2.0.3 / Build 28 unverändert.
+
 ## Design-Abnahme 2.0.3 / Build 28
 - [ ] Android-QA und APK-Gerätetest.
 - [ ] Web-QA, helle/dunkle Ansicht, 14 Sprachen und Floating-Navigation.
