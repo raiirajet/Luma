@@ -1,4 +1,11 @@
-## Limba 3.0 – Phase 1 / Arbeitsblock 1.8
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.10
+
+- [x] Bewegungsarme Übergänge, Microinteraktionen, native systemabhängige Haptik, Skeleton-Lebenszyklus, reduzierte Bewegung, Fokus-/Tastaturbedienung, Labels und Statusanzeigen im Quellcode ergänzt.
+- [x] Nacharbeiten 1.8/1.9: bestätigter Uploadfortschritt, native vollständige Fotovorschau, Schutz vor doppelter Web-Formularübermittlung und veralteten Editoren.
+- [x] Erste Android-QA [49548974830](https://github.com/raiirajet/Luma/actions/runs/49548974830) und erweiterte Web-QA [49549104212](https://github.com/raiirajet/Luma/actions/runs/49549104212) erfolgreich.
+- [ ] Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) und Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) bestätigen.
+- [ ] Manuelle WCAG-2.2-AA-/TalkBack-/Schriftgrössen-/Tastatur-/Geräte-/visuelle Abnahme und offene sichere Fotoentwurfs-/Live-Firebase-/Uploadprüfungen aus 1.8/1.9.
+- [ ] Phase 1.11 erst nach gesonderter Freigabe. Keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_ACCESSIBILITY_MOTION.md).
 
 ## Experience – Arbeitsblock 1.9: Fotoverwaltung 2.0
 
@@ -8,7 +15,9 @@
 - [x] Aktuelle Android-QA [49547440780](https://github.com/raiirajet/Luma/actions/runs/49547440780) und vorherige korrigierte Web-QA [49547204053](https://github.com/raiirajet/Luma/actions/runs/49547204053) erfolgreich.
 - [x] Abschliessende Web-QA [49547460838](https://github.com/raiirajet/Luma/actions/runs/49547460838) erfolgreich abgeschlossen.
 - [ ] Reale Geräte-/Live-Firebase-/Parallelitäts-/Upload-/EXIF-Prüfungen aus 1.8/1.9; sichere Pipeline-Konfiguration, Fotoentwurfswiederaufnahme, partielle Uploadfortsetzung, freie Zuschnittwahl und direkte Bearbeitung bestehender Remote-Fotos bleiben offen.
-- [ ] Phase 1.10 erst nach gesonderter Freigabe; keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_PHOTO_MANAGEMENT.md).
+- [x] Phase 1.10 freigegeben und begonnen; keine APK, kein Merge, kein Deploy. [Detailbericht](LIMBA_3_PHOTO_MANAGEMENT.md).
+
+## Limba 3.0 – Phase 1 / Arbeitsblock 1.8
 
 - [x] Zehn-Schritte-Assistent mit Fortschritt, Validierung, Entwurf, Resume, Vorschau und transaktionaler Veröffentlichung implementiert.
 - [x] Vorherige [Web-QA 1.7](https://github.com/raiirajet/Luma/actions/runs/49535636849) und korrigierte [Android-QA](https://github.com/raiirajet/Luma/actions/runs/49544139296) bestanden.
