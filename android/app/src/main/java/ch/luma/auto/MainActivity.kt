@@ -146,6 +146,7 @@ class MainActivity : Activity() {
     private var searchLoading = false
     private var searchFailure = false
     private var searchCursor: String? = null
+    private val seenSearchCursors = mutableSetOf<String>()
     private val searchResults = mutableListOf<JSONObject>()
     private var redrawSearchResults: (() -> Unit)? = null
     private var searchViewport: ScrollView? = null
@@ -929,7 +930,7 @@ class MainActivity : Activity() {
         return frame
     }
     private fun listingAvailable(): Boolean {
-        if (!BuildConfig.DEBUG || backend.ready) return false
+        if (!BuildConfig.DEBUG || backend.ready || smartFilters.values.any { it.isNotBlank() }) return false
         if (activeCountry.isNotEmpty() && "HR" !in activeCountry) return false
         if (keyword.isNotBlank() && !"nissan gt-r r35 black edition zagreb".contains(keyword.trim().lowercase())) return false
         if (!matchesMake("Nissan") || !matchesModel("GT-R")) return false
@@ -1645,6 +1646,7 @@ class MainActivity : Activity() {
         searchFailure = false
         searchKey = ""
         searchCursor = null
+        seenSearchCursors.clear()
         searchResults.clear()
     }
 
@@ -1667,12 +1669,12 @@ class MainActivity : Activity() {
             searchLoading = false
             listingsLoaded = true
             result.onSuccess { page ->
-                if (requestedCursor == null) searchResults.clear()
+                if (requestedCursor == null) { searchResults.clear(); seenSearchCursors.clear() }
                 val seen = searchResults.associateBy { it.optString("id") }.toMutableMap()
                 page.items.filter { it.optString("id").isNotBlank() && it.optString("category") == "vehicles" && it.optString("status") == "active" }.forEach { seen[it.optString("id")] = it }
                 searchResults.clear(); searchResults.addAll(seen.values)
                 searchCursor = page.nextCursor
-                if (requestedCursor != null && requestedCursor == page.nextCursor) { searchCursor = null; searchFailure = true }
+                if (page.nextCursor?.let { !seenSearchCursors.add(it) } == true) { searchCursor = null; searchFailure = true }
                 if (advanceSwipeAfterPage && screen == "swipe" && swipeIndex + 1 < swipeCandidates().size) swipeIndex++
             }.onFailure { searchFailure = true }
             advanceSwipeAfterPage = false
