@@ -805,15 +805,38 @@ class LimbaFirebase(private val activity: Activity) {
         val resolver = activity.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it,null,bounds) }
+        require(bounds.outWidth > 0 && bounds.outHeight > 0)
         var sample = 1
         while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val orientation = runCatching {
+            resolver.openInputStream(uri)?.use {
+                android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
+            } ?: 1
+        }.getOrDefault(1)
         val image = resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it,null,opts) }
             ?: throw IllegalArgumentException("Invalid image")
-        val out = ByteArrayOutputStream()
-        image.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
-        image.recycle()
-        return out.toByteArray().also { require(it.size in 1 until 5*1024*1024) }
+        var rotated = image
+        try {
+            val matrix = android.graphics.Matrix()
+            when (orientation) {
+                2 -> matrix.setScale(-1f, 1f)
+                3 -> matrix.setRotate(180f)
+                4 -> matrix.setScale(1f, -1f)
+                5 -> { matrix.setRotate(90f); matrix.postScale(-1f, 1f) }
+                6 -> matrix.setRotate(90f)
+                7 -> { matrix.setRotate(270f); matrix.postScale(-1f, 1f) }
+                8 -> matrix.setRotate(270f)
+            }
+            if (!matrix.isIdentity) rotated = android.graphics.Bitmap.createBitmap(image, 0, 0, image.width, image.height, matrix, true)
+            val out = ByteArrayOutputStream()
+            require(rotated.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out))
+            // New JPEG contains no copied source EXIF/GPS tags.
+            return out.toByteArray().also { require(it.size in 1 until 5*1024*1024) }
+        } finally {
+            if (rotated !== image) rotated.recycle()
+            image.recycle()
+        }
     }
 
     private fun withMarketplaceMode(
@@ -934,6 +957,11 @@ class LimbaFirebase(private val activity: Activity) {
 
     fun publish(
         car: JSONObject, selected: List<Uri>, draftId: String?, draftRevision: Long, done: (String?) -> Unit
+    ) = publish(car, selected, draftId, draftRevision, done) { _, _ -> }
+
+    fun publish(
+        car: JSONObject, selected: List<Uri>, draftId: String?, draftRevision: Long, done: (String?) -> Unit,
+        progress: (Int, Int) -> Unit
     ) {
         val user = auth?.currentUser ?: return done("Sign in required")
         if (!user.isEmailVerified) return done("Verify your email first")
@@ -1010,6 +1038,8 @@ class LimbaFirebase(private val activity: Activity) {
                                 failure("Marketplace unavailable")
                             } else {
                                 task.addOnSuccessListener { result ->
+                                    if (auth?.currentUser?.uid != user.uid) return@addOnSuccessListener failure("Sign in required")
+                                    progress(index + 1, selected.size)
                                     if (index + 1 < selected.size) {
                                         uploadAt(index + 1)
                                     } else {
@@ -1027,7 +1057,9 @@ class LimbaFirebase(private val activity: Activity) {
                                 .addOnSuccessListener {
                                     uploaded.add(ref)
                                     ref.downloadUrl.addOnSuccessListener { uri ->
+                                        if (auth?.currentUser?.uid != user.uid) return@addOnSuccessListener failure("Sign in required")
                                         legacyUrls.add(uri.toString())
+                                        progress(index + 1, selected.size)
                                         if (index + 1 == selected.size) writeListing(legacyUrls.toList())
                                         else uploadAt(index + 1)
                                     }.addOnFailureListener { failure(it.localizedMessage ?: "URL unavailable") }
