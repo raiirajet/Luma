@@ -1,6 +1,11 @@
 name: Build Limba Android APK
 
 on:
+  push:
+    branches:
+      - 'build/limba-2.0.2-27-apk'
+    paths:
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -22,7 +27,7 @@ concurrency:
 
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
       artifact: ${{ steps.apk.outputs.artifact }}
@@ -81,7 +86,7 @@ jobs:
       - name: Test Android and build debug APK
         if: github.event_name != 'workflow_dispatch' || inputs.mode == 'debug'
         working-directory: android
-        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
 
       - name: Build APK with the configured release key
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode != 'debug'
@@ -105,7 +110,7 @@ jobs:
           trap 'unlink "$LIMBA_KEYSTORE_FILE"' EXIT
           printf '%s' "$LIMBA_RELEASE_KEYSTORE_B64" | base64 -d > "$LIMBA_KEYSTORE_FILE"
           unset LIMBA_RELEASE_KEYSTORE_B64
-          gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleRelease
+          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleRelease
 
       - name: Verify APK signature and prepare download
         id: apk
@@ -151,7 +156,7 @@ jobs:
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish'
     needs: android
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
