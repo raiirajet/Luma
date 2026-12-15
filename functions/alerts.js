@@ -292,7 +292,17 @@ async function flushRadarDigests(db, clock = Date.now) {
           ...(item.kind==='priceDrop'?{kind:'priceDrop',price:item.price,previousPrice:item.previousPrice,changedAt:item.listedAt}:{}),
           createdAt:FieldValue.serverTimestamp(),read:false}});
       }
-      for (const row of deliver) tx.create(row.ref,row.data);
+      // One representative per independent device-consent category, never a push per car.
+      const marked = new Set();
+      for (const row of deliver) {
+        const kind = row.data.kind === 'priceDrop' ? 'radarPriceDigest' : 'radarDigest';
+        if (release.get('radarDigestPushEnabled') === true && !marked.has(kind) &&
+            (kind !== 'radarPriceDigest' || release.get('priceAlertPushEnabled') === true)) {
+          row.data.radarDigestPush = kind;
+          marked.add(kind);
+        }
+        tx.create(row.ref,row.data);
+      }
       tx.update(profile.ref,{...clear,...(deliver.length?{lastNotificationAt:FieldValue.serverTimestamp()}:{})});
     }); } catch(error) { failed++;logger.error('Radar digest failed',{code:error.code||'unknown'}); }
   }

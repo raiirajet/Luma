@@ -20,7 +20,7 @@ const SHARE_CSP = "default-src 'none'; script-src 'self'; base-uri 'none'; frame
 const priceFormat = new Intl.NumberFormat('de-DE', {
   style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
 });
-const pushOptIn = kind => kind === 'message' ? 'messagesSince' : (kind === 'priceDrop'||kind==='availableAgain') ? 'priceDropsSince' : 'searchMatchesSince';
+const pushOptIn = kind => kind === 'message' ? 'messagesSince' : (kind === 'priceDrop'||kind==='availableAgain'||kind==='radarPriceDigest') ? 'priceDropsSince' : 'searchMatchesSince';
 const invalidTokens = new Set([
   'messaging/invalid-registration-token', 'messaging/registration-token-not-registered',
 ]);
@@ -174,7 +174,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     }
   }
 
-  async function sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, now, stillEligible }) {
+  async function sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, consentAt, now, stillEligible }) {
     const receipt = deliveryReceipts.doc(stableId(eventId, device.installationId));
     const leaseUntil = now + PUSH_LEASE;
     const expires = expiry(createdAt + 2 * DAY);
@@ -197,7 +197,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
       const optIn = pushOptIn(kind);
       const current = installations(await pushAccounts.doc(uid).get(), clock()).find(candidate =>
         candidate.installationId === device.installationId && candidate.token === device.token &&
-        candidate[optIn] && millis(candidate[optIn]) <= createdAt);
+        candidate[optIn] && millis(candidate[optIn]) <= consentAt);
       if (!current || !(await pushAccountEligible(uid)) || !isRecent(createdAt, clock(), PUSH_LIFETIME) || (stillEligible && !(await stillEligible()))) {
         await finish(true);
         return;
@@ -217,16 +217,16 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
     await finish(true);
   }
 
-  async function deliverAndroidPush({ uid, kind, target, sourceId, createdAt, stillEligible }) {
+  async function deliverAndroidPush({ uid, kind, target, sourceId, createdAt, consentAt = createdAt, stillEligible }) {
     const now = clock();
     if (!isRecent(createdAt, now, PUSH_LIFETIME)) return;
     const optIn = pushOptIn(kind);
     const devices = installations(await pushAccounts.doc(uid).get(), now)
-      .filter(device => device[optIn] && millis(device[optIn]) <= createdAt);
+      .filter(device => device[optIn] && millis(device[optIn]) <= consentAt);
     if (!devices.length || !(await pushAccountEligible(uid))) return;
     const eventId = stableId('android-push', uid, kind, sourceId);
     const sent = await Promise.allSettled(devices.map(device =>
-      sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, now, stillEligible })));
+      sendAndroidDevice({ uid, eventId, kind, target, device, createdAt, consentAt, now, stillEligible })));
     if (sent.some(result => result.status === 'rejected')) throw new Error('Android push delivery needs retry.');
   }
 
@@ -249,7 +249,35 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
   async function deliverSearchMatchPush(event) {
     const { uid, notificationId } = event.params;
     const match = (await db.doc(`users/${uid}/notifications/${notificationId}`).get()).data();
-    if (!match || match.read !== false || match.radarDigest === true || typeof match.listingId !== 'string') return;
+    if (!match || match.read !== false || typeof match.listingId !== 'string') return;
+    if (match.radarDigest === true) {
+      const kind = match.radarDigestPush;
+      const batch = match.radarBatchId;
+      if (!['radarDigest','radarPriceDigest'].includes(kind) || !/^[a-f0-9]{64}$/.test(batch||'') ||
+          !/^[A-Za-z0-9_-]{1,128}$/.test(match.radarAlertId||'') ||
+          !/^[A-Za-z0-9_-]{1,128}$/.test(match.listingId) ||
+          (kind === 'radarPriceDigest') !== (match.kind === 'priceDrop')) return;
+      const eventAt = millis(match.radarEventAt);
+      const createdAt = millis(match.createdAt);
+      if (!(eventAt > 0 && eventAt <= createdAt)) return;
+      const stillEligible = async () => {
+        const [notice, car, hold, profile, release] = await db.getAll(
+          db.doc(`users/${uid}/notifications/${notificationId}`), listings.doc(match.listingId),
+          db.doc(`listingModeration/${match.listingId}`), db.doc(`users/${uid}/searchAlerts/${match.radarAlertId}`), db.doc('marketplaceRelease/v1_9'));
+        const row = notice.data(), listing = car.data(), alert = profile.data();
+        if (!row || row.read !== false || row.radarDigest !== true || row.radarDigestPush !== kind || row.radarBatchId !== batch ||
+            release.get('radarDigestEnabled') !== true || release.get('radarDigestPushEnabled') !== true ||
+            hold.exists || !publicSearchListing(match.listingId,listing) || listing.uid === uid || !alert || alert.paused === true ||
+            ![60,1440].includes(alert.intervalMinutes) || !(millis(alert.createdAt)>0 && millis(alert.createdAt)<=eventAt) ||
+            (alert.resumedAt && millis(alert.resumedAt)>eventAt) || !matchesSearch(listing,alert,alert.matchMode==='smart-v1')) return false;
+        if (kind === 'radarPriceDigest') return release.get('priceAlertPushEnabled') === true && release.get('radarPriceDropsEnabled') === true &&
+          alert.priceDrops === true && millis(alert.priceDropsSince)>0 && millis(alert.priceDropsSince)<=eventAt &&
+          row.kind === 'priceDrop' && row.price === listing.price && row.previousPrice > row.price && isRecent(eventAt,clock(),DAY);
+        return row.kind !== 'priceDrop';
+      };
+      if (!(await stillEligible())) return;
+      return deliverAndroidPush({uid,kind,target:{},sourceId:batch,createdAt,consentAt:eventAt,stillEligible});
+    }
     if (match.kind === 'priceDrop' || match.kind === 'availableAgain') {
       const noticeRef=db.doc(`users/${uid}/notifications/${notificationId}`);
       const stillEligible=async()=>{

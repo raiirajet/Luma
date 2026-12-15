@@ -5936,6 +5936,7 @@ class MainActivity : Activity() {
         val uid = cloudUser?.uid ?: return
         pendingPushIntent = null
         val target = LimbaPush.open(current, uid) ?: return
+        if(target.inbox){navigate("notifications");return}
         target.threadId?.let { id ->
             navigate("messages")
             backend.checkThreadAccess(id) { allowed ->

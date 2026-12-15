@@ -22,7 +22,7 @@ import java.util.Locale
 import org.json.JSONObject
 
 data class LimbaPushPreferences(val messages: Boolean, val searchMatches: Boolean, val priceDrops: Boolean = false)
-data class LimbaPushTarget(val threadId: String? = null, val listingId: String? = null)
+data class LimbaPushTarget(val threadId: String? = null, val listingId: String? = null, val inbox: Boolean = false)
 
 object LimbaPush {
     private const val account = "activeAccount"
@@ -31,6 +31,7 @@ object LimbaPush {
     private const val accountExtra = "ch.luma.auto.push.account"
     private const val threadExtra = "ch.luma.auto.push.thread"
     private const val listingExtra = "ch.luma.auto.push.listing"
+    private const val inboxExtra = "ch.luma.auto.push.inbox"
     private val valueId = Regex("[A-Za-z0-9_-]{1,128}")
     @Volatile private var signingOut = false
     @Volatile private var syncedRegistration: String? = null
@@ -158,6 +159,7 @@ object LimbaPush {
     private fun target(values: Map<String, String>): LimbaPushTarget? = when (values["kind"]) {
         "message" -> values["threadId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(threadId = it) }
         "searchMatch", "priceDrop", "availableAgain" -> values["listingId"]?.takeIf(valueId::matches)?.let { LimbaPushTarget(listingId = it) }
+        "radarDigest", "radarPriceDigest" -> LimbaPushTarget(inbox = true)
         else -> null
     }
 
@@ -166,10 +168,11 @@ object LimbaPush {
         val matches = uid != null && uid == intent.getStringExtra(accountExtra)
         val result = if (matches) LimbaPushTarget(
             intent.getStringExtra(threadExtra)?.takeIf(valueId::matches),
-            intent.getStringExtra(listingExtra)?.takeIf(valueId::matches)
+            intent.getStringExtra(listingExtra)?.takeIf(valueId::matches),
+            intent.getBooleanExtra(inboxExtra, false)
         ) else null
-        for (extra in listOf(eventExtra, accountExtra, threadExtra, listingExtra)) intent.removeExtra(extra)
-        return result?.takeIf { it.threadId != null || it.listingId != null }
+        for (extra in listOf(eventExtra, accountExtra, threadExtra, listingExtra, inboxExtra)) intent.removeExtra(extra)
+        return result?.takeIf { it.threadId != null || it.listingId != null || it.inbox }
     }
 
     internal fun display(context: Context, values: Map<String, String>) {
@@ -181,7 +184,7 @@ object LimbaPush {
         val target = target(values) ?: return
         val selected = preferences(context, uid)
         val message = target.threadId != null
-        val price = values["kind"] in setOf("priceDrop","availableAgain")
+        val price = values["kind"] in setOf("priceDrop","availableAgain","radarPriceDigest")
         if ((message && !selected.messages) || (price && !selected.priceDrops) || (!message && !price && !selected.searchMatches)) return
         val seen = store.getString("$uid.events", "").orEmpty().split(',').filter { it.isNotEmpty() }
         if (event in seen) return
@@ -206,6 +209,7 @@ object LimbaPush {
             putExtra(eventExtra, event)
             target.threadId?.let { putExtra(threadExtra, it) }
             target.listingId?.let { putExtra(listingExtra, it) }
+            if(target.inbox)putExtra(inboxExtra,true)
         }
         val click = PendingIntent.getActivity(context, event.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

@@ -260,3 +260,23 @@ test('availability push respects independent vehicle and device consent and stay
  await push('again');await push('again');assert.equal(sent.length,1);assert.equal(sent[0].data.kind,'availableAgain');assert.equal(sent[0].data.price,undefined);
  await favorite.update({'priceAlert.availableAgain':false});await push('off');assert.equal(sent.length,1);
 });
+
+
+test('Radar digest sends one private inbox push per consent category and batch, with live eligibility checks',withEmulator,async t=>{
+ const db=firebaseForTest(t),sent=[];let now=Date.now();const delivery=deliveryHandlers(db,{send:async m=>sent.push(m)},null,()=>now);
+ const register=(searchMatches,priceDrops)=>delivery.setAndroidPushRegistration(request('buyer',{installationId:'device',token:'buyer-installation-token',messages:false,searchMatches,priceDrops}));
+ await register(true,false);const stamp=Timestamp.fromMillis(now);now+=100;
+ await db.doc('listings/car').set({...listing,make:'BMW',model:'M4'});
+ const profile=db.doc('users/buyer/searchAlerts/profile'),release=db.doc('marketplaceRelease/v1_9');
+ await profile.set({name:'private',filters:{make:'BMW'},countries:[],intervalMinutes:60,createdAt:stamp,priceDrops:true,priceDropsSince:stamp});
+ await release.set({radarDigestEnabled:true,radarDigestPushEnabled:true,radarPriceDropsEnabled:true,priceAlertPushEnabled:true});
+ const batch='a'.repeat(64), row={listingId:'car',read:false,createdAt:Timestamp.fromMillis(now),radarEventAt:Timestamp.fromMillis(now-1),radarAlertId:'profile',radarDigest:true,radarBatchId:batch};
+ async function push(id,data){await db.doc('users/buyer/notifications/'+id).set(data);await delivery.deliverSearchMatchPush({params:{uid:'buyer',notificationId:id}});}
+ await push('ordinary',row);assert.equal(sent.length,0);
+ const search={...row,radarDigestPush:'radarDigest'};await push('search',search);await push('duplicate',search);assert.equal(sent.length,1);assert.deepEqual(Object.keys(sent[0].data).sort(),['eventId','kind','uid']);assert.equal(sent[0].data.kind,'radarDigest');
+ const price={...row,kind:'priceDrop',price:12500,previousPrice:15000,radarDigestPush:'radarPriceDigest'};await push('price-off',price);assert.equal(sent.length,1);
+ now+=100;await register(false,true);await push('late',price);assert.equal(sent.length,1);
+ now+=100;const fresh={...price,createdAt:Timestamp.fromMillis(now),radarEventAt:Timestamp.fromMillis(now-1),radarBatchId:'b'.repeat(64)};await push('price',fresh);await push('price-retry',fresh);assert.equal(sent.length,2);assert.equal(sent[1].data.kind,'radarPriceDigest');assert.deepEqual(Object.keys(sent[1].data).sort(),['eventId','kind','uid']);
+ await profile.update({paused:true});await push('paused',{...fresh,radarBatchId:'c'.repeat(64)});assert.equal(sent.length,2);
+ await profile.update({paused:false});await release.update({radarDigestPushEnabled:false});await push('rollback',{...fresh,radarBatchId:'d'.repeat(64)});assert.equal(sent.length,2);
+});
