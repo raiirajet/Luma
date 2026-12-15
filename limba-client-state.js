@@ -119,3 +119,19 @@ export function profileOverview(user, listings=[],favorites=[],searches=[],inbox
  favorites:countIds(favorites),searches:searches.length,chats:user.isPreview?null:unread(inbox.unreadChats),notifications:user.isPreview?null:unread(inbox.unreadNotifications)};
 }
 export function profileAdminAllowed(roles){return ['moderator','privacyAdmin','dealerAdmin'].some(key=>roles?.[key]===true);}
+
+
+// Search presentation: report loaded matches rather than a fabricated total.
+export function activeFilterCount(filters,countries=[],radius=null){
+ return Object.values(filters||{}).filter(v=>typeof v==='string'&&v.trim()).length+new Set(countries).size+(radius?1:0);
+}
+export function searchCountState({pending=false,failed=false,hasMore=false,limited=false}={}){
+ return pending||failed||hasMore||limited?'loaded':'complete';
+}
+export function validFilterRanges(filters){
+ for(const [from,to,max] of [['priceFrom','priceTo',999999999],['yearFrom','yearTo',2100],['mileageFrom','mileageTo',1500000],['powerFrom','powerTo',2000],['capacityFrom','capacityTo',12000]]){
+  for(const key of [from,to]){const v=String(filters[key]??'').trim();if(v&&(!/^\d+$/.test(v)||Number(v)>max||(key.startsWith('year')&&Number(v)<1950)))return false;}
+  if(filters[from]&&filters[to]&&Number(filters[from])>Number(filters[to]))return false;
+ }
+ return true;
+}
