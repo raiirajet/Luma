@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings} from '../limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,validRadius,SEARCH_FILTER_LENGTHS,dashboardListings,cardPhotoUrls,cardEvidence} from '../limba-client-state.js';
 const store = new Map();
 const storage = {getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val)};
 const set = (key,value)=>store.set(`luma_auto_${key}`,JSON.stringify(value));
@@ -48,3 +48,19 @@ assert.deepEqual(personal.categories,['hatchback']);
 assert.deepEqual(dashboardListings(homePool,{personal:true,searches:[{filters:{},countries:[]}]}).matches,[]);
 assert.deepEqual(dashboardListings([], {personal:true,recent:['a']}).recent,[]);
 console.log('PASS home real-data eligibility, guest/opt-out, history, saved-search signals and price-drop evidence');
+
+// Vehicle Card 2.0: only validated distinct media and trustworthy evidence.
+const mediaValidator=value=>typeof value==='string'&&value.startsWith('https://')?value:'';
+assert.deepEqual(cardPhotoUrls({images:['https://x.test/a','javascript:bad','https://x.test/a','https://x.test/b']},mediaValidator),['https://x.test/a','https://x.test/b']);
+assert.deepEqual(cardPhotoUrls({images:{bad:true},image:'https://x.test/cover'},mediaValidator),['https://x.test/cover']);
+assert.deepEqual(cardPhotoUrls({image:'javascript:bad'},mediaValidator),[]);
+assert.equal(cardPhotoUrls({images:Array.from({length:9},(_,i)=>'https://x.test/'+i)},mediaValidator).length,6);
+const now=1700000000000,card={id:'live',status:'active',createdAt:now-86400000,price:10000};
+const notice={kind:'priceDrop',listingId:'live',price:10000,previousPrice:12000};
+assert.deepEqual(cardEvidence(card,[notice],now),{recent:true,drop:12000});
+assert.deepEqual(cardEvidence({...card,createdAt:now+1},[{...notice,price:9999}],now),{recent:false,drop:null});
+assert.deepEqual(cardEvidence({...card,createdAt:now-8*86400000},[{...notice,previousPrice:9999}],now),{recent:false,drop:null});
+for(const invalid of [{...card,id:'demo-x'},{...card,isPreview:true},{...card,status:'sold'}])assert.deepEqual(cardEvidence(invalid,[notice],now),{recent:false,drop:null});
+assert.equal(cardEvidence(card,[{...notice,previousPrice:'12000'}],now).drop,null);
+assert.equal(cardEvidence(card,[{...notice,listingId:'other'}],now).drop,null);
+console.log('PASS vehicle card media validation, photo cap, new-listing timestamp and price evidence');
