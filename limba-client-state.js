@@ -72,3 +72,17 @@ export function dashboardListings(pool, {personal=false, recent=[], searches=[],
  const drops=real.filter(car=>favorites.includes(car.id)&&notices.some(n=>n.kind==='priceDrop'&&n.listingId===car.id&&Number(n.price)===Number(car.price)&&Number(n.previousPrice)>Number(car.price))).slice(0,6);
  return {newest,recent:[...new Set(recent)].map(id=>byId.get(id)).filter(Boolean).slice(0,6),matches,drops,categories};
 }
+
+// Only actual listing media, at most the existing six-photo limit. No prefetching.
+export function cardPhotoUrls(car, validate) {
+ const source=Array.isArray(car?.images)?car.images.slice(0,6):[];
+ const photos=[...new Set(source.map(validate).filter(Boolean))];
+ return photos.length?photos:[validate(car?.image)].filter(Boolean);
+}
+export function cardEvidence(car, notices=[], now=Date.now()) {
+ if(!car||car.status!=='active'||car.isDemo||car.isPreview||String(car.id||'').startsWith('demo-'))return {recent:false,drop:null};
+ const created=car.createdAt, price=car.price;
+ const recent=Number.isFinite(created)&&created>0&&created<=now&&now-created<=7*86400000;
+ const drop=Number.isFinite(price)&&price>0?notices.find(n=>n?.kind==='priceDrop'&&n.listingId===car.id&&n.price===price&&Number.isFinite(n.previousPrice)&&n.previousPrice>price):null;
+ return {recent,drop:drop?drop.previousPrice:null};
+}
