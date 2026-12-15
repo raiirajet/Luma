@@ -16,7 +16,7 @@ app.js, styles.css, android/app/src/main/java/ch/luma/auto/MainActivity.kt, test
 ## CI und Teststatus
 - 1.9: Web-QA 49547460838 und Android-QA 49547440780 erfolgreich dokumentiert. Kein Produktionsnachweis.
 - Erste Android-QA [49548974830](https://github.com/raiirajet/Luma/actions/runs/49548974830) erfolgreich für a909422. Erste erweiterte Web-QA [49549104212](https://github.com/raiirajet/Luma/actions/runs/49549104212) erfolgreich für f2cd119, mit neuen Browserprüfungen für reduzierte Bewegung, Fokuswechsel, Tab-Grenzen und Fokusrückgabe. Bestehende Theme-/Kontrast-/Layout-/PWA-/Sicherheitsregressionen bleiben aktiv.
-- Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) und Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) zum Zeitpunkt der Berichtserstellung noch laufend. Keine APK, kein Merge, kein Deploy.
+- Abschliessende Android-QA [49549461417](https://github.com/raiirajet/Luma/actions/runs/49549461417) erfolgreich inklusive Kompilierung, Unit-Tests, Lint und Release-Guards; abschliessende Web-QA [49549482029](https://github.com/raiirajet/Luma/actions/runs/49549482029) noch laufend. Keine APK, kein Merge, kein Deploy.
 - Keine realen Geräte-, TalkBack-, Live-Firebase-, Emulator-, Last- oder visuellen Abnahmen in diesem Block nachgewiesen. Keine WCAG-2.2-AA-Konformitätserklärung; die Anforderungen dienen als Ziel für die vollständige Abnahme.
 
 ## Offene Abnahmeblocker
