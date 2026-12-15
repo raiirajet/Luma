@@ -229,6 +229,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     discard.hidden = conflict || (preview?!Object.keys(previewFields).length:(!pending && remote?.state !== 'open'));
     for (const control of [keep, load, retry, discard, previous, next]) control.disabled = isBusy();
     for (const { pane } of panes) pane.inert = isBusy();
+    progress.forEach((item,index)=>{item.querySelector('button').disabled=isBusy()||index>reached;});
   }
 
   function reconcile(incoming) {
