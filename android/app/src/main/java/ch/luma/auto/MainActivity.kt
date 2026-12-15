@@ -158,6 +158,66 @@ class MainActivity : Activity() {
     private var openingSellerChat = false
     private val searchRegistrations = mutableListOf<ListenerRegistration>()
     private var screenRegistration: ListenerRegistration? = null
+    private var navigationChatRegistration: ListenerRegistration? = null
+    private var navigationNotificationRegistration: ListenerRegistration? = null
+    private var unreadChatCount = 0
+    private var unreadNotificationCount = 0
+    private var chatBadgeView: TextView? = null
+    private var notificationBadgeView: TextView? = null
+    private var chatNavigationCell: View? = null
+    private var notificationNavigationCell: View? = null
+    private var navigationBadgeGeneration = 0
+
+    private fun updateNavigationBadges() {
+        fun update(badge: TextView?, cell: View?, count: Int, caption: String) {
+            badge?.text = count.toString()
+            badge?.visibility = if (count > 0) View.VISIBLE else View.GONE
+            cell?.contentDescription = if (count > 0) "$caption · ${t("chatUnread")}: $count" else caption
+        }
+        update(chatBadgeView, chatNavigationCell, unreadChatCount, t("messages"))
+        update(notificationBadgeView, notificationNavigationCell, unreadNotificationCount, t("notifications"))
+    }
+
+    private fun stopNavigationBadges() {
+        navigationBadgeGeneration++
+        navigationChatRegistration?.remove()
+        navigationNotificationRegistration?.remove()
+        navigationChatRegistration = null
+        navigationNotificationRegistration = null
+        unreadChatCount = 0
+        unreadNotificationCount = 0
+        updateNavigationBadges()
+    }
+
+    private fun connectNavigationBadges(uid: String?) {
+        stopNavigationBadges()
+        if (uid == null) return
+        val generation = navigationBadgeGeneration
+        navigationChatRegistration = backend.watchThreads { threads, error ->
+            if (isDestroyed || cloudUser?.uid != uid || generation != navigationBadgeGeneration) return@watchThreads
+            unreadChatCount = if (error != null) 0 else threads.count { thread ->
+                val sender = thread.optString("lastSenderUid")
+                val key = if (uid == thread.optString("buyerUid")) "buyerReadSequence" else "sellerReadSequence"
+                sender.isNotBlank() && sender != uid && thread.optLong("messageSequence") > thread.optLong(key)
+            }
+            updateNavigationBadges()
+        }
+        navigationNotificationRegistration = backend.watchNotifications { items, error ->
+            if (isDestroyed || cloudUser?.uid != uid || generation != navigationBadgeGeneration) return@watchNotifications
+            unreadNotificationCount = if (error != null) 0 else items.count { !it.optBoolean("read") }
+            updateNavigationBadges()
+        }
+    }
+
+    private fun navigationBadge(): TextView = text("", 10f, onAccent, true).apply {
+        gravity = Gravity.CENTER
+        background = c(accentFill, 12)
+        setPadding(px(3), 0, px(3), 0)
+        minimumWidth = px(18)
+        minimumHeight = px(18)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        visibility = View.GONE
+    }
     private var conversationDialog: AlertDialog? = null
     private lateinit var backend: LimbaFirebase
     private val pickedImages = mutableListOf<Uri>()
@@ -321,6 +381,7 @@ class MainActivity : Activity() {
                     resetSearchPage()
                 }
                 cloudUser = user
+                if (accountChanged) connectNavigationBadges(user?.uid)
                 if (accountChanged && user != null) {
                     dealerRegistration = backend.watchDealerApplication { application, error ->
                         if (cloudUser?.uid == user.uid && error == null) {
@@ -595,6 +656,8 @@ class MainActivity : Activity() {
         screenRegistration = null
         searchViewport = null
         redrawSearchResults = null
+        chatBadgeView = null; notificationBadgeView = null
+        chatNavigationCell = null; notificationNavigationCell = null
         root.removeAllViews()
         root.setBackgroundColor(mist)
         val main = col()
@@ -616,6 +679,12 @@ class MainActivity : Activity() {
         headline.addView(text(section, 10f, muted, true))
         line.addView(headline, LinearLayout.LayoutParams(0, -2, 1f))
         line.addView(iconButton(R.drawable.limba_vehicle_cards, t("discoverNav")) { navigate("discover") }, lp(48,48))
+        val notificationsButton = iconButton(R.drawable.limba_notifications, t("notifications")) { navigate("notifications") }
+        notificationBadgeView = navigationBadge()
+        notificationsButton.addView(notificationBadgeView!!, fp(-2, -2, Gravity.TOP or Gravity.END))
+        notificationNavigationCell = notificationsButton
+        line.addView(notificationsButton, lp(48,48))
+        updateNavigationBadges()
         main.addView(line, lp(-1, -2).apply { setMargins(px(12), px(8), px(12), px(6)) })
     }
 
@@ -627,30 +696,37 @@ class MainActivity : Activity() {
             elevation = px(if (darkMode) 2 else 7).toFloat()
         }
         val routes = listOf(
+            Triple("discover", R.drawable.limba_home, t("homeNav")),
             Triple("home", R.drawable.limba_search, t("searchNav")),
-            Triple("swipe", R.drawable.limba_vehicle_cards, "Drive"),
-            Triple("performance", R.drawable.limba_car, t("performance")),
             Triple("sell", R.drawable.limba_add_car, t("sellNav")),
+            Triple("messages", R.drawable.limba_messages, t("messages")),
             Triple("account", R.drawable.limba_profile, t("accountNav"))
         )
         routes.forEach { (route, icon, name) ->
-            val selected = screen == route || (route == "account" && screen in listOf("settings", "mine", "searches", "notifications"))
+            val selected = screen == route || (route == "account" && screen in listOf("settings", "mine", "searches", "notifications", "favorites"))
+            val primary = route == "sell"
             val cell = col().apply {
                 gravity = Gravity.CENTER
                 setPadding(px(3), px(6), px(3), px(6))
                 isClickable = true; isFocusable = true; minimumHeight = px(64)
                 contentDescription = name
                 isSelected = selected
-                background = actionBackground(if (selected) selectedSurface else paper, null, 22)
+                background = actionBackground(if (primary) accentFill else if (selected) selectedSurface else paper, null, 22)
                 actionRole(this)
             }
-            val glyph = drawableIcon(icon, if (selected) orange else muted, 29)
+            val glyphSize = if (primary) 34 else 29
+            val glyph = drawableIcon(icon, if (primary) onAccent else if (selected) orange else muted, glyphSize)
             val center = FrameLayout(this).apply {
-                background = c(if (selected) selectedSurface else LimbaDesign.pastel(darkMode, routes.indexOfFirst { it.first == route } % 4), 16)
+                background = c(if (primary) accentFill else if (selected) selectedSurface else LimbaDesign.pastel(darkMode, routes.indexOfFirst { it.first == route } % 4), 16)
             }
-            center.addView(glyph, fp(29, 29, Gravity.CENTER))
+            center.addView(glyph, fp(glyphSize, glyphSize, Gravity.CENTER))
+            if (route == "messages") {
+                chatBadgeView = navigationBadge()
+                center.addView(chatBadgeView!!, fp(-2, -2, Gravity.TOP or Gravity.END))
+                chatNavigationCell = cell
+            }
             cell.addView(center, lp(40, 36))
-            cell.addView(text(name, 10f, if (selected) ink else muted, selected).apply {
+            cell.addView(text(name, 10f, if (primary) onAccent else if (selected) ink else muted, selected || primary).apply {
                 gravity = Gravity.CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
@@ -658,6 +734,7 @@ class MainActivity : Activity() {
             cell.setOnClickListener { if (route == "sell") showCarForm() else navigate(route) }
         }
         main.addView(nav, lp(-1, -2).apply { setMargins(px(12), px(4), px(12), px(10)) })
+        updateNavigationBadges()
     }
     private fun body(main: LinearLayout, content: LinearLayout): ScrollView {
         val scroll = ScrollView(this).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
@@ -2412,8 +2489,12 @@ class MainActivity : Activity() {
         val main = container()
         toolbar(main, t("discoverNav"), ::goBack)
         val content = col().apply { pad(this, 18, 16) }
-        content.addView(text(t("discoverNav"), 24f, ink, true))
+        content.addView(text(t("homeNav"), 24f, ink, true))
         content.addView(space(12))
+        content.addView(iconText(R.drawable.limba_search, t("searchNav"), { navigate("home") }))
+        content.addView(space(8))
+        content.addView(iconText(R.drawable.limba_favorites, t("garage"), { navigate("favorites") }))
+        content.addView(space(8))
         content.addView(iconText(R.drawable.limba_vehicle_cards, "Swipe", { navigate("swipe") }))
         content.addView(space(8))
         content.addView(iconText(R.drawable.limba_car, t("performance"), { navigate("performance") }))
@@ -4425,6 +4506,7 @@ class MainActivity : Activity() {
         conversationDialog?.dismiss()
         listingEditor?.dismiss()
         screenRegistration?.remove()
+        stopNavigationBadges()
         searchRegistrations.forEach { it.remove() }
         countryRegistration?.remove()
         dealerRegistration?.remove()
