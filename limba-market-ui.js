@@ -185,10 +185,11 @@ export function createLimbaMarketplace(api) {
   busyAlertKeys.add(key);
   renderSavedSearches();
   try {
-   await call('setSavedSearchAlert', {
+   const result = await call('setSavedSearchAlert', {
     name: item.name, filters: Object.fromEntries(Object.entries(item.filters||{}).filter(([key,value])=>!['equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','rangeFrom'].includes(key)||String(value).trim())), countries: item.countries || [], ...(item.radius ? {radius: item.radius} : {}), enabled, ...(typeof priceDrops==='boolean'?{priceDrops}:{})
    });
    if (accountGeneration !== generation) return false;
+   if (typeof priceDrops==='boolean' && result?.priceDrops !== priceDrops) throw new Error('Radar backend unavailable');
    // The snapshot can arrive before the callable resolves. Apply the same
    // change locally so the control stays consistent while it is in flight.
    if (alerts) {

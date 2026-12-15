@@ -11,7 +11,7 @@ const ms = time => typeof time?.toMillis === 'function' ? time.toMillis() : NaN;
 
 function radarMatch(listing, alert, job) {
   if (!alert || !beforePublication(alert, job.listedAt)) return false;
-  if (job.kind === 'priceDrop' && (alert.priceDrops !== true || !(ms(alert.priceDropsSince) <= ms(job.listedAt)))) return false;
+  if (job.kind === 'priceDrop' && (alert.priceDrops !== true || !alert.priceDropsSince || alert.priceDropsSince.valueOf() > job.listedAt.valueOf())) return false;
   return matchesSearch(listing, alert, alert.matchMode === 'smart-v1');
 }
 
@@ -60,7 +60,7 @@ function searchAlertHandler(db) {
         transaction.delete(alertRef);
         transaction.set(limitRef, { count: Math.max(0, count - 1) });
       }
-      return { alertId, enabled: data.enabled };
+      return { alertId, enabled: data.enabled, ...(data.priceDrops !== undefined ? {priceDrops:data.priceDrops} : {}) };
     });
   };
 }

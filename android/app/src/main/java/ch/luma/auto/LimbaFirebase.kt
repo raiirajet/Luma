@@ -630,7 +630,19 @@ class LimbaFirebase(private val activity: Activity) {
         )
         radius?.let { data["radius"] = it.request() }
         priceDrops?.let { data["priceDrops"] = it }
-        callFeature("setSavedSearchAlert", data, done)
+        if (priceDrops == null) {
+            callFeature("setSavedSearchAlert", data, done)
+            return
+        }
+        val uid = auth?.currentUser?.uid ?: return done("Sign in required")
+        val task = callFeature("setSavedSearchAlert", data) ?: return done("Firebase unavailable")
+        task.addOnSuccessListener { result ->
+            if (auth?.currentUser?.uid != uid) return@addOnSuccessListener
+            if ((result.data as? Map<*, *>)?.get("priceDrops") == priceDrops) done(null)
+            else done("Radar backend unavailable")
+        }.addOnFailureListener { error ->
+            if (auth?.currentUser?.uid == uid) done(error.localizedMessage ?: "Firebase request failed")
+        }
     }
 
     fun signIn(email: String, password: String, done: (String?) -> Unit) {

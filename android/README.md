@@ -1,5 +1,9 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+## Limba 3.0 – Phase 2.3 Limba Radar (Entwicklung)
+
+Bestehende Suchprofile und neue Inserat-Alarme erweitert um explizite Preisreduktions-Einwilligung pro aktivem Suchprofil. Web/PWA und Android, fünf neue Texte in 14 Sprachen, gemeinsame Ereignis-ID mit Favoriten-Preisalarmen, serverseitige erneute Prüfung von Freigabe, Einwilligung, Preis, Sichtbarkeit und Konto. Preisreduktionsmeldungen nur im Posteingang; keine neue Push-Einwilligung. Bestehender Preisalarm-Schalter bleibt unverändert. Erste Firebase-Emulator-QA 49574942519 erfolgreich (27/27 Functions-Tests). Weitere CI und Geräte-/Live-Abnahme offen. [Arbeitsblockbericht](../docs/LIMBA_3_RADAR.md). Version 2.0.3 / Build 28 unverändert. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 2.2 Filterverwaltung
 
 Aufklappbare native Filtergruppen, aktive Filteranzahl und Länder-Kacheln, vollständiger Reset, Bereichsprüfung und sofortige Suchzustandsspeicherung. Kontogetrennte lokale Suchkombinationen mit maximal 20 Einträgen, transaktionale Löschung, explizite Alarmverwaltung. Alte globale lokale Suchdaten werden keinem Konto automatisch zugeordnet. Android 49566661200 und 49567348103 erfolgreich; unscharfe native Suchvorschläge ergänzt, abschliessende QA 49567942200 und Kontrolllauf 49568249744 erfolgreich bestätigt; siehe [Bericht](../docs/LIMBA_3_FILTER_MANAGEMENT.md). Geräte-/Fotoabnahme offen. Keine APK.

@@ -41,3 +41,6 @@ for(const locale of Object.keys(native)){assert.ok(native[locale].clearSearchHis
 for(const locale of Object.keys(native))for(const key of ["equipmentText","consumptionL100km","electricConsumptionKwh100km","batteryCapacityKwh","electricRangeKm"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 
 for(const locale of Object.keys(native))for(const key of ['filterGroupVehicle','filterGroupPrice','filterGroupEngine','filterGroupEfficiency','filterInvalid','filterLocalOnly']){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native)) for(const key of ['radarIntro','radarPriceOn','radarPriceOff','radarPriceEnabled','radarPriceDisabled']) { assert.ok(native[locale][key]?.trim(),locale+':'+key); assert.equal(releaseText(locale,key),native[locale][key]); }
+console.log('PASS 5 Radar labels x 14 locales with native/web parity');

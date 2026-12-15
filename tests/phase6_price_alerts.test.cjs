@@ -58,3 +58,25 @@ test('sparse favorite results across pages are not truncated or duplicated',asyn
  const other=Object.fromEntries(Array.from({length:105},(_,i)=>[`users/a${String(i).padStart(3,'0')}/favorites/other`,{createdAt:stamp(now-2000)}]));
  const m=mock({...base,...other});const run=processPriceAlertsHandler(m.db,()=>now);await run();assert(!m.rows.has('users/buyer/notifications/job'));assert(m.rows.get('priceAlertJobs/job').cursor);await run();await run();assert(m.rows.has('users/buyer/notifications/job'));assert.equal([...m.rows.keys()].filter(p=>p.includes('/notifications/')).length,1);
 });
+
+test('Radar client requires explicit server acknowledgment and isolates switched accounts', async()=>{
+ const {createLimbaMarketplace}=await import('../limba-market-ui.js');
+ const item={name:'Golf',filters:{make:'VW'},countries:['HR']}, callbacks=[];
+ let response={enabled:true},request;
+ const user={uid:'buyer',emailVerified:true};
+ const modules={collection:(...args)=>args,query:(...args)=>args,where:()=>null,orderBy:()=>null,limit:()=>null,
+  onSnapshot:(query,success)=>{callbacks.push(success);return()=>{};},httpsCallable:()=>async data=>{request=data;return {data:response};}};
+ const state={user,fb:{modules,db:{},functions:{}},filters:{make:''},searches:[item]};
+ const ui=createLimbaMarketplace({state,el:()=>null,h:String,number:String,L:String,renderSavedSearches:()=>{},toast:()=>{}});
+ ui.connectAccount(user);
+ callbacks[1]({docs:[{data:()=>item}]});
+ assert.match(ui.savedAlertButton(item,0),/radarPriceOn/);
+ assert.equal(await ui.toggleRadarPrice(0),false);
+ assert.match(ui.savedAlertButton(item,0),/radarPriceOn/);
+ response={enabled:true,priceDrops:true};
+ assert.equal(await ui.toggleRadarPrice(0),true);assert.equal(request.priceDrops,true);
+ assert.match(ui.savedAlertButton(item,0),/radarPriceOff/);
+ state.user={uid:'other',emailVerified:true};ui.connectAccount(state.user);
+ callbacks[1]({docs:[{data:()=>({...item,priceDrops:true})}]});
+ assert.doesNotMatch(ui.savedAlertButton(item,0),/radarPriceOff/);
+});

@@ -2379,10 +2379,12 @@ class MainActivity : Activity() {
                 lateinit var toggle: TextView
                 toggle = btn(t(if (enabled) "searchAlertDisable" else "searchAlertEnable"), false) {
                     if (requireOnlineAccount(verified = true) != null) {
+                        val owner = cloudUser?.uid
                         toggle.isEnabled = false
                         val radius = item.optJSONObject("radius")?.let { LimbaRadius(it.getString("placeId"), it.getInt("km")) }
                         backend.setSavedSearchAlert(item.optString("name"), item.getJSONObject("filters"),
                             jsonStrings(item.optJSONArray("countries")), !enabled, radius) { error ->
+                            if (cloudUser?.uid != owner) return@setSavedSearchAlert
                             toggle.isEnabled = true
                             if (error != null) toast(t("featureUnavailable"))
                         }

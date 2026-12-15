@@ -1,3 +1,12 @@
+## Limba 3.0 – Phase 2 / Arbeitsblock 2.3
+
+- [x] Explizite Radar-Preisreduktions-Einwilligung pro Suchprofil, alte Suchalarm-ID und Opt-in erhalten.
+- [x] Web/PWA und Android, 14 Sprachen; Firebase-Zugriffsregeln unverändert.
+- [x] Gemeinsame Preisereignis-ID, erneute transaktionale Prüfung, Preisreduktionsmeldungen ohne Push.
+- [x] Erste [Firebase-Emulator-QA 49574942519](https://github.com/raiirajet/Luma/actions/runs/49574942519): 27/27 Functions-Tests, inkl. Radar.
+- [ ] Abschliessende CI nach Kompatibilitäts- und Sprachtests, echte Geräte-/Live-Abnahme; individuelle Zustellintervalle und Phase-1-Restabnahme noch offen. [Bericht](LIMBA_3_RADAR.md).
+- [x] Version 2.0.3 / Build 28 unverändert; keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 2 / Arbeitsblock 2.2
 
 - [x] Abschluss-CI 2.1: 49555082772, 49555124064 und 49555271747 erfolgreich bestätigt.

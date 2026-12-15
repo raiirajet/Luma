@@ -1,5 +1,9 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Phase 2.3 Limba Radar (Entwicklung)
+
+Bestehende Suchprofile und neue Inserat-Alarme erweitert um explizite Preisreduktions-Einwilligung pro aktivem Suchprofil. Web/PWA und Android, fünf neue Texte in 14 Sprachen, gemeinsame Ereignis-ID mit Favoriten-Preisalarmen, serverseitige erneute Prüfung von Freigabe, Einwilligung, Preis, Sichtbarkeit und Konto. Preisreduktionsmeldungen nur im Posteingang; keine neue Push-Einwilligung. Bestehender Preisalarm-Schalter bleibt unverändert. Erste Firebase-Emulator-QA 49574942519 erfolgreich (27/27 Functions-Tests). Weitere CI und Geräte-/Live-Abnahme offen. [Arbeitsblockbericht](docs/LIMBA_3_RADAR.md). Version 2.0.3 / Build 28 unverändert. Keine APK, kein Merge, kein Deploy.
+
 ## Limba 3.0 – Phase 2.2 Filterverwaltung
 
 Einklappbare Filterkategorien, aktive Filteranzahl, Länder-/Radius-Kacheln, vollständiger Reset, gültige Zahlenbereiche, ehrliche Teiltrefferanzeige und kontogetrennte gespeicherte Suchen auf Web/PWA und Android. Neue Smart-Alarme übernehmen bei aktiviertem Firestore-Suchdienst dessen Textsemantik; bestehende Alarm-IDs bleiben erhalten. Abschlussläufe 2.1 grün; 2.2 Web 49566840158, Android 49566661200 und Firebase 49567066404 erfolgreich. Abschliessende Web-QA 49568136007, Android-QA 49567942200 und Android-Kontrolllauf 49568249744 ebenfalls erfolgreich bestätigt. Offene manuelle Abnahme und Phase-1-Punkte siehe [Bericht](docs/LIMBA_3_FILTER_MANAGEMENT.md). Version 2.0.3 / Build 28 unverändert, keine APK, kein Merge, kein Deploy.
