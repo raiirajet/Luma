@@ -933,7 +933,7 @@ class MainActivity : Activity() {
         return frame
     }
     private fun listingAvailable(): Boolean {
-        if (!BuildConfig.DEBUG || backend.ready || smartFilters.values.any { it.isNotBlank() }) return false
+        if (!validSearchFilterRanges(searchFilters()) || !BuildConfig.DEBUG || backend.ready || smartFilters.values.any { it.isNotBlank() }) return false
         if (activeCountry.isNotEmpty() && "HR" !in activeCountry) return false
         if (keyword.isNotBlank() && !"nissan gt-r r35 black edition zagreb".contains(keyword.trim().lowercase())) return false
         if (!matchesMake("Nissan") || !matchesModel("GT-R")) return false
@@ -1787,7 +1787,8 @@ class MainActivity : Activity() {
         previewUser.isNotBlank() && x.optString("uid") == previewUser && matchesCar(x)
 
     private fun matchesCar(x: JSONObject): Boolean {
-        if (x.optString("status","active") != "active") return false
+        if (!validSearchFilterRanges(searchFilters()) || x.optString("status","active") != "active") return false
+        for((field,active) in listOf("price" to (minPrice.isNotBlank()||maxPrice.isNotBlank()),"year" to (yearFrom.isNotBlank()||yearTo.isNotBlank()),"mileage" to (minMileage.isNotBlank()||maxMileage.isNotBlank()),"power" to (minPower.isNotBlank()||maxPower.isNotBlank())))if(active&&x.optString(field).toDoubleOrNull()?.isFinite()!=true)return false
         val country = x.optString("country")
         if (activeCountry.isNotEmpty() && country !in activeCountry) return false
         if (keyword.isNotBlank()) {
@@ -2112,7 +2113,8 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun savedSearchesOnDevice(): JSONArray = runCatching { JSONArray(prefs.getString("searches", "[]")) }
+    private fun savedSearchStorageKey()=cloudUser?.uid?.let{"searches:$it"}?:previewUser.takeIf{it.isNotBlank()}?.let{"searches:preview:$it"}?:"searches"
+    private fun savedSearchesOnDevice(): JSONArray = runCatching { JSONArray(prefs.getString(savedSearchStorageKey(), "[]")) }
         .getOrElse { JSONArray() }
 
     private fun searchFilters(): Map<String, String> = mapOf(
@@ -2159,18 +2161,26 @@ class MainActivity : Activity() {
         if(!validSearchFilterRanges(searchFilters())){toast(t("filterInvalid"));return}
         persistSearchState()
         val search = canonicalSearch(currentSearch())
+        val storageKey=savedSearchStorageKey()
+        val owner=cloudUser?.uid
         fun keepLocally() {
+            if(storageKey!=savedSearchStorageKey())return
             val saved = savedSearchesOnDevice()
             val alreadySaved = (0 until saved.length()).mapNotNull(saved::optJSONObject)
                 .any { backend.sameSavedSearch(canonicalSearch(it), search) }
-            if (!alreadySaved) prefs.edit().putString("searches", saved.put(search).toString()).apply()
+            if (!alreadySaved) {
+                val next=JSONArray().put(search)
+                for(i in 0 until minOf(saved.length(),19))saved.optJSONObject(i)?.let{next.put(it)}
+                prefs.edit().putString(storageKey,next.toString()).apply()
+            }
         }
         if (cloudUser != null && previewUser.isBlank()) {
             backend.saveSearch(search) { error ->
+                if(cloudUser?.uid!=owner||storageKey!=savedSearchStorageKey())return@saveSearch
                 if (error == null) toast(t("searchTitleSaved"))
                 else {
                     keepLocally()
-                    toast("${t("searchTitleSaved")} · ${t("previewNotSynced")}")
+                    toast("${t("searchTitleSaved")} · ${t("filterLocalOnly")}")
                 }
             }
         } else {
