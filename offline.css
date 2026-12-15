@@ -1,1 +1,7 @@
-html{color-scheme:light dark;font:100%/1.6 system-ui,sans-serif}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f7f8;color:#102b3a}main{width:min(34rem,calc(100% - 3rem));padding:1.5rem;box-sizing:border-box;background:#fff;border-radius:18px;border:1px solid #dae6ea}h1{line-height:1.2}.brand{font-weight:800;letter-spacing:.12em;color:#0965d5}@media(prefers-color-scheme:dark){body{background:#0f1a24;color:#eff5fa}main{background:#182632;border-color:#425668}.brand{color:#7ab9ff}}
+/* Generic offline screen: no account data or stored preference access. */
+html {color-scheme:light dark;font:100%/1.6 system-ui,sans-serif;--bg:#f5f6fb;--paper:#fff;--ink:#17263e;--border:#dfe4ef;--accent:#b74410;}
+body {margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);}
+main {width:min(34rem,calc(100% - 2rem));padding:1.5rem;box-sizing:border-box;background:var(--paper);border-radius:24px;border:1px solid var(--border);}
+h1,h2 {line-height:1.2;overflow-wrap:anywhere;}
+.brand {font-weight:800;letter-spacing:.12em;color:var(--accent);}
+@media(prefers-color-scheme:dark) {html {--bg:#0f1a24;--paper:#182632;--ink:#eff5fa;--border:#425668;--accent:#7ab9ff;}}
