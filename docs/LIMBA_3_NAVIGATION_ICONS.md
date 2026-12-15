@@ -15,7 +15,8 @@ Stand 2026-12-15. Implementierungsstand 2fa98bfd950f17937a155c833a4e6338645b78a4
 - Web-QA 49518122948 (Commit b8b5f58): erfolgreich nach Korrektur, inklusive bestehender Browser- und PWA-Regressionen.
 - Android-QA 49517840707 (Commit 1f4069d): erfolgreich für erste native Navigation und Badges.
 - Neu: Vektorgeometrie-/PNG-Inventar-/Sprachparität in lux_experiences.test.mjs, bestehende Drive/Performance-Browserregressionen auf tatsächliche neue Schnellzugriffe umgestellt, Navigation/Tabstatus/Gast-Badges in web_design_smoke.py erweitert.
-- Aktuellste relevante Web-QA 49518808930 (Commit 2c8518a) und Android-QA 49518822009 (Commit 2fa98bf) beim Abruf in Arbeit; endgültigen Status separat bestätigen. Keine Tests als bestanden markieren, solange nicht abgeschlossen.
+- Web-QA 49518638062 (Commit 0c45081) erfolgreich inklusive Original-PNG-Inventar, 16 Vektor-Geometrien, Sprachparität und Browser-/PWA-Regressionen. Android-QA 49518586150 (Commit 3d3b054) erfolgreich inklusive Vektor-Renderer und native Integration.
+- Aktuellste Android-QA 49518822009 (Commit 2fa98bf) erfolgreich: Kotlin, Unit-Tests, Lint, Release-Guards ohne APK. Web-QA 49518808930 (Commit 2c8518a): Syntax, Release-Guards, Node-/Katalogtests und Preview erfolgreich, Browserregression bei letzter Abfrage noch in Arbeit. Vollständige Web-QA dieses letzten Commits noch offen.
 - Firebase-Regeln, Indizes und Cloud Functions nicht geändert. Neue Zähler verwenden bestehende lesende Queries; Live-Konto-/Gerätetests und erneute Firebase-Abnahme offen.
 
 ## Offene Punkte und Freigabe
