@@ -60,3 +60,47 @@ internal fun listingPhotoCropBounds(width: Int, height: Int): PhotoCropBounds {
     val h = minOf(height, (width * 3 / 4).coerceAtLeast(1))
     return PhotoCropBounds((width-w)/2, (height-h)/2, w, h)
 }
+
+
+// Mirrors functions/smart-search.mjs. Typos only for non-numeric identity tokens.
+private val smartAliases = mapOf(
+    "vw" to "volkswagen", "merc" to "mercedes", "mercedesbenz" to "mercedes",
+    "landrover" to "land rover", "gtr" to "gt r", "eauto" to "electric", "elektro" to "electric",
+    "elektrisch" to "electric", "ev" to "electric", "benzin" to "petrol", "gasoline" to "petrol",
+    "automatik" to "automatic", "automat" to "automatic", "schaltgetriebe" to "manual",
+    "kombi" to "wagon", "estate" to "wagon", "limousine" to "sedan"
+)
+internal fun smartTokens(value: String): List<String> =
+    Normalizer.normalize(value.take(12000), Normalizer.Form.NFKD).replace(Regex("\\p{M}"), "")
+        .lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim().split(Regex("\\s+"))
+        .filter { it.isNotBlank() }.flatMap { (smartAliases[it] ?: it).split(" ") }
+
+internal fun smartNear(a: String, b: String): Boolean {
+    if (a == b) return true
+    if (a.length < 4 || b.length < 4 || (a+b).any { it in '0'..'9' } || kotlin.math.abs(a.length-b.length)>1) return false
+    var i=0; var j=0; var edits=0
+    while (i<a.length && j<b.length) {
+        if (a[i]==b[j]) { i++; j++; continue }
+        if (++edits>1) return false
+        if (a.length==b.length) {
+            if (j+1<b.length && i+1<a.length && a[i]==b[j+1] && a[i+1]==b[j]) { i+=2; j+=2 }
+            else { i++; j++ }
+        } else if (a.length>b.length) i++ else j++
+    }
+    return edits+a.length-i+b.length-j<=1
+}
+
+internal fun smartTextMatch(query: String, value: String, identity: String = value): Boolean {
+    val wanted=smartTokens(query)
+    if (wanted.isEmpty()) return query.isBlank()
+    if (wanted.size>24) return false
+    val actual=smartTokens(value); val names=smartTokens(identity)
+    return wanted.all { q ->
+        actual.any { token -> token==q || (q.length>=3 && q.none { it in '0'..'9' } && token.startsWith(q)) } ||
+            names.any { smartNear(q,it) }
+    }
+}
+internal fun smartSearchHistory(previous: List<String>, term: String): List<String> {
+    val clean=term.trim().take(120)
+    return (listOf(clean)+previous).filter { it.isNotBlank() && it.length<=120 }.distinct().take(12)
+}
