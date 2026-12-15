@@ -780,6 +780,8 @@ class LimbaFirebase(private val activity: Activity) {
         val modelExtension = car.optString("modelExtension")
         if (modelExtension.isNotBlank()) fields["modelExtension"] = modelExtension
         else if (car.optBoolean("clearModelExtension")) fields["modelExtension"] = FieldValue.delete()
+        val customs = car.optString("customsStatus").takeIf { it in setOf("unknown","cleared","importRequired") && car.optString("customsCountry")==car.optString("country") }
+        if(customs!=null){ fields["customsStatus"]=customs;fields["customsCountry"]=car.optString("country") }
         // Public listing documents never contain seller PII.
         fields["contactEmail"] = ""
         fields["title"] = listOf(car.optString("make"),car.optString("model"),car.optString("modelExtension")).filter{it.isNotBlank()}.joinToString(" ")
