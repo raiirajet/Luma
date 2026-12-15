@@ -231,3 +231,26 @@ test('Radar pause preserves configuration and does not replay events on resume',
  const next=db.doc('listings/next-car'),empty=await next.get();await next.create(fixture);await track({id:'next',data:{before:empty,after:await next.get()}});await run();assert.equal((await db.collection('users/buyer/notifications').get()).size,1);
  await assert.rejects(alert(request('missing',{...match,paused:false})),{code:'failed-precondition'});
 });
+
+test('Limba Value excludes private, held, stale, duplicate seller and unsuitable samples; no prices without sufficient evidence', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+ const project=`demo-value-${randomUUID().slice(0,8)}`,app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),now=Date.now(),{limbaValueHandler,estimateValue}=require('../limba-value');
+ const subject={...fixture,condition:'used',accidentStatus:'no',transmission:'manual',city:'Zagreb',equipmentText:'ABS climate',createdAt:new Date(now-10000)};
+ await db.doc('listings/subject').set(subject);
+ const invoke=limbaValueHandler(db,()=>now),req=request('buyer',{listingId:'subject'});
+ await assert.rejects(invoke(req),{code:'failed-precondition'});await db.doc('marketplaceRelease/v1_9').set({limbaValueEnabled:true});
+ await assert.rejects(invoke(request('buyer',{listingId:'subject'},false)),{code:'failed-precondition'});
+ const empty=await invoke(req);assert.equal(empty.status,'insufficient');assert.equal(empty.lower,undefined);
+ for(let i=0;i<8;i++)await db.doc('listings/car'+i).set({...subject,uid:'seller'+i,price:10000+i*1000});
+ await db.doc('listings/duplicate').set({...subject,uid:'seller0',price:1});
+ await db.doc('listingModeration/car7').set({state:'hold'});
+ await db.doc('listings/paused').set({...subject,uid:'paused',status:'paused',price:1});
+ await db.doc('listings/demo-fake').set({...subject,uid:'demo',price:1});
+ await db.doc('listings/stale').set({...subject,uid:'old',price:1,createdAt:new Date(now-91*86400000)});
+ await db.doc('listings/mismatch').set({...subject,uid:'different',fuel:'diesel',price:1});
+ const result=await invoke(req);assert.equal(result.status,'ok');assert.equal(result.count,7);assert.equal(result.lower,11000);assert.equal(result.upper,15000);assert.equal(result.classification,'typical');
+ assert.equal(result.source,'limba-asking-prices');assert(!JSON.stringify(result).includes('seller0'));
+ for(let i=0;i<3;i++)await invoke(req);
+ await assert.rejects(invoke(req),{code:'resource-exhausted'});
+ await db.doc('listingModeration/subject').set({state:'hold'});await assert.rejects(invoke(req),{code:'not-found'});
+});

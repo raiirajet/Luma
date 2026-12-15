@@ -100,7 +100,7 @@ jobs:
           esac
           printf 'ENFORCE_MARKETPLACE_APP_CHECK=%s\n' "$ENFORCE_MARKETPLACE_APP_CHECK" > functions/.env.limba-auto
           npm ci --prefix functions --engine-strict
-          function_names=(startListingChat sendListingMessage markListingChatRead setListingChatBlocked reportListingChat setSavedSearchAlert setVehiclePriceAlert
+          function_names=(startListingChat sendListingMessage markListingChatRead setListingChatBlocked reportListingChat setSavedSearchAlert setVehiclePriceAlert getLimbaValue
             trackListingChanges processListingSearchAlerts processPriceAlerts reserveListingUpload uploadListingPhoto submitListingReport
             cleanupListingUploads cleanupDeletedListingPhotos lookupListingPlaces renderListingShare searchListingsFirestore reorderListingPhotos
             setAndroidPushRegistration deleteAndroidPushRegistration deliverChatMessagePush deliverSearchMatchPush

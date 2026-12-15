@@ -20,6 +20,7 @@ const {
 
 const { firestoreListingSearchHandler } = require('./firestore-listing-search');
 const { processPriceAlertsHandler, setVehiclePriceAlertHandler } = require('./price-alerts');
+const { limbaValueHandler } = require('./limba-value');
 const { dealerMediaHandler } = require('./dealer-media');
 const { photoReplacementHandlers } = require('./listing-photo-replacement');
 const { reorderListingPhotosHandler } = require('./listing-photo-order');
@@ -41,6 +42,7 @@ exports.setListingChatBlocked = onCall(callableOptions, guarded(chat.setListingC
 exports.reportListingChat = onCall(callableOptions, guarded(chat.reportListingChat));
 exports.setSavedSearchAlert = onCall(callableOptions, guarded(searchAlertHandler(db)));
 exports.setVehiclePriceAlert = onCall(callableOptions, guarded(setVehiclePriceAlertHandler(db)));
+exports.getLimbaValue = onCall({...callableOptions,maxInstances:3,concurrency:3,timeoutSeconds:20},guarded(limbaValueHandler(db)));
 
 exports.trackListingChanges = onDocumentWritten({
   region,

@@ -64,7 +64,7 @@ function currentDrop(job, listing) {
 }
 function currentPriceEvent(job,listing) {
   if(!activeVehicle(listing)||listing.uid!==job.sellerUid||listing.isDemo||listing.isPreview)return false;
-  return job.kind==='availableAgain' ? validPrice(listing.price) : currentDrop(job,listing);
+  return job.kind==='availableAgain' ? validPrice(listing.price)&&listing.price===job.price : currentDrop(job,listing);
 }
 function favoriteOwner(ref, listingId) {
   const parts = ref.path.split('/');
