@@ -1,11 +1,18 @@
 ## Limba 3.0 – Phase 1.8 (Entwicklung)
 
+## Limba 3.0 – Phase 1.11 (Abnahme, Entwicklung)
+
+- Phase-1-Bestandsaufnahme, erneute CI-Prüfung, echte Offline-Web-Screenshot-Artefakte und 14 Sprachen in Light/Dark Mode mit vier Viewports; Reflow-Test und Offline-Performance-Protokoll.
+- Android-Fotoauswahl/Kamera an ursprünglichen Editor und Konto gebunden; zusätzliche Web-Account-/Editorprüfungen vor und nach asynchronen Veröffentlichungsschritten.
+- Firebase-Emulator-Tests für konkurrierende Entwurfsrevisionen und verbrauchte Upload-Freigaben erfolgreich (49550650566); Web-QA 49550571119 bestanden. Abschliessende Android-/Web-QA noch laufend.
+- Zielversion 2.1.0 nicht freigegeben; 2.0.3 / Build 28 erhalten. [Abnahmebericht](docs/LIMBA_3_PHASE1_ACCEPTANCE.md).
+
 ## Limba 3.0 – Phase 1.10 (Entwicklung)
 
 - Kurze reduzierte-Bewegung-konforme Ansichts-/Dialogübergänge, systemabhängige Android-Haptik, statische Skeletons bei deaktivierter Bewegung, lesbare Lade-/Fortschrittszustände.
 - Tastatur-/Dialogfokus, Statusmeldungen, verknüpfte native Labels, flexible Eingabefeldhöhen, zentrale Touchziele und Fokuskontrast verbessert.
 - Nacharbeiten 1.8/1.9: bestätigter Uploadfortschrittsbalken, native vollständige Fotovorschau, Schutz gegen mehrfaches Abschicken und veraltete Web-Editoren. Bestehende Sicherheitsarchitektur und Original-Assets erhalten.
-- Aktuelle Android-QA 49549461417 und erste erweiterte Web-QA 49549104212 bestanden; abschliessende Web-QA 49549482029 noch laufend. Reale Geräte-/WCAG-/Live-Firebase-Abnahme offen. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md).
+- Aktuelle Android-QA 49549461417 und erste erweiterte Web-QA 49549104212 bestanden; abschliessende Web-QA 49549482029 erfolgreich. Reale Geräte-/WCAG-/Live-Firebase-Abnahme offen. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md).
 
 ## Unveröffentlicht – Limba 3.0 Experience, Arbeitsblock 1.9
 
