@@ -1,5 +1,12 @@
 ## Limba 3.0 – Phase 1.8 (Entwicklung)
 
+## Limba 3.0 – Phase 1.10 (Entwicklung)
+
+- Kurze reduzierte-Bewegung-konforme Ansichts-/Dialogübergänge, systemabhängige Android-Haptik, statische Skeletons bei deaktivierter Bewegung, lesbare Lade-/Fortschrittszustände.
+- Tastatur-/Dialogfokus, Statusmeldungen, verknüpfte native Labels, flexible Eingabefeldhöhen, zentrale Touchziele und Fokuskontrast verbessert.
+- Nacharbeiten 1.8/1.9: bestätigter Uploadfortschrittsbalken, native vollständige Fotovorschau, Schutz gegen mehrfaches Abschicken und veraltete Web-Editoren. Bestehende Sicherheitsarchitektur und Original-Assets erhalten.
+- Erste Web-/Android-QA bestanden; abschliessende QA 49549461417 / 49549482029 ausstehend. Reale Geräte-/WCAG-/Live-Firebase-Abnahme offen. [Bericht](docs/LIMBA_3_ACCESSIBILITY_MOTION.md).
+
 ## Unveröffentlicht – Limba 3.0 Experience, Arbeitsblock 1.9
 
 - Android/Web/PWA: lokale Fotoauswahl, Einzelersatz/-löschung, Reihenfolge und Titelbild, Beschreibungserhalt, 90°-Drehung und mittiger 4:3-Zuschnitt; Web-Datei-Drop, Auflösungshinweise, Fortschritt pro bestätigtem Foto.
