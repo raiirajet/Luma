@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.9)
 
-Fotoverwaltung 2.0: lokale Fotoauswahl, Ersetzen/Entfernen, Reihenfolge und Titelbild, Beschreibungserhalt, 90°-Drehung, mittiger 4:3-Zuschnitt, Auflösungshinweise, Web-Datei-Drop und bestätigter Uploadfortschritt. Neu kodierte JPEGs ohne kopierte EXIF/GPS-Daten; bestehende Pipeline und Sicherheitsregeln erhalten. Android-QA 49547440780 und Web-QA 49547204053 bestanden; abschliessende Web-QA 49547460838 noch laufend. [Bericht](docs/LIMBA_3_PHOTO_MANAGEMENT.md). Keine APK, kein Deploy, kein Merge.
+Fotoverwaltung 2.0: lokale Fotoauswahl, Ersetzen/Entfernen, Reihenfolge und Titelbild, Beschreibungserhalt, 90°-Drehung, mittiger 4:3-Zuschnitt, Auflösungshinweise, Web-Datei-Drop und bestätigter Uploadfortschritt. Neu kodierte JPEGs ohne kopierte EXIF/GPS-Daten; bestehende Pipeline und Sicherheitsregeln erhalten. Aktuelle Android-QA 49547440780 und abschliessende Web-QA 49547460838 erfolgreich abgeschlossen; reale Geräte-/Live-Abnahme offen. [Bericht](docs/LIMBA_3_PHOTO_MANAGEMENT.md). Keine APK, kein Deploy, kein Merge.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.8)
 
