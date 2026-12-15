@@ -1297,6 +1297,7 @@ function wireMarketplace(){
  $('navInbox').addEventListener('click',()=>marketUI.openInbox());
  $('navSell').addEventListener('click',()=>openSell());
  $('navChats').addEventListener('click',()=>marketUI.openInbox());
+ $('desktopChats').addEventListener('click',()=>marketUI.openInbox());
  $('headerNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
  $('navSearch').addEventListener('click',()=>{
   showView('home',{searchTab:true});
@@ -1407,6 +1408,7 @@ function handleDeepLink(){
  });
 }
 function wire(){
+ document.querySelectorAll('[data-experience-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.experienceIcon);});
  document.querySelectorAll('[data-seller-segment]').forEach(button=>button.addEventListener('click',()=>{
   $('sellerType').value=button.dataset.sellerSegment;
   setFilter('sellerType',button.dataset.sellerSegment);
