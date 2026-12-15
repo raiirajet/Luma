@@ -6,6 +6,7 @@
 - [x] 19 neue Texte für 14 Sprachen; neue Vergleichs-/Übersetzungsregressionen in Web-QA eingebunden.
 - [x] Native Vergleichs-Unit-Tests, horizontale Kosten-/Value-Karten, Datenschutzexport und lokale ID-Löschung nach erfolgreichem Löschantrag ergänzt.
 - [x] Verbrauchskosten-Szenario aus vorhandenen Verbrauchswerten, expliziter jährlicher Distanz und Energiepreisen; eigene laufende Kosten, getrennte Kraftstoff-/Elektroszenarien. Näherungsalter aus Baujahr. Browser-Regressionssuite für vier Fahrzeuge und Datenschutz ergänzt.
+- CI-Zwischenfehler: Android 49602150865 fehlender ProgressBar-Import korrigiert; Web 49602525557 alte Erwartung zweier unabhängiger Auswahlen auf gemeinsame Markt-/Garage-Auswahl aktualisiert und deren Zurücksetzen zusätzlich getestet. Firebase 49602150737 und 49602525517 sowie Web 49602150925 grün. Neue Abschluss-CI separat bestätigen.
 - [ ] Neue main-CI abschliessend bestätigen; native UI-/Geräteprüfung, Browser-/PWA-Abnahme, reale Wert-/Import-/Unterhaltskosten-Abnahme. Garantie fehlt im validierten Schema, kontogebundene lokale Speicherung ohne Cloud-Sync.
 - [ ] Frühere produktive Storage-/IAM-/Live-Index-, Codespaces- und Geräte-/WCAG-/FCM-Blocker bleiben offen.
 - [x] Version 2.0.3 / Build 28 unverändert; keine APK, kein Deploy.

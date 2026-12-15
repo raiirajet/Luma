@@ -240,6 +240,11 @@ try:
    page.locator('#modalClose').click()
    quick=page.locator('#favoritesGrid [data-card-compare]')
    assert quick.count()==2
+   assert quick.nth(0).get_attribute('aria-pressed')=='true'
+   assert quick.nth(1).get_attribute('aria-pressed')=='true'
+   page.locator('[data-compare-clear]').click()
+   assert quick.nth(0).get_attribute('aria-pressed')=='false'
+   assert quick.nth(1).get_attribute('aria-pressed')=='false'
    quick.nth(0).click()
    assert quick.nth(0).get_attribute('aria-pressed')=='true'
    quick.nth(1).click()

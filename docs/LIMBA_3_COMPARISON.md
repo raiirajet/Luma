@@ -10,6 +10,8 @@ Stand 15.12.2026; main; Version 2.0.3 / Build 28.
 - Neue QA und reale Geräte-/Live-/Barrierefreiheits-/Performance-Abnahme ausstehend. Version 2.0.3 / Build 28 unverändert; keine APK, kein Deploy. 
 
 
+- CI-Zwischenfehler: Android 49602150865 fehlender ProgressBar-Import korrigiert; Web 49602525557 alte Erwartung zweier unabhängiger Auswahlen auf gemeinsame Markt-/Garage-Auswahl aktualisiert und deren Zurücksetzen zusätzlich getestet. Firebase 49602150737 und 49602525517 sowie Web 49602150925 grün. Neue Abschluss-CI separat bestätigen.
+
 ## Abnahmegrenzen
 - Unterhaltskosten entweder Summe ausdrücklich eingegebener Jahreskosten oder Verbrauch × Jahreskilometer × eigener Energiepreis / 100 + eigene sonstige Jahreskosten. Kraftstoff und Strom als getrennte Szenarien, keine Addition ohne Nutzungsanteile. Keine automatische Marktprognose. Borderless ist ein manuell eingegebenes Szenario und keine länderspezifische Steuerberechnung. Die Eingaben werden nicht gespeichert.
 - Die Geräteablage enthält nur IDs; neuer Serverabruf prüft Zugriffsrechte und aktiven Status. Kein produktiver Zugriff auf zusätzliche Collections und keine Rules-Lockerung. Löschen des lokalen Vergleichs möglich; IDs im expliziten Datenschutzexport enthalten, nach bestätigtem Löschantrag auf diesem Gerät entfernt. Andere Geräte bleiben lokal und müssen separat bereinigt werden.
