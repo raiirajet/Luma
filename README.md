@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Phase 2.2 Filterverwaltung
 
-Einklappbare Filterkategorien, aktive Filteranzahl, Länder-/Radius-Kacheln, vollständiger Reset, gültige Zahlenbereiche, ehrliche Teiltrefferanzeige und kontogetrennte gespeicherte Suchen auf Web/PWA und Android. Neue Smart-Alarme übernehmen bei aktiviertem Firestore-Suchdienst dessen Textsemantik; bestehende Alarm-IDs bleiben erhalten. Abschlussläufe 2.1 grün; 2.2 Web 49566840158, Android 49566661200 und Firebase 49567066404 erfolgreich. Letzte Regressionen und offene Phase-1-Punkte siehe [Bericht](docs/LIMBA_3_FILTER_MANAGEMENT.md). Version 2.0.3 / Build 28 unverändert, keine APK, kein Merge, kein Deploy.
+Einklappbare Filterkategorien, aktive Filteranzahl, Länder-/Radius-Kacheln, vollständiger Reset, gültige Zahlenbereiche, ehrliche Teiltrefferanzeige und kontogetrennte gespeicherte Suchen auf Web/PWA und Android. Neue Smart-Alarme übernehmen bei aktiviertem Firestore-Suchdienst dessen Textsemantik; bestehende Alarm-IDs bleiben erhalten. Abschlussläufe 2.1 grün; 2.2 Web 49566840158, Android 49566661200 und Firebase 49567066404 erfolgreich. Abschliessende Web-QA 49568136007, Android-QA 49567942200 und Android-Kontrolllauf 49568249744 ebenfalls erfolgreich bestätigt. Offene manuelle Abnahme und Phase-1-Punkte siehe [Bericht](docs/LIMBA_3_FILTER_MANAGEMENT.md). Version 2.0.3 / Build 28 unverändert, keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 2.1 Intelligente Fahrzeugsuche
 
