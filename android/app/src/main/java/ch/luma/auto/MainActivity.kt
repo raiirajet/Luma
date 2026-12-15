@@ -370,6 +370,7 @@ class MainActivity : Activity() {
     private var driveOrder=emptyList<String>()
     private var driveCurrentId:String?=null
     private var driveContext=""
+    private var driveSettingsDialog:AlertDialog?=null
     private var driveRows=emptyMap<String,DriveRank>()
     private val driveUndo=mutableListOf<Pair<String,List<DriveEvent>>>()
     private var drivePhotoId: String? = null
@@ -489,7 +490,7 @@ class MainActivity : Activity() {
                     ownCars.clear()
                     cloudStars.clear()
                     compareVehicleIds.clear()
-                    quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); comparisonDialog = null; aiDialog?.dismiss(); aiDialog = null
+                    quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); comparisonDialog = null; aiDialog?.dismiss(); aiDialog = null;driveSettingsDialog?.dismiss();driveSettingsDialog=null
                     drivePhotoId = null; drivePhotoIndex = 0; resetDriveSession()
                     if (formerUid != null) {
                         screenRegistration?.remove(); screenRegistration = null
@@ -3605,7 +3606,7 @@ class MainActivity : Activity() {
         content.addView(btn(t("driveReset"),false){if(cloudUser?.uid==uid&&backend.driveEnabled){
             if(writeDrivePrefs(uid,DrivePrefs())){updating=true;checks.forEach{it.isChecked=false};updating=false;resetDriveSession();render();toast(t("driveResetDone"))}else toast(t("featureUnavailable"))
         }})
-        dialogBuilder().setTitle(t("driveSettings")).setView(ScrollView(this).apply{addView(content)}).setPositiveButton(android.R.string.ok,null).show()
+        driveSettingsDialog?.dismiss();val dialog=dialogBuilder().setTitle(t("driveSettings")).setView(ScrollView(this).apply{addView(content)}).setPositiveButton(android.R.string.ok,null).show();driveSettingsDialog=dialog;dialog.setOnDismissListener{if(driveSettingsDialog===dialog)driveSettingsDialog=null}
     }
     private fun moveDrive(all:List<JSONObject?>,target:Int,kind:String){
         if(target !in all.indices||target==swipeIndex)return
@@ -3619,7 +3620,7 @@ class MainActivity : Activity() {
             val last=driveUndo.removeAt(driveUndo.lastIndex);val index=all.indexOfFirst{it?.optString("id")==last.first}
             if(index<0)continue
             val uid=cloudUser?.uid;val p=currentDrivePrefs()
-            if(uid!=null&&p.swipes)writeDrivePrefs(uid,p.copy(history=last.second))
+            if(uid!=null&&p.swipes)writeDrivePrefs(uid,p.copy(history=listOfNotNull(last.second.firstOrNull{it.id==last.first})+p.history.filter{it.id!=last.first}))
             advanceSwipeAfterPage=false;driveCurrentId=last.first;swipeIndex=index;renderSwipe();return
         }
         renderSwipe()
@@ -3663,7 +3664,7 @@ class MainActivity : Activity() {
             root.addView(empty,fp())
             return
         }
-        if(backend.driveEnabled&&driveCurrentId!=null){val index=all.indexOfFirst{it?.optString("id")==driveCurrentId};if(index>=0)swipeIndex=index}
+        if(backend.driveEnabled&&driveCurrentId!=null){val index=all.indexOfFirst{it?.optString("id")==driveCurrentId};if(index>=0)swipeIndex=index else {driveCurrentId=null;swipeIndex=0}}
         swipeIndex=swipeIndex.coerceIn(0,all.size-1)
         val current=all[swipeIndex];driveCurrentId=current?.optString("id")
         val photos = current?.let { listingPhotos(it).map { photo -> photo.second }.distinct().take(6) }.orEmpty()
@@ -5939,6 +5940,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        driveSettingsDialog?.dismiss();driveSettingsDialog=null
         aiDialog?.dismiss(); aiDialog = null
         comparisonDialog?.dismiss(); comparisonDialog = null
         adminGeneration++

@@ -127,6 +127,8 @@ assert.equal(ranked.find(x=>x.car.id==='a').seen,true);
 assert.equal(ranked.find(x=>x.car.id==='c').reasons.includes('driveReasonFavorite'),true);
 assert.equal(driveSimilarity(pool[0],pool[2]),6);
 assert.deepEqual(driveDeck(['b','a','missing'],['a','b','c']),['b','a','c']);
+assert.deepEqual(driveDeck([],['a','a','b']),['a','b']);
+assert.deepEqual(driveDeck(['a','b'],['b','c']),['b','c']);
 assert.equal(normalizeDrivePrefs({swipes:false,history:p.history},now).history.length,0);
 assert.equal(normalizeDrivePrefs({swipes:true,history:[{id:'a',kind:'view',at:now-31*86400000}]},now).history.length,0);
 assert.equal(driveRecord(p,pool[1],'view',now).history.find(x=>x.id==='b').kind,'interest');

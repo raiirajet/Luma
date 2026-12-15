@@ -91,7 +91,7 @@ function searchChanged(){
 function switchAccount(user){
  dashboardAccountSwitching=true;
  const previousUid=state.user?.uid;
- if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')||$('modalContent')?.querySelector('.compare-table,#limbaAiForm')||$('dealerPublicLoading')||$('dealerStockGrid')||(previousUid&&($('detailBack')||$('sellForm')))))closeModal();
+ if(previousUid!==user?.uid&&($('marketThreads')||$('marketMessageList')||$('marketNotifications')||$('modalContent')?.querySelector('.compare-table,#limbaAiForm,#driveSettingsForm')||$('dealerPublicLoading')||$('dealerStockGrid')||(previousUid&&($('detailBack')||$('sellForm')))))closeModal();
  state.user=user;
  if(previousUid!==user?.uid){
   dashboardRecent=[];
@@ -715,7 +715,7 @@ function hideTutorial() {
  if (wasOpen && state.view === 'swipe') $('swipeCard').focus({preventScroll:true});
 }
 function driveOwner(){return state.user?.uid&&!state.user.isPreview?state.user.uid:null;}
-function drivePrefs(uid=driveOwner()){return normalizeDrivePrefs(uid?restore('user:'+uid+':drivePreferences',{}):{});}
+function drivePrefs(uid=driveOwner()){const raw=uid?restore('user:'+uid+':drivePreferences',{}):{};const clean=normalizeDrivePrefs(raw);if(uid&&JSON.stringify(raw.history||[])!==JSON.stringify(clean.history))persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',clean);return clean;}
 function activeDrivePrefs(){return driveEnabled?drivePrefs():normalizeDrivePrefs({});}
 function storeDrivePrefs(uid,prefs){if(!uid||driveOwner()!==uid)return false;return persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',normalizeDrivePrefs(prefs));}
 function resetDriveSession(){driveOrder=[];driveUndo=[];driveCurrentId=null;driveContext='';state.swipeIndex=0;advanceSwipeAfterPage=false;}
@@ -761,7 +761,7 @@ function undoDrive(){
  while(driveUndo.length){
   const last=driveUndo.pop(),index=arr.findIndex(c=>c.id===last.id);
   if(index<0)continue;
-  const uid=driveOwner(),p=activeDrivePrefs();if(uid&&p.swipes)storeDrivePrefs(uid,{...p,history:last.history});
+  const uid=driveOwner(),p=activeDrivePrefs();if(uid&&p.swipes){const old=last.history.find(x=>x.id===last.id);storeDrivePrefs(uid,{...p,history:[...(old?[old]:[]),...p.history.filter(x=>x.id!==last.id)]});}
   advanceSwipeAfterPage=false;driveCurrentId=last.id;state.swipeIndex=index;renderSwipe();return;
  }
  renderSwipe();
@@ -770,7 +770,7 @@ function renderSwipe(pending = marketplaceSearch.pending) {
  if (state.view !== 'swipe') return;
  const cars = driveCandidates();
  const controls=$('driveRecControls');controls.classList.toggle('hidden',!driveEnabled);$('driveSettingsButton').hidden=!driveOwner();$('driveSettingsButton').textContent=L('driveSettings');$('driveUndoButton').textContent=L('driveUndo');$('driveUndoButton').disabled=!driveUndo.length;
- if(driveEnabled&&driveCurrentId){const index=cars.findIndex(c=>c.id===driveCurrentId);if(index>=0)state.swipeIndex=index;}
+ if(driveEnabled&&driveCurrentId){const index=cars.findIndex(c=>c.id===driveCurrentId);if(index>=0)state.swipeIndex=index;else{driveCurrentId=null;state.swipeIndex=0;}}
  $('swipeActions').classList.toggle('hidden', !cars.length);
  $('drivePhotoControls').classList.toggle('hidden',!cars.length);
  $('swipeHelp').disabled = !cars.length;
@@ -1700,7 +1700,7 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;driveEnabled=snapshot.data()?.limbaDriveRecommendationsEnabled===true;warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+  if(!snapshot.metadata.fromCache){state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
  },()=>{state.radarPriceDropsEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}

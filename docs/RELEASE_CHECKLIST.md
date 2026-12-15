@@ -372,3 +372,5 @@ Eigene Inseratbeschreibung übersetzen oder sprachlich überarbeiten: separate F
 ### Ergänzende Prüfung
 
 Zwischen-CI dbca277: Android 49606276689 und Web 49606276094 grün; Firebase 49606275933 bestätigte Legacy-Sechs-Foto-Erstellung und -Änderung, aber Ausdruckslimit bei atomarer vorbereiteter Sechs-Foto-Erstellung. Doppelte Grant-Existenz-/Feldzugriffe vereinfacht; identische Besitz-, Ablauf-, Verbrauchs- und exakte URL-Listenbedingungen bleiben. Maximalkonfigurations-Test enthält jetzt zusätzlich Garantie. Neue QA erforderlich. Fahrzeugfragen wählen belegte Inseratfelder über begrenzten mehrsprachigen Wortschatz; unbekannte Fragen/fehlende Werte werden nicht beantwortet. Zwei weitere Texte (29 insgesamt) in 14 Sprachen; Parser-Regressionen ergänzt. Keine APK, kein Deploy.
+
+- Web-Zwischenläufe 49609117620 (doppelte Testvariable) und 49609612058 (IDs als Objekte behandelt) korrigiert; Deck nutzt direkt IDs, Duplikate und entfernte Inserate ausgeschlossen. Android/Firebase des Kernstands 568ecce grün. Kontowechsel schliesst Drive-Einstellungen; Undo stellt nur den betroffenen Historieneintrag wieder her. Abschluss-QA ausstehend.

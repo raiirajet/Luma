@@ -202,6 +202,6 @@ export function driveRank(pool,{prefs={},favorites=[],searches=[],references=[],
  return out;
 }
 export function driveDeck(previous,ranked){
- const ids=new Set(ranked.map(c=>c.id));const kept=[...new Set(previous)].filter(id=>ids.has(id));
- const known=new Set(kept);return [...kept,...ranked.map(c=>c.id).filter(id=>!known.has(id))];
+ const ids=new Set(ranked);const kept=[...new Set(previous)].filter(id=>ids.has(id));
+ const known=new Set(kept);return [...kept,...[...ids].filter(id=>!known.has(id))];
 }
