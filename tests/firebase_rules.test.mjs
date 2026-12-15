@@ -217,6 +217,14 @@ try {
   await assertFails(updateDoc(electric, { batteryReport: { ...batteryReport, health: 101 } }));
   await assertFails(updateDoc(electric, { batteryReport: { ...batteryReport, url: 'http://example.test/report.pdf' } }));
   await assertSucceeds(updateDoc(electric, { photoDetails: {}, batteryReport: deleteField() }));
+  await assertSucceeds(updateDoc(electric,{equipmentText:'Heated seats',electricConsumptionKwh100km:17.5,batteryCapacityKwh:75,electricRangeKm:450}));
+  await assertFails(updateDoc(electric,{batteryCapacityKwh:'75'}));
+  await assertFails(updateDoc(electric,{electricRangeKm:2001}));
+  await assertFails(updateDoc(electric,{consumptionL100km:-1}));
+  await assertFails(updateDoc(electric,{equipmentText:'x'.repeat(501)}));
+  await assertFails(updateDoc(doc(dbB,electric.path),{batteryCapacityKwh:60}));
+  await assertSucceeds(updateDoc(electric,{batteryCapacityKwh:deleteField()}));
+
 
   const allPhotos = Array.from({ length: 6 }, (_, slot) => photoUrl('all-photos', 'alice', `${slot}.jpg`));
   const allPhotoDetails = Object.fromEntries(allPhotos.map((_, slot) => [String(slot), photoDetails['0']]));
@@ -519,7 +527,7 @@ try {
     ...car(fullSecure), customsStatus: 'cleared', customsCountry: 'AL', fuel: 'electric', image: secureImages[0], images: secureImages,
     photoDetails: allPhotoDetails, batteryReport, modelExtension: 'Special', title: 'Nissan GT-R Special',
     serviceHistory: 'Service details', modificationNotes: 'Modification details', documentNotes: 'Documents on request',
-    engineName: 'Electric', engineCapacity: 0
+    engineName: 'Electric', engineCapacity: 0, equipmentText: 'Heated seats', electricConsumptionKwh100km: 17.5, batteryCapacityKwh: 75, electricRangeKm: 450
   });
   fullBatch.update(doc(dbA, 'listingUploads', fullSecure), { used: true });
   console.log('CHECK atomic prepared six-photo listing');
