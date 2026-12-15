@@ -2,7 +2,7 @@
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.4)
 
-Neue Discover/Home-Startseite mit Suche, vorhandenen Limba-Kacheln, optionaler lokaler Personalisierung pro UID, Sitzungsverlauf, Suchpräferenzen und tatsächlichen Preisreduktionsmeldungen. Kein neuer Firebase-Dienst; Profil-Icon statt zusätzlichem Fotoabruf. Erste Android-QA 49521823738 bestanden; aktuelle QA 49522305634 noch zu bestätigen, Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_HOME.md).
+Neue Discover/Home-Startseite mit Suche, vorhandenen Limba-Kacheln, optionaler lokaler Personalisierung pro UID, Sitzungsverlauf, Suchpräferenzen und tatsächlichen Preisreduktionsmeldungen. Kein neuer Firebase-Dienst; Profil-Icon statt zusätzlichem Fotoabruf. Aktuelle Android-QA 49522305634 inklusive Kompilierung, Unit-Tests und Lint bestanden; Geräteprüfung offen. [Bericht](../docs/LIMBA_3_PERSONAL_HOME.md).
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.3)
 
