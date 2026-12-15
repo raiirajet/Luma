@@ -1,5 +1,44 @@
 import {resolveCarMake,validCarMake} from './car-brands.js';
 import {listingBatteryFromForm} from './limba-market-ui.js';
+
+// One explicitly saved image-only snapshot per account. No cloud or original-file storage.
+const PHOTO_DRAFT_TTL=7*86400000, PHOTO_DRAFT_MAX=5*1024*1024;
+const photoDraftId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
+function openDevicePhotoDb(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('limba-local-draft-photos-v1',1);
+  req.onupgradeneeded=()=>{const store=req.result.createObjectStore('drafts');store.createIndex('expiresAt','expiresAt');};
+  req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Photo storage blocked'));
+  req.onsuccess=()=>resolve(req.result);
+ });
+}
+async function photoTransaction(work){
+ const db=await openDevicePhotoDb();
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('drafts','readwrite'),store=tx.objectStore('drafts');let result;
+  tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Photo storage aborted'));
+  const expiry=store.index('expiresAt').openKeyCursor(IDBKeyRange.upperBound(Date.now()));
+  expiry.onsuccess=()=>{const cursor=expiry.result;if(cursor){store.delete(cursor.primaryKey);cursor.continue();}else{try{work(store,value=>{result=value;});}catch(error){tx.abort();reject(error);}}};
+ });}finally{db.close();}
+}
+export function validDevicePhotoDraft(row,draftId,now=Date.now()){
+ return photoDraftId(draftId)&&row?.draftId===draftId&&Number.isSafeInteger(row.savedAt)&&row.savedAt<=now&&row.expiresAt===row.savedAt+PHOTO_DRAFT_TTL&&row.expiresAt>now&&
+ Array.isArray(row.photos)&&row.photos.length>=1&&row.photos.length<=6&&row.photos.every(blob=>blob instanceof Blob&&blob.type==='image/jpeg'&&blob.size>0&&blob.size<PHOTO_DRAFT_MAX);
+}
+export async function clearDeviceDraftPhotos(uid,draftId=null){
+ if(!uid||!globalThis.indexedDB)return;
+ await photoTransaction((store,done)=>{if(draftId===null){store.delete(uid);done(true);return;}
+  const req=store.get(uid);req.onsuccess=()=>{if(req.result?.draftId===draftId)store.delete(uid);done(true);};});
+}
+async function storeDeviceDraftPhotos(uid,draftId,photos,guard){
+ const now=Date.now(),row={draftId,photos,savedAt:now,expiresAt:now+PHOTO_DRAFT_TTL};
+ if(!uid||!validDevicePhotoDraft(row,draftId,now))throw Error('Invalid photo snapshot');
+ return photoTransaction((store,done)=>{if(!guard()){done(false);return;}store.put(row,uid);done(true);});
+}
+async function readDeviceDraftPhotos(uid,draftId){
+ return photoTransaction((store,done)=>{const req=store.get(uid);req.onsuccess=()=>done(validDevicePhotoDraft(req.result,draftId)?req.result.photos:null);});
+}
+
 const fieldLimits = {
   make: 35, model: 65, modelExtension: 40, year: 4, mileage: 12,
   fuel: 16, transmission: 16, body: 16, power: 10, engineName: 80, engineCapacity: 10,
@@ -62,7 +101,7 @@ function button(label, className, action) {
   return node;
 }
 
-export function mountListingWizard(form, { state, L, T, preview = false, onRestored = () => {} }) {
+export function mountListingWizard(form, { state, L, T, preview = false, onRestored = () => {}, sanitizePhoto }) {
   const uid = state.user?.uid;
   const service = !preview && state.fb;
   const modules = service?.modules;
@@ -96,6 +135,10 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   let previewFields=cache.previewFields||{};
   let completedPreview=false;
   let photoUrls = [];
+  let photoGeneration=0,restoringPhotos=false;
+  const devicePhotoEnabled=()=>!preview&&state.draftPhotoLocalEnabled===true&&typeof sanitizePhoto==='function'&&!!globalThis.indexedDB;
+  const photoDraft=()=>pending?.draftId??(remote?.state==='open'?remote.draftId:null);
+  const forgetPhotos=(id=photoDraft())=>{photoGeneration++;if(uid&&id)void clearDeviceDraftPhotos(uid,id).catch(()=>{});};
   let localSaved = true;
 
   const isBusy = () => discarding || preparing || publishing;
@@ -142,8 +185,40 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   for (let index = 0; index < panes.length; index++) {
     inputSteps[index] = [...panes[index].pane.querySelectorAll('input, select, textarea')];
   }
-  const photosHint = element('p', 'helper full-span', L('draftPhotosLocal'));
+  const photosHint = element('p', 'helper full-span', L(devicePhotoEnabled()?'draftPhotoDeviceInfo':'draftPhotosLocal'));
   panes[5].pane.append(photosHint);
+  if(devicePhotoEnabled()){
+   const info=element('p','helper full-span');info.setAttribute('role','status');
+   const tools=element('div','detail-actions full-span');
+   const keep=button(L('draftPhotoKeep'),'outline-btn',async()=>{
+    if(!active()||isBusy()||!devicePhotoEnabled()||!photoInput.files.length||conflict)return;
+    queueEdit();const id=photoDraft(),generation=photoGeneration,files=[...photoInput.files];
+    if(!id)return;keep.disabled=true;info.textContent=L('loading');
+    const guard=()=>active()&&!conflict&&devicePhotoEnabled()&&generation===photoGeneration&&id===photoDraft();
+    try{
+     const photos=[];for(const file of files){if(!guard())throw Error('Photo selection changed');photos.push(await sanitizePhoto(file));}
+     const saved=await storeDeviceDraftPhotos(uid,id,photos,guard);
+     if(guard())info.textContent=L(saved?'draftSaved':'featureUnavailable');
+    }catch{if(active())info.textContent=L('featureUnavailable');}finally{if(active())keep.disabled=false;}
+   });
+   const load=button(L('draftPhotoRestore'),'outline-btn',async()=>{
+    if(!active()||isBusy()||!devicePhotoEnabled()||conflict||photoInput.files.length)return;
+    const id=photoDraft(),generation=photoGeneration;if(!id){info.textContent=L('draftPhotoMissing');return;}
+    load.disabled=true;
+    try{
+     const photos=await readDeviceDraftPhotos(uid,id);
+     if(!active()||conflict||generation!==photoGeneration||id!==photoDraft()||photoInput.files.length||!devicePhotoEnabled())return;
+     if(!photos){info.textContent=L('draftPhotoMissing');return;}
+     const transfer=new DataTransfer();photos.forEach((blob,index)=>transfer.items.add(new File([blob],`photo-${index+1}.jpg`,{type:'image/jpeg'})));
+     restoringPhotos=true;try{photoInput.files=transfer.files;photoInput.dispatchEvent(new Event('change',{bubbles:true}));}finally{restoringPhotos=false;}
+     info.textContent=L('draftSaved');
+    }catch{if(active())info.textContent=L('featureUnavailable');}finally{if(active())load.disabled=false;}
+   });
+   const remove=button(L('draftPhotoDelete'),'outline-btn',async()=>{if(!active()||isBusy())return;photoGeneration++;
+    try{await clearDeviceDraftPhotos(uid);if(active())info.textContent=L('draftDiscarded');}catch{if(active())info.textContent=L('featureUnavailable');}
+   });
+   tools.append(keep,load,remove);panes[5].pane.append(tools,info);
+  }
   panes[7].pane.append(element('p','helper full-span',L('wizardContact')));
   panes[9].pane.append(element('p','helper full-span',L('wizardConfirm')));
   for(const input of form.querySelectorAll('[required]')){const label=input.closest('label')||form.querySelector('label[for="'+input.id+'"]');if(label)label.append(element('span','wizard-required',' *'));}
@@ -220,6 +295,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   }
 
   function clearPhotos() {
+    forgetPhotos();
     photoInput.value = '';
     photoInput.dispatchEvent(new Event('change'));
   }
@@ -238,6 +314,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   function reconcile(incoming) {
     const changed = draftVersion(remote) !== draftVersion(incoming);
     const differentDraft = remote?.draftId !== incoming?.draftId || incoming?.state !== 'open';
+    if(differentDraft&&remote?.draftId)forgetPhotos(remote.draftId);
     remote = incoming;
     if(pending&&draftAlreadyPublished(remote,pending.draftId)){
       pending=null;conflict=false;clearPhotos();restore({});reached=0;showStep(0,false);setStatus('wizardPublished');persist();return;
@@ -460,6 +537,8 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     }
   }
 
+  function onPhotoSelection(){if(!restoringPhotos)forgetPhotos();}
+
   function onOnline() {
     if (pending) schedule();
   }
@@ -467,6 +546,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
   form.addEventListener('submit', onSubmit, true);
   form.addEventListener('input', onEdit);
   form.addEventListener('change', onEdit);
+  form.addEventListener('draft-photo-selection',onPhotoSelection);
   if (reference) window.addEventListener('online', onOnline);
   if(preview&&Object.keys(previewFields).length)restore(previewFields);
   else if(pending||remote?.state==='open')restore(pending?.fields??remote.fields);
@@ -513,6 +593,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
     },
     acceptPublished(expected, listingId) {
       if (!expected) return;
+      forgetPhotos(expected.draftId);
       const cached = readCache();
       if (cached.remote?.draftId && cached.remote.draftId !== expected.draftId) return;
       remote = { draftId: expected.draftId, revision: expected.revision + 1, state: 'published', listingId };
@@ -555,6 +636,7 @@ export function mountListingWizard(form, { state, L, T, preview = false, onResto
       form.removeEventListener('submit', onSubmit, true);
       form.removeEventListener('input', onEdit);
       form.removeEventListener('change', onEdit);
+      form.removeEventListener('draft-photo-selection',onPhotoSelection);
       window.removeEventListener('online', onOnline);
       if (preview&&!completedPreview)persist();
       if (pending && !isBusy()) void save();

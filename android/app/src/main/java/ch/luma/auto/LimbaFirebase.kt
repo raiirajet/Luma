@@ -209,6 +209,8 @@ class LimbaFirebase(private val activity: Activity) {
     var aiEnabled = false
     var aiModelEnabled = false
     var aiTextEnabled = false
+    var draftPhotoLocalEnabled = false
+        private set
     var listingUploadResumeEnabled = false
         private set
     var radarEditingEnabled = false
@@ -228,6 +230,7 @@ class LimbaFirebase(private val activity: Activity) {
             aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
             aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
             aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
+            draftPhotoLocalEnabled = task.isSuccessful && task.result.getBoolean("draftPhotoLocalEnabled") == true
             listingUploadResumeEnabled = task.isSuccessful && task.result.getBoolean("listingUploadResumeEnabled") == true
             radarEditingEnabled = task.isSuccessful && task.result.getBoolean("radarEditingEnabled") == true
             radarDigestEnabled = task.isSuccessful && task.result.getBoolean("radarDigestEnabled") == true

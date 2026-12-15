@@ -1,5 +1,5 @@
 // Account-only UI. All permissions are enforced by Cloud Functions, not by this menu.
-export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localComparison,clearLocalComparison,localDrive,clearLocalDrive}) {
+export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localComparison,clearLocalComparison,localDrive,clearLocalDrive,clearLocalPhotos}) {
   const text = (de,en) => state.locale === 'de' ? de : en;
   const label = (key,de,en) => L?.(key) || text(de,en);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,7 +61,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     deleteButton.onclick=async()=>{
       if(!window.confirm(text('Möchtest du einen Löschantrag einreichen? Das Konto wird dadurch noch nicht gelöscht.','Submit an account deletion request? This does not delete your account yet.')))return;
       exportButton.disabled=true;deleteButton.disabled=true;
-      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});if(['pending','in_review','approved','processing','completed'].includes(result.status)){clearLocalComparison?.(uid);clearLocalDrive?.(uid);}say(statusLabel(result.status));}
+      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});if(['pending','in_review','approved','processing','completed'].includes(result.status)){clearLocalComparison?.(uid);clearLocalDrive?.(uid);await clearLocalPhotos?.(uid);}say(statusLabel(result.status));}
       catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
     };
     el('privacyBack').onclick=openAuth;

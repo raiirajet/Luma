@@ -301,6 +301,9 @@ class MainActivity : Activity() {
     private var conversationDialog: AlertDialog? = null
     private lateinit var backend: LimbaFirebase
     private val pickedImages = mutableListOf<Uri>()
+    private val draftPhotoStore by lazy { DraftPhotoStore(File(noBackupFilesDir,"listing-photo-drafts")) }
+    @Volatile private var photoDraftGeneration=0L
+    private var photoDraftOwner:String?=null
     private var pickedImagesLabel: TextView? = null
     private var renderPickedPhotoFields: (() -> Unit)? = null
     private var detailPhotoIndex = 0
@@ -454,8 +457,9 @@ class MainActivity : Activity() {
         } else {
             prefs.edit().remove("previewUser").apply()
         }
+        draftPhotoStore.prune()
         val oldPhotoCutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000
-        File(cacheDir, "listing-photos").listFiles()?.filter { it.lastModified() < oldPhotoCutoff }?.forEach { it.delete() }
+        File(cacheDir, "listing-photos").listFiles()?.filter { it.lastModified() < oldPhotoCutoff || it.name.startsWith("vehicle-draft-view-") }?.forEach { it.delete() }
         if (intent.getBooleanExtra(openNotificationsExtra, false)) screen = "notifications"
         if (backend.ready) {
             backend.watchAuth { user ->
@@ -475,6 +479,7 @@ class MainActivity : Activity() {
                     adminDialog?.dismiss()
                     adminDialog = null
                     val formerUid = cloudUser?.uid
+                    if(formerUid!=null)draftPhotoStore.clear(formerUid)
                     if (formerUid != null || (pendingContactUid != null && pendingContactUid != user?.uid)) {
                         clearPendingContact()
                     }
@@ -4428,7 +4433,7 @@ class MainActivity : Activity() {
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
                 if (isFinishing || isDestroyed || cloudUser?.uid != uid) return@privacyDeletionStatus
-                if (submit && status in setOf("pending","in_review","approved","processing","completed")) {prefs.edit().remove("comparison:$uid").remove("drivePreferences:$uid").apply();resetDriveSession()}
+                if (submit && status in setOf("pending","in_review","approved","processing","completed")) {prefs.edit().remove("comparison:$uid").remove("drivePreferences:$uid").apply();draftPhotoStore.clear(uid);resetDriveSession()}
                 val label = when (status) {
                     "pending" -> permissionText("Eingegangen", "Submitted")
                     "in_review" -> permissionText("In Bearbeitung", "Under review")
@@ -4899,7 +4904,7 @@ class MainActivity : Activity() {
                 error != null && local != null -> renderCarForm(null, local)
                 local?.dirty == true && local.revision == 0L && data?.optString("draftId") != local.id -> renderCarForm(null, local)
                 else -> {
-                    if (data != null || error == null) prefs.edit().remove(draftStorageKey(uid)).apply()
+                    if (data != null || error == null) {prefs.edit().remove(draftStorageKey(uid)).apply();draftPhotoStore.clear(uid)}
                     renderCarForm(null, DraftSession(uid, UUID.randomUUID().toString(), 0, JSONObject(), false))
                 }
             }
@@ -5211,7 +5216,8 @@ class MainActivity : Activity() {
         if(!isPreview && existing==null){
             clearPickedPhotos()
             photosStage.addView(space(12))
-            photosStage.addView(text(t("draftPhotosLocal"), 13f, muted))
+            photoDraftOwner=draft?.uid
+            photosStage.addView(text(t(if(draft!=null&&backend.draftPhotoLocalEnabled)"draftPhotoDeviceInfo" else "draftPhotosLocal"), 13f, muted))
             photosStage.addView(text(t("photoGuide"), 13f, muted))
             photosStage.addView(btn(t("choosePhoto"), false) { pickListingPhotos() })
             photosStage.addView(btn(permissionText("Foto aufnehmen", "Take photo"), false) { requestListingCamera() })
@@ -5219,6 +5225,50 @@ class MainActivity : Activity() {
                 clearPickedPhotos()
                 updatePickedPhotos()
             })
+            if(draft!=null&&backend.draftPhotoLocalEnabled){
+                val storageStatus=text("",13f,muted).apply{accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
+                fun current(generation:Long,id:String)=!isDestroyed&&backend.auth?.currentUser?.uid==draft.uid&&photoDraftOwner==draft.uid&&photoDraftGeneration==generation&&draft.id==id&&backend.draftPhotoLocalEnabled
+                val keep=btn(t("draftPhotoKeep"),false){
+                    val id=draft.id;val generation=photoDraftGeneration;val selection=pickedImages.toList()
+                    if(selection.isEmpty()||!current(generation,id))return@btn
+                    storageStatus.text=t("loading")
+                    Thread{
+                        val bytes=mutableListOf<ByteArray>()
+                        val success=runCatching{
+                            for(uri in selection){check(current(generation,id));bytes.add(backend.prepareListingPhoto(uri,"none"))}
+                            draftPhotoStore.save(draft.uid,id,bytes){current(generation,id)}
+                        }.getOrDefault(false)
+                        bytes.forEach{it.fill(0)}
+                        runOnUiThread{if(current(generation,id)&&storageStatus.isAttachedToWindow)storageStatus.text=t(if(success)"draftSaved" else "featureUnavailable")}
+                    }.start()
+                }
+                val load=btn(t("draftPhotoRestore"),false){
+                    val id=draft.id;val generation=photoDraftGeneration
+                    if(pickedImages.isNotEmpty()||!current(generation,id))return@btn
+                    storageStatus.text=t("loading")
+                    Thread{
+                        val temp=mutableListOf<File>()
+                        val success=runCatching{
+                            val bytes=draftPhotoStore.load(draft.uid,id)?:return@runCatching false
+                            try{
+                                val directory=File(cacheDir,"listing-photos").apply{mkdirs()}
+                                for(photo in bytes){check(current(generation,id));val file=File.createTempFile("vehicle-draft-view-",".jpg",directory);temp.add(file);file.writeBytes(photo)}
+                            }finally{bytes.forEach{it.fill(0)}}
+                            true
+                        }.getOrDefault(false)
+                        runOnUiThread{
+                            if(success&&current(generation,id)&&pickedImages.isEmpty()&&storageStatus.isAttachedToWindow){
+                                val uris=runCatching{temp.map{FileProvider.getUriForFile(this@MainActivity,"$packageName.listing-photos",it)}}.getOrNull()
+                                if(uris!=null){stagedCameraFiles.addAll(temp);pickedImages.addAll(uris);updatePickedPhotos(false);storageStatus.text=t("draftSaved")}
+                                else{temp.forEach{it.delete()};storageStatus.text=t("featureUnavailable")}
+                            }else{temp.forEach{it.delete()};if(current(generation,id)&&storageStatus.isAttachedToWindow)storageStatus.text=t("draftPhotoMissing")}
+                        }
+                    }.start()
+                }
+                photosStage.addView(keep);photosStage.addView(load)
+                photosStage.addView(btn(t("draftPhotoDelete"),false){photoDraftGeneration++;draftPhotoStore.clear(draft.uid);storageStatus.text=t("draftDiscarded")})
+                photosStage.addView(storageStatus)
+            }
             pickedImagesLabel=text("0 / 6",12f,muted)
             photosStage.addView(pickedImagesLabel)
             renderPickedPhotoFields = {
@@ -5315,6 +5365,7 @@ class MainActivity : Activity() {
                             } else if (latest != null && latest.optString("draftId") == draft.id) {
                                 stopAutosave = true
                                 prefs.edit().remove(draftStorageKey(draft.uid)).apply()
+                                draftPhotoStore.clear(draft.uid)
                                 editor.dismiss()
                                 toast(t(if (latest.optString("state") == "published") "carPublished" else "draftDiscarded"))
                             }
@@ -5399,6 +5450,7 @@ class MainActivity : Activity() {
                     if (!stopAutosave) { captureDraftFields(); flushDraft() }
                     renderPickedPhotoFields = null
                     pickedImagesLabel = null
+                    photoDraftOwner=null
                     clearPickedPhotos()
                 }
                 dlg.setOnShowListener {
@@ -5434,6 +5486,7 @@ class MainActivity : Activity() {
                                     if (error != null) { stopAutosave = false; toast(t("draftConflict")) }
                                     else {
                                         prefs.edit().remove(draftStorageKey(draft.uid)).apply()
+                                        draftPhotoStore.clear(draft.uid)
                                         dlg.dismiss()
                                     }
                                 }
@@ -5569,7 +5622,7 @@ class MainActivity : Activity() {
                                     dlg.setCancelable(true)
                                     if (error != null) { stopAutosave=false;showStep(dlg);toast(error) } else {
                                         stopAutosave = true
-                                        draft?.let { prefs.edit().remove(draftStorageKey(it.uid)).apply() }
+                                        draft?.let { prefs.edit().remove(draftStorageKey(it.uid)).apply();draftPhotoStore.clear(it.uid) }
                                         dlg.dismiss(); navigate("mine"); toast(t("carPublished"))
                                     }
                                 }
@@ -5806,12 +5859,14 @@ class MainActivity : Activity() {
     }
     private fun permissionText(german: String, english: String) = if (locale == "de") german else english
 
-    private fun updatePickedPhotos() {
+    private fun updatePickedPhotos(invalidate:Boolean=true) {
+        if(invalidate){photoDraftGeneration++;photoDraftOwner?.let(draftPhotoStore::clear)}
         pickedImagesLabel?.text = "${pickedImages.size} / 6"
         renderPickedPhotoFields?.invoke()
     }
 
     private fun clearPickedPhotos() {
+        photoDraftGeneration++
         clearListingPhotoRequest()
         pickedImages.clear()
         pendingCameraPhoto?.delete()

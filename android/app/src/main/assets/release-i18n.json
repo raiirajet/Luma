@@ -421,7 +421,12 @@
     "radarDigestHourly": "Stündlich gesammelt",
     "radarDigestDaily": "Täglich gesammelt",
     "radarDigestBatch": "Radar-Sammelmeldung",
-    "radarEditName": "Radarname"
+    "radarEditName": "Radarname",
+    "draftPhotoDeviceInfo": "Fotos ausdrücklich lokal für bis zu 7 Tage speichern. Nur neu kodierte Bilder, keine Bildbeschreibungen; keine Cloud-Synchronisation. Auf gemeinsam genutzten Geräten nicht speichern.",
+    "draftPhotoKeep": "Fotos auf diesem Gerät speichern",
+    "draftPhotoRestore": "Gespeicherte Fotos wiederherstellen",
+    "draftPhotoDelete": "Lokale Fotokopie löschen",
+    "draftPhotoMissing": "Keine passenden gespeicherten Fotos"
   },
   "en": {
     "messages": "Messages",
@@ -845,7 +850,12 @@
     "radarDigestHourly": "Hourly batch",
     "radarDigestDaily": "Daily batch",
     "radarDigestBatch": "Radar batch",
-    "radarEditName": "Radar name"
+    "radarEditName": "Radar name",
+    "draftPhotoDeviceInfo": "Explicitly save photos locally for up to 7 days. Re-encoded images only, no captions or cloud sync. Do not save on shared devices.",
+    "draftPhotoKeep": "Save photos on this device",
+    "draftPhotoRestore": "Restore saved photos",
+    "draftPhotoDelete": "Delete local photo copy",
+    "draftPhotoMissing": "No matching saved photos"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1269,7 +1279,12 @@
     "radarDigestHourly": "Grup çdo orë",
     "radarDigestDaily": "Grup çdo ditë",
     "radarDigestBatch": "Grup i radarit",
-    "radarEditName": "Emri i radarit"
+    "radarEditName": "Emri i radarit",
+    "draftPhotoDeviceInfo": "Ruaji fotot lokalisht deri në 7 ditë. Vetëm imazhe të rikoduara, pa përshkrime ose sinkronizim në cloud. Mos i ruaj në pajisje të përbashkëta.",
+    "draftPhotoKeep": "Ruaj fotot në këtë pajisje",
+    "draftPhotoRestore": "Rikthe fotot e ruajtura",
+    "draftPhotoDelete": "Fshi kopjen lokale të fotove",
+    "draftPhotoMissing": "Nuk ka foto të ruajtura për këtë draft"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1638,7 +1653,12 @@
     "radarDigestHourly": "Saatlik toplu",
     "radarDigestDaily": "Günlük toplu",
     "radarDigestBatch": "Radar grubu",
-    "radarEditName": "Radar adı"
+    "radarEditName": "Radar adı",
+    "draftPhotoDeviceInfo": "Fotoğrafları en fazla 7 gün yerel olarak kaydet. Yalnızca yeniden kodlanmış görüntüler; açıklama veya bulut eşitlemesi yok. Ortak cihazlarda kaydetme.",
+    "draftPhotoKeep": "Fotoğrafları bu cihaza kaydet",
+    "draftPhotoRestore": "Kayıtlı fotoğrafları geri yükle",
+    "draftPhotoDelete": "Yerel fotoğraf kopyasını sil",
+    "draftPhotoMissing": "Uygun kayıtlı fotoğraf yok"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2007,7 +2027,12 @@
     "radarDigestHourly": "Ωριαία ομαδικά",
     "radarDigestDaily": "Ημερήσια ομαδικά",
     "radarDigestBatch": "Ομάδα ραντάρ",
-    "radarEditName": "Όνομα ραντάρ"
+    "radarEditName": "Όνομα ραντάρ",
+    "draftPhotoDeviceInfo": "Αποθήκευσε ρητά φωτογραφίες τοπικά για έως 7 ημέρες. Μόνο επανακωδικοποιημένες εικόνες, χωρίς λεζάντες ή συγχρονισμό cloud. Όχι σε κοινόχρηστες συσκευές.",
+    "draftPhotoKeep": "Αποθήκευση φωτογραφιών στη συσκευή",
+    "draftPhotoRestore": "Επαναφορά αποθηκευμένων φωτογραφιών",
+    "draftPhotoDelete": "Διαγραφή τοπικού αντιγράφου",
+    "draftPhotoMissing": "Δεν υπάρχουν αντίστοιχες αποθηκευμένες φωτογραφίες"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2376,7 +2401,12 @@
     "radarDigestHourly": "Grupno na sat",
     "radarDigestDaily": "Grupno dnevno",
     "radarDigestBatch": "Grupa radara",
-    "radarEditName": "Naziv radara"
+    "radarEditName": "Naziv radara",
+    "draftPhotoDeviceInfo": "Izričito sačuvaj fotografije lokalno do 7 dana. Samo ponovo kodirane slike, bez opisa i sinhronizacije u oblaku. Ne čuvaj na deljenim uređajima.",
+    "draftPhotoKeep": "Sačuvaj fotografije na ovom uređaju",
+    "draftPhotoRestore": "Vrati sačuvane fotografije",
+    "draftPhotoDelete": "Obriši lokalnu kopiju fotografija",
+    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2745,7 +2775,12 @@
     "radarDigestHourly": "Групно на сат",
     "radarDigestDaily": "Групно дневно",
     "radarDigestBatch": "Група радара",
-    "radarEditName": "Назив радара"
+    "radarEditName": "Назив радара",
+    "draftPhotoDeviceInfo": "Изричито сачувај фотографије локално до 7 дана. Само поново кодиране слике, без описа и синхронизације у облаку. Не чувај на дељеним уређајима.",
+    "draftPhotoKeep": "Сачувај фотографије на овом уређају",
+    "draftPhotoRestore": "Врати сачуване фотографије",
+    "draftPhotoDelete": "Обриши локалну копију фотографија",
+    "draftPhotoMissing": "Нема одговарајућих сачуваних фотографија"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3114,7 +3149,12 @@
     "radarDigestHourly": "Skupaj vsako uro",
     "radarDigestDaily": "Skupaj vsak dan",
     "radarDigestBatch": "Skupina radarja",
-    "radarEditName": "Ime radarja"
+    "radarEditName": "Ime radarja",
+    "draftPhotoDeviceInfo": "Izrecno shrani fotografije lokalno za največ 7 dni. Samo ponovno kodirane slike, brez opisov ali sinhronizacije v oblaku. Ne shranjuj v skupnih napravah.",
+    "draftPhotoKeep": "Shrani fotografije v tej napravi",
+    "draftPhotoRestore": "Obnovi shranjene fotografije",
+    "draftPhotoDelete": "Izbriši lokalno kopijo fotografij",
+    "draftPhotoMissing": "Ni ustreznih shranjenih fotografij"
   },
   "hr": {
     "messages": "Poruke",
@@ -3483,7 +3523,12 @@
     "radarDigestHourly": "Skupno svaki sat",
     "radarDigestDaily": "Skupno svaki dan",
     "radarDigestBatch": "Skupina radara",
-    "radarEditName": "Naziv radara"
+    "radarEditName": "Naziv radara",
+    "draftPhotoDeviceInfo": "Izričito spremi fotografije lokalno do 7 dana. Samo ponovno kodirane slike, bez opisa ili sinkronizacije u oblaku. Ne spremaj na zajedničkim uređajima.",
+    "draftPhotoKeep": "Spremi fotografije na ovaj uređaj",
+    "draftPhotoRestore": "Vrati spremljene fotografije",
+    "draftPhotoDelete": "Izbriši lokalnu kopiju fotografija",
+    "draftPhotoMissing": "Nema odgovarajućih spremljenih fotografija"
   },
   "mk": {
     "messages": "Пораки",
@@ -3852,7 +3897,12 @@
     "radarDigestHourly": "Групно секој час",
     "radarDigestDaily": "Групно секој ден",
     "radarDigestBatch": "Група на радар",
-    "radarEditName": "Име на радар"
+    "radarEditName": "Име на радар",
+    "draftPhotoDeviceInfo": "Зачувај ги фотографиите локално до 7 дена со изречна потврда. Само прекодирани слики, без описи или синхронизација во облак. Не зачувувај на споделени уреди.",
+    "draftPhotoKeep": "Зачувај фотографии на овој уред",
+    "draftPhotoRestore": "Врати зачувани фотографии",
+    "draftPhotoDelete": "Избриши локална копија",
+    "draftPhotoMissing": "Нема соодветни зачувани фотографии"
   },
   "bs": {
     "messages": "Poruke",
@@ -4221,7 +4271,12 @@
     "radarDigestHourly": "Grupno svaki sat",
     "radarDigestDaily": "Grupno svaki dan",
     "radarDigestBatch": "Grupa radara",
-    "radarEditName": "Naziv radara"
+    "radarEditName": "Naziv radara",
+    "draftPhotoDeviceInfo": "Izričito sačuvaj fotografije lokalno do 7 dana. Samo ponovo kodirane slike, bez opisa ili sinhronizacije u oblaku. Ne čuvaj na zajedničkim uređajima.",
+    "draftPhotoKeep": "Sačuvaj fotografije na ovom uređaju",
+    "draftPhotoRestore": "Vrati sačuvane fotografije",
+    "draftPhotoDelete": "Izbriši lokalnu kopiju fotografija",
+    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija"
   },
   "cnr": {
     "messages": "Poruke",
@@ -4590,7 +4645,12 @@
     "radarDigestHourly": "Grupno svaki sat",
     "radarDigestDaily": "Grupno svaki dan",
     "radarDigestBatch": "Grupa radara",
-    "radarEditName": "Naziv radara"
+    "radarEditName": "Naziv radara",
+    "draftPhotoDeviceInfo": "Izričito sačuvaj fotografije lokalno do 7 dana. Samo ponovo kodirane slike, bez opisa ili sinhronizacije u oblaku. Ne čuvaj na zajedničkim uređajima.",
+    "draftPhotoKeep": "Sačuvaj fotografije na ovom uređaju",
+    "draftPhotoRestore": "Vrati sačuvane fotografije",
+    "draftPhotoDelete": "Izbriši lokalnu kopiju fotografija",
+    "draftPhotoMissing": "Nema odgovarajućih sačuvanih fotografija"
   },
   "bg": {
     "messages": "Съобщения",
@@ -4959,7 +5019,12 @@
     "radarDigestHourly": "Групово на час",
     "radarDigestDaily": "Групово дневно",
     "radarDigestBatch": "Група на радара",
-    "radarEditName": "Име на радара"
+    "radarEditName": "Име на радара",
+    "draftPhotoDeviceInfo": "Запази снимките изрично локално до 7 дни. Само повторно кодирани изображения, без описания или синхронизация в облак. Не запазвай на споделени устройства.",
+    "draftPhotoKeep": "Запази снимките на това устройство",
+    "draftPhotoRestore": "Възстанови запазените снимки",
+    "draftPhotoDelete": "Изтрий локалното копие",
+    "draftPhotoMissing": "Няма подходящи запазени снимки"
   },
   "ro": {
     "messages": "Mesaje",
@@ -5328,6 +5393,11 @@
     "radarDigestHourly": "Grupat orar",
     "radarDigestDaily": "Grupat zilnic",
     "radarDigestBatch": "Grup radar",
-    "radarEditName": "Numele radarului"
+    "radarEditName": "Numele radarului",
+    "draftPhotoDeviceInfo": "Salvează explicit fotografiile local pentru cel mult 7 zile. Doar imagini recodificate, fără descrieri sau sincronizare în cloud. Nu salva pe dispozitive partajate.",
+    "draftPhotoKeep": "Salvează fotografiile pe acest dispozitiv",
+    "draftPhotoRestore": "Restaurează fotografiile salvate",
+    "draftPhotoDelete": "Șterge copia locală a fotografiilor",
+    "draftPhotoMissing": "Nu există fotografii salvate corespunzătoare"
   }
 }

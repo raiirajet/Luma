@@ -73,3 +73,6 @@ for(const locale of Object.keys(native))for(const key of ["aiEngineCompare","aiP
 
 for(const locale of Object.keys(native)) for(const key of ["radarEdit","radarEditPrompt","radarEdited","radarDigestIntro","radarDigestHourly","radarDigestDaily","radarDigestBatch","radarEditName"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log('PASS 8 Radar edit and digest labels x 14 locales');
+
+for(const locale of Object.keys(native)) for(const key of ["draftPhotoDeviceInfo","draftPhotoKeep","draftPhotoRestore","draftPhotoDelete","draftPhotoMissing"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS local photo draft labels x 14 locales');
