@@ -272,3 +272,33 @@ test('Value estimation has conservative regional fallback, classifications and d
  assert.equal(estimateValue('subject',{...car,modificationNotes:'modified'},makeRows(prices),now).status,'insufficient');
  assert.equal(estimateValue('subject',{...car,country:'XX'},makeRows(prices),now).status,'insufficient');
 });
+
+
+test('Radar edit atomically preserves settings, rejects stale and duplicate targets, and excludes old events', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+  const project='demo-edit-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+  const db=getFirestore(app),alert=searchAlertHandler(db),source=search({enabled:true}),target=search({name:'New Golf',filters:{make:'VW',priceTo:'15000'},enabled:true});
+  const old=await alert(request('buyer',source));
+  await assert.rejects(alert(request('buyer',{...target,replaceFrom:source})),{code:'failed-precondition'});
+  await db.doc('marketplaceRelease/v1_9').set({radarEditingEnabled:true,radarPriceDropsEnabled:true});
+  await alert(request('buyer',{...source,intervalMinutes:60}));await alert(request('buyer',{...source,priceDrops:true}));await alert(request('buyer',{...source,paused:true}));
+  await assert.rejects(alert(request('other',{...target,replaceFrom:source})),{code:'failed-precondition'});
+  await alert(request('buyer',target));await assert.rejects(alert(request('buyer',{...target,replaceFrom:source})),{code:'already-exists'});
+  await alert(request('buyer',{...target,enabled:false}));
+  const moved=await alert(request('buyer',{...target,replaceFrom:source}));assert.equal(moved.replacedAlertId,old.alertId);
+  const rows=await db.collection('users/buyer/searchAlerts').get();assert.equal(rows.size,1);const row=rows.docs[0];assert.equal(row.id,moved.alertId);assert.equal(row.get('intervalMinutes'),60);assert.equal(row.get('priceDrops'),true);assert.equal(row.get('paused'),true);assert.equal(row.get('priceDropsSince').toMillis(),row.get('createdAt').toMillis());
+  await assert.rejects(alert(request('buyer',{...target,replaceFrom:source})),{code:'failed-precondition'});
+});
+
+test('Radar digest queues multiple matches, rechecks moderation, and delivers once in a due window', {skip:!process.env.FIRESTORE_EMULATOR_HOST}, async t=>{
+  const project='demo-digest-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+  const db=getFirestore(app),alert=searchAlertHandler(db),track=trackListingHandler(db),run=processSearchJobsHandler(db),match=search({enabled:true});
+  const {flushRadarDigests}=require('../alerts');
+  await db.doc('marketplaceRelease/v1_9').set({radarDigestEnabled:true});const {alertId}=await alert(request('buyer',match));await alert(request('buyer',{...match,intervalMinutes:60}));
+  const profile=db.doc('users/buyer/searchAlerts/'+alertId);
+  for(const id of ['digest-one','digest-two','digest-held']){const ref=db.doc('listings/'+id),before=await ref.get();await ref.create(fixture);await track({id,data:{before,after:await ref.get()}});await run();}
+  const notices=db.collection('users/buyer/notifications');assert.equal((await notices.get()).size,0);
+  const pending=await profile.get();assert.equal(pending.get('digestPending').length,3);const due=pending.get('digestDueAt').toMillis();
+  await db.doc('listingModeration/digest-held').set({active:true});await flushRadarDigests(db,()=>due-1);assert.equal((await notices.get()).size,0);
+  await flushRadarDigests(db,()=>due);await flushRadarDigests(db,()=>due);
+  const sent=await notices.get();assert.equal(sent.size,2);assert(sent.docs.every(d=>d.get('radarDigest')===true));assert.equal(new Set(sent.docs.map(d=>d.get('radarBatchId'))).size,1);assert.equal((await profile.get()).get('digestPending'),undefined);
+});

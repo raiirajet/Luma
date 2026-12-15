@@ -1,4 +1,4 @@
-const { FieldPath, FieldValue } = require('firebase-admin/firestore');
+const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { logger } = require('firebase-functions');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeVehicle, createOnce, inputObject, stableId, verifiedUid } = require('./model');
@@ -22,6 +22,9 @@ function radarMatch(listing, alert, job) {
 
 const PAGE_SIZE = 100;
 const JOBS_PER_RUN = 5;
+const MAX_DIGEST_EVENTS = 100;
+const DIGEST_PROFILES_PER_RUN = 10;
+const MAX_DIGEST_AGE = 2 * 86400000;
 const MAX_ALERTS = 20;
 
 function searchAlertHandler(db) {
@@ -42,12 +45,32 @@ function searchAlertHandler(db) {
     // Validate new opt-ins against the same range constraints as vehicle search.
     if(data.enabled && data.priceDrops !== false && data.paused!==true)normalizeListingQuery({filters:search.filters,countries:search.countries,...(search.radius?{radius:search.radius}:{})});
     const alertId = stableId(search);
+    if (data.replaceFrom !== undefined && (!data.enabled || data.priceDrops !== undefined || data.intervalMinutes !== undefined || data.paused !== undefined)) throw new HttpsError('invalid-argument','Invalid radar edit.');
+    const sourceId = data.replaceFrom === undefined ? null : stableId(normalizeSearch(inputObject(data.replaceFrom)));
     const alertRef = db.collection('users').doc(uid).collection('searchAlerts').doc(alertId);
     const limitRef = db.collection('limbaLimits').doc(stableId('alertCount', uid));
 
     return db.runTransaction(async transaction => {
       const [alert, limit, restriction, release] = await transaction.getAll(alertRef, limitRef, db.doc(`accountRestrictions/${uid}`),db.doc('marketplaceRelease/v1_9'));
       if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
+      if (sourceId !== null) {
+        if (release.get('radarEditingEnabled') !== true) throw new HttpsError('failed-precondition','Radar editing unavailable.');
+        const sourceRef = alertRef.parent.doc(sourceId);
+        const source = sourceId === alertId ? alert : await transaction.get(sourceRef);
+        if (!source.exists) throw new HttpsError('failed-precondition','Search alert is no longer active.');
+        if (sourceId !== alertId) {
+          if (alert.exists) throw new HttpsError('already-exists','Target radar already exists.');
+          const old = source.data();
+          const stamp = FieldValue.serverTimestamp();
+          transaction.create(alertRef, {...search, createdAt:stamp,
+            ...(old.matchMode === 'smart-v1' ? {matchMode:'smart-v1'} : {}),
+            ...(RADAR_INTERVALS.includes(old.intervalMinutes) ? {intervalMinutes:old.intervalMinutes} : {}),
+            ...(old.paused === true ? {paused:true} : {}),
+            ...(old.priceDrops === true ? {priceDrops:true,priceDropsSince:stamp} : {})});
+          transaction.delete(sourceRef);
+        }
+        return {alertId,enabled:true,replacedAlertId:sourceId};
+      }
       if (data.priceDrops === true && release.get('radarPriceDropsEnabled') !== true) {
         throw new HttpsError('failed-precondition', 'Radar price notifications unavailable.');
       }
@@ -72,6 +95,17 @@ function searchAlertHandler(db) {
         if(data.paused!==undefined&&data.paused!==(alert.get('paused')===true)){
           patch.paused=data.paused;
           if(!data.paused)patch.resumedAt=FieldValue.serverTimestamp();
+        }
+        if ((data.intervalMinutes !== undefined && data.intervalMinutes !== (alert.get('intervalMinutes') ?? 0)) || (data.paused !== undefined && data.paused !== (alert.get('paused') === true))) {
+          patch.digestPending = FieldValue.delete();
+          patch.digestDueAt = FieldValue.delete();
+        }
+        if (data.priceDrops === false && alert.get('priceDrops') === true && Array.isArray(alert.get('digestPending'))) {
+          if (patch.digestPending === undefined) {
+            const remaining = alert.get('digestPending').filter(item => item.kind !== 'priceDrop');
+            patch.digestPending = remaining.length ? remaining : FieldValue.delete();
+            if (!remaining.length) patch.digestDueAt = FieldValue.delete();
+          }
         }
         if (Object.keys(patch).length) transaction.update(alertRef, patch);
       } else if (!data.enabled && alert.exists) {
@@ -129,17 +163,38 @@ async function notifyMatch(db, refs, owner, job) {
   const notification = owner.collection('notifications').doc(job.id);
   return db.runTransaction(async transaction => {
     if ((await transaction.get(notification)).exists) return;
-    const [fresh, hold, restriction, release, ...alerts] = await transaction.getAll(
+    const [fresh, hold, restriction, release] = await transaction.getAll(
       db.doc(`listings/${job.get('listingId')}`), db.doc(`listingModeration/${job.get('listingId')}`),
-      db.doc(`accountRestrictions/${owner.id}`), db.doc(PRICE_FLAG), ...refs);
+      db.doc(`accountRestrictions/${owner.id}`), db.doc(PRICE_FLAG));
+    // A page boundary can split the same owner's profiles. Read the bounded full set.
+    const alerts = (await transaction.get(owner.collection('searchAlerts').limit(MAX_ALERTS))).docs;
     const latest = fresh.data();
     if (!publicSearchListing(job.get('listingId'),latest) || hold.exists || restriction.get('active') === true || latest.uid === owner.id) return;
     const data = job.data();
     if (data.kind === 'priceDrop' && (release.get('radarPriceDropsEnabled') !== true || !currentDrop(data, latest) || !(Date.now()-ms(data.listedAt)<=MAX_PRICE_AGE))) return;
     const now = Date.now();
     const matched = alerts.filter(row => radarMatch(latest, row.data(), data));
-    if (!matched.some(row => radarIntervalReady(row.data(), now))) return;
-    const match = matched.find(row => radarIntervalReady(row.data(), now));
+    if (!matched.length) return;
+    const interval = row => RADAR_INTERVALS.includes(row.get('intervalMinutes')) ? row.get('intervalMinutes') : 0;
+    let match;
+    if (release.get('radarDigestEnabled') === true) {
+      match = matched.reduce((best,row) => interval(row) < interval(best) ? row : best);
+      if (interval(match) > 0) {
+        const pending = Array.isArray(match.get('digestPending')) ? match.get('digestPending') : [];
+        if (pending.some(item => item.id === job.id) || pending.length >= MAX_DIGEST_EVENTS) return;
+        const windowMs = interval(match) * 60000;
+        const due = Math.floor(now / windowMs) * windowMs + windowMs;
+        const item = {id:job.id,listingId:data.listingId,listedAt:data.listedAt,
+          ...(data.kind === 'priceDrop' ? {kind:'priceDrop',sellerUid:data.sellerUid,price:data.price,previousPrice:data.previousPrice} : {})};
+        const existingDue = ms(match.get('digestDueAt'));
+        transaction.update(match.ref, {digestPending:[...pending,item],
+          digestDueAt:Timestamp.fromMillis(Number.isFinite(existingDue)?existingDue:due)});
+        return;
+      }
+    } else {
+      match = matched.find(row => radarIntervalReady(row.data(), now));
+      if (!match) return;
+    }
     // One notice consumes the interval of every matching profile in this transaction.
     for (const row of matched) transaction.update(row.ref, {lastNotificationAt:FieldValue.serverTimestamp()});
     transaction.create(notification, {
@@ -196,6 +251,47 @@ async function processJob(db, job) {
   await advanceJob(db, job, next);
 }
 
+// Flush only due owner-scoped alert documents. All reads precede writes, including
+// the event-level receipt (notification ID shared with ordinary price alarms).
+async function flushRadarDigests(db, clock = Date.now) {
+  const now = clock();
+  const due = await db.collectionGroup('searchAlerts').where('digestDueAt','<=',Timestamp.fromMillis(now))
+    .orderBy('digestDueAt').limit(DIGEST_PROFILES_PER_RUN).get();
+  for (const doc of due.docs) {
+    const owner = doc.ref.parent.parent;
+    if (!owner || owner.parent.path !== 'users') continue;
+    await db.runTransaction(async tx => {
+      const [profile,restriction,release] = await tx.getAll(doc.ref,db.doc(`accountRestrictions/${owner.id}`),db.doc(PRICE_FLAG));
+      if (!profile.exists || !(ms(profile.get('digestDueAt')) <= now)) return;
+      const alert = profile.data();
+      const clear = {digestPending:FieldValue.delete(),digestDueAt:FieldValue.delete()};
+      const pending = Array.isArray(alert.digestPending) ? alert.digestPending.slice(0,MAX_DIGEST_EVENTS) : [];
+      if (release.get('radarDigestEnabled') !== true || restriction.get('active') === true || alert.paused === true || !RADAR_INTERVALS.slice(1).includes(alert.intervalMinutes)) {
+        tx.update(profile.ref,clear);return;
+      }
+      const deliver = [];
+      const seen = new Set();
+      for (const item of pending) {
+        if (typeof item.id !== 'string' || !/^[a-f0-9]{64}$/.test(item.id) || seen.has(item.id) || typeof item.listingId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(item.listingId)) continue;
+        seen.add(item.id);
+        const age = now-ms(item.listedAt);
+        if (!Number.isFinite(age) || age < 0 || age > (item.kind === 'priceDrop' ? MAX_PRICE_AGE : MAX_DIGEST_AGE)) continue;
+        const ref = owner.collection('notifications').doc(item.id);
+        const [receipt,car,hold] = await tx.getAll(ref,db.doc(`listings/${item.listingId}`),db.doc(`listingModeration/${item.listingId}`));
+        const listing = car.data();
+        if (receipt.exists || hold.exists || !publicSearchListing(item.listingId,listing) || listing.uid === owner.id || !radarMatch(listing,alert,item)) continue;
+        if (item.kind === 'priceDrop' && (release.get('radarPriceDropsEnabled') !== true || !currentDrop(item,listing))) continue;
+        deliver.push({ref,data:{listingId:item.listingId,listingTitle:listing.title,searchName:alert.name,radarAlertId:profile.id,radarEventAt:item.listedAt,
+          radarDigest:true,radarBatchId:stableId(profile.id,ms(alert.digestDueAt)),
+          ...(item.kind==='priceDrop'?{kind:'priceDrop',price:item.price,previousPrice:item.previousPrice,changedAt:item.listedAt}:{}),
+          createdAt:FieldValue.serverTimestamp(),read:false}});
+      }
+      for (const row of deliver) tx.create(row.ref,row.data);
+      tx.update(profile.ref,{...clear,...(deliver.length?{lastNotificationAt:FieldValue.serverTimestamp()}:{})});
+    });
+  }
+}
+
 function processSearchJobsHandler(db) {
   return async function processListingSearchAlerts() {
     // Completed jobs lack listedAt, so the ordered query sees only queued work.
@@ -209,8 +305,9 @@ function processSearchJobsHandler(db) {
         failed++;
       }
     }
+    if ((await db.doc(PRICE_FLAG).get()).get('radarDigestEnabled') === true) await flushRadarDigests(db);
     if (failed) throw new Error(`${failed} search alert jobs failed and will be retried.`);
   };
 }
 
-module.exports = { processSearchJobsHandler, searchAlertHandler, trackListingHandler };
+module.exports = { processSearchJobsHandler, searchAlertHandler, trackListingHandler, flushRadarDigests };

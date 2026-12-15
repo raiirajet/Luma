@@ -249,7 +249,7 @@ function deliveryHandlers(db, messaging, auth, clock = Date.now) {
   async function deliverSearchMatchPush(event) {
     const { uid, notificationId } = event.params;
     const match = (await db.doc(`users/${uid}/notifications/${notificationId}`).get()).data();
-    if (!match || match.read !== false || typeof match.listingId !== 'string') return;
+    if (!match || match.read !== false || match.radarDigest === true || typeof match.listingId !== 'string') return;
     if (match.kind === 'priceDrop' || match.kind === 'availableAgain') {
       const noticeRef=db.doc(`users/${uid}/notifications/${notificationId}`);
       const stillEligible=async()=>{

@@ -211,6 +211,21 @@
           "queryScope": "COLLECTION_GROUP"
         }
       ]
+    },
+    {
+      "collectionGroup": "searchAlerts",
+      "fieldPath": "digestDueAt",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "searchAlerts",
+      "fieldPath": "digestPending",
+      "indexes": []
     }
   ]
 }
