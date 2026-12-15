@@ -69,7 +69,7 @@ export function validValueResult(row) {
  if(row.status==='insufficient')return true;
  return row.status==='ok'&&row.count>=6&&['below','typical','above'].includes(row.classification)&&['limited','moderate'].includes(row.quality)&&['regional','national'].includes(row.scope)&&
  ['lower','upper','median','listingPrice'].every(k=>Number.isSafeInteger(row[k])&&row[k]>0&&row[k]<=999999999)&&row.lower<=row.median&&row.median<=row.upper&&
- Number.isSafeInteger(row.oldestAt)&&Number.isSafeInteger(row.newestAt)&&row.oldestAt>0&&row.oldestAt<=row.newestAt&&row.newestAt<=row.asOf&&typeof row.truncated==='boolean';
+ Number.isSafeInteger(row.oldestAt)&&Number.isSafeInteger(row.newestAt)&&row.oldestAt>0&&row.oldestAt<=row.newestAt&&row.newestAt<=row.asOf&&row.asOf-row.oldestAt<=90*86400000&&typeof row.truncated==='boolean'&&row.classification===(row.listingPrice<row.lower?'below':row.listingPrice>row.upper?'above':'typical')&&typeof row.country==='string'&&/^(AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO)$/.test(row.country);
 }
 export function createLimbaMarketplace(api) {
  const {el, state, h, price, number, L, F, W, X, modal, toast, openAuth, openListing, renderSavedSearches, queueContact} = api;
@@ -593,13 +593,13 @@ export function createLimbaMarketplace(api) {
       const row=await call('getLimbaValue',{listingId:car.id});
       if(!current())return;
       if(!validValueResult(row)){result.textContent=L('featureUnavailable');return;}
-      const day=ts=>new Date(ts).toLocaleDateString();
+      const day=ts=>new Date(ts).toLocaleDateString(state.locale);
       if(row.status==='insufficient'){
        result.textContent=L('valueInsufficient')+' · '+L('valueSample')+': '+row.count+' · '+L('valueUpdated')+': '+day(row.asOf);
        return;
       }
       const category={below:'valueBelow',typical:'valueTypical',above:'valueAbove'}[row.classification];
-      result.innerHTML=`<p><strong>${h(L(category))}</strong></p><p>${h(L('valueRange'))}: <strong>${h(price(row.lower))} – ${h(price(row.upper))}</strong></p><p>${h(L('valueMedian'))}: ${h(price(row.median))}</p><p>${h(L('valueSample'))}: ${row.count} · ${h(L(row.scope==='regional'?'valueRegional':'valueNational'))}</p><p>${h(L('valueQuality'))}: ${h(L(row.quality==='moderate'?'valueModerate':'valueLimited'))}</p><p>${h(L('valueUpdated'))}: ${h(day(row.asOf))} · ${h(L('valueDates'))}: ${h(day(row.oldestAt))} – ${h(day(row.newestAt))}</p>${row.truncated?`<p>${h(L('valueCapped'))}</p>`:''}<p>${h(L('valueMethod'))}</p>`;
+      result.innerHTML=`<p><strong>${h(L(category))}</strong></p><p>${h(L('valueRange'))}: <strong>${h(price(row.lower))} – ${h(price(row.upper))}</strong></p><p>${h(L('valueMedian'))}: ${h(price(row.median))}</p><p>${h(L('valueSample'))}: ${row.count} · ${h(L(row.scope==='regional'?'valueRegional':'valueNational'))} (${h(row.country)})</p><p>${h(L('valueQuality'))}: ${h(L(row.quality==='moderate'?'valueModerate':'valueLimited'))}</p><p>${h(L('valueUpdated'))}: ${h(day(row.asOf))} · ${h(L('valueDates'))}: ${h(day(row.oldestAt))} – ${h(day(row.newestAt))}</p>${row.truncated?`<p>${h(L('valueCapped'))}</p>`:''}<p>${h(L('valueMethod'))}</p>`;
      }catch{if(current())result.textContent=L('featureUnavailable');}
      finally{if(current())button.disabled=false;}
     };

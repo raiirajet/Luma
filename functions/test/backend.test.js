@@ -256,3 +256,19 @@ test('Limba Value excludes private, held, stale, duplicate seller and unsuitable
  await assert.rejects(invoke(req),{code:'resource-exhausted'});
  await db.doc('listingModeration/subject').set({state:'hold'});await assert.rejects(invoke(req),{code:'not-found'});
 });
+
+test('Value estimation has conservative regional fallback, classifications and dispersion guard',()=>{
+ const {estimateValue}=require('../limba-value'),now=Date.UTC(2026,11,15),stamp={toMillis:()=>now-1000};
+ const car={...fixture,condition:'used',accidentStatus:'no',transmission:'manual',city:'Zagreb',equipmentText:'ABS climate',createdAt:stamp};
+ const makeRows=(prices,city='Zagreb')=>prices.map((price,i)=>({id:'p'+i,row:{...car,uid:'u'+i,price,city}}));
+ const prices=[10000,11000,12000,13000,14000,15000];
+ const local=estimateValue('subject',car,makeRows(prices),now);
+ assert.equal(local.status,'ok');assert.equal(local.scope,'regional');assert.equal(local.classification,'typical');
+ assert.equal(estimateValue('subject',{...car,price:9000},makeRows(prices),now).classification,'below');
+ assert.equal(estimateValue('subject',{...car,price:16000},makeRows(prices),now).classification,'above');
+ assert.equal(estimateValue('subject',car,makeRows(prices.slice(0,5)),now).status,'insufficient');
+ assert.equal(estimateValue('subject',car,makeRows([1000,2000,3000,15000,30000,40000]),now).reason,'dispersion');
+ assert.equal(estimateValue('subject',car,makeRows(prices,'Split'),now).scope,'national');
+ assert.equal(estimateValue('subject',{...car,modificationNotes:'modified'},makeRows(prices),now).status,'insufficient');
+ assert.equal(estimateValue('subject',{...car,country:'XX'},makeRows(prices),now).status,'insufficient');
+});

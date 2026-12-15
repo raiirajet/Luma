@@ -2510,17 +2510,18 @@ class MainActivity : Activity() {
             if(row.optString("status")=="insufficient"){
                 line(t("valueInsufficient"));line(t("valueSample")+": "+count);line(t("valueUpdated")+": "+shortDate(row.optLong("asOf")));return@getLimbaValue
             }
-            val low=row.optInt("lower");val high=row.optInt("upper");val median=row.optInt("median")
+            val low=row.optInt("lower");val high=row.optInt("upper");val median=row.optInt("median");val ask=row.optInt("listingPrice")
+            val expected=if(ask<low)"below" else if(ask>high)"above" else "typical"
             val category=when(row.optString("classification")){"below"->"valueBelow";"typical"->"valueTypical";"above"->"valueAbove";else->null}
             val quality=when(row.optString("quality")){"moderate"->"valueModerate";"limited"->"valueLimited";else->null}
             val scope=when(row.optString("scope")){"regional"->"valueRegional";"national"->"valueNational";else->null}
             if(row.optString("status")!="ok"||count<6||low !in 1..999999999||median !in low..999999999||high !in median..999999999||category==null||quality==null||scope==null||
-               row.optLong("oldestAt")<=0||row.optLong("newestAt")<row.optLong("oldestAt")||row.optLong("newestAt")>row.optLong("asOf")){
+               row.optLong("oldestAt")<=0||row.optLong("newestAt")<row.optLong("oldestAt")||row.optLong("newestAt")>row.optLong("asOf")||row.optLong("asOf")-row.optLong("oldestAt")>90L*86400000||ask !in 1..999999999||row.optString("classification")!=expected||row.optString("country") !in listOf("AL","TR","GR","RS","SI","XK","MK","HR","BA","ME","BG","RO")){
                 line(t("featureUnavailable"));return@getLimbaValue
             }
             result.addView(text(t(category),20f,ink,true))
             line(t("valueRange")+": "+euro(low)+" – "+euro(high));line(t("valueMedian")+": "+euro(median))
-            line(t("valueSample")+": "+count+" · "+t(scope));line(t("valueQuality")+": "+t(quality))
+            line(t("valueSample")+": "+count+" · "+t(scope)+" ("+row.optString("country")+")");line(t("valueQuality")+": "+t(quality))
             line(t("valueUpdated")+": "+shortDate(row.optLong("asOf")))
             line(t("valueDates")+": "+shortDate(row.optLong("oldestAt"))+" – "+shortDate(row.optLong("newestAt")))
             if(row.optBoolean("truncated"))line(t("valueCapped"))

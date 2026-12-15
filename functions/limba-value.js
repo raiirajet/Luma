@@ -3,7 +3,7 @@ const { FieldPath } = require('firebase-admin/firestore');
 const { inputId, inputObject, verifiedUid } = require('./model');
 const { publicSearchListing } = require('./listing-search');
 const { listingSearchPlace } = require('./search');
-const { listingDistanceKm } = require('./listing-places');
+const { listingDistanceKm, isSupportedCountry } = require('./listing-places');
 const DAY=86400000, MAX_AGE=90*DAY, MAX_SCAN=80, MIN_SAMPLE=6;
 const ms=value=>typeof value?.toMillis==='function'?value.toMillis():NaN;
 const norm=value=>typeof value==='string'?value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'';
@@ -14,7 +14,7 @@ function overlap(a,b){const x=tokens(a),y=tokens(b);return x.size&&y.size?[...x]
 function qualified(id,row,now){
  return publicSearchListing(id,row)&&typeof row.uid==='string'&&/^[^/]{1,128}$/.test(row.uid)&&price(row.price)&&
  known(row.year,1950,new Date(now).getUTCFullYear()+1)&&known(row.mileage,0,1500000)&&known(row.power,1,2000)&&
- ['new','used'].includes(row.condition)&&['yes','no'].includes(row.accidentStatus)&&
+ ['new','used'].includes(row.condition)&&['yes','no'].includes(row.accidentStatus)&&isSupportedCountry(row.country)&&
  ['make','model','country','fuel','transmission','body','sellerType'].every(k=>norm(row[k]))&&
  (norm(row.engineName)||known(row.engineCapacity,1,12000)||(row.fuel==='electric'&&Number.isFinite(row.batteryCapacityKwh)&&row.batteryCapacityKwh>0))&&
  Number.isFinite(ms(row.createdAt))&&now-ms(row.createdAt)>=0&&now-ms(row.createdAt)<=MAX_AGE;
@@ -28,6 +28,7 @@ function comparable(subject,row){
  // Drivetrain is not a validated listing field yet; never infer it from free text.
  const equipment=overlap(subject.equipmentText,row.equipmentText);
  if(equipment!==null&&equipment<.5)return null;
+ if(norm(subject.modificationNotes)!==norm(row.modificationNotes))return null;
  const distance=listingDistanceKm(listingSearchPlace(subject),listingSearchPlace(row));
  return {regional:distance!==null?distance<=150:!!norm(subject.city)&&norm(subject.city)===norm(row.city),equipmentKnown:equipment!==null};
 }
