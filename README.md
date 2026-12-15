@@ -1,8 +1,12 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+## Limba 3.0 – Experience (Arbeitsblock 1.8)
+
+Zehn-Schritte-Inseratassistent für Android/Web/PWA mit Fortschrittsanzeige, Pflichtfeldprüfungen, Textentwurf, lokaler Schritt-Wiederaufnahme, Vorschau und transaktional abgesicherter Veröffentlichung. Fotos nach Neustart erneut auswählen; bestehende sichere Foto-/Firebase-Funktionen erhalten. Korrigierte Android-QA 49544139296 grün, aktuelle Web-/Android-QA offen. [Assistent-Bericht](docs/LIMBA_3_LISTING_WIZARD.md). Version 2.0.3 / Build 28; keine APK, kein Deploy.
+
 ## Limba 3.0 – Experience (Arbeitsblock 1.7)
 
-Persönliches Dashboard für Web/PWA und Android mit tatsächlichen Auth-/Händlerdaten, kontobezogenen geladenen Einträgen, separaten Nachricht-/Benachrichtigungszählern und 13 einklappbaren Einstellungskategorien. Bestehende Design-, Sprach-, Länder-, Währungs-, Push-, Datenschutz-, Händler- und Adminfunktionen verbunden; Administration serverrollenbasiert. 18 neue Texte in 14 Sprachen. Android-QA 49535317816 bestanden; neue Web-Profiltests bestanden; abschliessende Web-QA 49535636849 noch zu bestätigen; Geräteabnahme offen. [Dashboard-Bericht](docs/LIMBA_3_PERSONAL_DASHBOARD.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
+Persönliches Dashboard für Web/PWA und Android mit tatsächlichen Auth-/Händlerdaten, kontobezogenen geladenen Einträgen, separaten Nachricht-/Benachrichtigungszählern und 13 einklappbaren Einstellungskategorien. Bestehende Design-, Sprach-, Länder-, Währungs-, Push-, Datenschutz-, Händler- und Adminfunktionen verbunden; Administration serverrollenbasiert. 18 neue Texte in 14 Sprachen. Android-QA 49535317816 bestanden; neue Web-Profiltests bestanden; abschliessende Web-QA 49535636849 bestanden; Geräteabnahme offen. [Dashboard-Bericht](docs/LIMBA_3_PERSONAL_DASHBOARD.md). Version 2.0.3 / Build 28, keine APK, kein Deploy.
 
 ## Limba 3.0 – Experience (Arbeitsblock 1.6)
 
