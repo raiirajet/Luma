@@ -1,3 +1,4 @@
+const { smartListingKeyword, smartTextMatch } = require('./smart-search.mjs');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { inputObject, inputText } = require('./model');
 const { findListingPlace, isSupportedCountry, isWithinListingRadius, matchLegacyListingPlace } = require('./listing-places');
@@ -96,13 +97,13 @@ function listingSearchNumber(listing, field) {
   return Number.isFinite(value) && (field !== 'engineCapacity' || value > 0) ? value : undefined;
 }
 
-function matchesSearch(listing, { filters, countries, radius }) {
+function matchesSearch(listing, { filters, countries, radius }, smart = false) {
   if (countries.length > 0 && !countries.includes(listing.country)) return false;
   const { keyword, make, model, engineTerm } = filters;
-  if (keyword && !listingSearchText(listing).includes(normalizeSearchText(keyword))) return false;
-  if (make && !normalizeListingMake(listing.make).includes(normalizeListingMake(make))) return false;
-  if (model && !normalizeMake(listing.model).includes(normalizeMake(model))) return false;
-  if (engineTerm && !normalizeSearchText(listing.engineName).includes(normalizeSearchText(engineTerm))) {
+  if (keyword && !(smart ? smartListingKeyword(keyword, listing) : listingSearchText(listing).includes(normalizeSearchText(keyword)))) return false;
+  if (make && !(smart ? smartTextMatch(normalizeListingMake(make), normalizeListingMake(listing.make)) : normalizeListingMake(listing.make).includes(normalizeListingMake(make)))) return false;
+  if (model && !(smart ? smartTextMatch(model, listing.model) : normalizeMake(listing.model).includes(normalizeMake(model)))) return false;
+  if (engineTerm && !(smart ? smartTextMatch(engineTerm, listing.engineName) : normalizeSearchText(listing.engineName).includes(normalizeSearchText(engineTerm)))) {
     return false;
   }
 
