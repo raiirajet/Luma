@@ -4329,16 +4329,22 @@ class MainActivity : Activity() {
         val photoControls = col()
         val photoFields = linkedMapOf<Int, Pair<Spinner, EditText>>()
         val categories = listOf("") + photoKinds
+        var renderedPhotoSources = emptyList<String>()
         fun showPhotoFields(slots: List<Pair<Int, String>>, initial: JSONObject?) {
             photoFields.clear()
             photoControls.removeAllViews()
+            renderedPhotoSources = slots.map { it.second }
             for ((slot, source) in slots) {
                 val value = initial?.optJSONObject(slot.toString())
                 photoControls.addView(label("${t("photoNumber")} ${slot + 1}"))
                 photoControls.addView(ImageView(this).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     contentDescription = "${t("photoNumber")} ${slot + 1}"
-                    loadListingPhoto(source, this)
+                    if (existing == null) {
+                        com.bumptech.glide.Glide.with(this@MainActivity).load(Uri.parse(source))
+                            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE)
+                            .skipMemoryCache(true).centerCrop().into(this)
+                    } else loadListingPhoto(source, this)
                 }, lp(-1, 108))
                 val type = Spinner(this).apply {
                     background = c(if (darkMode) paper else mist, 16, border)
@@ -4352,6 +4358,30 @@ class MainActivity : Activity() {
                 val caption = editField(photoControls, t("photoNote"), value?.optString("note").orEmpty(), t("photoNote"))
                 caption.filters = arrayOf(android.text.InputFilter.LengthFilter(160))
                 photoFields[slot] = type to caption
+                if (existing == null && !isPreview) {
+                    val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    fun move(delta: Int) {
+                        val target = slot + delta
+                        if (slot !in pickedImages.indices || target !in pickedImages.indices) return
+                        java.util.Collections.swap(pickedImages, slot, target)
+                        updatePickedPhotos()
+                    }
+                    val up = btn("↑", false) { move(-1) }.apply {
+                        contentDescription = t("prevPhoto") + " " + (slot + 1)
+                        isEnabled = slot > 0
+                    }
+                    val down = btn("↓", false) { move(1) }.apply {
+                        contentDescription = t("nextPhoto") + " " + (slot + 1)
+                        isEnabled = slot < pickedImages.lastIndex
+                    }
+                    val remove = btn(t("removeCompanyPhoto"), false) {
+                        if (slot in pickedImages.indices) { pickedImages.removeAt(slot); updatePickedPhotos() }
+                    }
+                    actions.addView(up, LinearLayout.LayoutParams(0, px(48), 1f))
+                    actions.addView(down, LinearLayout.LayoutParams(0, px(48), 1f))
+                    actions.addView(remove, LinearLayout.LayoutParams(0, px(48), 3f))
+                    photoControls.addView(actions)
+                }
             }
         }
         if(!isPreview && existing==null){
@@ -4368,11 +4398,14 @@ class MainActivity : Activity() {
             pickedImagesLabel=text("0 / 6",12f,muted)
             photosStage.addView(pickedImagesLabel)
             renderPickedPhotoFields = {
-                val current = JSONObject()
+                val bySource = mutableMapOf<String, JSONObject>()
                 for ((slot, fields) in photoFields) {
+                    val source = renderedPhotoSources.getOrNull(slot) ?: continue
                     val kind = categories[fields.first.selectedItemPosition.coerceIn(categories.indices)]
-                    current.put(slot.toString(), JSONObject().put("kind", kind).put("note", fields.second.text.toString()))
+                    bySource[source] = JSONObject().put("kind", kind).put("note", fields.second.text.toString())
                 }
+                val current = JSONObject()
+                pickedImages.forEachIndexed { index, uri -> bySource[uri.toString()]?.let { current.put(index.toString(), it) } }
                 showPhotoFields(pickedImages.mapIndexed { index, uri -> index to uri.toString() }, current)
             }
         } else if (!isPreview && existing != null) {
@@ -4659,7 +4692,7 @@ class MainActivity : Activity() {
                         pickedImages.firstOrNull()?.let { photo ->
                             previewStage.addView(ImageView(this).apply {
                                 scaleType = ImageView.ScaleType.CENTER_CROP
-                                com.bumptech.glide.Glide.with(this@MainActivity).load(photo).centerCrop().into(this)
+                                com.bumptech.glide.Glide.with(this@MainActivity).load(photo).diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE).skipMemoryCache(true).centerCrop().into(this)
                             }, lp(-1, 212))
                         }
                         previewStage.addView(text(fullTitle, 23f, ink, true))
