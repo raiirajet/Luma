@@ -56,3 +56,12 @@ test('technical filters preserve explicit units and do not infer vague efficienc
  assert.deepEqual(parseSearch('без дизел'),{});
  assert.deepEqual(parseSearch('автоматик до 30000 eur'),{transmission:'automatic',priceTo:'30000'});
 });
+
+const {comparisonSelection,engineFacts}=require('./limba-ai');
+test('engine comparison accepts two to four distinct valid IDs and limits facts',()=>{
+ assert.deepEqual(comparisonSelection(['a','b']),['a','b']);
+ for(const bad of [[],['a'],['a','a'],['a','a/b'],['a','b','c','d','e']])assert.throws(()=>comparisonSelection(bad));
+ assert.deepEqual(engineFacts({make:'BMW',power:150,price:30000,uid:'private',equipmentText:'AWD',description:'private',electricRangeKm:-1}),{make:'BMW',power:150,equipmentText:'AWD'});
+ assert.deepEqual(parseSearch('kabriolet'),{});
+ assert.deepEqual(parseSearch('at least 150 hp'),{});
+});

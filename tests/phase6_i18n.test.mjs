@@ -68,3 +68,5 @@ for(const locale of Object.keys(native))for(const key of ["aiTranslate","aiImpro
 for(const locale of Object.keys(native))for(const key of ["aiQuestion","aiNoFact"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 
 for(const locale of Object.keys(native))for(const key of ["driveSettings","driveConsent","driveFavorites","driveSearches","driveSwipes","driveReset","driveResetDone","driveUndo","driveSeen","driveReasonFavorite","driveReasonSearch","driveReasonSwipe","driveReasonNeutral","driveSample","driveSimilarReason","driveNoPaid","driveHistory"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native))for(const key of ["aiEngineCompare","aiPickCompare","aiGlossary","aiGlossarySource","aiGlossaryPower","aiGlossaryBattery","aiGlossaryConsumption","aiGlossaryAWD"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}

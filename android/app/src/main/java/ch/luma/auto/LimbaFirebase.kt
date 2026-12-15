@@ -618,11 +618,12 @@ class LimbaFirebase(private val activity: Activity) {
         task.addOnSuccessListener{if(!closed&&auth?.currentUser?.uid==owner)done(toJsonValue(it.data) as? JSONObject)}
             .addOnFailureListener{if(!closed&&auth?.currentUser?.uid==owner)done(null)}
     }
-    fun runLimbaAi(mode:String,prompt:String,listingId:String?,paid:Boolean,done:(JSONObject?)->Unit){
+    fun runLimbaAi(mode:String,prompt:String,listingId:String?,paid:Boolean,listingIds:List<String> = emptyList(),done:(JSONObject?)->Unit){
         val owner=auth?.currentUser?.uid?:return done(null)
         if(!aiEnabled||paid&&!aiModelEnabled)return done(null)
         val args=mutableMapOf<String,Any>("mode" to mode,"prompt" to prompt,"consent" to paid)
-        if(listingId!=null&&mode!="search")args["listingId"]=listingId
+        if(listingId!=null&&mode !in listOf("search","compare","glossary"))args["listingId"]=listingId
+        if(mode=="compare")args["listingIds"]=listingIds
         val task=callMarketplace(if(paid)"limbaAiModel" else "limbaAiAssist",args)?:return done(null)
         task.addOnSuccessListener{if(!closed&&auth?.currentUser?.uid==owner)done(toJsonValue(it.data) as? JSONObject)}
             .addOnFailureListener{if(!closed&&auth?.currentUser?.uid==owner)done(null)}

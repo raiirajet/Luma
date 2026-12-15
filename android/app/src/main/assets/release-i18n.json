@@ -405,7 +405,15 @@
     "driveSample": "Aus geladenen Inseraten; keine vollständige Marktabdeckung.",
     "driveSimilarReason": "Ähnliche Marke, Modell, Karosserie oder Kraftstoff",
     "driveNoPaid": "Keine bezahlten Empfehlungen in dieser Auswahl.",
-    "driveHistory": "Bis zu 100 lokale Interaktionen, höchstens 30 Tage. Zurücksetzen deaktiviert alle Quellen; Favoriten und Suchaufträge bleiben erhalten."
+    "driveHistory": "Bis zu 100 lokale Interaktionen, höchstens 30 Tage. Zurücksetzen deaktiviert alle Quellen; Favoriten und Suchaufträge bleiben erhalten.",
+    "aiEngineCompare": "Motorisierungen vergleichen",
+    "aiPickCompare": "Wähle zuerst zwei bis vier Fahrzeuge im Fahrzeugvergleich.",
+    "aiGlossary": "Begriffserklärungen",
+    "aiGlossarySource": "Allgemeine Limba-Begriffsdefinitionen; keine Aussage über ein konkretes Fahrzeug.",
+    "aiGlossaryPower": "PS bezeichnet eine Leistungseinheit, nicht den Verbrauch.",
+    "aiGlossaryBattery": "kWh beschreibt eine Energiemenge; die nutzbare Batteriekapazität kann kleiner als die Bruttokapazität sein.",
+    "aiGlossaryConsumption": "l/100 km und kWh/100 km messen den Energieverbrauch pro Strecke; die tatsächlichen Werte hängen von der Nutzung ab.",
+    "aiGlossaryAWD": "Allradantrieb verteilt Antriebskraft auf beide Achsen; eine Inseratangabe ist kein Nachweis des technischen Systems."
   },
   "en": {
     "messages": "Messages",
@@ -813,7 +821,15 @@
     "driveSample": "From loaded listings; not the entire market.",
     "driveSimilarReason": "Similar make, model, body or fuel",
     "driveNoPaid": "No paid recommendations in this selection.",
-    "driveHistory": "Up to 100 local interactions for at most 30 days. Reset disables all sources; favorites and saved searches remain."
+    "driveHistory": "Up to 100 local interactions for at most 30 days. Reset disables all sources; favorites and saved searches remain.",
+    "aiEngineCompare": "Compare engines",
+    "aiPickCompare": "First select two to four vehicles in the vehicle comparison.",
+    "aiGlossary": "Glossary",
+    "aiGlossarySource": "General Limba definitions, not statements about a particular vehicle.",
+    "aiGlossaryPower": "PS is a unit of power, not consumption.",
+    "aiGlossaryBattery": "kWh measures energy; usable battery capacity can be lower than gross capacity.",
+    "aiGlossaryConsumption": "l/100 km and kWh/100 km measure energy use per distance; actual values depend on usage.",
+    "aiGlossaryAWD": "All-wheel drive distributes driving force to both axles; a listing claim is not technical verification."
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1221,7 +1237,15 @@
     "driveSample": "Nga njoftimet e ngarkuara; jo i gjithë tregu.",
     "driveSimilarReason": "Markë, model, karroceri ose karburant i ngjashëm",
     "driveNoPaid": "Nuk ka rekomandime me pagesë në këtë përzgjedhje.",
-    "driveHistory": "Deri në 100 veprime lokale për 30 ditë. Rivendosja çaktivizon burimet; të preferuarat dhe kërkimet mbeten."
+    "driveHistory": "Deri në 100 veprime lokale për 30 ditë. Rivendosja çaktivizon burimet; të preferuarat dhe kërkimet mbeten.",
+    "aiEngineCompare": "Krahaso motorët",
+    "aiPickCompare": "Zgjidh fillimisht dy deri katër automjete për krahasim.",
+    "aiGlossary": "Shpjegimi i termave",
+    "aiGlossarySource": "Përkufizime të përgjithshme Limba, jo pohime për një automjet të caktuar.",
+    "aiGlossaryPower": "PS është njësi fuqie, jo konsumi.",
+    "aiGlossaryBattery": "kWh mat energjinë; kapaciteti i përdorshëm i baterisë mund të jetë më i vogël se ai bruto.",
+    "aiGlossaryConsumption": "l/100 km dhe kWh/100 km matin konsumin për distancë; vlerat reale varen nga përdorimi.",
+    "aiGlossaryAWD": "Tërheqja në të gjitha rrotat shpërndan forcën në të dy akset; njoftimi nuk është verifikim teknik."
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1574,7 +1598,15 @@
     "driveSample": "Yüklenen ilanlardan; tüm pazar değil.",
     "driveSimilarReason": "Benzer marka, model, kasa veya yakıt",
     "driveNoPaid": "Bu seçimde ücretli öneri yok.",
-    "driveHistory": "En fazla 100 yerel etkileşim, 30 gün. Sıfırlama tüm kaynakları kapatır; favoriler ve kayıtlı aramalar kalır."
+    "driveHistory": "En fazla 100 yerel etkileşim, 30 gün. Sıfırlama tüm kaynakları kapatır; favoriler ve kayıtlı aramalar kalır.",
+    "aiEngineCompare": "Motorları karşılaştır",
+    "aiPickCompare": "Önce karşılaştırmada iki ila dört araç seçin.",
+    "aiGlossary": "Terimler sözlüğü",
+    "aiGlossarySource": "Genel Limba tanımları, belirli bir araç hakkında iddia değildir.",
+    "aiGlossaryPower": "PS güç birimidir, tüketim birimi değildir.",
+    "aiGlossaryBattery": "kWh enerjiyi ölçer; kullanılabilir batarya kapasitesi brüt kapasiteden düşük olabilir.",
+    "aiGlossaryConsumption": "l/100 km ve kWh/100 km mesafe başına tüketimi ölçer; gerçek değerler kullanıma bağlıdır.",
+    "aiGlossaryAWD": "Dört tekerlekten çekiş gücü iki aksa dağıtır; ilan beyanı teknik doğrulama değildir."
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1927,7 +1959,15 @@
     "driveSample": "Από φορτωμένες αγγελίες· όχι όλη η αγορά.",
     "driveSimilarReason": "Παρόμοια μάρκα, μοντέλο, αμάξωμα ή καύσιμο",
     "driveNoPaid": "Δεν υπάρχουν πληρωμένες προτάσεις στην επιλογή.",
-    "driveHistory": "Έως 100 τοπικές ενέργειες για 30 ημέρες. Η επαναφορά απενεργοποιεί τις πηγές· αγαπημένα και αναζητήσεις παραμένουν."
+    "driveHistory": "Έως 100 τοπικές ενέργειες για 30 ημέρες. Η επαναφορά απενεργοποιεί τις πηγές· αγαπημένα και αναζητήσεις παραμένουν.",
+    "aiEngineCompare": "Σύγκριση κινητήρων",
+    "aiPickCompare": "Επιλέξτε πρώτα δύο έως τέσσερα οχήματα στη σύγκριση.",
+    "aiGlossary": "Γλωσσάριο",
+    "aiGlossarySource": "Γενικοί ορισμοί Limba, όχι ισχυρισμοί για συγκεκριμένο όχημα.",
+    "aiGlossaryPower": "Το PS είναι μονάδα ισχύος, όχι κατανάλωσης.",
+    "aiGlossaryBattery": "Η kWh μετρά ενέργεια· η ωφέλιμη χωρητικότητα μπορεί να είναι μικρότερη από τη συνολική.",
+    "aiGlossaryConsumption": "Τα l/100 km και kWh/100 km μετρούν κατανάλωση ανά απόσταση· οι πραγματικές τιμές εξαρτώνται από τη χρήση.",
+    "aiGlossaryAWD": "Η τετρακίνηση κατανέμει την κινητήρια δύναμη στους δύο άξονες· η αγγελία δεν αποτελεί τεχνική επαλήθευση."
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2280,7 +2320,15 @@
     "driveSample": "Iz učitanih oglasa; ne celo tržište.",
     "driveSimilarReason": "Slična marka, model, karoserija ili gorivo",
     "driveNoPaid": "Nema plaćenih preporuka u ovom izboru.",
-    "driveHistory": "Do 100 lokalnih radnji tokom 30 dana. Reset isključuje izvore; omiljeni i pretrage ostaju."
+    "driveHistory": "Do 100 lokalnih radnji tokom 30 dana. Reset isključuje izvore; omiljeni i pretrage ostaju.",
+    "aiEngineCompare": "Uporedi motore",
+    "aiPickCompare": "Prvo izaberi dva do četiri vozila u poređenju.",
+    "aiGlossary": "Pojmovnik",
+    "aiGlossarySource": "Opšte Limba definicije, ne tvrdnje o konkretnom vozilu.",
+    "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
+    "aiGlossaryBattery": "kWh meri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
+    "aiGlossaryConsumption": "l/100 km i kWh/100 km mere potrošnju po udaljenosti; stvarne vrednosti zavise od upotrebe.",
+    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obe osovine; navod oglasa nije tehnička potvrda."
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2633,7 +2681,15 @@
     "driveSample": "Из учитаних огласа; не цело тржиште.",
     "driveSimilarReason": "Слична марка, модел, каросерија или гориво",
     "driveNoPaid": "Нема плаћених препорука у овом избору.",
-    "driveHistory": "До 100 локалних радњи током 30 дана. Ресет искључује изворе; омиљени и претраге остају."
+    "driveHistory": "До 100 локалних радњи током 30 дана. Ресет искључује изворе; омиљени и претраге остају.",
+    "aiEngineCompare": "Упореди моторе",
+    "aiPickCompare": "Прво изабери два до четири возила у поређењу.",
+    "aiGlossary": "Појмовник",
+    "aiGlossarySource": "Опште Limba дефиниције, не тврдње о конкретном возилу.",
+    "aiGlossaryPower": "PS је јединица снаге, не потрошње.",
+    "aiGlossaryBattery": "kWh мери енергију; искористиви капацитет батерије може бити мањи од бруто капацитета.",
+    "aiGlossaryConsumption": "l/100 km и kWh/100 km мере потрошњу по удаљености; стварне вредности зависе од употребе.",
+    "aiGlossaryAWD": "Погон на сва четири точка распоређује силу на обе осовине; навод огласа није техничка потврда."
   },
   "sl": {
     "messages": "Sporočila",
@@ -2986,7 +3042,15 @@
     "driveSample": "Iz naloženih oglasov; ne celoten trg.",
     "driveSimilarReason": "Podobna znamka, model, karoserija ali gorivo",
     "driveNoPaid": "V tem izboru ni plačanih priporočil.",
-    "driveHistory": "Do 100 lokalnih dejanj v 30 dneh. Ponastavitev izklopi vire; priljubljeni in iskanja ostanejo."
+    "driveHistory": "Do 100 lokalnih dejanj v 30 dneh. Ponastavitev izklopi vire; priljubljeni in iskanja ostanejo.",
+    "aiEngineCompare": "Primerjaj motorje",
+    "aiPickCompare": "Najprej izberi dve do štiri vozila za primerjavo.",
+    "aiGlossary": "Slovar pojmov",
+    "aiGlossarySource": "Splošne definicije Limba, ne trditve o posameznem vozilu.",
+    "aiGlossaryPower": "PS je enota moči, ne porabe.",
+    "aiGlossaryBattery": "kWh meri energijo; uporabna zmogljivost baterije je lahko manjša od bruto zmogljivosti.",
+    "aiGlossaryConsumption": "l/100 km in kWh/100 km merita porabo na razdaljo; dejanske vrednosti so odvisne od uporabe.",
+    "aiGlossaryAWD": "Štirikolesni pogon razporedi pogonsko silo na obe osi; oglas ni tehnična potrditev."
   },
   "hr": {
     "messages": "Poruke",
@@ -3339,7 +3403,15 @@
     "driveSample": "Iz učitanih oglasa; ne cijelo tržište.",
     "driveSimilarReason": "Slična marka, model, karoserija ili gorivo",
     "driveNoPaid": "Nema plaćenih preporuka u ovom izboru.",
-    "driveHistory": "Do 100 lokalnih radnji u 30 dana. Poništavanje isključuje izvore; favoriti i pretrage ostaju."
+    "driveHistory": "Do 100 lokalnih radnji u 30 dana. Poništavanje isključuje izvore; favoriti i pretrage ostaju.",
+    "aiEngineCompare": "Usporedi motore",
+    "aiPickCompare": "Prvo odaberi dva do četiri vozila za usporedbu.",
+    "aiGlossary": "Pojmovnik",
+    "aiGlossarySource": "Opće definicije Limba, ne tvrdnje o konkretnom vozilu.",
+    "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
+    "aiGlossaryBattery": "kWh mjeri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
+    "aiGlossaryConsumption": "l/100 km i kWh/100 km mjere potrošnju po udaljenosti; stvarne vrijednosti ovise o uporabi.",
+    "aiGlossaryAWD": "Pogon na sva četiri kotača raspoređuje silu na obje osovine; oglas nije tehnička potvrda."
   },
   "mk": {
     "messages": "Пораки",
@@ -3692,7 +3764,15 @@
     "driveSample": "Од вчитани огласи; не целиот пазар.",
     "driveSimilarReason": "Слична марка, модел, каросерија или гориво",
     "driveNoPaid": "Нема платени препораки во овој избор.",
-    "driveHistory": "До 100 локални дејства во 30 дена. Ресетирањето ги исклучува изворите; омилените и пребарувањата остануваат."
+    "driveHistory": "До 100 локални дејства во 30 дена. Ресетирањето ги исклучува изворите; омилените и пребарувањата остануваат.",
+    "aiEngineCompare": "Спореди мотори",
+    "aiPickCompare": "Прво избери две до четири возила за споредба.",
+    "aiGlossary": "Поимник",
+    "aiGlossarySource": "Општи дефиниции на Limba, не тврдења за конкретно возило.",
+    "aiGlossaryPower": "PS е единица за моќност, не за потрошувачка.",
+    "aiGlossaryBattery": "kWh мери енергија; употребливиот капацитет може да биде помал од бруто капацитетот.",
+    "aiGlossaryConsumption": "l/100 km и kWh/100 km мерат потрошувачка по растојание; реалните вредности зависат од употребата.",
+    "aiGlossaryAWD": "Погонот на сите тркала ја распределува силата на двете оски; огласот не е техничка потврда."
   },
   "bs": {
     "messages": "Poruke",
@@ -4045,7 +4125,15 @@
     "driveSample": "Iz učitanih oglasa; ne cijelo tržište.",
     "driveSimilarReason": "Slična marka, model, karoserija ili gorivo",
     "driveNoPaid": "Nema plaćenih preporuka u ovom izboru.",
-    "driveHistory": "Do 100 lokalnih radnji tokom 30 dana. Reset isključuje izvore; favoriti i pretrage ostaju."
+    "driveHistory": "Do 100 lokalnih radnji tokom 30 dana. Reset isključuje izvore; favoriti i pretrage ostaju.",
+    "aiEngineCompare": "Uporedi motore",
+    "aiPickCompare": "Prvo izaberi dva do četiri vozila za poređenje.",
+    "aiGlossary": "Pojmovnik",
+    "aiGlossarySource": "Opće Limba definicije, ne tvrdnje o konkretnom vozilu.",
+    "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
+    "aiGlossaryBattery": "kWh mjeri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
+    "aiGlossaryConsumption": "l/100 km i kWh/100 km mjere potrošnju po udaljenosti; stvarne vrijednosti zavise od upotrebe.",
+    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obje osovine; oglas nije tehnička potvrda."
   },
   "cnr": {
     "messages": "Poruke",
@@ -4398,7 +4486,15 @@
     "driveSample": "Iz učitanih oglasa; ne cijelo tržište.",
     "driveSimilarReason": "Slična marka, model, karoserija ili gorivo",
     "driveNoPaid": "Nema plaćenih preporuka u ovom izboru.",
-    "driveHistory": "Do 100 lokalnih radnji u 30 dana. Reset isključuje izvore; omiljeni i pretrage ostaju."
+    "driveHistory": "Do 100 lokalnih radnji u 30 dana. Reset isključuje izvore; omiljeni i pretrage ostaju.",
+    "aiEngineCompare": "Uporedi motore",
+    "aiPickCompare": "Prvo izaberi dva do četiri vozila za poređenje.",
+    "aiGlossary": "Pojmovnik",
+    "aiGlossarySource": "Opšte Limba definicije, ne tvrdnje o konkretnom vozilu.",
+    "aiGlossaryPower": "PS je jedinica snage, ne potrošnje.",
+    "aiGlossaryBattery": "kWh mjeri energiju; iskoristivi kapacitet baterije može biti manji od bruto kapaciteta.",
+    "aiGlossaryConsumption": "l/100 km i kWh/100 km mjere potrošnju po udaljenosti; stvarne vrijednosti zavise od upotrebe.",
+    "aiGlossaryAWD": "Pogon na sva četiri točka raspoređuje silu na obje osovine; oglas nije tehnička potvrda."
   },
   "bg": {
     "messages": "Съобщения",
@@ -4751,7 +4847,15 @@
     "driveSample": "От заредени обяви; не целият пазар.",
     "driveSimilarReason": "Подобна марка, модел, каросерия или гориво",
     "driveNoPaid": "Няма платени препоръки в този избор.",
-    "driveHistory": "До 100 локални действия за 30 дни. Нулирането изключва източниците; любимите и търсенията остават."
+    "driveHistory": "До 100 локални действия за 30 дни. Нулирането изключва източниците; любимите и търсенията остават.",
+    "aiEngineCompare": "Сравни двигатели",
+    "aiPickCompare": "Първо избери два до четири автомобила за сравнение.",
+    "aiGlossary": "Речник",
+    "aiGlossarySource": "Общи определения на Limba, не твърдения за конкретен автомобил.",
+    "aiGlossaryPower": "PS е единица за мощност, не за разход.",
+    "aiGlossaryBattery": "kWh измерва енергия; използваемият капацитет може да е по-малък от брутния.",
+    "aiGlossaryConsumption": "l/100 km и kWh/100 km измерват разхода на разстояние; реалните стойности зависят от употребата.",
+    "aiGlossaryAWD": "Задвижването на всички колела разпределя силата към двете оси; обявата не е техническо потвърждение."
   },
   "ro": {
     "messages": "Mesaje",
@@ -5104,6 +5208,14 @@
     "driveSample": "Din anunțurile încărcate; nu întreaga piață.",
     "driveSimilarReason": "Marcă, model, caroserie sau combustibil similar",
     "driveNoPaid": "Nicio recomandare plătită în această selecție.",
-    "driveHistory": "Până la 100 de acțiuni locale timp de 30 de zile. Resetarea dezactivează sursele; favoritele și căutările rămân."
+    "driveHistory": "Până la 100 de acțiuni locale timp de 30 de zile. Resetarea dezactivează sursele; favoritele și căutările rămân.",
+    "aiEngineCompare": "Compară motorizările",
+    "aiPickCompare": "Selectează mai întâi două până la patru vehicule pentru comparație.",
+    "aiGlossary": "Glosar",
+    "aiGlossarySource": "Definiții generale Limba, nu afirmații despre un vehicul concret.",
+    "aiGlossaryPower": "PS este o unitate de putere, nu de consum.",
+    "aiGlossaryBattery": "kWh măsoară energia; capacitatea utilizabilă a bateriei poate fi mai mică decât cea brută.",
+    "aiGlossaryConsumption": "l/100 km și kWh/100 km măsoară consumul pe distanță; valorile reale depind de utilizare.",
+    "aiGlossaryAWD": "Tracțiunea integrală distribuie forța către ambele punți; afirmația din anunț nu este o verificare tehnică."
   }
 }

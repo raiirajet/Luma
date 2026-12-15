@@ -3398,7 +3398,7 @@ class MainActivity : Activity() {
         panel.addView(text(t("aiBounded"),13f,muted))
         val source=activePreviewCar?.takeIf{it.optString("id")==listingId&&it.optString("uid")==owner}?.optString("description")?.trim().orEmpty()
         val canEdit=backend.aiTextEnabled&&listingId!=null&&source.length in 15..1500
-        val modes=listOf("search" to "aiSearch","facts" to "aiFacts","equipment" to "aiEquipment","draft" to "aiDraft","inspection" to "aiInspection","decision" to "aiDecision")+(if(canEdit)listOf("translate" to "aiTranslate","improve" to "aiImprove")else emptyList())
+        val modes=listOf("search" to "aiSearch","facts" to "aiFacts","equipment" to "aiEquipment","compare" to "aiEngineCompare","glossary" to "aiGlossary","draft" to "aiDraft","inspection" to "aiInspection","decision" to "aiDecision")+(if(canEdit)listOf("translate" to "aiTranslate","improve" to "aiImprove")else emptyList())
         val mode=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,modes.map{t(it.second)});setSelection(if(listingId==null)0 else 1)}
         panel.addView(mode)
         val prompt=editField(panel,t("aiPrompt"),"","").apply{filters=arrayOf(android.text.InputFilter.LengthFilter(400))}
@@ -3423,7 +3423,9 @@ class MainActivity : Activity() {
                 val selected=modes[mode.selectedItemPosition].first
                 val lang=languages[language.selectedItemPosition]
                 fun translated(key:String):String=releaseMessages.optJSONObject(lang)?.optString(key)?.takeIf{it.isNotBlank()}?:messages.optJSONObject(lang)?.optString(key)?.takeIf{it.isNotBlank()}?:t(key)
-                if(selected in listOf("draft","facts","equipment")&&listingId==null){toast(t("aiChooseListing"))}
+                val compareIds=if(selected=="compare")comparisonIds(quickCompareIds.toList())else emptyList()
+                if(selected=="compare"&&compareIds.size<2){toast(t("aiPickCompare"))}
+                else if(selected in listOf("draft","facts","equipment")&&listingId==null){toast(t("aiChooseListing"))}
                 else if(selected in listOf("translate","improve")){
                     if(!canEdit||listingId==null||!textConsent.isChecked||!backend.aiTextEnabled){toast(t("aiTextConsent"))}
                     else{
@@ -3440,15 +3442,15 @@ class MainActivity : Activity() {
                 else {
                     submit.isEnabled=false;result.removeAllViews();result.addView(label(t("loading")))
                     mode.isEnabled=false;language.isEnabled=false;consent.isEnabled=false
-                    backend.runLimbaAi(selected,if(selected in listOf("search","facts"))prompt.text.toString() else "",listingId,selected=="search"&&consent.isChecked&&backend.aiModelEnabled){data->
+                    backend.runLimbaAi(selected,if(selected in listOf("search","facts"))prompt.text.toString() else "",listingId,selected=="search"&&consent.isChecked&&backend.aiModelEnabled,compareIds){data->
                         if(!current())return@runLimbaAi
                         submit.isEnabled=true;mode.isEnabled=true;language.isEnabled=true;consent.isEnabled=true;result.removeAllViews()
                         fun line(value:String){result.addView(text(value,14f,ink).apply{setTextIsSelectable(true)})}
-                        val checks=setOf("aiCheckService","aiCheckDrive","aiCheckEngine","aiCheckCosts")
+                        val checks=setOf("aiCheckService","aiCheckDrive","aiCheckEngine","aiCheckCosts","aiGlossaryPower","aiGlossaryBattery","aiGlossaryConsumption","aiGlossaryAWD")
                         val items=data?.optJSONArray("items")
                         val advice=data?.optJSONArray("advice")
                         if(data==null||data.optString("source")!="limba-listings"||data.optString("mode")!=selected||items==null||items.length()>12||advice==null||(0 until advice.length()).any{advice.optString(it) !in checks}){line(t("featureUnavailable"));return@runLimbaAi}
-                        line(translated("aiSource"))
+                        line(translated(if(selected=="glossary")"aiGlossarySource" else "aiSource"))
                         if(selected=="search"){
                             line(translated("aiPartial"));line(translated("aiSample"))
                             val filters=data.optJSONObject("filters")?:JSONObject()
@@ -3466,6 +3468,14 @@ class MainActivity : Activity() {
                                     backend.fetchServerListing(id){car,_->if(current()&&car?.optString("status")=="active"){dialog.dismiss();activePreviewCar=car;openDetails(screen)}}
                                 })
                             }
+                        }else if(selected=="compare"){
+                            if(items.length()!=compareIds.size||(0 until items.length()).any{items.optJSONObject(it)?.optString("id")!=compareIds[it]}){line(t("featureUnavailable"));return@runLimbaAi}
+                            for(i in 0 until items.length()){
+                                val facts=items.optJSONObject(i)?.optJSONObject("facts")?:continue
+                                result.addView(text(facts.optString("make")+" "+facts.optString("model"),17f,ink,true))
+                                for(key in listOf("engineName","engineCapacity","power","fuel","transmission","equipmentText","consumptionL100km","electricConsumptionKwh100km","electricRangeKm","batteryCapacityKwh")){val raw=facts.opt(key);val value=if(raw is String||raw is Number){if(key in listOf("fuel","transmission"))translated(raw.toString())else raw.toString()}else t("noInfo");line(translated(key)+": "+value)}
+                            }
+                            for(i in 0 until advice.length())line(translated(advice.optString(i)))
                         }else{
                             val facts=data.optJSONObject("facts")?:JSONObject()
                             val keys=listOf("make","model","engineName","equipmentText","fuel","transmission","body","condition","accidentStatus","warrantyStatus","price","year","mileage","power","engineCapacity","consumptionL100km","electricConsumptionKwh100km","batteryCapacityKwh","electricRangeKm")

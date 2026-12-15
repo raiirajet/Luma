@@ -411,8 +411,8 @@ function carCard(car, {performance = false} = {}) {
 function skeletonCards(count = 4) {
  return '<div class="car-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div>'.repeat(count);
 }
-const aiModes={search:'aiSearch',facts:'aiFacts',equipment:'aiEquipment',draft:'aiDraft',inspection:'aiInspection',decision:'aiDecision'};
-const aiAdvice=new Set(['aiCheckService','aiCheckDrive','aiCheckEngine','aiCheckCosts']);
+const aiModes={search:'aiSearch',facts:'aiFacts',equipment:'aiEquipment',compare:'aiEngineCompare',glossary:'aiGlossary',draft:'aiDraft',inspection:'aiInspection',decision:'aiDecision'};
+const aiAdvice=new Set(['aiCheckService','aiCheckDrive','aiCheckEngine','aiCheckCosts','aiGlossaryPower','aiGlossaryBattery','aiGlossaryConsumption','aiGlossaryAWD']);
 const aiFactsKeys=['make','model','engineName','equipmentText','fuel','transmission','body','condition','accidentStatus','warrantyStatus','price','year','mileage','power','engineCapacity','consumptionL100km','electricConsumptionKwh100km','batteryCapacityKwh','electricRangeKm'];
 function aiFactText(facts,language){
  const label=k=>{const key=({year:'firstReg',warrantyStatus:'compareWarranty'})[k]||k;const v=releaseText(language,key);return v===key?tr(key,language):v;};
@@ -441,6 +441,8 @@ function openLimbaAi(listingId=null){
   e.preventDefault();if(!current())return;
   const requestGeneration=++generation,selected=mode.value,lang=language.value,paid=selected==='search'&&aiModelEnabled&&consent?.checked===true;
   if(['draft','facts','equipment'].includes(selected)&&!listingId){out.textContent=L('aiChooseListing');return;}
+  const compareIds=selected==='compare'?comparisonIds([...quickCompareIds]):[];
+  if(selected==='compare'&&compareIds.length<2){out.textContent=L('aiPickCompare');return;}
   if(textMode()&&(!aiTextEnabled||!sourceText||!textConsent.checked)){out.textContent=L('aiTextConsent');return;}
   const button=form.querySelector('button');button.disabled=true;out.textContent=L('loading');
   try{
@@ -450,13 +452,13 @@ function openLimbaAi(listingId=null){
     if(response?.source!=='owner-listing-text'||response.mode!==selected||response.locale!==lang||response.reviewRequired!==true||typeof response.draft!=='string'||response.draft.length>2500)throw Error('invalid text result');
     out.replaceChildren();const warning=document.createElement('p');warning.textContent=releaseText(lang,'aiTextReview');const result=document.createElement('textarea');result.readOnly=true;result.rows=10;result.value=response.draft;result.setAttribute('aria-label',releaseText(lang,'aiTextReview'));out.append(warning,result);textConsent.checked=false;return;
    }
-   const data=await callSecureMarketplace(paid?'limbaAiModel':'limbaAiAssist',{mode:selected,prompt:['search','facts'].includes(selected)?prompt.value:'',consent:paid,...(listingId&&selected!=='search'?{listingId}:{})});
+   const data=await callSecureMarketplace(paid?'limbaAiModel':'limbaAiAssist',{mode:selected,prompt:['search','facts'].includes(selected)?prompt.value:'',consent:paid,...(listingId&&!['search','compare','glossary'].includes(selected)?{listingId}:{}),...(selected==='compare'?{listingIds:compareIds}:{})});
    if(!current()||requestGeneration!==generation)return;
    if(data?.mode!==selected||data.source!=='limba-listings'||!Array.isArray(data.items)||data.items.length>12||!Array.isArray(data.advice)||data.advice.some(k=>!aiAdvice.has(k)))throw Error('invalid');
    out.replaceChildren();
    const p=value=>{const el=document.createElement('p');el.textContent=value;out.append(el);};
    const txt=k=>releaseText(lang,k);
-   p(txt('aiSource'));if(selected==='search'){
+   p(txt(selected==='glossary'?'aiGlossarySource':'aiSource'));if(selected==='search'){
     p(txt('aiPartial'));p(txt('aiSample'));
     const filters=normalizeStoredSearch({filters:data.filters}).filters;
     const known=['body','fuel','transmission','make','priceFrom','priceTo','mileageFrom','mileageTo','equipmentTerm','consumptionTo','electricConsumptionTo','batteryCapacityFrom','powerFrom','powerTo','capacityFrom','capacityTo'];
@@ -468,6 +470,10 @@ function openLimbaAi(listingId=null){
     }
     if(!data.items.length)p(txt('aiNoResults'));
     for(const item of data.items){if(!/^[A-Za-z0-9_-]{1,128}$/.test(item.id))continue;const b=document.createElement('button');b.className='outline-btn';b.type='button';b.textContent=[item.facts?.make,item.facts?.model].filter(x=>typeof x==='string').join(' ')+' · '+(Number.isFinite(item.facts?.price)?price(item.facts.price):X('noInfo'));b.onclick=()=>{if(current()&&requestGeneration===generation)void openListing(item.id,{fresh:true,guard:()=>current()&&requestGeneration===generation});};out.append(b);}
+   }else if(selected==='compare'){
+    if(data.items.length!==compareIds.length||data.items.some((x,i)=>x.id!==compareIds[i]))throw Error('invalid comparison');
+    for(const item of data.items){const heading=document.createElement('h3');heading.textContent=[item.facts?.make,item.facts?.model].filter(v=>typeof v==='string').join(' ');const facts=document.createElement('pre');facts.style.whiteSpace='pre-wrap';facts.textContent=aiFactText(item.facts,lang)||txt('aiNoFact');out.append(heading,facts);}
+    for(const key of data.advice)p(txt(key));
    }else{
     const facts=aiFactText(data.facts,lang);if(facts){const pre=document.createElement(selected==='draft'?'textarea':'div');pre.style.whiteSpace='pre-wrap';if(selected==='draft'){pre.value=facts;pre.readOnly=true;pre.rows=8;pre.setAttribute('aria-label',txt('aiDraft'));}else pre.textContent=facts;out.append(pre);}
     if(!facts&&selected==='facts')p(txt('aiNoFact'));
@@ -715,9 +721,9 @@ function hideTutorial() {
  if (wasOpen && state.view === 'swipe') $('swipeCard').focus({preventScroll:true});
 }
 function driveOwner(){return state.user?.uid&&!state.user.isPreview?state.user.uid:null;}
-function drivePrefs(uid=driveOwner()){const raw=uid?restore('user:'+uid+':drivePreferences',{}):{};const clean=normalizeDrivePrefs(raw);if(uid&&JSON.stringify(raw.history||[])!==JSON.stringify(clean.history))persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',clean);return clean;}
+function drivePrefs(uid=driveOwner()){const raw=uid?restore('user:'+uid+':drivePreferences',{}):{};const clean=normalizeDrivePrefs(raw);if(uid&&JSON.stringify(raw.history||[])!==JSON.stringify(clean.history))try{persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',clean);}catch{}return clean;}
 function activeDrivePrefs(){return driveEnabled?drivePrefs():normalizeDrivePrefs({});}
-function storeDrivePrefs(uid,prefs){if(!uid||driveOwner()!==uid)return false;return persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',normalizeDrivePrefs(prefs));}
+function storeDrivePrefs(uid,prefs){if(!uid||driveOwner()!==uid)return false;try{return persistClientValue(window.localStorage,'user:'+uid+':drivePreferences',normalizeDrivePrefs(prefs));}catch{return false;}}
 function resetDriveSession(){driveOrder=[];driveUndo=[];driveRows=new Map();driveCurrentId=null;driveContext='';state.swipeIndex=0;advanceSwipeAfterPage=false;}
 function recordDrive(car,kind){const uid=driveOwner();if(!uid||!driveEnabled)return;const p=drivePrefs(uid);if(p.swipes&&driveReal(car))storeDrivePrefs(uid,driveRecord(p,car,kind));}
 function rankDrive(pool){return driveRank(pool,{prefs:activeDrivePrefs(),favorites:state.favorites,searches:state.searches,references:[...favoriteCars.values(),...pool]});}
@@ -769,7 +775,7 @@ function undoDrive(){
 function renderSwipe(pending = marketplaceSearch.pending) {
  if (state.view !== 'swipe') return;
  const cars = driveCandidates();
- const controls=$('driveRecControls');controls.classList.toggle('hidden',!driveEnabled);$('driveSettingsButton').hidden=!driveOwner();$('driveSettingsButton').textContent=L('driveSettings');$('driveUndoButton').textContent=L('driveUndo');$('driveUndoButton').disabled=!driveUndo.length;
+ const controls=$('driveRecControls');controls.classList.toggle('hidden',!driveEnabled);$('driveSettingsButton').classList.toggle('hidden',!driveOwner());$('driveSettingsButton').textContent=L('driveSettings');$('driveUndoButton').textContent=L('driveUndo');$('driveUndoButton').disabled=!driveUndo.length;
  if(driveEnabled&&driveCurrentId){const index=cars.findIndex(c=>c.id===driveCurrentId);if(index>=0)state.swipeIndex=index;else{driveCurrentId=null;state.swipeIndex=0;}}
  $('swipeActions').classList.toggle('hidden', !cars.length);
  $('drivePhotoControls').classList.toggle('hidden',!cars.length);

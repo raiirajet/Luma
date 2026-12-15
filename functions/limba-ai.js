@@ -1,9 +1,9 @@
-// Bounded vehicle assistant. No raw prompt, listing text or identifiers leave Firebase.
+// Bounded vehicle assistant. Search/questions stay on Firebase; owner-confirmed text editing is a separate gated endpoint.
 const { HttpsError } = require('firebase-functions/v2/https');
 const { verifiedUid, inputObject, inputId, inputText } = require('./model');
 const { normalizeSearchCriteria, matchesSearch } = require('./search');
 const { publicSearchListing } = require('./listing-search');
-const advice = Object.freeze({search:[],facts:['aiCheckService','aiCheckEngine'],equipment:['aiCheckEngine'],draft:[],inspection:['aiCheckService','aiCheckDrive','aiCheckEngine'],decision:['aiCheckService','aiCheckDrive','aiCheckEngine','aiCheckCosts']});
+const advice = Object.freeze({search:[],facts:['aiCheckService','aiCheckEngine'],equipment:['aiCheckEngine'],compare:['aiCheckEngine','aiCheckCosts'],glossary:['aiGlossaryPower','aiGlossaryBattery','aiGlossaryConsumption','aiGlossaryAWD'],draft:[],inspection:['aiCheckService','aiCheckDrive','aiCheckEngine'],decision:['aiCheckService','aiCheckDrive','aiCheckEngine','aiCheckCosts']});
 const alias = {
  body:{suv:'suv',sedan:'sedan',limousine:'sedan',kombi:'wagon',wagon:'wagon',karavan:'wagon',break:'wagon',coupe:'coupe',hatchback:'hatchback'},
  fuel:{diesel:'diesel',dizel:'diesel',дизел:'diesel',motorina:'diesel',petrol:'petrol',benzin:'petrol',benzine:'petrol',benzina:'petrol',бензин:'petrol',electric:'electric',elektro:'electric',elektrisch:'electric',elektrik:'electric',електрически:'electric',ηλεκτρικό:'electric',hibrid:'hybrid',hybrid:'hybrid',hibrit:'hybrid',хибрид:'hybrid'},
@@ -12,7 +12,7 @@ const alias = {
 const makes={vw:'Volkswagen',volkswagen:'Volkswagen',audi:'Audi',bmw:'BMW',mercedes:'Mercedes-Benz',toyota:'Toyota',skoda:'Škoda','škoda':'Škoda',seat:'SEAT',ford:'Ford',opel:'Opel',renault:'Renault',peugeot:'Peugeot',fiat:'Fiat',hyundai:'Hyundai',kia:'Kia',nissan:'Nissan',tesla:'Tesla',byd:'BYD',volvo:'Volvo',honda:'Honda',mazda:'Mazda',dacia:'Dacia',porsche:'Porsche'};
 const rangeBounds={priceTo:999999999,mileageTo:1500000,priceFrom:999999999,mileageFrom:1500000};
 const moreAliases={
- body:{limuzina:'sedan',лимузина:'sedan',комби:'wagon',κουπέ:'coupe',kabriolet:'coupe',хечбек:'hatchback',хэтчбек:'hatchback',hecbek:'hatchback'},
+ body:{limuzina:'sedan',лимузина:'sedan',комби:'wagon',κουπέ:'coupe',хечбек:'hatchback',хэтчбек:'hatchback',hecbek:'hatchback'},
  fuel:{nafta:'diesel',dizell:'diesel',πετρέλαιο:'diesel',дизелов:'diesel',benzine:'petrol',бензинов:'petrol',βενζίνη:'petrol',električni:'electric',elektricni:'electric',elektrikë:'electric',електричен:'electric',ηλεκτρικό:'electric',electrică:'electric',hibridni:'hybrid',хибриден:'hybrid',υβριδικό:'hybrid'},
  transmission:{automatikë:'automatic',automatikas:'automatic',automată:'automatic',automata:'automatic',автоматична:'automatic',аутоматик:'automatic',автоматско:'automatic',automatico:'automatic',χειροκίνητο:'manual',manuală:'manual',ручни:'manual',рачен:'manual',ръчна:'manual',manuelni:'manual'}
 };
@@ -20,7 +20,7 @@ const positiveTerms={equipmentTerm:{allrad:'Allrad',awd:'AWD',4x4:'4x4',quattro:
 function technicalFilters(lower){
  // Explicit limit and unit required. Decimal consumption is not a price; no vague low-consumption inference.
  const candidates={};
- const pattern=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(kwh\s*\/\s*100\s*km|l\s*\/\s*100\s*km|kwh|ps|hp|cm³|ccm|cc)(?=$|[^\p{L}\p{N}])/giu;
+ const pattern=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(kwh\s*\/\s*100\s*km|l\s*\/\s*100\s*km|kwh|ps|cm³|ccm|cc)(?=$|[^\p{L}\p{N}])/giu;
  for(const m of lower.matchAll(pattern)){
   const v=Number(m[2].replace(',','.')),unit=m[3].replace(/\s/g,'');
   const min=/^(min|mindestens|ab$|at least|from|en az|от$|de la)/u.test(m[1]);
@@ -28,7 +28,7 @@ function technicalFilters(lower){
   if(unit==='l/100km'&&!min){key='consumptionTo';lo=.1;hi=100;}
   else if(unit==='kwh/100km'&&!min){key='electricConsumptionTo';lo=.1;hi=200;}
   else if(unit==='kwh'&&min){key='batteryCapacityFrom';lo=.1;hi=500;}
-  else if(['ps','hp'].includes(unit)){key=min?'powerFrom':'powerTo';lo=1;hi=2000;if(!Number.isInteger(v))continue;}
+  else if(unit==='ps'){key=min?'powerFrom':'powerTo';lo=1;hi=2000;if(!Number.isInteger(v))continue;}
   else if(['cm³','ccm','cc'].includes(unit)){key=min?'capacityFrom':'capacityTo';lo=1;hi=12000;if(!Number.isInteger(v))continue;}
   if(key&&Number.isFinite(v)&&v>=lo&&v<=hi){if(!candidates[key])candidates[key]=new Set();candidates[key].add(String(v));}
  }
@@ -137,15 +137,25 @@ async function modelProposal(candidates,key,fetcher=fetch){
  if(parts.length!==1||typeof parts[0].text!=='string'||parts[0].text.length>2000)throw Error('invalid model output');
  return selectedFilters(candidates,JSON.parse(parts[0].text));
 }
+const engineKeys=['make','model','engineName','engineCapacity','power','fuel','transmission','equipmentText','consumptionL100km','electricConsumptionKwh100km','electricRangeKm','batteryCapacityKwh'];
+function engineFacts(row){
+ const facts=publicFacts(row);return Object.fromEntries(engineKeys.filter(k=>Object.hasOwn(facts,k)).map(k=>[k,facts[k]]));
+}
+function comparisonSelection(value){
+ if(!Array.isArray(value)||value.length<2||value.length>4||new Set(value).size!==value.length)throw new HttpsError('invalid-argument','Choose two to four distinct listings.');
+ return value.map(v=>inputId(v,'listing'));
+}
 function limbaAiHandler(db,{provider=null,clock=Date.now}={}){
  return async request=>{
   const uid=verifiedUid(request),data=inputObject(request.data);
-  if(Object.keys(data).some(k=>!['mode','prompt','listingId','consent'].includes(k))||!Object.hasOwn(advice,data.mode)||typeof data.consent!=='boolean'||(provider&&data.consent!==true)||(!provider&&data.consent))throw new HttpsError('invalid-argument','Invalid assistant request.');
+  if(Object.keys(data).some(k=>!['mode','prompt','listingId','listingIds','consent'].includes(k))||!Object.hasOwn(advice,data.mode)||typeof data.consent!=='boolean'||(provider&&data.consent!==true)||(!provider&&data.consent))throw new HttpsError('invalid-argument','Invalid assistant request.');
   if(typeof data.prompt!=='string'||data.prompt.length>400)throw new HttpsError('invalid-argument','Invalid assistant prompt.');
   const prompt=data.prompt.trim()?inputText(data.prompt,400,'search request'):'';
   if(data.mode==='search'&&!prompt)throw new HttpsError('invalid-argument','Enter search criteria.');
   if(data.mode!=='search'&&data.listingId!=null)inputId(data.listingId,'listing');
-  if(data.mode==='search'&&data.listingId!=null)throw new HttpsError('invalid-argument','Unexpected listing.');
+  if(['search','compare','glossary'].includes(data.mode)&&data.listingId!=null)throw new HttpsError('invalid-argument','Unexpected listing.');
+  if(data.mode!=='compare'&&data.listingIds!=null)throw new HttpsError('invalid-argument','Unexpected comparison.');
+  const compareIds=data.mode==='compare'?comparisonSelection(data.listingIds):[];
   if(provider&&data.mode!=='search')throw new HttpsError('invalid-argument','External mode only for search.');
   await reserve(db,uid,Boolean(provider),clock);
   const result={mode:data.mode,source:'limba-listings',partial:true,modelUsed:false,filters:{},items:[],facts:{},advice:advice[data.mode]};
@@ -161,12 +171,14 @@ function limbaAiHandler(db,{provider=null,clock=Date.now}={}){
      if(live&&matchesSearch(live.row,criteria,true))result.items.push({id:live.id,facts:publicFacts(live.row)});
     }
    }
+  }else if(data.mode==='compare'){
+   for(const id of compareIds){const live=await checkedListing(db,id,uid);if(!live)throw new HttpsError('not-found','A selected listing is unavailable.');result.items.push({id,facts:engineFacts(live.row)});}
   }else if(data.listingId){
    const live=await checkedListing(db,data.listingId,uid,data.mode==='draft');
    if(!live)throw new HttpsError('not-found','Listing unavailable.');
    result.facts=publicFacts(live.row);
    if(data.mode==='facts'&&prompt){const keys=questionFields(prompt);result.facts=Object.fromEntries(keys.filter(k=>Object.hasOwn(result.facts,k)).map(k=>[k,result.facts[k]]));}
-   if(data.mode==='equipment')result.facts=Object.fromEntries(['engineName','engineCapacity','power','fuel','transmission','equipmentText','consumptionL100km','electricConsumptionKwh100km','electricRangeKm','batteryCapacityKwh'].filter(k=>Object.hasOwn(result.facts,k)).map(k=>[k,result.facts[k]]));
+   if(data.mode==='equipment')result.facts=engineFacts(live.row);
   }
   const [flag,restriction]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid));
   if(flag.get('limbaAiEnabled')!==true||(provider&&flag.get('limbaAiModelEnabled')!==true)||restriction.get('active')===true)throw new HttpsError('permission-denied','Assistant unavailable.');
@@ -218,5 +230,5 @@ function limbaAiTextHandler(db,{provider,clock=Date.now}){
   return {mode:data.mode,source:'owner-listing-text',locale:data.locale,draft,reviewRequired:true};
  };
 }
-module.exports={limbaAiHandler,parseSearch,selectedFilters,publicFacts,questionFields,modelProposal,reserve,safeText,numericSignature,validateTextDraft,modelText,limbaAiTextHandler};
+module.exports={limbaAiHandler,parseSearch,selectedFilters,publicFacts,questionFields,comparisonSelection,engineFacts,modelProposal,reserve,safeText,numericSignature,validateTextDraft,modelText,limbaAiTextHandler};
 
