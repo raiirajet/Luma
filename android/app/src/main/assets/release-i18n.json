@@ -231,7 +231,15 @@
     "dealerPackageCreate": "Paket anlegen",
     "dealerPackageAssign": "Paket zuordnen",
     "dealerCustomStatistics": "Individueller Statistikzeitraum",
-    "homeNav": "Start"
+    "homeNav": "Start",
+    "homeWelcome": "Willkommen",
+    "homePersonalize": "Startseite personalisieren (auf diesem Gerät)",
+    "homeRecent": "Zuletzt angesehen",
+    "homeNew": "Neue Fahrzeuge",
+    "homeMatches": "Passend zu deinen gespeicherten Suchen",
+    "homeAvailable": "Aus aktuell geladenen Inseraten",
+    "homeEnable": "Personalisierung aktivieren",
+    "homeRadar": "Suchalarme"
   },
   "en": {
     "messages": "Messages",
@@ -465,7 +473,15 @@
     "dealerPackageCreate": "Create package",
     "dealerPackageAssign": "Assign package",
     "dealerCustomStatistics": "Custom statistics period",
-    "homeNav": "Home"
+    "homeNav": "Home",
+    "homeWelcome": "Welcome",
+    "homePersonalize": "Personalize home (on this device)",
+    "homeRecent": "Recently viewed",
+    "homeNew": "New vehicles",
+    "homeMatches": "Matches your saved searches",
+    "homeAvailable": "From currently loaded listings",
+    "homeEnable": "Enable personalization",
+    "homeRadar": "Search alerts"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -699,7 +715,15 @@
     "dealerPackageCreate": "Krijo paketë",
     "dealerPackageAssign": "Cakto paketë",
     "dealerCustomStatistics": "Periudhë statistikore e personalizuar",
-    "homeNav": "Kreu"
+    "homeNav": "Kreu",
+    "homeWelcome": "Mirë se vini",
+    "homePersonalize": "Personalizo kreun (në këtë pajisje)",
+    "homeRecent": "Shikuar së fundmi",
+    "homeNew": "Automjete të reja",
+    "homeMatches": "Sipas kërkimeve të ruajtura",
+    "homeAvailable": "Nga shpalljet e ngarkuara",
+    "homeEnable": "Aktivizo personalizimin",
+    "homeRadar": "Njoftime kërkimi"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -878,7 +902,15 @@
     "dealerPackageCreate": "Paket oluştur",
     "dealerPackageAssign": "Paket ata",
     "dealerCustomStatistics": "Özel istatistik dönemi",
-    "homeNav": "Ana sayfa"
+    "homeNav": "Ana sayfa",
+    "homeWelcome": "Hoş geldiniz",
+    "homePersonalize": "Ana sayfayı kişiselleştir (bu cihazda)",
+    "homeRecent": "Son görüntülenenler",
+    "homeNew": "Yeni araçlar",
+    "homeMatches": "Kayıtlı aramalarınıza uygun",
+    "homeAvailable": "Yüklenen ilanlardan",
+    "homeEnable": "Kişiselleştirmeyi etkinleştir",
+    "homeRadar": "Arama bildirimleri"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -1057,7 +1089,15 @@
     "dealerPackageCreate": "Δημιουργία πακέτου",
     "dealerPackageAssign": "Ανάθεση πακέτου",
     "dealerCustomStatistics": "Προσαρμοσμένη περίοδος στατιστικών",
-    "homeNav": "Αρχική"
+    "homeNav": "Αρχική",
+    "homeWelcome": "Καλώς ήρθατε",
+    "homePersonalize": "Εξατομίκευση αρχικής (σε αυτή τη συσκευή)",
+    "homeRecent": "Πρόσφατες προβολές",
+    "homeNew": "Νέα οχήματα",
+    "homeMatches": "Ταιριάζουν στις αποθηκευμένες αναζητήσεις",
+    "homeAvailable": "Από τις φορτωμένες αγγελίες",
+    "homeEnable": "Ενεργοποίηση εξατομίκευσης",
+    "homeRadar": "Ειδοποιήσεις αναζήτησης"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -1236,7 +1276,15 @@
     "dealerPackageCreate": "Kreiraj paket",
     "dealerPackageAssign": "Dodeli paket",
     "dealerCustomStatistics": "Prilagođeni period statistike",
-    "homeNav": "Početna"
+    "homeNav": "Početna",
+    "homeWelcome": "Dobro došli",
+    "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
+    "homeRecent": "Nedavno pregledano",
+    "homeNew": "Nova vozila",
+    "homeMatches": "Prema sačuvanim pretragama",
+    "homeAvailable": "Iz učitanih oglasa",
+    "homeEnable": "Uključi personalizaciju",
+    "homeRadar": "Obaveštenja pretrage"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -1415,7 +1463,15 @@
     "dealerPackageCreate": "Креирај пакет",
     "dealerPackageAssign": "Додели пакет",
     "dealerCustomStatistics": "Прилагођени период статистике",
-    "homeNav": "Почетна"
+    "homeNav": "Почетна",
+    "homeWelcome": "Добро дошли",
+    "homePersonalize": "Прилагоди почетну (на овом уређају)",
+    "homeRecent": "Недавно прегледано",
+    "homeNew": "Нова возила",
+    "homeMatches": "Према сачуваним претрагама",
+    "homeAvailable": "Из учитаних огласа",
+    "homeEnable": "Укључи персонализацију",
+    "homeRadar": "Обавештења претраге"
   },
   "sl": {
     "messages": "Sporočila",
@@ -1594,7 +1650,15 @@
     "dealerPackageCreate": "Ustvari paket",
     "dealerPackageAssign": "Dodeli paket",
     "dealerCustomStatistics": "Prilagojeno obdobje statistike",
-    "homeNav": "Domov"
+    "homeNav": "Domov",
+    "homeWelcome": "Dobrodošli",
+    "homePersonalize": "Prilagodi začetno stran (na tej napravi)",
+    "homeRecent": "Nedavno ogledano",
+    "homeNew": "Nova vozila",
+    "homeMatches": "Po shranjenih iskanjih",
+    "homeAvailable": "Iz naloženih oglasov",
+    "homeEnable": "Vklopi prilagajanje",
+    "homeRadar": "Obvestila o iskanju"
   },
   "hr": {
     "messages": "Poruke",
@@ -1773,7 +1837,15 @@
     "dealerPackageCreate": "Izradi paket",
     "dealerPackageAssign": "Dodijeli paket",
     "dealerCustomStatistics": "Prilagođeno razdoblje statistike",
-    "homeNav": "Početna"
+    "homeNav": "Početna",
+    "homeWelcome": "Dobro došli",
+    "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
+    "homeRecent": "Nedavno pregledano",
+    "homeNew": "Nova vozila",
+    "homeMatches": "Prema spremljenim pretragama",
+    "homeAvailable": "Iz učitanih oglasa",
+    "homeEnable": "Uključi personalizaciju",
+    "homeRadar": "Obavijesti pretrage"
   },
   "mk": {
     "messages": "Пораки",
@@ -1952,7 +2024,15 @@
     "dealerPackageCreate": "Креирај пакет",
     "dealerPackageAssign": "Додели пакет",
     "dealerCustomStatistics": "Прилагоден период за статистика",
-    "homeNav": "Почетна"
+    "homeNav": "Почетна",
+    "homeWelcome": "Добредојдовте",
+    "homePersonalize": "Приспособи почетна (на овој уред)",
+    "homeRecent": "Неодамна прегледано",
+    "homeNew": "Нови возила",
+    "homeMatches": "Според зачуваните пребарувања",
+    "homeAvailable": "Од вчитаните огласи",
+    "homeEnable": "Вклучи персонализација",
+    "homeRadar": "Известувања за пребарување"
   },
   "bs": {
     "messages": "Poruke",
@@ -2131,7 +2211,15 @@
     "dealerPackageCreate": "Kreiraj paket",
     "dealerPackageAssign": "Dodijeli paket",
     "dealerCustomStatistics": "Prilagođeni period statistike",
-    "homeNav": "Početna"
+    "homeNav": "Početna",
+    "homeWelcome": "Dobro došli",
+    "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
+    "homeRecent": "Nedavno pregledano",
+    "homeNew": "Nova vozila",
+    "homeMatches": "Prema sačuvanim pretragama",
+    "homeAvailable": "Iz učitanih oglasa",
+    "homeEnable": "Uključi personalizaciju",
+    "homeRadar": "Obavijesti pretrage"
   },
   "cnr": {
     "messages": "Poruke",
@@ -2310,7 +2398,15 @@
     "dealerPackageCreate": "Kreiraj paket",
     "dealerPackageAssign": "Dodijeli paket",
     "dealerCustomStatistics": "Prilagođeni period statistike",
-    "homeNav": "Početna"
+    "homeNav": "Početna",
+    "homeWelcome": "Dobro došli",
+    "homePersonalize": "Prilagodi početnu (na ovom uređaju)",
+    "homeRecent": "Nedavno pregledano",
+    "homeNew": "Nova vozila",
+    "homeMatches": "Prema sačuvanim pretragama",
+    "homeAvailable": "Iz učitanih oglasa",
+    "homeEnable": "Uključi personalizaciju",
+    "homeRadar": "Obavještenja pretrage"
   },
   "bg": {
     "messages": "Съобщения",
@@ -2489,7 +2585,15 @@
     "dealerPackageCreate": "Създай пакет",
     "dealerPackageAssign": "Назначи пакет",
     "dealerCustomStatistics": "Персонализиран статистически период",
-    "homeNav": "Начало"
+    "homeNav": "Начало",
+    "homeWelcome": "Добре дошли",
+    "homePersonalize": "Персонализирай началната страница (на това устройство)",
+    "homeRecent": "Последно разглеждани",
+    "homeNew": "Нови автомобили",
+    "homeMatches": "Според запазените търсения",
+    "homeAvailable": "От заредените обяви",
+    "homeEnable": "Включи персонализация",
+    "homeRadar": "Известия за търсене"
   },
   "ro": {
     "messages": "Mesaje",
@@ -2668,6 +2772,14 @@
     "dealerPackageCreate": "Creează pachet",
     "dealerPackageAssign": "Atribuie pachet",
     "dealerCustomStatistics": "Perioadă statistică personalizată",
-    "homeNav": "Acasă"
+    "homeNav": "Acasă",
+    "homeWelcome": "Bun venit",
+    "homePersonalize": "Personalizează pagina de start (pe acest dispozitiv)",
+    "homeRecent": "Vizualizate recent",
+    "homeNew": "Vehicule noi",
+    "homeMatches": "Potrivite căutărilor salvate",
+    "homeAvailable": "Din anunțurile încărcate",
+    "homeEnable": "Activează personalizarea",
+    "homeRadar": "Alerte de căutare"
   }
 }
