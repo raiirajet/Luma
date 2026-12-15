@@ -2,7 +2,7 @@
 
 - Fahrzeugkarten 2.0: grössere Bilder, Foto-Wisch-/Pfeilnavigation, Bildposition, schwebender Favorit, Schnellvergleich, zusätzliche tatsächliche technische Daten und Händlerstatusprüfung auf Abruf.
 - Zeitbasierte Neu-Inserat-Kennzeichnung (7 Tage), Preisreduktionsmeldungen nur bei passendem aktuellen Preis; kein Trust-/Value-Fantasiewert. Bestehende sichere Fotoabrufe, Logo und Firebase-Regeln erhalten.
-- Neue Node-/JUnit-/Browser-Regressionen erfolgreich (49524021291, 49524048633), letzte CI/Geräteabnahme separat prüfen. Keine APK, kein Merge, kein Deploy.
+- Neue Node-/JUnit-/Browser-Regressionen und aktuelle Web-QA 49524334422 / Android-QA 49524346312 erfolgreich; Geräteabnahme offen. Keine APK, kein Merge, kein Deploy.
 
 ## Limba 3.0 – Phase 1.4 (Entwicklung)
 
