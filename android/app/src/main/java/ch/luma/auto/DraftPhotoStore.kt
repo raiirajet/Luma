@@ -35,18 +35,27 @@ internal class DraftPhotoStore(private val root:File) {
             if(!guard()){atomic.failWrite(stream);false}else{atomic.finishWrite(stream);true}
         }catch(error:Exception){atomic.failWrite(stream);throw error}
     }
-    @Synchronized fun load(uid:String,draftId:String,now:Long=System.currentTimeMillis()):List<ByteArray>?{
-        if(!id.matches(draftId)||uid.isBlank())return null
+    internal data class Snapshot(val draftId:String,val savedAt:Long,val expiresAt:Long,val photos:List<ByteArray>)
+    @Synchronized fun load(uid:String,draftId:String,now:Long=System.currentTimeMillis()):List<ByteArray>? =
+        readSnapshot(uid,draftId,now)?.photos
+
+    @Synchronized fun exportSnapshot(uid:String,now:Long=System.currentTimeMillis()):Snapshot? =
+        readSnapshot(uid,null,now)
+
+    private fun readSnapshot(uid:String,draftId:String?,now:Long):Snapshot?{
+        if((draftId!=null&&!id.matches(draftId))||uid.isBlank())return null
         prune(now)
         val atomic=AtomicFile(file(uid))
         return runCatching{
             DataInputStream(atomic.openRead()).use{input->
                 require(input.readInt()==1)
-                if(input.readUTF()!=draftId)return null
+                val storedId=input.readUTF();require(id.matches(storedId))
+                if(draftId!=null&&storedId!=draftId)return null
                 val saved=input.readLong();require(saved in (now-TTL+1)..now)
                 val count=input.readInt();require(count in 1..6)
-                List(count){val size=input.readInt();require(size in 3 until MAX);ByteArray(size).also{input.readFully(it);require(jpeg(it))}}
-                    .also{require(input.read()==-1)}
+                val photos=List(count){val size=input.readInt();require(size in 3 until MAX);ByteArray(size).also{input.readFully(it);require(jpeg(it))}}
+                require(input.read()==-1)
+                Snapshot(storedId,saved,saved+TTL,photos)
             }
         }.getOrElse{atomic.delete();null}
     }
