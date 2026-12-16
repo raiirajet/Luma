@@ -27,6 +27,7 @@ PUBLIC_FILES = (
     "app.js",
     "limba-client-state.js",
     "limba-rule-photos.js",
+    "limba-scan.js",
     "limba-privacy-ui.js",
     "car-brands.js",
     "eea-engine-reference.js",

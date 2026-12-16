@@ -3,7 +3,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
   const text = (de,en) => state.locale === 'de' ? de : en;
   const label = (key,de,en) => L?.(key) || text(de,en);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const scopes = ['account','preferences','favorites','drafts','alerts','notifications','listings','listingReports','chatReports','threads','photoUploads','trustAudit','trustReviewerAudit','vehiclePassEntries','vehiclePassEvidence','vehiclePassGrants','vehiclePassAudit'];
+  const scopes = ['account','preferences','favorites','drafts','alerts','notifications','listings','listingReports','chatReports','threads','photoUploads','trustAudit','trustReviewerAudit','vehiclePassEntries','vehiclePassEvidence','vehiclePassGrants','vehiclePassAudit','vehiclePassReceived','vehiclePassAccessAudit'];
   const statusLabel = status => ({none:text('Kein Antrag','No request'),pending:text('Eingegangen','Submitted'),in_review:text('In Bearbeitung','Under review'),approved:text('Freigegeben – Ausführung ausstehend','Approved – execution pending'),processing:text('Wird bearbeitet','Processing'),completed:text('Abgeschlossen (Demo)','Completed (demo)')})[status] || text('Unbekannt','Unknown');
   const errorText = error => error?.details?.reason === 'recent-login-required'
     ? text('Bitte abmelden und erneut anmelden.','Please sign out and sign in again.')

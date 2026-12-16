@@ -209,6 +209,8 @@ class LimbaFirebase(private val activity: Activity) {
     var aiEnabled = false
     var aiModelEnabled = false
     var aiTextEnabled = false
+    var scanEnabled = false
+        private set
     var draftPhotoLocalEnabled = false
         private set
     var listingUploadResumeEnabled = false
@@ -232,6 +234,7 @@ class LimbaFirebase(private val activity: Activity) {
             aiEnabled = task.isSuccessful && task.result.getBoolean("limbaAiEnabled") == true
             aiModelEnabled = aiEnabled && task.result.getBoolean("limbaAiModelEnabled") == true
             aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
+            scanEnabled = task.isSuccessful && task.result.getBoolean("limbaScanEnabled") == true
             draftPhotoLocalEnabled = task.isSuccessful && task.result.getBoolean("draftPhotoLocalEnabled") == true
             listingUploadResumeEnabled = task.isSuccessful && task.result.getBoolean("listingUploadResumeEnabled") == true
             listingUploadChunkEnabled = listingUploadResumeEnabled && task.result.getBoolean("listingUploadChunkEnabled") == true
@@ -284,7 +287,7 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     fun mediaEnabled(flag: String, done: (Boolean) -> Unit) {
-        require(flag in setOf("photoReplacementEnabled", "dealerMediaEnabled", "photoTransformEnabled"))
+        require(flag in setOf("photoReplacementEnabled", "dealerMediaEnabled", "photoTransformEnabled", "limbaScanEnabled"))
         val uid = auth?.currentUser?.uid ?: return done(false)
         val ref = db?.collection("marketplaceRelease")?.document("v1_9") ?: return done(false)
         ref.get(Source.SERVER).addOnCompleteListener { task ->

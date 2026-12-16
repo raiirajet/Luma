@@ -45,6 +45,11 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  const privacy=privacyModerationHandlers(db,auth);
  assert.equal((await privacy.exportPersonalData(req('owner',{scope:'vehiclePassEntries'}))).items.length,2);
  assert.equal((await privacy.exportPersonalData(req('buyer',{scope:'vehiclePassEvidence'}))).items.length,0);
+ const received=(await privacy.exportPersonalData(req('buyer',{scope:'vehiclePassReceived'}))).items;
+ assert.equal(received.length,1);assert.equal(received[0].data.entryId,privateId);assert(!Object.hasOwn(received[0].data,'ownerUid'));
+ assert.equal((await privacy.exportPersonalData(req('stranger',{scope:'vehiclePassReceived'}))).items.length,0);
+ const accesses=(await privacy.exportPersonalData(req('buyer',{scope:'vehiclePassAccessAudit'}))).items;
+ assert(accesses.some(x=>x.data.action==='read'));assert(accesses.every(x=>!Object.hasOwn(x.data,'uid')&&!Object.hasOwn(x.data,'entryId')));
  await flags.update({limbaVehiclePassEnabled:false});
  await h.action(req('owner',{action:'unshare',entryId:privateId}));
  await flags.update({limbaVehiclePassEnabled:true});

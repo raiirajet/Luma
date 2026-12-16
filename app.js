@@ -1,3 +1,4 @@
+import {scanPhoto,scanSimilar,scanViews,scanMissing} from './limba-scan.js';
 import {installRulePhotoReader,rulePhotoPath} from './limba-rule-photos.js';
 import {createPrivacyUI} from './limba-privacy-ui.js';
 import {createDealerAccountUI} from './limba-dealer-ui.js';
@@ -54,7 +55,7 @@ const X=k=>lux(k,state.locale);
 const S=k=>searchLabel(k,state.locale);
 const L=k=>releaseText(state.locale,k);
 let photoReplacementEnabled=false;
-let photoTransformEnabled=false;
+let photoTransformEnabled=false,limbaScanEnabled=false;
 let listingUploadResumeEnabled=false;
 let listingUploadChunkEnabled=false;
 let smartSpecsEnabled=offlinePreview;
@@ -1495,6 +1496,34 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
     add.addEventListener('click',()=>chooseFiles(true,files=>apply([...selected,...files])));photoFields.append(add);
    }
    const drop=document.createElement('p');drop.className='helper';drop.textContent=L('photoDrop');photoFields.append(drop);
+   if(limbaScanEnabled&&!state.user.isPreview&&selected.length){
+    const scanPanel=document.createElement('div');scanPanel.className='form-stack';
+    const scanButton=document.createElement('button');scanButton.type='button';scanButton.className='outline-btn';scanButton.textContent='Limba Scan';scanPanel.append(scanButton);
+    const output=document.createElement('div');output.setAttribute('aria-live','polite');scanPanel.append(output);photoFields.append(scanPanel);
+    const uid=state.user.uid,selection=[...selected];
+    const current=()=>scanPanel.isConnected&&limbaScanEnabled&&state.user?.uid===uid&&selection.length===selected.length&&selection.every((f,i)=>f===selected[i]);
+    scanButton.onclick=async()=>{
+     if(!current()||scanButton.disabled)return;
+     scanButton.disabled=true;output.textContent=L('loading');
+     const samples=[];
+     try{
+      for(const file of selection){if(!current())return;try{samples.push(await scanPhoto(file));}catch{samples.push(null);}}
+      if(!current())return;output.replaceChildren();
+      const note=document.createElement('p');note.textContent=L('scanDisclaimer');output.append(note);
+      for(let i=0;i<samples.length;i++){
+       const sample=samples[i],issues=sample?[...sample.issues]:['scanUnreadable'];
+       if(sample&&samples.slice(0,i).some(other=>other&&scanSimilar(sample,other)))issues.push('scanDuplicate');
+       const row=document.createElement('p');row.textContent=L('photoNumber')+' '+(i+1)+': '+(issues.length?issues.map(key=>L(key)).join(' · '):L('scanNoHints'));output.append(row);
+      }
+      const heading=document.createElement('p');heading.textContent=L('scanManual');output.append(heading);
+      const selectedViews=new Set(),missing=document.createElement('p');
+      const refresh=()=>{const absent=scanMissing([...selectedViews]);missing.textContent=L('scanMissing')+': '+(absent.length?absent.map(key=>L(key)).join(', '):L('scanComplete'));};
+      for(const key of scanViews){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.onchange=()=>{if(check.checked)selectedViews.add(key);else selectedViews.delete(key);refresh();};label.append(check,document.createTextNode(L(key)));output.append(label);}
+      refresh();output.append(missing);
+      const ack=document.createElement('button');ack.type='button';ack.className='outline-btn';ack.textContent=L('scanAcknowledge');ack.onclick=()=>{if(current())output.replaceChildren();};output.append(ack);
+     }finally{samples.forEach(s=>s?.gray.fill(0));if(current())scanButton.disabled=false;}
+    };
+   }
   }
   function chooseFiles(multiple,onFiles){
    const picker=document.createElement('input');picker.type='file';picker.accept=photos.accept;picker.multiple=multiple;
@@ -1847,8 +1876,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){state.draftPhotoLocalEnabled=snapshot.data()?.draftPhotoLocalEnabled===true;listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;listingUploadChunkEnabled=listingUploadResumeEnabled&&snapshot.data()?.listingUploadChunkEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;photoTransformEnabled=photoReplacementEnabled&&snapshot.data()?.photoTransformEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
- },()=>{state.draftPhotoLocalEnabled=false;listingUploadResumeEnabled=false;listingUploadChunkEnabled=false;state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;photoTransformEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
+  if(!snapshot.metadata.fromCache){state.draftPhotoLocalEnabled=snapshot.data()?.draftPhotoLocalEnabled===true;limbaScanEnabled=snapshot.data()?.limbaScanEnabled===true;listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;listingUploadChunkEnabled=listingUploadResumeEnabled&&snapshot.data()?.listingUploadChunkEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;photoTransformEnabled=photoReplacementEnabled&&snapshot.data()?.photoTransformEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{state.draftPhotoLocalEnabled=false;limbaScanEnabled=false;listingUploadResumeEnabled=false;listingUploadChunkEnabled=false;state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;photoTransformEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){

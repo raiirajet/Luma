@@ -14,7 +14,7 @@ internal class LimbaPrivacyExport(
     private val done: (Result<ByteArray>) -> Unit
 ) {
     private val budget = LimbaExportPolicy()
-    private val scopes = listOf("account", "preferences", "favorites", "drafts", "alerts", "notifications", "listings", "listingReports", "chatReports", "threads", "photoUploads", "trustAudit", "trustReviewerAudit", "vehiclePassEntries", "vehiclePassEvidence", "vehiclePassGrants", "vehiclePassAudit")
+    private val scopes = listOf("account", "preferences", "favorites", "drafts", "alerts", "notifications", "listings", "listingReports", "chatReports", "threads", "photoUploads", "trustAudit", "trustReviewerAudit", "vehiclePassEntries", "vehiclePassEvidence", "vehiclePassGrants", "vehiclePassAudit", "vehiclePassReceived", "vehiclePassAccessAudit")
     private val output = JSONObject()
     private var finished = false
     private fun fail(message: String) {

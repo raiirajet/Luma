@@ -99,9 +99,8 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
    }else if(!hasEvidence(row,proof,now))throw conflict();
    consumeQuota(tx,q,now,'trustReview',30,150);
    if(op==='view'){
-    tx.set(access,auditRow(row.uid,uid,id,attempt,'view_authorized',now));
-    tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,'viewed',now));
-    return {kind:row.kind,attempt,base64:proof.bytes.toString('base64'),mime:'image/jpeg'};
+    tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,'view_requested',now));
+    return null;
    }
    if(op==='decide'&&(!seen.exists||seen.get('actorUid')!==uid||seen.get('attempt')!==attempt||seen.get('caseId')!==id||seen.get('action')!=='view_authorized'||!(millis(seen.get('purgeAt'))>now)))throw denied();
    const field=op==='revoke'?'revocation':'first',first=row[field],decision=data.decision;
@@ -119,10 +118,15 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
   if(op==='view'){
    // Revalidate caller and subject after the access audit before returning private bytes.
    await identity(request,true);
-   const [lf,lr,ld,latest,latestEvidence]=await db.getAll(flag,restriction(uid),deletion(uid),ref(id),evidence(id));gate(lf,lr,ld);
-   const row=latest.data();
-   if(row?.attempt!==attempt||!hasEvidence(row,latestEvidence.data(),clock()))throw conflict();
-   const [tr,td]=await db.getAll(restriction(row.uid),deletion(row.uid));if(tr.get('active')===true||activeDeletion(td.get('status')))throw denied();
+   return db.runTransaction(async tx=>{
+    const [lf,lr,ld,latest,latestEvidence]=await tx.getAll(flag,restriction(uid),deletion(uid),ref(id),evidence(id));gate(lf,lr,ld);
+    const row=latest.data(),proof=latestEvidence.data(),now=clock();
+    if(!row||!KINDS.includes(row.kind)||row.uid===uid||caseKey(row.uid,row.kind)!==id||row.attempt!==attempt||!hasEvidence(row,proof,now))throw conflict();
+    const [tr,td]=await tx.getAll(restriction(row.uid),deletion(row.uid));if(tr.get('active')===true||activeDeletion(td.get('status')))throw denied();
+    tx.set(access,auditRow(row.uid,uid,id,attempt,'view_authorized',now));
+    tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,'viewed',now));
+    return {kind:row.kind,attempt,base64:proof.bytes.toString('base64'),mime:'image/jpeg'};
+   });
   }
   return result;
  }

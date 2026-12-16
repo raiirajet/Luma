@@ -109,6 +109,8 @@ function privacyModerationHandlers(db, auth) {
     if(scope==='vehiclePassEntries')return page(db.collection('vehiclePassEntries').where('uid','==',uid),cursor,exportEntry);
     if(scope==='vehiclePassEvidence')return page(db.collection('vehiclePassEvidence').where('uid','==',uid),cursor,exportEvidence);
     if(scope==='vehiclePassGrants')return page(db.collection('vehiclePassGrants').where('ownerUid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null}));
+    if(scope==='vehiclePassReceived')return page(db.collection('vehiclePassGrants').where('recipientUid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null}));
+    if(scope==='vehiclePassAccessAudit')return page(db.collection('vehiclePassAudit').where('actorUid','==',uid),cursor,row=>({action:row.action,createdAt:row.createdAt??null}));
     if(scope==='vehiclePassAudit')return page(db.collection('vehiclePassAudit').where('uid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,action:row.action,createdAt:row.createdAt??null}));
     if(scope==='trustReviewerAudit')return page(db.collection('trustReviewAudit').where('actorUid','==',uid),cursor,row=>({action:row.action,createdAt:row.createdAt??null}));
     if (scope === 'trustAudit') {

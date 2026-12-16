@@ -46,6 +46,11 @@ test('trust review lifecycle is isolated, audited, time-limited and two-person',
  const queue=await h.action(request('r1',{action:'queue'}));assert.equal(queue.items[0].id,id);assert(!JSON.stringify(queue).includes(jpeg));
  const decision={action:'decide',caseId:id,attempt,decision:'confirmed',reason:'Independent check of synthetic example',checksCompleted:true};
  await assert.rejects(h.action(request('r1',decision)),{code:'permission-denied'});
+ let calls=0;
+ const lostRole={getUser:async uid=>{const record=await auth.getUser(uid);return uid==='r1'&&++calls===2?{...record,customClaims:{}}:record;}};
+ const blockedView=trustReviewHandlers(db,lostRole,{clock:()=>now});
+ await assert.rejects(blockedView.action(request('r1',view)),{code:'permission-denied'});
+ await assert.rejects(h.action(request('r1',decision)),{code:'permission-denied'});
  const v=await h.action(request('r1',view));assert.equal(v.mime,'image/jpeg');assert.ok(v.base64);
  await assert.rejects(h.action(request('r1',{...decision,checksCompleted:false})),{code:'invalid-argument'});
  assert.equal((await h.action(request('r1',decision))).status,'in_review');

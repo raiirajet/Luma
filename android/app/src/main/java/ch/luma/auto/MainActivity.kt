@@ -5615,6 +5615,7 @@ class MainActivity : Activity() {
             photosStage.addView(text(t(if(draft!=null&&backend.draftPhotoLocalEnabled)"draftPhotoDeviceInfo" else "draftPhotosLocal"), 13f, muted))
             photosStage.addView(text(t("photoGuide"), 13f, muted))
             photosStage.addView(btn(t("choosePhoto"), false) { pickListingPhotos() })
+            if(backend.scanEnabled)photosStage.addView(btn("Limba Scan",false){openLocalScan()})
             photosStage.addView(btn(permissionText("Foto aufnehmen", "Take photo"), false) { requestListingCamera() })
             photosStage.addView(btn(permissionText("Fotoauswahl löschen", "Clear selected photos"), false) {
                 clearPickedPhotos()
@@ -6324,6 +6325,72 @@ class MainActivity : Activity() {
             .setPositiveButton("OK",null).show()
     }
     private fun permissionText(german: String, english: String) = if (locale == "de") german else english
+
+    private fun localScanSample(uri:Uri):LimbaScan.Sample {
+        val bytes=ByteArray(5*1024*1024+1)
+        try {
+            val total=contentResolver.openInputStream(uri)?.use{stream->
+                var n=0
+                while(n<bytes.size){val read=stream.read(bytes,n,bytes.size-n);if(read<0)break;require(read>0);n+=read}
+                n
+            }?:error("Image unavailable")
+            require(total in 1 until bytes.size)
+            val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+            BitmapFactory.decodeByteArray(bytes,0,total,bounds)
+            require(bounds.outMimeType in setOf("image/jpeg","image/png","image/webp")&&bounds.outWidth>0&&bounds.outHeight>0&&bounds.outWidth.toLong()*bounds.outHeight<=40000000L)
+            var sample=1
+            while(maxOf(bounds.outWidth,bounds.outHeight)/sample>256)sample*=2
+            val image=BitmapFactory.decodeByteArray(bytes,0,total,BitmapFactory.Options().apply{inSampleSize=sample})?:error("Invalid image")
+            try{
+                val thumb=android.graphics.Bitmap.createScaledBitmap(image,64,64,true)
+                try {
+                    val pixels=IntArray(64*64);thumb.getPixels(pixels,0,64,0,0,64,64)
+                    val hash=MessageDigest.getInstance("SHA-256").apply{update(bytes,0,total)}.digest().joinToString(""){"%02x".format(it.toInt() and 255)}
+                    try{return LimbaScan.pixels(pixels,bounds.outWidth,bounds.outHeight,hash)}finally{pixels.fill(0)}
+                }finally{if(thumb!==image)thumb.recycle()}
+            }finally{image.recycle()}
+        }finally{bytes.fill(0)}
+    }
+
+    private fun openLocalScan(){
+        val uid=cloudUser?.uid?:return
+        val editor=listingEditor?:return
+        val selection=pickedImages.toList()
+        if(selection.isEmpty()||scanBusy)return
+        val generation=photoDraftGeneration
+        fun current()=!isDestroyed&&!isFinishing&&listingEditor===editor&&editor.isShowing&&cloudUser?.uid==uid&&backend.auth?.currentUser?.uid==uid&&photoDraftGeneration==generation&&pickedImages==selection
+        scanBusy=true
+        backend.mediaEnabled("limbaScanEnabled"){enabled->
+            if(!enabled||!current()){scanBusy=false;return@mediaEnabled}
+            toast(t("loading"))
+            Thread{
+                val samples=selection.map{uri->runCatching{localScanSample(uri)}.getOrNull()}
+                val lines=samples.mapIndexed{i,sample->
+                    val issues=sample?.issues?.toMutableList()?:mutableListOf("scanUnreadable")
+                    if(sample!=null&&samples.take(i).any{it!=null&&LimbaScan.similar(sample,it)})issues.add("scanDuplicate")
+                    issues
+                }
+                samples.forEach{it?.gray?.fill(0.0)}
+                runOnUiThread{
+                    scanBusy=false
+                    if(current()){
+                        val panel=col().apply{pad(this,16,12)}
+                        panel.addView(text(t("scanDisclaimer"),13f,muted))
+                        lines.forEachIndexed{i,issues->panel.addView(text(t("photoNumber")+" "+(i+1)+": "+if(issues.isEmpty())t("scanNoHints") else issues.joinToString(" · "){t(it)},14f,ink))}
+                        panel.addView(text(t("scanManual"),14f,ink,true))
+                        val chosen=mutableSetOf<String>()
+                        val missing=text("",13f,muted)
+                        fun refresh(){val remaining=LimbaScan.missing(chosen);missing.text=t("scanMissing")+": "+if(remaining.isEmpty())t("scanComplete")else remaining.joinToString(", "){t(it)}}
+                        LimbaScan.views.forEach{key->panel.addView(CheckBox(this@MainActivity).apply{text=t(key);setTextColor(ink);setOnCheckedChangeListener{_,checked->if(checked)chosen.add(key)else chosen.remove(key);refresh()}})}
+                        refresh();panel.addView(missing)
+                        val dialog=dialogBuilder().setTitle("Limba Scan").setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("scanAcknowledge"),null).create()
+                        adminDialog=dialog;dialog.show();dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                }
+            }.start()
+        }
+    }
+    private var scanBusy=false
 
     private fun updatePickedPhotos(invalidate:Boolean=true) {
         if(invalidate){photoDraftGeneration++;photoDraftOwner?.let(draftPhotoStore::clear)}

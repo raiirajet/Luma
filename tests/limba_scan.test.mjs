@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {scanPixels,scanSimilar,scanMissing} from '../limba-scan.js';
+const pixels=fn=>Uint8ClampedArray.from({length:64*64*4},(_,i)=>i%4===3?255:fn(Math.floor(i/4)%64,Math.floor(i/256),i%4));
+const dark=scanPixels(pixels(()=>20),640,480);assert(dark.issues.includes('scanDark'));assert(dark.issues.includes('scanBlur'));
+const bright=scanPixels(pixels(()=>250),640,480);assert(bright.issues.includes('scanBright'));assert(!scanSimilar(dark,bright));
+const check=scanPixels(pixels((x,y)=>(Math.floor(x/4)+Math.floor(y/4))%2?220:40),800,600);
+assert.deepEqual(check.issues,[]);assert(scanSimilar(check,check));assert(!scanSimilar(check,scanPixels(pixels((x,y)=>(Math.floor(x/4)+Math.floor(y/4))%2?40:220),800,600)));
+assert(scanPixels(pixels(()=>120),320,240).issues.includes('scanResolution'));
+assert.deepEqual(scanMissing(['scanFront','scanInterior']),['scanRear','scanLeft','scanRight']);
+assert(!scanSimilar(dark,dark));assert(scanSimilar({...dark,digest:'same'},{...dark,digest:'same'}));
+assert.throws(()=>scanPixels([],640,480));console.log('PASS Limba Scan deterministic quality and manual perspective coverage');

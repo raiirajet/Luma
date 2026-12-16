@@ -78,6 +78,7 @@ jobs:
           node --experimental-default-type=module tests/phase6_i18n.test.mjs
           node --test tests/*.test.cjs
           node --experimental-default-type=module tests/rule_photos.test.mjs
+          node --experimental-default-type=module tests/limba_scan.test.mjs
       - name: Validate Python source and create preview
         run: |
           python3 -m py_compile build_preview.py scripts/stage_web.py qa_browser.py qa_regression.py test_swipe_pointer.py tests/web_mvp.py tests/web_security.py
@@ -98,6 +99,7 @@ jobs:
             tests/web_comparison_smoke.py \
             tests/web_drive_smoke.py \
             tests/web_photo_order_smoke.py \
+            tests/web_scan_smoke.py \
             tests/web_release199_smoke.py \
             tests/web_release201_smoke.py \
             tests/web_design_smoke.py \

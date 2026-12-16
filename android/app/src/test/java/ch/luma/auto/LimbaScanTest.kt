@@ -1,0 +1,21 @@
+package ch.luma.auto
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LimbaScanTest {
+    private fun grid(fn:(Int,Int)->Int)=IntArray(64*64){i->val v=fn(i%64,i/64);0xff000000.toInt() or (v shl 16) or (v shl 8) or v}
+    @Test fun flagsAndDuplicates(){
+        val dark=LimbaScan.pixels(grid{_,_->20},640,480)
+        assertTrue("scanDark" in dark.issues);assertTrue("scanBlur" in dark.issues)
+        val bright=LimbaScan.pixels(grid{_,_->250},640,480)
+        assertTrue("scanBright" in bright.issues);assertFalse(LimbaScan.similar(dark,bright))
+        val sharp=LimbaScan.pixels(grid{x,y->if((x/4+y/4)%2==1)220 else 40},800,600)
+        assertTrue(sharp.issues.isEmpty());assertTrue(LimbaScan.similar(sharp,sharp))
+        val inverse=LimbaScan.pixels(grid{x,y->if((x/4+y/4)%2==1)40 else 220},800,600)
+        assertFalse(LimbaScan.similar(sharp,inverse))
+        assertTrue("scanResolution" in LimbaScan.pixels(grid{_,_->120},320,240).issues)
+        assertFalse(LimbaScan.similar(dark,dark));assertTrue(LimbaScan.similar(dark.copy(digest="same"),dark.copy(digest="same")))
+        assertEquals(listOf("scanRear","scanLeft","scanRight"),LimbaScan.missing(listOf("scanFront","scanInterior")))
+    }
+}
