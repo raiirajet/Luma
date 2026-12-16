@@ -2,6 +2,7 @@
 const { HttpsError }=require('firebase-functions/v2/https');
 const { inputId }=require('./model');
 const { recentIdentity }=require('./privacy-moderation');
+const { KINDS,caseKey,effectiveState }=require('./trust-case-model');
 function trustChecks(record,dealer,uid){
  const status=dealer?.status;
  const reviewer=dealer?.reviewerUid;
@@ -26,7 +27,14 @@ function trustStatusHandler(db,auth){
   if(record.disabled||record.uid!==uid||(record.tokensValidAfterTime&&request.auth.token.auth_time<Math.floor(Date.parse(record.tokensValidAfterTime)/1000)))throw new HttpsError('permission-denied','Trust unavailable.');
   const [latestFlag,latestRestriction,latestDeletion,latestDealer]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid),db.doc('privacyDeletionRequests/'+uid),db.doc('dealerApplications/'+uid));
   if(latestFlag.get('limbaTrustEnabled')!==true||latestRestriction.get('active')===true||['approved','processing','completed'].includes(latestDeletion.get('status')))throw new HttpsError('permission-denied','Trust unavailable.');
-  return {checks:trustChecks(record,latestDealer.data(),uid)};
+  const checks=trustChecks(record,latestDealer.data(),uid);
+  const reviewEnabled=latestFlag.get('limbaTrustReviewEnabled')===true;
+  if(reviewEnabled){
+   const [f,r,d,...cases]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid),db.doc('privacyDeletionRequests/'+uid),...KINDS.map(kind=>db.doc('trustCases/'+caseKey(uid,kind))));
+   if(f.get('limbaTrustEnabled')!==true||f.get('limbaTrustReviewEnabled')!==true||r.get('active')===true||['approved','processing','completed'].includes(d.get('status')))throw new HttpsError('permission-denied','Trust unavailable.');
+   for(let i=0;i<KINDS.length;i++){const row=cases[i].data();if(row?.uid===uid&&row.kind===KINDS[i])checks[KINDS[i]]=effectiveState(row);}
+  }
+  return {checks,reviewEnabled:reviewEnabled&&record.emailVerified===true,canReview:reviewEnabled&&record.emailVerified===true&&record.customClaims?.limbaTrustReviewer===true&&request.auth.token.limbaTrustReviewer===true};
  };
 }
 module.exports={trustChecks,trustStatusHandler};

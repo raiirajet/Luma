@@ -451,7 +451,17 @@
     "trustRejected": "Abgelehnt",
     "trustExpired": "Abgelaufen",
     "trustRevoked": "Widerrufen",
-    "trustDisclaimer": "Nur die angezeigten Prüfungen sind bestätigt. Keine Garantie für Betrugsfreiheit."
+    "trustDisclaimer": "Nur die angezeigten Prüfungen sind bestätigt. Keine Garantie für Betrugsfreiheit.",
+    "trustManage": "Prüfungen verwalten",
+    "trustSubmit": "Nachweis einreichen",
+    "trustWithdraw": "Nachweis und Verifizierung zurückziehen",
+    "trustConsent": "Ein JPEG (max. 2 MB). Berechtigte Prüfer dürfen den Nachweis ansehen; zwei unabhängige Entscheidungen sind nötig. Nach Abschluss oder spätestens nach sieben Tagen endet der Zugriff. Technische Bereinigung und Backups können länger dauern. Möchtest du die Datei übermitteln?",
+    "trustQueue": "Prüfwarteschlange",
+    "trustReason": "Begründung ohne persönliche Daten",
+    "trustRevoke": "Widerruf vorschlagen / bestätigen",
+    "trustView": "Nachweis ansehen",
+    "trustAttest": "Ich habe die Echtheit, Zuordnung zum Antragsteller und Berechtigung anhand geeigneter unabhängiger Nachweise geprüft.",
+    "trustNext": "Weitere Fälle"
   },
   "en": {
     "messages": "Messages",
@@ -905,7 +915,17 @@
     "trustRejected": "Rejected",
     "trustExpired": "Expired",
     "trustRevoked": "Revoked",
-    "trustDisclaimer": "Only the displayed checks are confirmed. No guarantee against fraud."
+    "trustDisclaimer": "Only the displayed checks are confirmed. No guarantee against fraud.",
+    "trustManage": "Manage checks",
+    "trustSubmit": "Submit evidence",
+    "trustWithdraw": "Withdraw evidence and verification",
+    "trustConsent": "One JPEG (max. 2 MB). Authorized reviewers may inspect it; two independent decisions are required. Access ends at the decision or after seven days at most. Technical cleanup and backups may take longer. Do you consent to sending the file?",
+    "trustQueue": "Review queue",
+    "trustReason": "Reason without personal data",
+    "trustRevoke": "Propose / confirm revocation",
+    "trustView": "View evidence",
+    "trustAttest": "I checked authenticity, the link to the applicant and authorization against appropriate independent evidence.",
+    "trustNext": "More cases"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1359,7 +1379,17 @@
     "trustRejected": "I refuzuar",
     "trustExpired": "I skaduar",
     "trustRevoked": "I revokuar",
-    "trustDisclaimer": "Vetëm kontrollet e shfaqura janë konfirmuar. Nuk ka garanci kundër mashtrimit."
+    "trustDisclaimer": "Vetëm kontrollet e shfaqura janë konfirmuar. Nuk ka garanci kundër mashtrimit.",
+    "trustManage": "Menaxho kontrollet",
+    "trustSubmit": "Dërgo dëshminë",
+    "trustWithdraw": "Tërhiq dëshminë dhe verifikimin",
+    "trustConsent": "Një JPEG (maks. 2 MB). Shqyrtuesit e autorizuar mund ta shohin; kërkohen dy vendime të pavarura. Qasja përfundon me vendimin ose pas jo më shumë se shtatë ditësh. Pastrimi teknik dhe kopjet rezervë mund të zgjasin më shumë. A pranon ta dërgosh skedarin?",
+    "trustQueue": "Radha e shqyrtimit",
+    "trustReason": "Arsyeja pa të dhëna personale",
+    "trustRevoke": "Propozo / konfirmo revokimin",
+    "trustView": "Shiko dëshminë",
+    "trustAttest": "Kam kontrolluar autenticitetin, lidhjen me aplikuesin dhe autorizimin me dëshmi të përshtatshme të pavarura.",
+    "trustNext": "Më shumë raste"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1758,7 +1788,17 @@
     "trustRejected": "Reddedildi",
     "trustExpired": "Süresi doldu",
     "trustRevoked": "İptal edildi",
-    "trustDisclaimer": "Yalnızca gösterilen kontroller onaylanmıştır. Dolandırıcılığa karşı garanti değildir."
+    "trustDisclaimer": "Yalnızca gösterilen kontroller onaylanmıştır. Dolandırıcılığa karşı garanti değildir.",
+    "trustManage": "Kontrolleri yönet",
+    "trustSubmit": "Belge gönder",
+    "trustWithdraw": "Belgeyi ve doğrulamayı geri çek",
+    "trustConsent": "Bir JPEG (en fazla 2 MB). Yetkili inceleyiciler belgeyi görebilir; iki bağımsız karar gerekir. Erişim karar verildiğinde veya en geç yedi gün sonra sona erer. Teknik temizleme ve yedekler daha uzun sürebilir. Dosyayı göndermeyi kabul ediyor musunuz?",
+    "trustQueue": "İnceleme sırası",
+    "trustReason": "Kişisel veri içermeyen gerekçe",
+    "trustRevoke": "İptal öner / onayla",
+    "trustView": "Belgeyi görüntüle",
+    "trustAttest": "Belgenin gerçekliğini, başvuru sahibiyle bağlantısını ve yetkisini uygun bağımsız kanıtlarla kontrol ettim.",
+    "trustNext": "Diğer başvurular"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2157,7 +2197,17 @@
     "trustRejected": "Απορρίφθηκε",
     "trustExpired": "Έληξε",
     "trustRevoked": "Ανακλήθηκε",
-    "trustDisclaimer": "Επιβεβαιώνονται μόνο οι εμφανιζόμενοι έλεγχοι. Δεν αποτελεί εγγύηση κατά της απάτης."
+    "trustDisclaimer": "Επιβεβαιώνονται μόνο οι εμφανιζόμενοι έλεγχοι. Δεν αποτελεί εγγύηση κατά της απάτης.",
+    "trustManage": "Διαχείριση ελέγχων",
+    "trustSubmit": "Υποβολή αποδεικτικού",
+    "trustWithdraw": "Απόσυρση αποδεικτικού και επαλήθευσης",
+    "trustConsent": "Ένα JPEG (έως 2 MB). Εξουσιοδοτημένοι ελεγκτές μπορούν να το δουν· απαιτούνται δύο ανεξάρτητες αποφάσεις. Η πρόσβαση λήγει με την απόφαση ή το αργότερο σε επτά ημέρες. Η τεχνική εκκαθάριση και τα αντίγραφα ασφαλείας μπορεί να διαρκέσουν περισσότερο. Συναινείτε στην αποστολή;",
+    "trustQueue": "Ουρά ελέγχου",
+    "trustReason": "Αιτιολογία χωρίς προσωπικά δεδομένα",
+    "trustRevoke": "Πρόταση / επιβεβαίωση ανάκλησης",
+    "trustView": "Προβολή αποδεικτικού",
+    "trustAttest": "Έλεγξα τη γνησιότητα, τη σύνδεση με τον αιτούντα και την εξουσιοδότηση με κατάλληλα ανεξάρτητα αποδεικτικά.",
+    "trustNext": "Περισσότερες υποθέσεις"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2556,7 +2606,17 @@
     "trustRejected": "Odbijeno",
     "trustExpired": "Isteklo",
     "trustRevoked": "Opozvano",
-    "trustDisclaimer": "Potvrđene su samo prikazane provere. Nema garancije protiv prevare."
+    "trustDisclaimer": "Potvrđene su samo prikazane provere. Nema garancije protiv prevare.",
+    "trustManage": "Upravljaj proverama",
+    "trustSubmit": "Pošalji dokaz",
+    "trustWithdraw": "Povuci dokaz i verifikaciju",
+    "trustConsent": "Jedan JPEG (najviše 2 MB). Ovlašćeni proveravaoci mogu ga pregledati; potrebne su dve nezavisne odluke. Pristup prestaje odlukom ili najkasnije nakon sedam dana. Tehničko čišćenje i rezervne kopije mogu trajati duže. Pristajete li na slanje?",
+    "trustQueue": "Red za proveru",
+    "trustReason": "Razlog bez ličnih podataka",
+    "trustRevoke": "Predloži / potvrdi opoziv",
+    "trustView": "Pogledaj dokaz",
+    "trustAttest": "Proverio sam autentičnost, vezu sa podnosiocem i ovlašćenje odgovarajućim nezavisnim dokazima.",
+    "trustNext": "Više predmeta"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2955,7 +3015,17 @@
     "trustRejected": "Одбијено",
     "trustExpired": "Истекло",
     "trustRevoked": "Опозвано",
-    "trustDisclaimer": "Потврђене су само приказане провере. Нема гаранције против преваре."
+    "trustDisclaimer": "Потврђене су само приказане провере. Нема гаранције против преваре.",
+    "trustManage": "Управљај проверама",
+    "trustSubmit": "Пошаљи доказ",
+    "trustWithdraw": "Повуци доказ и верификацију",
+    "trustConsent": "Један JPEG (највише 2 MB). Овлашћени провераваоци могу га прегледати; потребне су две независне одлуке. Приступ престаје одлуком или најкасније након седам дана. Техничко чишћење и резервне копије могу трајати дуже. Пристајете ли на слање?",
+    "trustQueue": "Ред за проверу",
+    "trustReason": "Разлог без личних података",
+    "trustRevoke": "Предложи / потврди опозив",
+    "trustView": "Погледај доказ",
+    "trustAttest": "Проверио сам аутентичност, везу са подносиоцем и овлашћење одговарајућим независним доказима.",
+    "trustNext": "Више предмета"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3354,7 +3424,17 @@
     "trustRejected": "Zavrnjeno",
     "trustExpired": "Poteklo",
     "trustRevoked": "Preklicano",
-    "trustDisclaimer": "Potrjena so le prikazana preverjanja. To ni zagotovilo pred goljufijo."
+    "trustDisclaimer": "Potrjena so le prikazana preverjanja. To ni zagotovilo pred goljufijo.",
+    "trustManage": "Upravljaj preverjanja",
+    "trustSubmit": "Predloži dokazilo",
+    "trustWithdraw": "Umakni dokazilo in potrditev",
+    "trustConsent": "En JPEG (največ 2 MB). Pooblaščeni pregledovalci ga lahko pregledajo; potrebni sta dve neodvisni odločitvi. Dostop preneha ob odločitvi ali najpozneje po sedmih dneh. Tehnično čiščenje in varnostne kopije lahko trajajo dlje. Ali soglašate s pošiljanjem?",
+    "trustQueue": "Čakalna vrsta za pregled",
+    "trustReason": "Razlog brez osebnih podatkov",
+    "trustRevoke": "Predlagaj / potrdi preklic",
+    "trustView": "Prikaži dokazilo",
+    "trustAttest": "Pristnost, povezavo s prosilcem in pooblastilo sem preveril z ustreznimi neodvisnimi dokazili.",
+    "trustNext": "Več primerov"
   },
   "hr": {
     "messages": "Poruke",
@@ -3753,7 +3833,17 @@
     "trustRejected": "Odbijeno",
     "trustExpired": "Isteklo",
     "trustRevoked": "Opozvano",
-    "trustDisclaimer": "Potvrđene su samo prikazane provjere. Nema jamstva protiv prijevare."
+    "trustDisclaimer": "Potvrđene su samo prikazane provjere. Nema jamstva protiv prijevare.",
+    "trustManage": "Upravljaj provjerama",
+    "trustSubmit": "Pošalji dokaz",
+    "trustWithdraw": "Povuci dokaz i verifikaciju",
+    "trustConsent": "Jedan JPEG (najviše 2 MB). Ovlašteni provjeravatelji mogu ga pregledati; potrebne su dvije neovisne odluke. Pristup prestaje odlukom ili najkasnije nakon sedam dana. Tehničko čišćenje i sigurnosne kopije mogu trajati dulje. Pristajete li na slanje?",
+    "trustQueue": "Red za provjeru",
+    "trustReason": "Razlog bez osobnih podataka",
+    "trustRevoke": "Predloži / potvrdi opoziv",
+    "trustView": "Pogledaj dokaz",
+    "trustAttest": "Provjerio sam autentičnost, vezu s podnositeljem i ovlaštenje odgovarajućim neovisnim dokazima.",
+    "trustNext": "Više predmeta"
   },
   "mk": {
     "messages": "Пораки",
@@ -4152,7 +4242,17 @@
     "trustRejected": "Одбиено",
     "trustExpired": "Истечено",
     "trustRevoked": "Повлечено",
-    "trustDisclaimer": "Потврдени се само прикажаните проверки. Нема гаранција против измама."
+    "trustDisclaimer": "Потврдени се само прикажаните проверки. Нема гаранција против измама.",
+    "trustManage": "Управувај со проверки",
+    "trustSubmit": "Поднеси доказ",
+    "trustWithdraw": "Повлечи доказ и верификација",
+    "trustConsent": "Еден JPEG (најмногу 2 MB). Овластени проверувачи можат да го прегледаат; потребни се две независни одлуки. Пристапот завршува со одлуката или најдоцна по седум дена. Техничкото чистење и резервните копии може да траат подолго. Дали се согласувате со испраќање?",
+    "trustQueue": "Редица за проверка",
+    "trustReason": "Причина без лични податоци",
+    "trustRevoke": "Предложи / потврди повлекување",
+    "trustView": "Погледни доказ",
+    "trustAttest": "Ги проверив автентичноста, поврзаноста со подносителот и овластувањето со соодветни независни докази.",
+    "trustNext": "Повеќе случаи"
   },
   "bs": {
     "messages": "Poruke",
@@ -4551,7 +4651,17 @@
     "trustRejected": "Odbijeno",
     "trustExpired": "Isteklo",
     "trustRevoked": "Opozvano",
-    "trustDisclaimer": "Potvrđene su samo prikazane provjere. Nema garancije protiv prevare."
+    "trustDisclaimer": "Potvrđene su samo prikazane provjere. Nema garancije protiv prevare.",
+    "trustManage": "Upravljaj provjerama",
+    "trustSubmit": "Pošalji dokaz",
+    "trustWithdraw": "Povuci dokaz i verifikaciju",
+    "trustConsent": "Jedan JPEG (najviše 2 MB). Ovlašteni provjeravači mogu ga pregledati; potrebne su dvije nezavisne odluke. Pristup prestaje odlukom ili najkasnije nakon sedam dana. Tehničko čišćenje i rezervne kopije mogu trajati duže. Pristajete li na slanje?",
+    "trustQueue": "Red za provjeru",
+    "trustReason": "Razlog bez ličnih podataka",
+    "trustRevoke": "Predloži / potvrdi opoziv",
+    "trustView": "Pogledaj dokaz",
+    "trustAttest": "Provjerio sam autentičnost, vezu s podnosiocem i ovlaštenje odgovarajućim nezavisnim dokazima.",
+    "trustNext": "Više predmeta"
   },
   "cnr": {
     "messages": "Poruke",
@@ -4950,7 +5060,17 @@
     "trustRejected": "Odbijeno",
     "trustExpired": "Isteklo",
     "trustRevoked": "Opozvano",
-    "trustDisclaimer": "Potvrđene su samo prikazane provjere. Nema garancije protiv prevare."
+    "trustDisclaimer": "Potvrđene su samo prikazane provjere. Nema garancije protiv prevare.",
+    "trustManage": "Upravljaj provjerama",
+    "trustSubmit": "Pošalji dokaz",
+    "trustWithdraw": "Povuci dokaz i verifikaciju",
+    "trustConsent": "Jedan JPEG (najviše 2 MB). Ovlašćeni provjeravači mogu ga pregledati; potrebne su dvije nezavisne odluke. Pristup prestaje odlukom ili najkasnije nakon sedam dana. Tehničko čišćenje i rezervne kopije mogu trajati duže. Pristajete li na slanje?",
+    "trustQueue": "Red za provjeru",
+    "trustReason": "Razlog bez ličnih podataka",
+    "trustRevoke": "Predloži / potvrdi opoziv",
+    "trustView": "Pogledaj dokaz",
+    "trustAttest": "Provjerio sam autentičnost, vezu s podnosiocem i ovlašćenje odgovarajućim nezavisnim dokazima.",
+    "trustNext": "Više predmeta"
   },
   "bg": {
     "messages": "Съобщения",
@@ -5349,7 +5469,17 @@
     "trustRejected": "Отхвърлено",
     "trustExpired": "Изтекло",
     "trustRevoked": "Отменено",
-    "trustDisclaimer": "Потвърдени са само показаните проверки. Няма гаранция срещу измама."
+    "trustDisclaimer": "Потвърдени са само показаните проверки. Няма гаранция срещу измама.",
+    "trustManage": "Управление на проверките",
+    "trustSubmit": "Подай доказателство",
+    "trustWithdraw": "Оттегли доказателството и потвърждението",
+    "trustConsent": "Един JPEG (до 2 MB). Упълномощени проверяващи могат да го прегледат; необходими са две независими решения. Достъпът приключва с решението или най-късно след седем дни. Техническото изчистване и резервните копия може да отнемат повече време. Съгласни ли сте да изпратите файла?",
+    "trustQueue": "Опашка за проверка",
+    "trustReason": "Основание без лични данни",
+    "trustRevoke": "Предложи / потвърди отмяна",
+    "trustView": "Преглед на доказателството",
+    "trustAttest": "Проверих автентичността, връзката със заявителя и правомощията чрез подходящи независими доказателства.",
+    "trustNext": "Още случаи"
   },
   "ro": {
     "messages": "Mesaje",
@@ -5748,6 +5878,16 @@
     "trustRejected": "Respins",
     "trustExpired": "Expirat",
     "trustRevoked": "Revocat",
-    "trustDisclaimer": "Doar verificările afișate sunt confirmate. Nu reprezintă o garanție împotriva fraudei."
+    "trustDisclaimer": "Doar verificările afișate sunt confirmate. Nu reprezintă o garanție împotriva fraudei.",
+    "trustManage": "Gestionează verificările",
+    "trustSubmit": "Trimite dovada",
+    "trustWithdraw": "Retrage dovada și verificarea",
+    "trustConsent": "Un JPEG (maximum 2 MB). Evaluatorii autorizați îl pot examina; sunt necesare două decizii independente. Accesul încetează la decizie sau după cel mult șapte zile. Curățarea tehnică și copiile de rezervă pot dura mai mult. Ești de acord să trimiți fișierul?",
+    "trustQueue": "Coadă de verificare",
+    "trustReason": "Motiv fără date personale",
+    "trustRevoke": "Propune / confirmă revocarea",
+    "trustView": "Vezi dovada",
+    "trustAttest": "Am verificat autenticitatea, legătura cu solicitantul și autorizarea prin dovezi independente adecvate.",
+    "trustNext": "Mai multe cazuri"
   }
 }

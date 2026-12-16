@@ -93,3 +93,5 @@ for(const locale of Object.keys(native))for(const key of ["photoCropLeft","photo
 console.log('PASS free crop margin labels x 14 locales');
 
 for(const locale of Object.keys(native))for(const key of ["trustEmail","trustPhone","trustIdentity","trustCompany","trustDealer","trustOwnership","trustDocuments","trustNotChecked","trustPending","trustReview","trustConfirmed","trustRejected","trustExpired","trustRevoked","trustDisclaimer"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native))for(const key of ["trustManage","trustSubmit","trustWithdraw","trustConsent","trustQueue","trustReason","trustRevoke","trustView","trustAttest","trustNext"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}

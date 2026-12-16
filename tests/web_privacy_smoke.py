@@ -20,6 +20,7 @@ with sync_playwright() as p:
           calls.push([name,data]);
           if(name==='getDeletionStatus')return {status:'none'};
           if(name==='getPrivacyRoles')return {moderator:false,privacyAdmin:false};
+          if(name==='getLimbaTrustStatus')return {checks:{email:'confirmed',phone:'not_checked',identity:'not_checked',company:'not_checked',dealer:'not_checked',ownership:'not_checked',documents:'not_checked'},reviewEnabled:true,canReview:false};
           if(name==='requestAccountDeletion')return {status:'pending'};
           if(name==='exportPersonalData')return {items:data.scope==='account'?[{id:'alice',data:{email:'alice@example.test'}}]:data.scope==='photoUploads'?[{id:'grant',data:{photoCount:2,uploadedSlots:[0],chunkProgress:[{slot:1,total:3,acknowledged:1}],binaryIncluded:false}}]:[],next:null};
           throw Error('Unexpected call');
@@ -27,6 +28,9 @@ with sync_playwright() as p:
         ''')
         page.locator('#privacyOpen').click();page.locator('#privacyStatus').get_by_text('Kein Antrag').wait_for()
         assert page.locator('#privacyAdminPanel [data-queue]').count()==0
+        page.locator('#trustOpen').click();page.locator('#trustStatus').get_by_text('trustIdentity: trustNotChecked').wait_for()
+        assert page.locator('#trustStatus input[type=file]').count()==2
+        assert page.locator('#trustStatus').get_by_text('trustQueue').count()==0
         with page.expect_download() as download:
             page.locator('#privacyExport').click()
         payload=json.loads(Path(download.value.path()).read_text());assert payload['data']['account'][0]['id']=='alice';assert payload['data']['localComparisonIds']==['v1','v2'];assert payload['data']['localDrivePreferences']['history'][0]['id']=='v1'

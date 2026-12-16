@@ -4559,9 +4559,11 @@ class MainActivity : Activity() {
 
     private fun showTrustStatus(uid: String) {
         val dialog = dialogBuilder().setTitle("Limba Trust").setMessage(t("loading"))
-            .setPositiveButton(android.R.string.ok, null).create()
+            .setPositiveButton(android.R.string.ok, null)
+            .setNeutralButton(t("trustManage"), null).create()
         adminDialog = dialog
         dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = false
         backend.getTrustStatus(uid) { result ->
             if (isDestroyed || isFinishing || cloudUser?.uid != uid || !dialog.isShowing) {
                 if (dialog.isShowing) dialog.dismiss()
@@ -4578,8 +4580,53 @@ class MainActivity : Activity() {
                 dialog.setMessage(kinds.joinToString("\n") { (key,label) ->
                     t(label) + ": " + t(states.getValue(checks.optString(key)))
                 } + "\n\n" + t("trustDisclaimer"))
+                if (result?.optBoolean("reviewEnabled") == true) {
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
+                        isEnabled = true
+                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); showTrustManage(uid, checks) } }
+                    }
+                }
             }
         }
+    }
+
+    private fun showTrustManage(uid: String, checks: JSONObject) {
+        if (cloudUser?.uid != uid || mediaBusy || mediaPickerOpen) return
+        val kinds = listOf("identity" to "trustIdentity", "company" to "trustCompany")
+        val dialog = dialogBuilder().setTitle("Limba Trust")
+            .setItems(kinds.map { t(it.second) }.toTypedArray()) { _, index ->
+                if (cloudUser?.uid == uid) {
+                    val kind = kinds[index].first
+                    val withdraw = checks.optString(kind) in setOf("pending", "in_review", "confirmed")
+                    val label = t(if (withdraw) "trustWithdraw" else "trustSubmit")
+                    val confirm = dialogBuilder().setTitle(label)
+                        .setMessage(t(if (withdraw) "trustWithdraw" else "trustConsent"))
+                        .setNegativeButton(t("cancel"), null)
+                        .setPositiveButton(label) { _, _ ->
+                            if (cloudUser?.uid == uid && !mediaBusy && !mediaPickerOpen) {
+                                clearMediaAction()
+                                val generation = mediaGeneration
+                                fun submit(uri: Uri?) {
+                                    if (!mediaAccountValid(uid, generation)) return
+                                    mediaBusy = true
+                                    val fields = if (withdraw) mapOf<String, Any>("action" to "withdraw", "kind" to kind)
+                                        else mapOf<String, Any>("action" to "submit", "kind" to kind, "consent" to true)
+                                    backend.trustReviewAction(uid, fields, uri) { result ->
+                                        if (mediaAccountValid(uid, generation)) {
+                                            mediaBusy = false
+                                            if (result.isSuccess) showTrustStatus(uid) else toast(t("featureUnavailable"))
+                                        }
+                                    }
+                                }
+                                if (withdraw) submit(null) else chooseManagedPhoto { uri -> submit(uri) }
+                            }
+                        }.create()
+                    adminDialog = confirm
+                    confirm.show()
+                }
+            }.setNegativeButton(t("cancel"), null).create()
+        adminDialog = dialog
+        dialog.show()
     }
 
     private fun adminCurrent(uid: String, generation: Int): Boolean =

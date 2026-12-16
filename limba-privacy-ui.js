@@ -3,7 +3,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
   const text = (de,en) => state.locale === 'de' ? de : en;
   const label = (key,de,en) => L?.(key) || text(de,en);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const scopes = ['account','preferences','favorites','drafts','alerts','notifications','listings','listingReports','chatReports','threads','photoUploads'];
+  const scopes = ['account','preferences','favorites','drafts','alerts','notifications','listings','listingReports','chatReports','threads','photoUploads','trustAudit'];
   const statusLabel = status => ({none:text('Kein Antrag','No request'),pending:text('Eingegangen','Submitted'),in_review:text('In Bearbeitung','Under review'),approved:text('Freigegeben – Ausführung ausstehend','Approved – execution pending'),processing:text('Wird bearbeitet','Processing'),completed:text('Abgeschlossen (Demo)','Completed (demo)')})[status] || text('Unbekannt','Unknown');
   const errorText = error => error?.details?.reason === 'recent-login-required'
     ? text('Bitte abmelden und erneut anmelden.','Please sign out and sign in again.')
@@ -41,6 +41,69 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
         const list=document.createElement('ul');
         for(const kind of kinds){const item=document.createElement('li');item.textContent=L('trust'+kind[0].toUpperCase()+kind.slice(1))+': '+L(states[result.checks[kind]]);list.append(item);}
         const note=document.createElement('p');note.textContent=L('trustDisclaimer');trustPanel.append(list,note);
+        if(result.reviewEnabled===true){
+          const makeButton=(key,fn)=>{const button=document.createElement('button');button.type='button';button.className='outline-btn';button.textContent=L(key);button.onclick=fn;return button;};
+          const controls=document.createElement('div');controls.className='form-stack';
+          for(const kind of ['identity','company']){
+            const group=document.createElement('div'),title=document.createElement('p');title.textContent=L('trust'+kind[0].toUpperCase()+kind.slice(1));group.append(title);
+            if(['pending','in_review','confirmed'].includes(result.checks[kind])){
+              group.append(makeButton('trustWithdraw',async()=>{if(!window.confirm(L('trustWithdraw')))return;try{await guardedCall('limbaTrustReview',{action:'withdraw',kind});await trustButton.onclick();}catch{if(current())say(L('featureUnavailable'));}}));
+            }else{
+              const input=document.createElement('input');input.type='file';input.accept='image/jpeg';input.setAttribute('aria-label',title.textContent+' · JPEG');group.append(input);
+              const submit=makeButton('trustSubmit',async()=>{
+                const file=input.files?.[0];if(!file||file.type!=='image/jpeg'||file.size<1||file.size>2*1024*1024){say(L('trustConsent'));return;}
+                if(!window.confirm(L('trustConsent')))return;submit.disabled=true;
+                try{
+                  const value=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});
+                  ensure();if(!value.startsWith('data:image/jpeg;base64,'))throw Error('Invalid file');
+                  await guardedCall('limbaTrustReview',{action:'submit',kind,consent:true,base64:value.split(',')[1]});input.value='';await trustButton.onclick();
+                }catch{if(current())say(L('featureUnavailable'));}finally{if(current())submit.disabled=false;}
+              });group.append(submit);
+            }
+            controls.append(group);
+          }
+          if(result.canReview===true){
+            const queuePanel=document.createElement('div');controls.append(makeButton('trustQueue',()=>void loadQueue()),queuePanel);
+            let revision=0;
+            async function loadQueue(cursor=null){
+              const currentRevision=++revision;queuePanel.replaceChildren();
+              try{
+                const page=await guardedCall('limbaTrustReview',{action:'queue',...(cursor?{cursor}:{})});
+                if(currentRevision!==revision||!queuePanel.isConnected)return;
+                if(!Array.isArray(page.items))throw Error('Invalid review list');
+                for(const item of page.items){
+                  if(!['identity','company'].includes(item.kind)||!Object.hasOwn(states,item.status))continue;
+                  const section=document.createElement('section'),heading=document.createElement('p');heading.textContent=L('trust'+item.kind[0].toUpperCase()+item.kind.slice(1))+': '+L(states[item.status]);section.append(heading);
+                  const reason=document.createElement('input');reason.maxLength=300;reason.placeholder=L('trustReason');reason.setAttribute('aria-label',L('trustReason'));
+                  const action=async(op,decision,checksCompleted=false)=>{
+                    if(!reason.value.trim())return;
+                    try{await guardedCall('limbaTrustReview',{action:op,caseId:item.id,attempt:item.attempt,decision,reason:reason.value,...(op==='decide'?{checksCompleted}:{})});await loadQueue(cursor);}
+                    catch{if(current())say(L('featureUnavailable'));}
+                  };
+                  if(item.canRevoke===true){section.append(reason,makeButton('trustRevoke',()=>void action('revoke','revoked')));}
+                  else{
+                    section.append(makeButton('trustView',async()=>{
+                      const viewRevision=++revision;queuePanel.replaceChildren();
+                      try{
+                        const evidence=await guardedCall('limbaTrustReview',{action:'view',caseId:item.id,attempt:item.attempt});
+                        if(viewRevision!==revision||!queuePanel.isConnected)return;
+                        if(evidence.mime!=='image/jpeg'||typeof evidence.base64!=='string'||evidence.base64.length>550000||!/^[A-Za-z0-9+/=]+$/.test(evidence.base64))throw Error('Invalid evidence');
+                        const img=document.createElement('img');img.src='data:image/jpeg;base64,'+evidence.base64;img.alt=L('trust'+item.kind[0].toUpperCase()+item.kind.slice(1));img.style.maxWidth='100%';
+                        const attestation=document.createElement('label'),check=document.createElement('input');check.type='checkbox';attestation.append(check,document.createTextNode(L('trustAttest')));
+                        const confirm=makeButton('trustConfirmed',()=>{if(check.checked)void action('decide','confirmed',true);});confirm.disabled=true;check.onchange=()=>{confirm.disabled=!check.checked;};
+                        queuePanel.append(img,reason,attestation,confirm,makeButton('trustRejected',()=>void action('decide','rejected',false)),makeButton('trustQueue',()=>void loadQueue(cursor)));
+                      }catch{if(current())say(L('featureUnavailable'));}
+                    }));
+                  }
+                  queuePanel.append(section);
+                }
+                if(page.next)queuePanel.append(makeButton('trustNext',()=>void loadQueue(page.next)));
+                if(!page.items.length&&!page.next)queuePanel.textContent=L('adminEmpty');
+              }catch{if(current())say(L('featureUnavailable'));}
+            }
+          }
+          trustPanel.append(controls);
+        }
       }catch{if(current())trustPanel.textContent=L('featureUnavailable');}
       finally{if(current())trustButton.disabled=false;}
     };

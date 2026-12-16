@@ -5,6 +5,7 @@ const { randomUUID } = require('node:crypto');
 const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeDealerPackage } = require('./dealer-packages');
+const { KINDS,caseKey,exportCase }=require('./trust-case-model');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
 const PAGE = 5;
 const RECENT_SECONDS = 600;
@@ -88,11 +89,13 @@ function privacyModerationHandlers(db, auth) {
       const docs = await db.getAll(db.doc(`dealerApplications/${uid}`), db.doc(`dealerProfiles/${uid}`), db.doc(`privacyDeletionRequests/${uid}`), db.doc(`accountRestrictions/${uid}`), db.doc(`dealerMedia/${uid}`), db.doc(`dealerPackageAssignments/${uid}`));
       const application = docs[0].data();
       const deletion = docs[2].data();
+      const trust=await db.getAll(...KINDS.flatMap(kind=>[db.doc('trustCases/'+caseKey(uid,kind)),db.doc('trustEvidence/'+caseKey(uid,kind))]));
+      const trustCases=KINDS.map((_,i)=>exportCase(trust[i*2].data(),trust[i*2+1].data(),uid)).filter(Boolean);
       return { items: [{ id: uid, data: { email: record.email ?? null, emailVerified: record.emailVerified,
         createdAt: record.metadata?.creationTime ?? null, lastSignInAt: record.metadata?.lastSignInTime ?? null,
         dealerApplication: application ? { companyName: application.companyName, email: application.email, status: application.status, createdAt: application.createdAt, updatedAt: application.updatedAt } : null,
         dealerProfile: docs[1].data() ?? null, dealerMedia: docs[4].data() ?? null, dealerPackage: docs[5].data() ? {packageId:docs[5].get('packageId'),expiresAt:docs[5].get('expiresAt')} : null, deletionRequest: deletion ? { status: deletion.status, createdAt: deletion.createdAt, updatedAt: deletion.updatedAt } : null,
-        restricted: docs[3].get('active') === true } }], next: null };
+        restricted: docs[3].get('active') === true, trustCases } }], next: null };
     }
     if (typeof scope === 'string' && has(ownPaths, scope)) {
       return page(db.collection(`users/${uid}/${ownPaths[scope]}`), cursor);
@@ -101,6 +104,9 @@ function privacyModerationHandlers(db, auth) {
       const [collection, field] = rootQueries[scope];
       return page(db.collection(collection).where(field, scope === 'threads' ? 'array-contains' : '==', uid), cursor,
         scope === 'threads' ? sanitizeThread : (scope.endsWith('Reports') ? row => ({listingId:row.listingId ?? null,threadId:row.threadId ?? null,reason:row.reason,createdAt:row.createdAt,reviewStatus:row.reviewStatus ?? null}) : undefined));
+    }
+    if (scope === 'trustAudit') {
+      return page(db.collection('trustReviewAudit').where('targetUid','==',uid),cursor,row=>({action:row.action,caseId:row.caseId,createdAt:row.createdAt??null,reason:typeof row.reason==='string'?row.reason:null}));
     }
     if (scope === 'photoUploads') {
       return page(db.collection('listingUploads').where('uid','==',uid),cursor,sanitizeUploadGrant);

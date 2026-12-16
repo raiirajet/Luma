@@ -1062,6 +1062,40 @@ class LimbaFirebase(private val activity: Activity) {
         }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
     }
 
+    fun trustReviewAction(uid: String, fields: Map<String, Any>, uri: Uri? = null, done: (Result<JSONObject>) -> Unit) {
+        if (closed || auth?.currentUser?.uid != uid) return
+        Thread {
+            val payload = runCatching {
+                fields.toMutableMap().apply {
+                    if (uri != null) {
+                        val buffer = ByteArray(2 * 1024 * 1024 + 1)
+                        try {
+                            val total = activity.contentResolver.openInputStream(uri)?.use { stream ->
+                                var offset = 0
+                                while (offset < buffer.size) {
+                                    val count = stream.read(buffer, offset, buffer.size - offset)
+                                    if (count < 0) break
+                                    require(count > 0)
+                                    offset += count
+                                }
+                                offset
+                            } ?: error("File unavailable")
+                            require(total in 1 until buffer.size)
+                            put("base64", Base64.encodeToString(buffer, 0, total, Base64.NO_WRAP))
+                        } finally { buffer.fill(0) }
+                    }
+                }
+            }
+            activity.runOnUiThread {
+                if (!closed && auth?.currentUser?.uid == uid) {
+                    payload.fold({ marketplaceObject("limbaTrustReview", it) { result ->
+                        if (!closed && auth?.currentUser?.uid == uid) done(result)
+                    } }, { done(Result.failure(it)) })
+                }
+            }
+        }.start()
+    }
+
     fun exportPersonalDataPage(uid: String, args: Map<String, Any>, done: (Result<Map<*, *>>) -> Unit) {
         if (closed || auth?.currentUser?.uid != uid) return done(Result.failure(IllegalStateException("Account changed")))
         val task = callMarketplace("exportPersonalData", args)
