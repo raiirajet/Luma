@@ -1151,6 +1151,7 @@ class LimbaFirebase(private val activity: Activity) {
         val fields = runCatching { data(car, editing = false, photoCount = selected.size) }
             .getOrElse { return done(it.localizedMessage ?: "Invalid vehicle data") }
         val draft = if (draftId == null) null else draftReference() ?: return done("Draft unavailable")
+        fun currentAccount() = !closed && auth?.currentUser?.uid == user.uid
 
         fun uploadPhotos(id: String, secure: Boolean, prepared:List<ByteArray>?=null, completed:Set<Int> = emptySet(), ready:List<String>?=null) {
             val document = service.collection("listings").document(id)
@@ -1158,12 +1159,14 @@ class LimbaFirebase(private val activity: Activity) {
             val legacyUrls = mutableListOf<String>()
 
             fun failure(message: String) {
+                prepared?.forEach{it.fill(0)}
                 if (!secure) uploaded.forEach { it.delete() }
                 done(message)
             }
 
             fun writeListing(urls: List<String>) {
-                if (auth?.currentUser?.uid != user.uid) return failure("Sign in required")
+                prepared?.forEach{it.fill(0)}
+                if (!currentAccount()) return failure("Sign in required")
                 fields["uid"] = user.uid
                 fields["status"] = "active"
                 fields["createdAt"] = FieldValue.serverTimestamp()
@@ -1202,12 +1205,13 @@ class LimbaFirebase(private val activity: Activity) {
 
             var completeUrls=ready
             fun uploadAt(index: Int) {
-                if (auth?.currentUser?.uid != user.uid) return failure("Sign in required")
+                if (!currentAccount()) return failure("Sign in required")
                 if(index>=selected.size){val urls=completeUrls;if(urls?.size==selected.size)writeListing(urls) else failure("Photos unavailable");return}
                 if(index in completed){progress(index+1,selected.size);uploadAt(index+1);return}
                 Thread {
                     val photo = runCatching { prepared?.get(index) ?: compress(selected[index]) }
                     activity.runOnUiThread {
+                        if (!currentAccount()) { photo.getOrNull()?.fill(0); failure("Sign in required"); return@runOnUiThread }
                         if (photo.isFailure) {
                             failure(photo.exceptionOrNull()?.localizedMessage ?: "Invalid photo")
                         } else if (secure) {
@@ -1255,20 +1259,23 @@ class LimbaFirebase(private val activity: Activity) {
                 uploadPhotos(service.collection("listings").document().id, false)
             } else {
                 fun reserve(payload:Map<String,Any>,prepared:List<ByteArray>?=null){
-                    if(auth?.currentUser?.uid!=user.uid||closed){done("Sign in required");return}
-                    val task=callMarketplace("reserveListingUpload",payload)?:return done("Marketplace unavailable")
+                    if(!currentAccount()){prepared?.forEach{it.fill(0)};done("Sign in required");return}
+                    val task=callMarketplace("reserveListingUpload",payload)?:run{prepared?.forEach{it.fill(0)};return done("Marketplace unavailable")}
                     task.addOnSuccessListener{
+                        if(!currentAccount()){prepared?.forEach{it.fill(0)};done("Sign in required");return@addOnSuccessListener}
                         val row=it.data as? Map<*,*>
                         val id=row?.get("listingId") as? String
                         val completed=(row?.get("uploadedSlots") as? List<*>)?.mapNotNull{(it as? Number)?.toInt()?.takeIf{slot->slot in selected.indices}}?.toSet().orEmpty()
                         val ready=(row?.get("images") as? List<*>)?.filterIsInstance<String>()
-                        if(id!=null&&isDocumentId(id))uploadPhotos(id,true,prepared,completed,ready) else done("Upload unavailable")
-                    }.addOnFailureListener{done(it.localizedMessage?:"Upload unavailable")}
+                        if(id!=null&&isDocumentId(id))uploadPhotos(id,true,prepared,completed,ready) else {prepared?.forEach{it.fill(0)};done("Upload unavailable")}
+                    }.addOnFailureListener{prepared?.forEach{it.fill(0)};done(it.localizedMessage?:"Upload unavailable")}
                 }
                 if(listingUploadResumeEnabled&&draftId!=null){
                     Thread{
                         val result=runCatching{
-                            val prepared=selected.map{compress(it)}
+                            val prepared=mutableListOf<ByteArray>()
+                            try { for(uri in selected){check(currentAccount());prepared.add(compress(uri))};check(currentAccount()) }
+                            catch(error:Exception){prepared.forEach{it.fill(0)};throw error}
                             fun sha(bytes:ByteArray)=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){b->"%02x".format(b.toInt() and 255)}
                             val manifest=prepared.map(::sha)
                             val key=sha(JSONArray().put(draftId).put(draftRevision).put(JSONArray(manifest)).put(System.currentTimeMillis()/3600000).toString().toByteArray(Charsets.UTF_8))
