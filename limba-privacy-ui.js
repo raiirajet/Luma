@@ -29,12 +29,13 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     const say=message=>{if(current())status.textContent=message;};
     async function guardedCall(name,data={}){ensure();const result=await call(name,data);ensure();return result;}
     const photoButton=el('privacyPhotoExport'),photoFiles=el('privacyPhotoFiles');
+    let photoEpoch=0;
     photoButton.hidden=!localPhotoSnapshot;
     photoButton.onclick=async()=>{
       if(!current())return;
-      photoButton.disabled=true;photoFiles.replaceChildren();
+      const epoch=++photoEpoch;photoButton.disabled=true;photoFiles.replaceChildren();
       try{
-        const snapshot=await localPhotoSnapshot(uid);ensure();
+        const snapshot=await localPhotoSnapshot(uid);ensure();if(epoch!==photoEpoch)return;
         if(!snapshot){say(L('draftPhotoMissing'));return;}
         const {draftId,savedAt}=snapshot;
         snapshot.photos.forEach((_,index)=>{
@@ -43,13 +44,13 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
           button.onclick=async()=>{
             button.disabled=true;
             try{
-              ensure();const fresh=await localPhotoSnapshot(uid);ensure();
+              ensure();if(epoch!==photoEpoch)return;const fresh=await localPhotoSnapshot(uid);ensure();if(epoch!==photoEpoch)return;
               if(!fresh||fresh.draftId!==draftId||fresh.savedAt!==savedAt||!fresh.photos[index])throw Error('Photo snapshot changed');
               const url=URL.createObjectURL(fresh.photos[index]);const a=document.createElement('a');a.href=url;a.download='limba-draft-photo-'+(index+1)+'.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
             }catch(error){say(errorText(error));}finally{if(current())button.disabled=false;}
           };photoFiles.append(button);
         });
-      }catch(error){say(errorText(error));}finally{if(current())photoButton.disabled=false;}
+      }catch(error){say(errorText(error));}finally{if(current()&&epoch===photoEpoch)photoButton.disabled=false;}
     };
     let exportBytes=0,exportRequests=0;
     async function collect(scope,entityId){
@@ -88,9 +89,10 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     };
     deleteButton.onclick=async()=>{
       if(!window.confirm(text('Möchtest du einen Löschantrag einreichen? Das Konto wird dadurch noch nicht gelöscht.','Submit an account deletion request? This does not delete your account yet.')))return;
+      photoEpoch++;photoFiles.replaceChildren();photoButton.disabled=true;
       exportButton.disabled=true;deleteButton.disabled=true;
       try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});if(['pending','in_review','approved','processing','completed'].includes(result.status)){clearLocalComparison?.(uid);clearLocalDrive?.(uid);await clearLocalPhotos?.(uid);if(current())photoFiles.replaceChildren();}say(statusLabel(result.status));}
-      catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
+      catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;photoButton.disabled=false;}}
     };
     el('privacyBack').onclick=openAuth;
     void guardedCall('getDeletionStatus').then(result=>say(statusLabel(result.status))).catch(error=>say(errorText(error)));
