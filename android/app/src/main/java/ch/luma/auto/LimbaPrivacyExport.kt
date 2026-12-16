@@ -10,6 +10,7 @@ internal class LimbaPrivacyExport(
     private val call: (Map<String, Any>, (Result<Map<*, *>>) -> Unit) -> Unit,
     private val localComparisonIds: List<String> = emptyList(),
     private val localDrivePreferences: JSONObject = JSONObject(),
+    private val localPhotoMetadata: Any = JSONObject.NULL,
     private val done: (Result<ByteArray>) -> Unit
 ) {
     private val budget = LimbaExportPolicy()
@@ -64,6 +65,7 @@ internal class LimbaPrivacyExport(
             if (!active()) return
             output.put("localComparisonIds", JSONArray(comparisonIds(localComparisonIds)))
             output.put("localDrivePreferences",localDrivePreferences)
+            output.put("localDraftPhotoSnapshot",localPhotoMetadata)
             val bytes = JSONObject().put("schemaVersion", 1).put("exportedAt", Instant.now().toString())
                 .put("data", output).toString().toByteArray(Charsets.UTF_8)
             try { budget.finalSize(bytes.size) } catch (_: IllegalStateException) { fail("Export exceeds memory limit"); return }
