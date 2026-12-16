@@ -4458,15 +4458,57 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun beginLocalPhotoExport(uid: String) {
+        if (privacyExportBusy || privacyPickerOpen || cloudUser?.uid != uid || backend.auth?.currentUser?.uid != uid) return
+        val generation=++privacyExportGeneration
+        privacyExportBusy=true
+        val current={ !isDestroyed && !isFinishing && privacyExportGeneration==generation && cloudUser?.uid==uid && backend.auth?.currentUser?.uid==uid }
+        Thread {
+            val snapshot=runCatching{draftPhotoStore.exportSnapshot(uid)}.getOrNull()
+            val count=snapshot?.photos?.size ?: 0
+            val draftId=snapshot?.draftId
+            val savedAt=snapshot?.savedAt
+            snapshot?.photos?.forEach{it.fill(0)}
+            runOnUiThread {
+                if(!current())return@runOnUiThread
+                privacyExportBusy=false
+                if(count==0){toast(t("draftPhotoMissing"));return@runOnUiThread}
+                dialogBuilder().setTitle(t("privacyLocalPhotoExport")).setItems(Array(count){i->t("photoNumber")+" "+(i+1)+" · JPEG"}) { _, index ->
+                    if(current()&&!privacyExportBusy&&!privacyPickerOpen){
+                        privacyExportBusy=true
+                        Thread {
+                            val fresh=runCatching{draftPhotoStore.exportSnapshot(uid)}.getOrNull()
+                            val bytes=if(fresh?.draftId==draftId&&fresh?.savedAt==savedAt)fresh?.photos?.getOrNull(index) else null
+                            fresh?.photos?.forEach{if(it!==bytes)it.fill(0)}
+                            runOnUiThread {
+                                if(!current()){bytes?.fill(0);return@runOnUiThread}
+                                privacyExportBusy=false
+                                if(bytes==null){toast(t("draftPhotoMissing"));return@runOnUiThread}
+                                privacyExportUid=uid;privacyExportBytes=bytes;privacyPickerOpen=true
+                                try{
+                                    startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
+                                        addCategory(Intent.CATEGORY_OPENABLE)
+                                        type="image/jpeg"
+                                        putExtra(Intent.EXTRA_TITLE,"limba-draft-photo-"+(index+1)+".jpg")
+                                    },privacyExportRequest)
+                                }catch(_:Exception){privacyPickerOpen=false;clearPrivacyExport();toast(t("featureUnavailable"))}
+                            }
+                        }.start()
+                    }
+                }.setNegativeButton(t("cancel"),null).show()
+            }
+        }.start()
+    }
+
     private fun showPrivacyAccount() {
         val uid = cloudUser?.uid ?: return
         val title = t("privacyTitle")
-        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"))
+        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"),t("privacyLocalPhotoExport"))
         if(profileAdminAllowed())choices.add(t("adminConsole"))
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
                 if (isFinishing || isDestroyed || cloudUser?.uid != uid) return@privacyDeletionStatus
-                if (submit && status in setOf("pending","in_review","approved","processing","completed")) {prefs.edit().remove("comparison:$uid").remove("drivePreferences:$uid").apply();draftPhotoStore.clear(uid);resetDriveSession()}
+                if (submit && status in setOf("pending","in_review","approved","processing","completed")) {prefs.edit().remove("comparison:$uid").remove("drivePreferences:$uid").apply();draftPhotoStore.clear(uid);clearPrivacyExport();resetDriveSession()}
                 val label = when (status) {
                     "pending" -> permissionText("Eingegangen", "Submitted")
                     "in_review" -> permissionText("In Bearbeitung", "Under review")
@@ -4493,7 +4535,8 @@ class MainActivity : Activity() {
                     .setNegativeButton(t("cancel"), null).show()
                 2 -> request(false)
                 3 -> openHttpUrl("https://limba-auto.web.app/")
-                4 -> if(profileAdminAllowed())showNativeAdmin(uid)
+                4 -> beginLocalPhotoExport(uid)
+                5 -> if(profileAdminAllowed())showNativeAdmin(uid)
                 else -> Unit
             }
         }.setNegativeButton(t("cancel"), null).show()
