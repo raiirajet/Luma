@@ -76,3 +76,9 @@ console.log('PASS 8 Radar edit and digest labels x 14 locales');
 
 for(const locale of Object.keys(native)) for(const key of ["draftPhotoDeviceInfo","draftPhotoKeep","draftPhotoRestore","draftPhotoDelete","draftPhotoMissing"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log('PASS local photo draft labels x 14 locales');
+
+for(const locale of Object.keys(native)){
+ assert.ok(native[locale].privacyLocalPhotoExport?.trim(),locale);
+ assert.equal(releaseText(locale,'privacyLocalPhotoExport'),native[locale].privacyLocalPhotoExport,locale);
+}
+console.log('PASS local draft photo export text x 14 locales');
