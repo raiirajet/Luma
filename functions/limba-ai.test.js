@@ -68,3 +68,13 @@ test('engine comparison accepts two to four distinct valid IDs and limits facts'
 
 assert.deepEqual(parseSearch('SUV 4x4'),{body:'suv',equipmentTerm:'4x4'});
 assert.deepEqual(parseSearch('mindestens 1800 cm³'),{capacityFrom:'1800'});
+
+
+test('electric-range cues never silently become mileage constraints',()=>{
+ assert.deepEqual(parseSearch('Elektro Reichweite mindestens 400 km'),{fuel:'electric',rangeFrom:'400'});
+ assert.deepEqual(parseSearch('electric at least 400 km range'),{fuel:'electric',rangeFrom:'400'});
+ assert.deepEqual(parseSearch('electric range under 400 km'),{fuel:'electric'});
+ assert.deepEqual(parseSearch('Reichweite mindestens 400 km'),{});
+ assert.deepEqual(parseSearch('electric range at least 400 km mileage under 80000 km'),{fuel:'electric',rangeFrom:'400',mileageTo:'80000'});
+ assert.deepEqual(parseSearch('electric range at least 3000 km'),{fuel:'electric'});
+});
