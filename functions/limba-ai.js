@@ -12,9 +12,9 @@ const alias = {
 const makes={vw:'Volkswagen',volkswagen:'Volkswagen',audi:'Audi',bmw:'BMW',mercedes:'Mercedes-Benz',toyota:'Toyota',skoda:'Škoda','škoda':'Škoda',seat:'SEAT',ford:'Ford',opel:'Opel',renault:'Renault',peugeot:'Peugeot',fiat:'Fiat',hyundai:'Hyundai',kia:'Kia',nissan:'Nissan',tesla:'Tesla',byd:'BYD',volvo:'Volvo',honda:'Honda',mazda:'Mazda',dacia:'Dacia',porsche:'Porsche'};
 const rangeBounds={priceTo:999999999,mileageTo:1500000,priceFrom:999999999,mileageFrom:1500000,rangeFrom:2000};
 // The same km unit denotes mileage or electric range. Require an adjacent range cue.
-const rangeWords=/(?:^|[^\p{L}\p{N}])(?:reichweite|range|domet|doseg|досег|пробег|autonomie|menzil|autonomia|αυτονομία)(?=$|[^\p{L}\p{N}])/u;
-const rangeBefore=/(?:^|[^\p{L}\p{N}])(?:reichweite|range|domet|doseg|досег|пробег|autonomie|menzil|autonomia|αυτονομία)(?:\s+(?:von|of|de|od|от))?[\s:]*$/u;
-const rangeAfter=/^\s*(?:reichweite|range|domet|doseg|досег|пробег|autonomie|menzil|autonomia|αυτονομία)(?=$|[^\p{L}\p{N}])/u;
+const rangeWords=/(?:^|[^\p{L}\p{N}])(?:reichweite|range|domet|doseg|досег|autonomie|menzil|autonomia|αυτονομία)(?=$|[^\p{L}\p{N}])/u;
+const rangeBefore=/(?:^|[^\p{L}\p{N}])(?:reichweite|range|domet|doseg|досег|autonomie|menzil|autonomia|αυτονομία)(?:\s+(?:von|of|de|od|от))?[\s:]*$/u;
+const rangeAfter=/^\s*(?:reichweite|range|domet|doseg|досег|autonomie|menzil|autonomia|αυτονομία)(?=$|[^\p{L}\p{N}])/u;
 const mileageBefore=/(?:^|[^\p{L}\p{N}])(?:kilometerstand|laufleistung|mileage|odometer)(?:\s+(?:von|of))?[\s:]*$/u;
 const mileageAfter=/^\s*(?:kilometerstand|laufleistung|mileage|odometer)(?=$|[^\p{L}\p{N}])/u;
 const moreAliases={
@@ -60,7 +60,7 @@ function parseSearch(text){
   let key=(isKm?'mileage':'price')+(min?'From':'To');
   if(isKm){
    const before=lower.slice(0,match.index+match[0].indexOf(match[1])),after=lower.slice(match.index+match[0].length);
-   if(rangeBefore.test(before)||rangeAfter.test(after)){if(!min||number<1)continue;key='rangeFrom';}
+   if(rangeBefore.test(before)||rangeAfter.test(after)){if(!min||number<1||!['electric','hybrid'].includes(filters.fuel))continue;key='rangeFrom';}
    else if(rangeWords.test(lower)&&!mileageBefore.test(before)&&!mileageAfter.test(after))continue;
   }
   if(Number.isSafeInteger(number)&&number>=0&&number<=rangeBounds[key]){
