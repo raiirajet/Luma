@@ -316,11 +316,12 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     fun changeListingPhoto(uid: String, id: String, expected: List<String>, slot: Int, operation: String,
-                           uri: Uri?, done: (Result<JSONObject>) -> Unit) {
-        if (!isDocumentId(id) || !LimbaMediaPolicy.valid(expected.size, slot, operation, uri != null))
+                           uri: Uri?, margins:List<Int>?=null, done: (Result<JSONObject>) -> Unit) {
+        if (!isDocumentId(id) || !LimbaMediaPolicy.valid(expected.size, slot, operation, uri != null) || (if(operation=="freeCrop")margins?.let{it.size==4&&it.all{n->n in 0..95}&&it[0]+it[2]<=95&&it[1]+it[3]<=95}!=true else margins!=null))
             return done(Result.failure(IllegalArgumentException("Invalid photo operation")))
-        mediaCall(uid, "replaceListingPhoto", mapOf("listingId" to id, "expected" to expected,
-            "slot" to slot, "operation" to operation), uri, done)
+        val fields=mutableMapOf<String,Any>("listingId" to id,"expected" to expected,"slot" to slot,"operation" to operation)
+        if(margins!=null)fields["margins"]=margins
+        mediaCall(uid, "replaceListingPhoto", fields, uri, done)
     }
 
     fun getDealerMedia(uid: String, done: (Result<Map<String, String>>) -> Unit) {

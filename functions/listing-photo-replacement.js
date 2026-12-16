@@ -6,7 +6,7 @@ const { verifiedUid, inputId } = require('./model');
 const { sanitizePhoto, consumeQuota, quota } = require('./marketplace-security');
 const MAX_BYTES = 5 * 1024 * 1024;
 const DAY = 86400000;
-const TRANSFORMS = new Set(['rotate','crop']);
+const TRANSFORMS = new Set(['rotate','crop','freeCrop']);
 const FILE = /^(?:(?:clean-)?[0-5]\.(?:jpg|png|webp)|replace-[a-f0-9-]{36}\.jpg)$/;
 function ownedPath(url, bucket, uid, id) {
   try {
@@ -20,7 +20,7 @@ function ownedPath(url, bucket, uid, id) {
 function replacementFields(listing, expected, slot, url, operation='replace') {
   const images = listing?.images;
   if (!Array.isArray(images) || images.length < 1 || images.length > 6 || new Set(images).size !== images.length || listing.image !== images[0] || !Array.isArray(expected) || expected.length !== images.length || expected.some((v,i)=>v!==images[i])) throw new HttpsError('aborted','Photos changed. Reload the listing.');
-  if (!['replace','add','remove','rotate','crop'].includes(operation) || !Number.isInteger(slot) || slot<0 || (operation==='add' ? slot!==images.length || images.length>=6 : slot>=images.length) || (operation==='remove' && images.length===1)) throw new HttpsError('invalid-argument','Invalid photo position or count.');
+  if (!['replace','add','remove','rotate','crop','freeCrop'].includes(operation) || !Number.isInteger(slot) || slot<0 || (operation==='add' ? slot!==images.length || images.length>=6 : slot>=images.length) || (operation==='remove' && images.length===1)) throw new HttpsError('invalid-argument','Invalid photo position or count.');
   const updated=[...images];
   if(operation==='add') updated.push(url);
   else if(operation==='remove') updated.splice(slot,1);
@@ -37,8 +37,16 @@ function replacementFields(listing, expected, slot, url, operation='replace') {
   return result;
 }
 // Read only the already authorized same-bucket object, pinned to its generation.
-async function transformStoredPhoto(bucket,path,operation,sanitize=sanitizePhoto) {
-  if(!TRANSFORMS.has(operation))throw new HttpsError('invalid-argument','Invalid photo transform.');
+function validMargins(margins) {
+  return Array.isArray(margins)&&margins.length===4&&margins.every(n=>Number.isInteger(n)&&n>=0&&n<=95)&&margins[0]+margins[2]<=95&&margins[1]+margins[3]<=95;
+}
+function remoteCropBounds(width,height,margins) {
+  if(!validMargins(margins))throw new HttpsError('invalid-argument','Invalid crop margins.');
+  const left=Math.floor(width*margins[0]/100),top=Math.floor(height*margins[1]/100);
+  return {left,top,width:Math.max(1,width-Math.floor(width*margins[2]/100)-left),height:Math.max(1,height-Math.floor(height*margins[3]/100)-top)};
+}
+async function transformStoredPhoto(bucket,path,operation,sanitize=sanitizePhoto,margins) {
+  if(!TRANSFORMS.has(operation)||(operation==='freeCrop'?!validMargins(margins):margins!==undefined))throw new HttpsError('invalid-argument','Invalid photo transform.');
   const [metadata]=await bucket.file(path).getMetadata();
   const size=Number(metadata.size), mime=metadata.contentType;
   if(!Number.isSafeInteger(size)||size<1||size>=MAX_BYTES||!/^\d+$/.test(String(metadata.generation??''))||!['image/jpeg','image/png','image/webp'].includes(mime)||metadata.contentEncoding)throw new HttpsError('failed-precondition','Stored photo is unavailable.');
@@ -61,6 +69,7 @@ async function transformStoredPhoto(bucket,path,operation,sanitize=sanitizePhoto
     const m=await image.metadata();
     if(!m.width||!m.height||m.width>1600||m.height>1600)throw new HttpsError('failed-precondition','Invalid photo dimensions.');
     if(operation==='rotate')image.rotate(90);
+    else if(operation==='freeCrop')image.extract(remoteCropBounds(m.width,m.height,margins));
     else{
       const width=Math.max(1,Math.min(m.width,Math.floor(m.height*4/3)));
       const height=Math.max(1,Math.min(m.height,Math.floor(m.width*3/4)));
@@ -73,9 +82,9 @@ async function transformStoredPhoto(bucket,path,operation,sanitize=sanitizePhoto
 }
 function photoReplacementHandlers(db,bucket,{sanitize=sanitizePhoto}={}) {
   async function replace(request) {
-    const uid=inputId(verifiedUid(request),'account'); const {listingId,expected,slot,mimeType,base64,operation='replace'}=request.data??{}; const id=inputId(listingId,'listing');
+    const uid=inputId(verifiedUid(request),'account'); const {listingId,expected,slot,mimeType,base64,margins,operation='replace'}=request.data??{}; const id=inputId(listingId,'listing');
     const transform=TRANSFORMS.has(operation),upload=operation==='replace'||operation==='add';
-    if (!['replace','add','remove','rotate','crop'].includes(operation)||(upload&&(!['image/jpeg','image/png','image/webp'].includes(mimeType)||typeof base64!=='string'||base64.length>4*Math.ceil(MAX_BYTES/3)))||(transform&&(mimeType!==undefined||base64!==undefined))||!Array.isArray(expected)||expected.length>6||expected.some(x=>typeof x!=='string'||x.length>2048)) throw new HttpsError('invalid-argument','Invalid photo.');
+    if (!['replace','add','remove','rotate','crop','freeCrop'].includes(operation)||(upload&&(!['image/jpeg','image/png','image/webp'].includes(mimeType)||typeof base64!=='string'||base64.length>4*Math.ceil(MAX_BYTES/3)))||(transform&&(mimeType!==undefined||base64!==undefined))||(operation==='freeCrop'?!validMargins(margins):margins!==undefined)||!Array.isArray(expected)||expected.length>6||expected.some(x=>typeof x!=='string'||x.length>2048)) throw new HttpsError('invalid-argument','Invalid photo.');
     const listing=db.doc(`listings/${id}`), restriction=db.doc(`accountRestrictions/${uid}`), hold=db.doc(`listingModeration/${id}`), release=db.doc('marketplaceRelease/v1_9'), enforcement=db.doc('marketplaceSecurity/enforcement');
     const job=db.collection('photoReplacementJobs').doc(randomUUID()); const path=`listings/${uid}/${id}/replace-${job.id}.jpg`;
     const token=randomUUID(); const canonical=`https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media`;
@@ -97,7 +106,7 @@ function photoReplacementHandlers(db,bucket,{sanitize=sanitizePhoto}={}) {
       else tx.create(job,{uid,listingId:id,path,oldPath,state:'pending',cleanupAt:Timestamp.fromMillis(Date.now()+DAY)});
     });
     if(operation==='remove') return {ok:true};
-    const clean=transform?await transformStoredPhoto(bucket,ownedPath(expected[slot],bucket.name,uid,id),operation,sanitize):await sanitize(Buffer.from(base64,'base64'),mimeType);
+    const clean=transform?await transformStoredPhoto(bucket,ownedPath(expected[slot],bucket.name,uid,id),operation,sanitize,margins):await sanitize(Buffer.from(base64,'base64'),mimeType);
     await bucket.file(path).save(clean,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:'image/jpeg',cacheControl:'private,no-store',metadata:ruleMode?{limbaRulePhoto:'true'}:{firebaseStorageDownloadTokens:token}}});
     return db.runTransaction(async tx=>{
       const [row,r,h,f,e,j]=await tx.getAll(listing,restriction,hold,release,enforcement,job);
@@ -132,4 +141,4 @@ function photoReplacementHandlers(db,bucket,{sanitize=sanitizePhoto}={}) {
   }
   return {replace,cleanup};
 }
-module.exports={ownedPath,replacementFields,photoReplacementHandlers,transformStoredPhoto};
+module.exports={ownedPath,replacementFields,photoReplacementHandlers,transformStoredPhoto,remoteCropBounds};

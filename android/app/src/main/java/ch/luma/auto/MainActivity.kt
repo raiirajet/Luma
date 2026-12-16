@@ -5869,10 +5869,10 @@ class MainActivity : Activity() {
                 val panel = col().apply { pad(this, 16, 12) }
                 val status = text("", 13f, muted)
                 val actions = mutableListOf<View>()
-                fun submit(slot: Int, operation: String, uri: Uri?) {
+                fun submit(slot: Int, operation: String, uri: Uri?, margins:List<Int>?=null) {
                     if (!mediaAccountValid(uid, generation) || mediaBusy || mediaDialog?.isShowing != true) return
                     mediaBusy = true; actions.forEach { it.isEnabled = false }; status.text = t("loading")
-                    backend.changeListingPhoto(uid, id, expected, slot, operation, uri) { result ->
+                    backend.changeListingPhoto(uid, id, expected, slot, operation, uri, margins) { result ->
                         if (mediaAccountValid(uid, generation)) {
                             mediaBusy = false; actions.forEach { it.isEnabled = true }
                             if (result.isSuccess) { toast(t("saved")); if (mediaDialog?.isShowing == true) showListingMediaEditor(id) }
@@ -5894,6 +5894,65 @@ class MainActivity : Activity() {
                         }.apply{visibility=View.GONE}
                         transforms.add(transform);actions.add(transform);panel.addView(transform)
                     }
+                    val freeCrop=btn(t("photoCrop"),false){
+                        val path=backend.rulePhotoPath(url.substringBefore("&token="))
+                        if(path==null||!path.startsWith("listings/$uid/$id/")||!mediaAccountValid(uid,generation)||mediaBusy){status.text=t("photoProcessingFailed");return@btn}
+                        mediaBusy=true;actions.forEach{it.isEnabled=false};status.text=t("loading")
+                        backend.readRulePhoto(path){bytes->
+                            if(!mediaAccountValid(uid,generation)||mediaDialog?.isShowing!=true){bytes?.fill(0);mediaBusy=false;return@readRulePhoto}
+                            if(bytes==null){mediaBusy=false;actions.forEach{it.isEnabled=true};status.text=t("photoProcessingFailed");return@readRulePhoto}
+                            Thread{
+                                val bitmap=runCatching{
+                                    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+                                    BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+                                    require(bounds.outWidth>0&&bounds.outHeight>0&&bounds.outWidth.toLong()*bounds.outHeight<=24000000L)
+                                    var sample=1
+                                    while((bounds.outWidth.toLong()+sample-1)/sample>1600||(bounds.outHeight.toLong()+sample-1)/sample>1600)sample*=2
+                                    val image=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample})?:error("Invalid image")
+                                    val orientation=runCatching{android.media.ExifInterface(java.io.ByteArrayInputStream(bytes)).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,1)}.getOrDefault(1)
+                                    val matrix=android.graphics.Matrix()
+                                    when(orientation){2->matrix.setScale(-1f,1f);3->matrix.setRotate(180f);4->matrix.setScale(1f,-1f);5->{matrix.setRotate(90f);matrix.postScale(-1f,1f)};6->matrix.setRotate(90f);7->{matrix.setRotate(270f);matrix.postScale(-1f,1f)};8->matrix.setRotate(270f)}
+                                    if(matrix.isIdentity)image else android.graphics.Bitmap.createBitmap(image,0,0,image.width,image.height,matrix,true).also{if(it!==image)image.recycle()}
+                                }.getOrNull()
+                                bytes.fill(0)
+                                runOnUiThread{
+                                    if(bitmap==null||!mediaAccountValid(uid,generation)||mediaDialog?.isShowing!=true){bitmap?.recycle();mediaBusy=false;if(mediaAccountValid(uid,generation)){actions.forEach{it.isEnabled=true};status.text=t("photoProcessingFailed")}}
+                                    else{
+                                        val margins=IntArray(4);val layout=col()
+                                        val preview=object:View(this@MainActivity){
+                                            override fun onDraw(canvas:android.graphics.Canvas){
+                                                super.onDraw(canvas);if(bitmap.isRecycled||width<=0||height<=0)return
+                                                val crop=freeListingPhotoCropBounds(bitmap.width,bitmap.height,margins)
+                                                val scale=minOf(width.toFloat()/crop.width,height.toFloat()/crop.height);val w=crop.width*scale;val h=crop.height*scale
+                                                canvas.drawBitmap(bitmap,android.graphics.Rect(crop.x,crop.y,crop.x+crop.width,crop.y+crop.height),android.graphics.RectF((width-w)/2,(height-h)/2,(width+w)/2,(height+h)/2),android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+                                            }
+                                        }.apply{contentDescription=t("photoCrop")}
+                                        layout.addView(preview,lp(-1,180))
+                                        listOf("photoCropLeft","photoCropTop","photoCropRight","photoCropBottom").forEachIndexed{i,key->
+                                            val label=text(t(key)+" 0%",13f,muted);layout.addView(label)
+                                            val slider=android.widget.SeekBar(this@MainActivity).apply{max=95;contentDescription=t(key)}
+                                            slider.setOnSeekBarChangeListener(object:android.widget.SeekBar.OnSeekBarChangeListener{
+                                                override fun onProgressChanged(bar:android.widget.SeekBar,value:Int,fromUser:Boolean){
+                                                    val bounded=minOf(value,95-margins[(i+2)%4]);if(value!=bounded){bar.progress=bounded;return}
+                                                    margins[i]=bounded;label.text=t(key)+" "+bounded+"%";preview.invalidate()
+                                                }
+                                                override fun onStartTrackingTouch(bar:android.widget.SeekBar){}
+                                                override fun onStopTrackingTouch(bar:android.widget.SeekBar){}
+                                            });layout.addView(slider)
+                                        }
+                                        var confirmed=false
+                                        val cropDialog=dialogBuilder().setTitle(t("photoCrop")).setView(ScrollView(this@MainActivity).apply{addView(layout)})
+                                            .setNegativeButton(t("cancel"),null).setPositiveButton(t("saveChanges")){_,_->confirmed=true}.create()
+                                        cropDialog.setOnDismissListener{
+                                            bitmap.recycle();mediaBusy=false
+                                            if(mediaAccountValid(uid,generation)&&mediaDialog?.isShowing==true){actions.forEach{it.isEnabled=true};status.text="";if(confirmed)submit(slot,"freeCrop",null,margins.toList())}
+                                        };cropDialog.show()
+                                    }
+                                }
+                            }.start()
+                        }
+                    }.apply{visibility=View.GONE}
+                    transforms.add(freeCrop);actions.add(freeCrop);panel.addView(freeCrop)
                     if (expected.size > 1) {
                         val remove = btn(t("removeCompanyPhoto"), false) {
                             dialogBuilder().setMessage(t("confirmPhotoRemoval")).setNegativeButton(t("cancel"), null)
