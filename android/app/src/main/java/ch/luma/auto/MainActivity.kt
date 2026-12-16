@@ -5094,7 +5094,33 @@ class MainActivity : Activity() {
                 if((0 until years.length()).none{years.optInt(it)==y})continue
                 results.add(listOf(row.optString(0).takeIf{it.isNotBlank()}?.plus(" L"),row.optString(1).takeIf{it.isNotBlank()}?.plus(" cyl"),row.optString(2)).filterNotNull().joinToString(" · "))
             }
-            dialogBuilder().setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\n"))+"\n\n"+t("engineReferenceNote")).setPositiveButton(android.R.string.ok,null).show()
+            val eea=runCatching {
+                val snapshot=JSONObject(assets.open("eea-engine-reference.json").bufferedReader().use{it.readText()})
+                val source=snapshot.getJSONObject("source")
+                require(snapshot.optInt("schemaVersion")==1 && source.optString("authority")=="EEA" && source.optString("status")=="final" && Regex("[a-f0-9]{64}").matches(source.optString("sha256")) && y!=null && source.optInt("registrationYear")==y)
+                fun eeaKey(value:String)=value.trim().replace(Regex("\\s+")," ").lowercase(java.util.Locale.ROOT)
+                val make=eeaKey(canonicalBrand(makeField.text.toString()));val model=eeaKey(modelField.text.toString())
+                val rows=snapshot.getJSONArray("models")
+                val matches=mutableListOf<String>()
+                for(i in 0 until rows.length()){
+                    val item=rows.optJSONObject(i)?:continue
+                    if(item.optString("make")!=make || item.optString("model")!=model)continue
+                    val entries=item.optJSONArray("variants")?:continue
+                    for(j in 0 until entries.length()){
+                        val v=entries.optJSONObject(j)?:continue
+                        fun checked(name:String,max:Int):Int? {
+                            if(v.isNull(name))return null
+                            val n=v.opt(name) as? Number ?: throw IllegalArgumentException("Invalid reference")
+                            require(n.toDouble()==n.toInt().toDouble() && n.toInt() in 1..max);return n.toInt()
+                        }
+                        val capacity=checked("capacityCm3",12000);val power=checked("powerKw",2000);val fuel=v.optString("fuelSource")
+                        if((capacity!=null||power!=null)&&fuel.isNotBlank()&&fuel.length<=120)matches.add(listOfNotNull(capacity?.let{"$it cm³"},power?.let{"$it kW"},fuel).joinToString(" · "))
+                    }
+                    break
+                }
+                if(matches.isEmpty())"" else "\n\n"+t("eeaReferenceTitle")+" "+y+"\n"+matches.joinToString("\n")+"\n"+t("eeaReferenceNote")
+            }.getOrDefault("")
+            dialogBuilder().setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\n"))+"\n\n"+t("engineReferenceNote")+eea).setPositiveButton(android.R.string.ok,null).show()
         })
         val optionalSpecInputs=mutableMapOf<String,EditText>()
         if(smartSpecUiEnabled()) {
