@@ -39,7 +39,8 @@ function technicalFilters(lower){
   else if(['cm3','ccm','cc'].includes(unit)){key=min?'capacityFrom':'capacityTo';lo=1;hi=12000;if(!Number.isInteger(v))continue;}
   if(key&&Number.isFinite(v)&&v>=lo&&v<=hi){if(!candidates[key])candidates[key]=new Set();candidates[key].add(String(v));}
  }
- return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));
+ if(Object.values(candidates).some(values=>values.size>1))return null;
+ return Object.fromEntries(Object.entries(candidates).map(([k,v])=>[k,[...v][0]]));
 }
 // Only explicit year labels and boundaries; do not infer from a bare number.
 function yearFilters(lower){
@@ -51,7 +52,8 @@ function yearFilters(lower){
   const key=/^(ab|mindestens|from|at least|min|от|de la)/u.test(m[1])?'yearFrom':'yearTo';
   (candidates[key]??=new Set()).add(String(n));
  }
- return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));
+ if(Object.values(candidates).some(values=>values.size>1))return null;
+ return Object.fromEntries(Object.entries(candidates).map(([k,v])=>[k,[...v][0]]));
 }
 // A model must immediately follow a known brand (or its optional model label).
 // Use only a matching existing catalog value, not arbitrary prompt text.
@@ -66,7 +68,7 @@ function explicitModel(lower,make){
   const matches=options.filter(o=>o.words.every((w,j)=>words[start+j]===w)).sort((a,b)=>b.words.length-a.words.length);
   if(matches.length){const longest=matches[0].words.length;const exact=matches.filter(o=>o.words.length===longest);if(exact.length===1)found.add(exact[0].value);}
  }
- return found.size===1?[...found][0]:null;
+ return found.size>1?false:found.size===1?[...found][0]:null;
 }
 function parseSearch(text){
  const lower=text.normalize('NFKC').toLowerCase();
@@ -80,7 +82,7 @@ function parseSearch(text){
  }
  const brands=[...new Set(words.filter(w=>Object.hasOwn(makes,w)).map(w=>makes[w]))];
  if(brands.length>1)return {};
- if(brands.length===1){filters.make=brands[0];const model=explicitModel(lower,filters.make);if(model)filters.model=model;}
+ if(brands.length===1){filters.make=brands[0];const model=explicitModel(lower,filters.make);if(model===false)return {};if(model)filters.model=model;}
  const rx=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,3}(?:[ '\u2019.,]\d{3})+|\d{1,9})\s*(€|eur(?:o)?s?|km|kilometer|kilometra)(?=$|[^\p{L}\p{N}])/giu;
  const candidates={};
  for(const match of lower.matchAll(rx)){
@@ -99,9 +101,12 @@ function parseSearch(text){
  }
  if(Object.values(candidates).some(values=>values.size>1))return {};
  for(const [key,values] of Object.entries(candidates))if(values.size===1)filters[key]=[...values][0];
- Object.assign(filters,technicalFilters(lower),yearFilters(lower));
+ const technical=technicalFilters(lower),years=yearFilters(lower);
+ if(technical===null||years===null)return {};
+ Object.assign(filters,technical,years);
  // Drivetrain is not a verified field. A recognized token is an equipment-text filter only.
  const equipment=[...new Set(words.filter(w=>Object.hasOwn(positiveTerms.equipmentTerm,w)).map(w=>positiveTerms.equipmentTerm[w]))];
+ if(equipment.length>1)return {};
  if(equipment.length===1)filters.equipmentTerm=equipment[0];
  for(const prefix of ['price','mileage','power','capacity','year'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){return {};}
  // Negation/alternative logic is not understood: decline rather than invert a constraint.

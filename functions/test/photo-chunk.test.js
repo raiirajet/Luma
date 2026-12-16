@@ -33,6 +33,8 @@ test('chunk upload is private, resumes acknowledged bytes, verifies full digest 
  const first=await market.reserveListingUpload(request('owner',payload));assert.equal(first.chunked,true);
  const id=first.listingId,send=i=>({listingId:id,slot:0,action:'chunk',index:i,base64:parts[i].toString('base64')}),finish={listingId:id,slot:0,action:'finish'};
  await assert.rejects(market.uploadListingPhoto(request('other',send(0))),{code:'failed-precondition'});
+ await assert.rejects(market.uploadListingPhoto(request('owner',{...send(0),index:parts.length})));
+ await assert.rejects(market.uploadListingPhoto(request('owner',{...send(0),slot:1})));
  await assert.rejects(market.uploadListingPhoto(request('owner',{...send(0),base64:Buffer.alloc(parts[0].length).toString('base64')})),{code:'failed-precondition'});
  await market.uploadListingPhoto(request('owner',send(0)));
  await market.uploadListingPhoto(request('owner',send(0)));

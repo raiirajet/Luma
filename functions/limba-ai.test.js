@@ -106,3 +106,10 @@ test('known model phrases are catalog-scoped and conflicting explicit choices de
  assert.deepEqual(parseSearch('BMW unter 20000 EUR unter 30000 EUR'),{});
  assert.deepEqual(parseSearch('BMW ab 30000 EUR unter 20000 EUR'),{});
 });
+
+
+test('conflicting technical, year, model and equipment criteria never broaden a search',()=>{
+ for(const prompt of ['BMW mindestens 150 PS mindestens 180 PS','SUV maximal 6 l/100 km maximal 7 l/100 km','BMW Baujahr ab 2020 Baujahr ab 2022','BMW X3 BMW X5','SUV quattro xDrive','BMW mindestens 200 PS maximal 150 PS'])assert.deepEqual(parseSearch(prompt),{},prompt);
+ assert.deepEqual(parseSearch('BMW X3 BMW X3 mindestens 150 PS mindestens 150 PS'),{make:'BMW',model:'X3',powerFrom:'150'});
+ assert.deepEqual(parseSearch('SUV maximal 6,5 l/100 km mindestens 150 PS'),{body:'suv',consumptionTo:'6.5',powerFrom:'150'});
+});

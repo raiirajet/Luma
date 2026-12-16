@@ -31,7 +31,7 @@ function recentIdentity(request, clock = Date.now) {
 // Only progress metadata, never reservation hashes, token URLs or binary data.
 function sanitizeUploadGrant(row) {
   const count=Number.isInteger(row.count)&&row.count>=1&&row.count<=6?row.count:0;
-  const uploadedSlots=Object.keys(row.photos||{}).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<count).sort((a,b)=>a-b);
+  const uploadedSlots=Object.keys(row.photos||{}).filter(key=>/^[0-5]$/.test(key)).map(Number).filter(n=>n<count).sort((a,b)=>a-b);
   const chunkProgress=Array.from({length:count},(_,slot)=>{
     const total=Array.isArray(row.chunkManifest?.[slot]?.hashes)?Math.min(10,row.chunkManifest[slot].hashes.length):0;
     const acknowledged=Array.isArray(row.chunks?.[slot])?new Set(row.chunks[slot].filter(i=>Number.isInteger(i)&&i>=0&&i<total)).size:0;

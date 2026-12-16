@@ -21,3 +21,10 @@ test('upload export is owner-scoped and paginated',{skip:!process.env.FIRESTORE_
  assert.equal(JSON.stringify([first,next]).includes('secret'),false);
  const other=await call('other',null);assert.deepEqual(other.items.map(x=>x.id),['other']);
 });
+
+
+test('noncanonical legacy upload keys cannot inflate completed slots',()=>{
+ const malformed={...row,photos:{'0':'opaque','00':'opaque','1':'opaque','01':'opaque','2':'opaque','':'opaque','-0':'opaque','1e0':'opaque'}};
+ assert.deepEqual(sanitizeUploadGrant(malformed).uploadedSlots,[0,1]);
+ assert.deepEqual(sanitizeUploadGrant({...malformed,count:0}).uploadedSlots,[]);
+});
