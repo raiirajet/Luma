@@ -78,3 +78,10 @@ test('electric-range cues never silently become mileage constraints',()=>{
  assert.deepEqual(parseSearch('electric range at least 400 km mileage under 80000 km'),{fuel:'electric',rangeFrom:'400',mileageTo:'80000'});
  assert.deepEqual(parseSearch('electric range at least 3000 km'),{fuel:'electric'});
 });
+
+
+test('range questions do not request odometer facts solely because of km units',()=>{
+ assert.deepEqual(questionFields('Welche Reichweite in km?'),['electricRangeKm']);
+ assert.deepEqual(questionFields('What is the mileage and range in km?'),['mileage','electricRangeKm']);
+ assert.deepEqual(questionFields('Какой пробег?'),['mileage']);
+});
