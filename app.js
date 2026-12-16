@@ -11,6 +11,7 @@ import {lux} from './limba-lux.js';
 import {createLimbaExperiences,comparisonIds} from './limba-lux-ui.js';
 import {searchLabel} from './search-filters-i18n.js';
 import {CAR_MAKES,normalizeMake,resolveCarMake,validCarMake,modelSuggestions,engineReferences} from './car-brands.js';
+import {EEA_ENGINE_SNAPSHOT,eeaEngineRows} from './eea-engine-reference.js';
 import {createWebMarketplaceSearch} from './limba-web-search.js';
 import {mountListingWizard,clearDeviceDraftPhotos,readDeviceDraftPhotoSnapshot} from './limba-drafts.js';
 import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed,activeFilterCount,searchCountState,validFilterRanges,normalizeDrivePrefs,driveReal,driveRank,driveRecord,driveSimilarity,driveDeck} from './limba-client-state.js';
@@ -1345,7 +1346,7 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
   $('sellImages').closest('label').classList.add('hidden'); // Photos remain unchanged when editing.
   $('sellSubmit').textContent=W('editAd');
  }
- const renderEngineReference=()=>{const rows=engineReferences(form.elements.make.value,form.elements.model.value,form.elements.year.value);const result=rows.length?rows.map(r=>[r.litres&&r.litres+' L',r.cylinders&&r.cylinders+' cyl',r.fuel].filter(Boolean).join(' · ')).join(' / '):L('engineReferenceEmpty');$('engineReferenceInfo').textContent=L('engineReferenceTitle')+' — '+result+' — '+L('engineReferenceNote');};for(const name of ['make','model','year']){form.elements[name].addEventListener('input',renderEngineReference);form.elements[name].addEventListener('change',renderEngineReference);}renderEngineReference();
+ const renderEngineReference=()=>{const rows=engineReferences(form.elements.make.value,form.elements.model.value,form.elements.year.value);const result=rows.length?rows.map(r=>[r.litres&&r.litres+' L',r.cylinders&&r.cylinders+' cyl',r.fuel].filter(Boolean).join(' · ')).join(' / '):L('engineReferenceEmpty');$('engineReferenceInfo').textContent=L('engineReferenceTitle')+' — '+result+' — '+L('engineReferenceNote');const eu=eeaEngineRows(EEA_ENGINE_SNAPSHOT,resolveCarMake(form.elements.make.value),form.elements.model.value,form.elements.year.value);if(eu.length)$('engineReferenceInfo').textContent+='\n\n'+L('eeaReferenceTitle')+' '+EEA_ENGINE_SNAPSHOT.source.registrationYear+' — '+eu.map(r=>[r.capacityCm3&&r.capacityCm3+' cm³',r.powerKw&&r.powerKw+' kW',r.fuelSource].filter(Boolean).join(' · ')).join(' / ')+' — '+L('eeaReferenceNote');};for(const name of ['make','model','year']){form.elements[name].addEventListener('input',renderEngineReference);form.elements[name].addEventListener('change',renderEngineReference);}renderEngineReference();
  const photos=$('sellImages');
  const attachmentCount=existing?.images?.length||(existing?.image?1:0);
  const photoFields=$('marketPhotoFields');
