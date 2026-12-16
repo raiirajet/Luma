@@ -91,3 +91,5 @@ console.log('PASS EEA reference labels x 14 locales');
 
 for(const locale of Object.keys(native))for(const key of ["photoCropLeft","photoCropTop","photoCropRight","photoCropBottom"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 console.log('PASS free crop margin labels x 14 locales');
+
+for(const locale of Object.keys(native))for(const key of ["trustEmail","trustPhone","trustIdentity","trustCompany","trustDealer","trustOwnership","trustDocuments","trustNotChecked","trustPending","trustReview","trustConfirmed","trustRejected","trustExpired","trustRevoked","trustDisclaimer"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}

@@ -1054,6 +1054,14 @@ class LimbaFirebase(private val activity: Activity) {
         }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
     }
 
+    fun getTrustStatus(uid: String, done: (JSONObject?) -> Unit) {
+        if (closed || auth?.currentUser?.uid != uid) return done(null)
+        val task = callMarketplace("getLimbaTrustStatus", emptyMap()) ?: return done(null)
+        task.addOnSuccessListener { response ->
+            if (!closed && auth?.currentUser?.uid == uid) done(toJsonValue(response.data) as? JSONObject)
+        }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
+    }
+
     fun exportPersonalDataPage(uid: String, args: Map<String, Any>, done: (Result<Map<*, *>>) -> Unit) {
         if (closed || auth?.currentUser?.uid != uid) return done(Result.failure(IllegalStateException("Account changed")))
         val task = callMarketplace("exportPersonalData", args)

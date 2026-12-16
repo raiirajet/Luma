@@ -25,6 +25,7 @@ const { limbaAiHandler, modelProposal, limbaAiTextHandler, modelText } = require
 const { dealerMediaHandler } = require('./dealer-media');
 const { photoReplacementHandlers } = require('./listing-photo-replacement');
 const { reorderListingPhotosHandler } = require('./listing-photo-order');
+const { trustStatusHandler } = require('./limba-trust');
 
 initializeApp();
 const db = getFirestore();
@@ -67,6 +68,7 @@ exports.processPriceAlerts = onSchedule({
 const securityRegion = 'europe-west6';
 const protectedOptions = { ...callableOptions, region: securityRegion };
 const aiOptions={...protectedOptions,maxInstances:2,concurrency:2,timeoutSeconds:35};
+exports.getLimbaTrustStatus=onCall({...protectedOptions,maxInstances:3,timeoutSeconds:15},trustStatusHandler(db,getAuth()));
 exports.limbaAiAssist=onCall(aiOptions,guarded(limbaAiHandler(db)));
 if(process.env.LIMBA_AI_PROVIDER_ENABLED==='true'){
  const aiKey=defineSecret('LIMBA_OPENAI_API_KEY');

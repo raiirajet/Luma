@@ -21,6 +21,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
       <div class="detail-actions"><button id="privacyExport" class="primary-btn">${safe(label('privacyExport','Daten als JSON exportieren','Export data as JSON'))}</button>
       <button id="privacyDelete" class="outline-btn">${safe(label('privacyRequest','Kontolöschung beantragen','Request account deletion'))}</button></div>
       <button id="privacyPhotoExport" class="outline-btn" type="button">${safe(label('privacyLocalPhotoExport','Lokale Entwurfsfotos exportieren','Export local draft photos'))}</button><div id="privacyPhotoFiles" class="detail-actions"></div>
+      <button id="trustOpen" class="outline-btn" type="button">Limba Trust</button><div id="trustStatus" role="status" aria-live="polite"></div>
       <p id="privacyStatus" role="status" aria-live="polite"></p><div id="privacyAdminPanel"></div>
       <button id="privacyBack" class="outline-btn">${safe(text('Zurück zum Konto','Back to account'))}</button>`);
     const status=el('privacyStatus'), exportButton=el('privacyExport'), deleteButton=el('privacyDelete');
@@ -28,6 +29,21 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     const ensure=()=>{if (!current()) throw new Error('Account changed or panel closed');};
     const say=message=>{if(current())status.textContent=message;};
     async function guardedCall(name,data={}){ensure();const result=await call(name,data);ensure();return result;}
+    const trustButton=el('trustOpen'),trustPanel=el('trustStatus');
+    trustButton.onclick=async()=>{
+      trustButton.disabled=true;trustPanel.textContent=L('loading');
+      const kinds=['email','phone','identity','company','dealer','ownership','documents'];
+      const states={not_checked:'trustNotChecked',pending:'trustPending',in_review:'trustReview',confirmed:'trustConfirmed',rejected:'trustRejected',expired:'trustExpired',revoked:'trustRevoked'};
+      try{
+        const result=await guardedCall('getLimbaTrustStatus');
+        if(!result?.checks||kinds.some(k=>!Object.hasOwn(states,result.checks[k])))throw Error('Invalid trust status');
+        trustPanel.replaceChildren();
+        const list=document.createElement('ul');
+        for(const kind of kinds){const item=document.createElement('li');item.textContent=L('trust'+kind[0].toUpperCase()+kind.slice(1))+': '+L(states[result.checks[kind]]);list.append(item);}
+        const note=document.createElement('p');note.textContent=L('trustDisclaimer');trustPanel.append(list,note);
+      }catch{if(current())trustPanel.textContent=L('featureUnavailable');}
+      finally{if(current())trustButton.disabled=false;}
+    };
     const photoButton=el('privacyPhotoExport'),photoFiles=el('privacyPhotoFiles');
     let photoEpoch=0;
     photoButton.hidden=!localPhotoSnapshot;

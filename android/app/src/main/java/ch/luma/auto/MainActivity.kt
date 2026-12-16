@@ -4517,7 +4517,7 @@ class MainActivity : Activity() {
     private fun showPrivacyAccount() {
         val uid = cloudUser?.uid ?: return
         val title = t("privacyTitle")
-        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"),t("privacyLocalPhotoExport"))
+        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"),t("privacyLocalPhotoExport"),"Limba Trust")
         if(profileAdminAllowed())choices.add(t("adminConsole"))
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
@@ -4550,10 +4550,36 @@ class MainActivity : Activity() {
                 2 -> request(false)
                 3 -> openHttpUrl("https://limba-auto.web.app/")
                 4 -> beginLocalPhotoExport(uid)
-                5 -> if(profileAdminAllowed())showNativeAdmin(uid)
+                5 -> showTrustStatus(uid)
+                6 -> if(profileAdminAllowed())showNativeAdmin(uid)
                 else -> Unit
             }
         }.setNegativeButton(t("cancel"), null).show()
+    }
+
+    private fun showTrustStatus(uid: String) {
+        val dialog = dialogBuilder().setTitle("Limba Trust").setMessage(t("loading"))
+            .setPositiveButton(android.R.string.ok, null).create()
+        adminDialog = dialog
+        dialog.show()
+        backend.getTrustStatus(uid) { result ->
+            if (isDestroyed || isFinishing || cloudUser?.uid != uid || !dialog.isShowing) {
+                if (dialog.isShowing) dialog.dismiss()
+                return@getTrustStatus
+            }
+            val checks = result?.optJSONObject("checks")
+            val kinds = listOf("email" to "trustEmail","phone" to "trustPhone","identity" to "trustIdentity",
+                "company" to "trustCompany","dealer" to "trustDealer","ownership" to "trustOwnership","documents" to "trustDocuments")
+            val states = mapOf("not_checked" to "trustNotChecked","pending" to "trustPending","in_review" to "trustReview",
+                "confirmed" to "trustConfirmed","rejected" to "trustRejected","expired" to "trustExpired","revoked" to "trustRevoked")
+            if (checks == null || kinds.any { !states.containsKey(checks.optString(it.first)) }) {
+                dialog.setMessage(t("featureUnavailable"))
+            } else {
+                dialog.setMessage(kinds.joinToString("\n") { (key,label) ->
+                    t(label) + ": " + t(states.getValue(checks.optString(key)))
+                } + "\n\n" + t("trustDisclaimer"))
+            }
+        }
     }
 
     private fun adminCurrent(uid: String, generation: Int): Boolean =
