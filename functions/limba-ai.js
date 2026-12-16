@@ -10,6 +10,7 @@ const alias = {
  transmission:{automatic:'automatic',automatik:'automatic',automatikgetriebe:'automatic',otomatik:'automatic',automat:'automatic',автоматик:'automatic',автоматски:'automatic',αυτόματο:'automatic',manual:'manual',manuell:'manual',manuel:'manual',ručni:'manual',ручни:'manual',ръчна:'manual'}
 };
 const makes={vw:'Volkswagen',volkswagen:'Volkswagen',audi:'Audi',bmw:'BMW',mercedes:'Mercedes-Benz',toyota:'Toyota',skoda:'Škoda','škoda':'Škoda',seat:'SEAT',ford:'Ford',opel:'Opel',renault:'Renault',peugeot:'Peugeot',fiat:'Fiat',hyundai:'Hyundai',kia:'Kia',nissan:'Nissan',tesla:'Tesla',byd:'BYD',volvo:'Volvo',honda:'Honda',mazda:'Mazda',dacia:'Dacia',porsche:'Porsche'};
+const modelCatalog=require('./data/ai-model-suggestions.json').models;
 const rangeBounds={priceTo:999999999,mileageTo:1500000,priceFrom:999999999,mileageFrom:1500000,rangeFrom:2000};
 // The same km unit denotes mileage or electric range. Require an adjacent range cue.
 const rangeWords=/(?:^|[^\p{L}\p{N}])(?:reichweite|range|domet|doseg|досег|autonomie|menzil|autonomia|αυτονομία)(?=$|[^\p{L}\p{N}])/u;
@@ -52,6 +53,21 @@ function yearFilters(lower){
  }
  return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));
 }
+// A model must immediately follow a known brand (or its optional model label).
+// Use only a matching existing catalog value, not arbitrary prompt text.
+function explicitModel(lower,make){
+ const tokenize=s=>s.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+ const words=tokenize(lower),found=new Set(),labels=new Set(['modell','model','modelo','modeli','modelul','модел','μοντέλο']);
+ const options=(modelCatalog[make]||[]).map(value=>({value,words:tokenize(value)})).filter(o=>o.words.length&&(/\p{L}/u.test(o.words.join('')))&&(o.words.length>1||o.words[0].length>=2&&(/\d/u.test(o.words[0])||o.words[0].length>=3)));
+ for(let i=0;i<words.length;i++){
+  if(makes[words[i]]!==make)continue;
+  let start=i+1;if(make==='Mercedes-Benz'&&words[start]==='benz')start++;
+  if(labels.has(words[start]))start++;
+  const matches=options.filter(o=>o.words.every((w,j)=>words[start+j]===w)).sort((a,b)=>b.words.length-a.words.length);
+  if(matches.length){const longest=matches[0].words.length;const exact=matches.filter(o=>o.words.length===longest);if(exact.length===1)found.add(exact[0].value);}
+ }
+ return found.size===1?[...found][0]:null;
+}
 function parseSearch(text){
  const lower=text.normalize('NFKC').toLowerCase();
  const words=lower.match(/[\p{L}\p{N}]+/gu)||[];
@@ -59,10 +75,12 @@ function parseSearch(text){
  for(const [field,values] of Object.entries(alias)){
   const options={...values,...moreAliases[field]};
   const matched=[...new Set(words.filter(w=>Object.hasOwn(options,w)).map(w=>options[w]))];
+  if(matched.length>1)return {};
   if(matched.length===1)filters[field]=matched[0];
  }
  const brands=[...new Set(words.filter(w=>Object.hasOwn(makes,w)).map(w=>makes[w]))];
- if(brands.length===1)filters.make=brands[0];
+ if(brands.length>1)return {};
+ if(brands.length===1){filters.make=brands[0];const model=explicitModel(lower,filters.make);if(model)filters.model=model;}
  const rx=/(?:^|[^\p{L}\p{N}])(maximal|max(?:imum)?\.?|bis|unter|höchstens|up to|under|at most|do|najviše|najvise|deri|en fazla|έως|до|максимум|până la|sub|min(?:imum)?\.?|mindestens|ab|at least|from|en az|от|de la)\s*(\d{1,3}(?:[ '\u2019.,]\d{3})+|\d{1,9})\s*(€|eur(?:o)?s?|km|kilometer|kilometra)(?=$|[^\p{L}\p{N}])/giu;
  const candidates={};
  for(const match of lower.matchAll(rx)){
@@ -79,12 +97,13 @@ function parseSearch(text){
    if(!candidates[key])candidates[key]=new Set();candidates[key].add(String(number));
   }
  }
+ if(Object.values(candidates).some(values=>values.size>1))return {};
  for(const [key,values] of Object.entries(candidates))if(values.size===1)filters[key]=[...values][0];
  Object.assign(filters,technicalFilters(lower),yearFilters(lower));
  // Drivetrain is not a verified field. A recognized token is an equipment-text filter only.
  const equipment=[...new Set(words.filter(w=>Object.hasOwn(positiveTerms.equipmentTerm,w)).map(w=>positiveTerms.equipmentTerm[w]))];
  if(equipment.length===1)filters.equipmentTerm=equipment[0];
- for(const prefix of ['price','mileage','power','capacity','year'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){delete filters[prefix+'From'];delete filters[prefix+'To'];}
+ for(const prefix of ['price','mileage','power','capacity','year'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){return {};}
  // Negation/alternative logic is not understood: decline rather than invert a constraint.
  if(words.some(w=>['nicht','kein','keine','keinen','ohne','not','without','except','no','or','oder','sans','bez','ili','ne','degil','değil','нет','без','или','не','χωρίς','ή','fără','sau','pa','ose'].includes(w)))return {};
  return filters;
@@ -211,8 +230,8 @@ function limbaAiHandler(db,{provider=null,clock=Date.now}={}){
    if(data.mode==='facts'&&prompt){const keys=questionFields(prompt);result.facts=Object.fromEntries(keys.filter(k=>Object.hasOwn(result.facts,k)).map(k=>[k,result.facts[k]]));}
    if(data.mode==='equipment')result.facts=engineFacts(live.row);
   }
-  const [flag,restriction]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid));
-  if(flag.get('limbaAiEnabled')!==true||(provider&&flag.get('limbaAiModelEnabled')!==true)||restriction.get('active')===true)throw new HttpsError('permission-denied','Assistant unavailable.');
+  const [flag,restriction,deletion]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid),db.doc('privacyDeletionRequests/'+uid));
+  if(flag.get('limbaAiEnabled')!==true||(provider&&flag.get('limbaAiModelEnabled')!==true)||restriction.get('active')===true||['approved','processing','completed'].includes(deletion.get('status')))throw new HttpsError('permission-denied','Assistant unavailable.');
   return result;
  };
 }

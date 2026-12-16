@@ -94,3 +94,15 @@ test('explicit labelled model-year bounds are not inferred from unrelated number
  assert.deepEqual(parseSearch('year from 1800'),{});
  assert.deepEqual(parseSearch('kein BMW Baujahr ab 2020'),{});
 });
+
+test('known model phrases are catalog-scoped and conflicting explicit choices decline',()=>{
+ assert.deepEqual(parseSearch('Toyota Corolla unter 20000 EUR'),{make:'Toyota',model:'Corolla',priceTo:'20000'});
+ assert.deepEqual(parseSearch('BMW X3 Diesel'),{make:'BMW',model:'X3',fuel:'diesel'});
+ assert.deepEqual(parseSearch('VW Golf Automatik'),{make:'Volkswagen',model:'Golf',transmission:'automatic'});
+ assert.deepEqual(parseSearch('BMW unknown-model'),{make:'BMW'});
+ assert.deepEqual(parseSearch('SUV BMW Audi'),{});
+ assert.deepEqual(parseSearch('BMW Diesel Benzin'),{});
+ assert.deepEqual(parseSearch('BMW Automatik manuell'),{});
+ assert.deepEqual(parseSearch('BMW unter 20000 EUR unter 30000 EUR'),{});
+ assert.deepEqual(parseSearch('BMW ab 30000 EUR unter 20000 EUR'),{});
+});

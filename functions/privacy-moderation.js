@@ -28,6 +28,17 @@ function recentIdentity(request, clock = Date.now) {
   }
   return uid;
 }
+// Only progress metadata, never reservation hashes, token URLs or binary data.
+function sanitizeUploadGrant(row) {
+  const count=Number.isInteger(row.count)&&row.count>=1&&row.count<=6?row.count:0;
+  const uploadedSlots=Object.keys(row.photos||{}).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<count).sort((a,b)=>a-b);
+  const chunkProgress=Array.from({length:count},(_,slot)=>{
+    const total=Array.isArray(row.chunkManifest?.[slot]?.hashes)?Math.min(10,row.chunkManifest[slot].hashes.length):0;
+    const acknowledged=Array.isArray(row.chunks?.[slot])?new Set(row.chunks[slot].filter(i=>Number.isInteger(i)&&i>=0&&i<total)).size:0;
+    return {slot,total,acknowledged};
+  }).filter(row=>row.total>0);
+  return {photoCount:count,uploadedSlots,chunkProgress,used:row.used===true,expiresAt:row.expiresAt??null,cleanupAt:row.cleanupAt??null,binaryIncluded:false};
+}
 function sanitizeThread(row) {
   // Shared message text and the counterparty's UID are not included in this export.
   return { listingId: row.listingId ?? null, listingTitle: row.listingTitle ?? null,
@@ -90,6 +101,9 @@ function privacyModerationHandlers(db, auth) {
       const [collection, field] = rootQueries[scope];
       return page(db.collection(collection).where(field, scope === 'threads' ? 'array-contains' : '==', uid), cursor,
         scope === 'threads' ? sanitizeThread : (scope.endsWith('Reports') ? row => ({listingId:row.listingId ?? null,threadId:row.threadId ?? null,reason:row.reason,createdAt:row.createdAt,reviewStatus:row.reviewStatus ?? null}) : undefined));
+    }
+    if (scope === 'photoUploads') {
+      return page(db.collection('listingUploads').where('uid','==',uid),cursor,sanitizeUploadGrant);
     }
     if (scope === 'listingHistory') {
       const listing = db.doc(`listings/${inputId(request.data?.listingId, 'listing')}`);
@@ -409,4 +423,4 @@ function privacyModerationHandlers(db, auth) {
   }
   return { accountGuard, exportPersonalData, requestAccountDeletion, getDeletionStatus, getPrivacyRoles, listAdminCases, lookupAdminAccount, reviewDealer, revokeDealer, getDealerPackage, saveDealerPackage, assignDealerPackage, reviewDeletion, approveDeletion, reviewReport, releaseListingHold, restrictAccount };
 }
-module.exports = { privacyModerationHandlers, recentIdentity, sanitizeThread };
+module.exports = { privacyModerationHandlers, recentIdentity, sanitizeThread, sanitizeUploadGrant };

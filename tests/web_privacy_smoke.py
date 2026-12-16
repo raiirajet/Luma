@@ -21,7 +21,7 @@ with sync_playwright() as p:
           if(name==='getDeletionStatus')return {status:'none'};
           if(name==='getPrivacyRoles')return {moderator:false,privacyAdmin:false};
           if(name==='requestAccountDeletion')return {status:'pending'};
-          if(name==='exportPersonalData')return {items:data.scope==='account'?[{id:'alice',data:{email:'alice@example.test'}}]:[],next:null};
+          if(name==='exportPersonalData')return {items:data.scope==='account'?[{id:'alice',data:{email:'alice@example.test'}}]:data.scope==='photoUploads'?[{id:'grant',data:{photoCount:2,uploadedSlots:[0],chunkProgress:[{slot:1,total:3,acknowledged:1}],binaryIncluded:false}}]:[],next:null};
           throw Error('Unexpected call');
         }});ui.attach();
         ''')
@@ -30,6 +30,8 @@ with sync_playwright() as p:
         with page.expect_download() as download:
             page.locator('#privacyExport').click()
         payload=json.loads(Path(download.value.path()).read_text());assert payload['data']['account'][0]['id']=='alice';assert payload['data']['localComparisonIds']==['v1','v2'];assert payload['data']['localDrivePreferences']['history'][0]['id']=='v1'
+        assert payload['data']['photoUploads'][0]['data']['chunkProgress']==[{'slot':1,'total':3,'acknowledged':1}]
+        assert payload['data']['photoUploads'][0]['data']['binaryIncluded'] is False
         assert payload['data']['localDraftPhotoSnapshot']=={'draftId':'draft-test','savedAt':1700000000000,'expiresAt':1700604800000,'photoCount':1,'photosIncluded':False}
         page.locator('#privacyPhotoExport').click()
         with page.expect_download() as photo:
