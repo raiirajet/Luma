@@ -379,13 +379,13 @@ export function createLimbaMarketplace(api) {
     try{const m=state.fb.modules;const page=await m.getDocsFromServer(m.query(collection('users',owner,'notifications'),m.orderBy('createdAt','desc'),m.startAfter(cursor),m.limit(101)));
      if(current())historicalNotifications=notificationPage(page.docs);
     }catch{if(current())toast(L('featureUnavailable'));}
-    finally{if(current()){historyBusy=false;renderNotifications();}}
+    finally{if(current()){historyBusy=false;historyEpoch++;renderNotifications();}}
     return;
    }
    const row = event.target.closest('[data-notice]');
    if (!row) return;
    const item = visible.find(notice => notice.id === row.dataset.notice);
-   if (!item||!current()) return;
+   if (!item||!current()||historyBusy) return;
    row.disabled = true;
    if (!item.read) {
     try {
