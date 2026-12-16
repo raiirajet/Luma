@@ -219,3 +219,8 @@ Motorisierungsvergleich von 2–4 zuvor ausgewählten eindeutigen Inseraten: ser
 
 ### 2.9 – Web-Preview-Regressionskorrektur
 - Web-QA 49622603242 (c5a8f90) fehlgeschlagen: neuer `export async function` im klassischen Offline-Preview-Skript nicht durch vorhandene Umwandlung erfasst. Export-Transformation um asynchrone Funktionen erweitert, keine Testdeaktivierung. Motorreferenz-UI zusätzlich im Browser-Inseratsablauf geprüft; Android-Zeilenumbrüche korrigiert. Native QA 49622603375 und Firebase 49622603506 desselben Commits erfolgreich. Neue CI-Bestätigung erforderlich.
+
+### 2.9 – Bestätigte QA bei Wiederaufnahme (16.12.2026)
+- Geprüfter main-Stand `d1a2402`: Android [49623764603](https://github.com/raiirajet/Luma/actions/runs/49623764603), Web [49623764583](https://github.com/raiirajet/Luma/actions/runs/49623764583) (56/56 Node-Tests und Browserregression), Firebase [49623764446](https://github.com/raiirajet/Luma/actions/runs/49623764446) (48/48 Functions-Tests) erfolgreich; keine Skips in den genannten Testberichten. Historische Web-Fehler 49622603242 und 49623597985 durch nachfolgende grüne QA abgelöst.
+- Fünf zuvor offene Codespaces-Prebuilds 49619054189, 49618588999, 49617848642, 49617059822 und 49616864020 erfolgreich abgeschlossen; interaktiver Codespace-Start separat offen.
+- [Phase-2-Abnahmebericht](https://github.com/raiirajet/Luma/blob/main/docs/LIMBA_3_PHASE2_ACCEPTANCE.md) aktualisiert; vollständige Funktions-/Geräte-/Live-Abnahme bleibt offen. Dieser Nachtrag ändert nur Dokumentation; neue QA separat prüfen. Version 2.0.3 / Build 28 unverändert. Keine APK, kein Deploy, keine Live-Freigabe, Phase 3 nicht begonnen.
