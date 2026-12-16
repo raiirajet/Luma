@@ -31,7 +31,8 @@ async function reportRisk(db,queue,report,actor,now=Date.now()){
   const [live,hold,restriction,del]=checks.slice(i*4,i*4+4);
   if(live.updateTime?.isEqual(candidates[i].updateTime)&&!hold.exists&&restriction.get('active')!==true&&!deletion(del.get('status')))rows.push({id:live.id,row:live.data()});
  }
- const history=(await ref.collection('priceHistory').limit(20).get()).docs.map(x=>x.data());
+ const generation=row.createdAt?.toMillis?.();
+ const history=Number.isFinite(generation)?(await ref.collection('priceHistory').orderBy('changedAt','desc').limit(20).get()).docs.map(x=>x.data()).filter(x=>{const t=x.changedAt?.toMillis?.();return Number.isFinite(t)&&t>=generation&&t<=now;}):[];
  const [latest,hold,restriction,del]=await db.getAll(ref,db.doc('listingModeration/'+id),db.doc('accountRestrictions/'+row.uid),db.doc('privacyDeletionRequests/'+row.uid));
  if(!latest.updateTime?.isEqual(subject.updateTime)||hold.exists||restriction.get('active')===true||deletion(del.get('status')))return null;
  return listingSignals(row,rows.map(x=>x.row),estimateValue(id,row,rows,now,{truncated:true}),history);

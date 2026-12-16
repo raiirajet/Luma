@@ -209,6 +209,8 @@ function privacyModerationHandlers(db, auth) {
     const result=await page(db.collection(adminQueues[queue]), cursor, row => queue === 'deletion' ? row : ({...row,
       reviewStatus: row.reviewStatus ?? (row.moderation?.state === 'hold' ? 'held' : row.moderation?.state === 'dismiss' ? 'dismissed' : null)}));
     if(queue==='deletion')return result;
+    // Never trust stored/legacy fields as server-generated advisory findings.
+    for(const item of result.items)delete item.data.riskHints;
     const flag=db.doc('marketplaceRelease/v1_9'),restriction=db.doc('accountRestrictions/'+actor),deletion=db.doc('privacyDeletionRequests/'+actor);
     const allowed=async()=>{const [f,r,d]=await db.getAll(flag,restriction,deletion);return f.get('limbaFraudHintsEnabled')===true&&r.get('active')!==true&&!['approved','processing','completed'].includes(d.get('status'));};
     if(!await allowed())return result;

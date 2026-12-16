@@ -6376,10 +6376,12 @@ class MainActivity : Activity() {
                     if(sample!=null&&samples.take(i).any{it!=null&&LimbaScan.similar(sample,it)})issues.add("scanDuplicate")
                     issues
                 }
-                samples.forEach{it?.gray?.fill(0.0)}
+                samples.forEach{sample->sample?.gray?.fill(0.0);sample?.colors?.fill(0.0)}
                 runOnUiThread{
+                    if(!current()){scanBusy=false;return@runOnUiThread}
+                    backend.mediaEnabled("limbaScanEnabled"){stillEnabled->
                     scanBusy=false
-                    if(current()){
+                    if(stillEnabled&&current()){
                         val panel=col().apply{pad(this,16,12)}
                         panel.addView(text(t("scanDisclaimer"),13f,muted))
                         lines.forEachIndexed{i,issues->panel.addView(text(t("photoNumber")+" "+(i+1)+": "+if(issues.isEmpty())t("scanNoHints") else issues.joinToString(" · "){t(it)},14f,ink))}
@@ -6391,6 +6393,7 @@ class MainActivity : Activity() {
                         refresh();panel.addView(missing)
                         val dialog=dialogBuilder().setTitle("Limba Scan").setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("scanAcknowledge"),null).create()
                         adminDialog=dialog;dialog.show();dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    }
                     }
                 }
             }.start()

@@ -1,0 +1,26 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+const {initializeApp,deleteApp}=require('firebase-admin/app');
+const {getFirestore,Timestamp}=require('firebase-admin/firestore');
+const {privacyModerationHandlers}=require('../privacy-moderation');
+test('moderator fraud hints are opt-in, bounded to the reported counterparty and never sanction',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-fraud-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),roles={mod:{limbaModerator:true},buyer:{limbaModerator:true}},auth={getUser:async uid=>({uid,emailVerified:true,disabled:false,customClaims:roles[uid]??{}})};
+ const h=privacyModerationHandlers(db,auth),req=uid=>({auth:{uid,token:{auth_time:Math.floor(Date.now()/1000),email_verified:true,...roles[uid]}},data:{queue:'chatReports'}});
+ const now=Date.now(),thread=db.doc('chatThreads/thread'),flag=db.doc('marketplaceRelease/v1_9');
+ await thread.set({participants:['buyer','seller'],buyerUid:'buyer',sellerUid:'seller',listingId:'car'});
+ await db.doc('chatReports/report').set({threadId:'thread',listingId:'car',reporterUid:'buyer',reason:'Please review',createdAt:Timestamp.fromMillis(now),riskHints:['untrusted-stored-hint']});
+ await thread.collection('messages').doc('a').set({sequence:1,senderUid:'buyer',text:'Please send advance payment',createdAt:Timestamp.fromMillis(now-2000)});
+ await thread.collection('messages').doc('b').set({sequence:2,senderUid:'seller',text:'See https://example.invalid/private',createdAt:Timestamp.fromMillis(now-1000)});
+ await thread.collection('messages').doc('c').set({sequence:3,senderUid:'seller',text:'Send gift card',createdAt:Timestamp.fromMillis(now+1000)});
+ await assert.rejects(h.listAdminCases(req('stranger')),{code:'permission-denied'});
+ assert.equal((await h.listAdminCases(req('mod'))).items[0].data.riskHints,undefined);
+ await flag.set({limbaFraudHintsEnabled:true});
+ const page=await h.listAdminCases(req('mod'));assert.deepEqual(page.items[0].data.riskHints,['riskLink']);
+ assert(!JSON.stringify(page).includes('example.invalid'));assert(!JSON.stringify(page).includes('gift card'));
+ assert.equal((await h.listAdminCases(req('buyer'))).items[0].data.riskHints,undefined);
+ assert.equal((await db.doc('accountRestrictions/seller').get()).exists,false);
+ assert.equal((await db.doc('chatReports/report').get()).get('reviewStatus'),undefined);
+ await flag.update({limbaFraudHintsEnabled:false});assert.equal((await h.listAdminCases(req('mod'))).items[0].data.riskHints,undefined);
+ await db.doc('accountRestrictions/mod').set({active:true});await assert.rejects(h.listAdminCases(req('mod')),{code:'permission-denied'});
+});
