@@ -45,9 +45,12 @@ with sync_playwright() as p:
     assert page.evaluate("""async()=>{const photos=[new Blob(['sample'],{type:'image/jpeg'})];
       if(!await storeDeviceDraftPhotos('alice','draft-a',photos,()=>true))return false;
       if(await readDeviceDraftPhotos('bob','draft-a')!==null||await readDeviceDraftPhotos('alice','draft-b')!==null)return false;
+      const exported=await readDeviceDraftPhotoSnapshot('alice');
+      if(exported?.draftId!=='draft-a'||exported.photos.length!==1||await readDeviceDraftPhotoSnapshot('bob')!==null)return false;
+      if(await exported.photos[0].text()!=='sample')return false;
       if(await storeDeviceDraftPhotos('alice','draft-b',photos,()=>false))return false;
       await clearDeviceDraftPhotos('alice','draft-b');if((await readDeviceDraftPhotos('alice','draft-a'))?.length!==1)return false;
-      await clearDeviceDraftPhotos('alice','draft-a');return await readDeviceDraftPhotos('alice','draft-a')===null;}""")
+      await clearDeviceDraftPhotos('alice','draft-a');return await readDeviceDraftPhotos('alice','draft-a')===null&&await readDeviceDraftPhotoSnapshot('alice')===null;}""")
     print('PASS device photo IndexedDB account/draft isolation and deletion')
     page.close()
     browser.close()
