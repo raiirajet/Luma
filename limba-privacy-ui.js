@@ -1,5 +1,5 @@
 // Account-only UI. All permissions are enforced by Cloud Functions, not by this menu.
-export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localComparison,clearLocalComparison,localDrive,clearLocalDrive,clearLocalPhotos}) {
+export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localComparison,clearLocalComparison,localDrive,clearLocalDrive,clearLocalPhotos,localPhotoSnapshot}) {
   const text = (de,en) => state.locale === 'de' ? de : en;
   const label = (key,de,en) => L?.(key) || text(de,en);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,6 +20,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
       <p>${safe(text('Löschanträge werden geprüft; ein Antrag löscht das Konto noch nicht.','Deletion requests are reviewed; submitting one does not delete the account.'))}</p>
       <div class="detail-actions"><button id="privacyExport" class="primary-btn">${safe(label('privacyExport','Daten als JSON exportieren','Export data as JSON'))}</button>
       <button id="privacyDelete" class="outline-btn">${safe(label('privacyRequest','Kontolöschung beantragen','Request account deletion'))}</button></div>
+      <button id="privacyPhotoExport" class="outline-btn" type="button">${safe(label('privacyLocalPhotoExport','Lokale Entwurfsfotos exportieren','Export local draft photos'))}</button><div id="privacyPhotoFiles" class="detail-actions"></div>
       <p id="privacyStatus" role="status" aria-live="polite"></p><div id="privacyAdminPanel"></div>
       <button id="privacyBack" class="outline-btn">${safe(text('Zurück zum Konto','Back to account'))}</button>`);
     const status=el('privacyStatus'), exportButton=el('privacyExport'), deleteButton=el('privacyDelete');
@@ -27,6 +28,29 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     const ensure=()=>{if (!current()) throw new Error('Account changed or panel closed');};
     const say=message=>{if(current())status.textContent=message;};
     async function guardedCall(name,data={}){ensure();const result=await call(name,data);ensure();return result;}
+    const photoButton=el('privacyPhotoExport'),photoFiles=el('privacyPhotoFiles');
+    photoButton.hidden=!localPhotoSnapshot;
+    photoButton.onclick=async()=>{
+      if(!current())return;
+      photoButton.disabled=true;photoFiles.replaceChildren();
+      try{
+        const snapshot=await localPhotoSnapshot(uid);ensure();
+        if(!snapshot){say(L('draftPhotoMissing'));return;}
+        const {draftId,savedAt}=snapshot;
+        snapshot.photos.forEach((_,index)=>{
+          const button=document.createElement('button');button.type='button';button.className='outline-btn';
+          button.textContent=L('photoNumber')+' '+(index+1)+' · JPEG';
+          button.onclick=async()=>{
+            button.disabled=true;
+            try{
+              ensure();const fresh=await localPhotoSnapshot(uid);ensure();
+              if(!fresh||fresh.draftId!==draftId||fresh.savedAt!==savedAt||!fresh.photos[index])throw Error('Photo snapshot changed');
+              const url=URL.createObjectURL(fresh.photos[index]);const a=document.createElement('a');a.href=url;a.download='limba-draft-photo-'+(index+1)+'.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+            }catch(error){say(errorText(error));}finally{if(current())button.disabled=false;}
+          };photoFiles.append(button);
+        });
+      }catch(error){say(errorText(error));}finally{if(current())photoButton.disabled=false;}
+    };
     let exportBytes=0,exportRequests=0;
     async function collect(scope,entityId){
       const rows=[];let cursor=null;const seen=new Set();
@@ -52,6 +76,10 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
         ensure();
         data.localComparisonIds=localComparison?.(uid)||[];
         if(localDrive)data.localDrivePreferences=localDrive(uid);
+        if(localPhotoSnapshot){
+          try{const local=await localPhotoSnapshot(uid);ensure();data.localDraftPhotoSnapshot=local?{draftId:local.draftId,savedAt:local.savedAt,expiresAt:local.expiresAt,photoCount:local.photos.length,photosIncluded:false}:null;}
+          catch(error){ensure();data.localDraftPhotoSnapshot={status:'unavailable',photosIncluded:false};}
+        }
         const blob=new Blob([JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});
         if(blob.size>25*1024*1024)throw new Error('Export exceeds client memory limit');
         const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='limba-personal-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -61,7 +89,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     deleteButton.onclick=async()=>{
       if(!window.confirm(text('Möchtest du einen Löschantrag einreichen? Das Konto wird dadurch noch nicht gelöscht.','Submit an account deletion request? This does not delete your account yet.')))return;
       exportButton.disabled=true;deleteButton.disabled=true;
-      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});if(['pending','in_review','approved','processing','completed'].includes(result.status)){clearLocalComparison?.(uid);clearLocalDrive?.(uid);await clearLocalPhotos?.(uid);}say(statusLabel(result.status));}
+      try{const result=await guardedCall('requestAccountDeletion',{confirm:'DELETE_ACCOUNT'});if(['pending','in_review','approved','processing','completed'].includes(result.status)){clearLocalComparison?.(uid);clearLocalDrive?.(uid);await clearLocalPhotos?.(uid);if(current())photoFiles.replaceChildren();}say(statusLabel(result.status));}
       catch(error){say(errorText(error));}finally{if(current()){exportButton.disabled=false;deleteButton.disabled=false;}}
     };
     el('privacyBack').onclick=openAuth;
