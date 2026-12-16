@@ -1,0 +1,39 @@
+// Restricted on-demand assessment of existing reports, not a background surveillance job.
+const {FieldPath}=require('firebase-admin/firestore');
+const {publicSearchListing}=require('./listing-search');
+const {estimateValue}=require('./limba-value');
+const {listingSignals,chatSignals}=require('./fraud-signals');
+const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
+const deletion=x=>['approved','processing','completed'].includes(x);
+async function reportRisk(db,queue,report,actor,now=Date.now()){
+ if(report.reporterUid===actor)return null;
+ if(queue==='chatReports'){
+  if(!validId(report.threadId)||!validId(report.reporterUid))return null;
+  const thread=db.doc('chatThreads/'+report.threadId),snap=await thread.get(),row=snap.data();
+  if(!Array.isArray(row?.participants)||row.participants.length!==2||!row.participants.includes(report.reporterUid)||row.participants.includes(actor))return null;
+  const other=row.participants.find(x=>x!==report.reporterUid);
+  if(!validId(other))return null;
+  const messages=(await thread.collection('messages').orderBy('sequence','desc').limit(20).get()).docs;
+  const latest=await thread.get();
+  if(!latest.updateTime?.isEqual(snap.updateTime))return null;
+  // Only reported counterparty's messages; no excerpts, URLs or identities in result.
+  const cutoff=report.createdAt?.toMillis?.();if(!Number.isFinite(cutoff))return null;
+  return chatSignals(messages.filter(x=>x.get('senderUid')===other&&Number.isFinite(x.get('createdAt')?.toMillis?.())&&x.get('createdAt').toMillis()<=cutoff).map(x=>x.data()));
+ }
+ if(queue!=='listingReports'||!validId(report.listingId))return null;
+ const id=report.listingId,ref=db.doc('listings/'+id),subject=await ref.get(),row=subject.data();
+ if(!publicSearchListing(id,row)||!validId(row.uid)||row.uid===actor||typeof row.country!=='string')return null;
+ const query=await db.collection('listings').where('status','==','active').where('category','==','vehicles').where('make','==',row.make).where('model','==',row.model).where('country','==',row.country).orderBy('createdAt','desc').orderBy(FieldPath.documentId(),'desc').limit(31).get();
+ const candidates=query.docs.filter(x=>x.id!==id&&validId(x.get('uid'))&&x.get('uid')!==actor&&publicSearchListing(x.id,x.data())).slice(0,30);
+ const checks=candidates.length?await db.getAll(...candidates.flatMap(x=>[x.ref,db.doc('listingModeration/'+x.id),db.doc('accountRestrictions/'+x.get('uid')),db.doc('privacyDeletionRequests/'+x.get('uid'))])):[];
+ const rows=[];
+ for(let i=0;i<candidates.length;i++){
+  const [live,hold,restriction,del]=checks.slice(i*4,i*4+4);
+  if(live.updateTime?.isEqual(candidates[i].updateTime)&&!hold.exists&&restriction.get('active')!==true&&!deletion(del.get('status')))rows.push({id:live.id,row:live.data()});
+ }
+ const history=(await ref.collection('priceHistory').limit(20).get()).docs.map(x=>x.data());
+ const [latest,hold,restriction,del]=await db.getAll(ref,db.doc('listingModeration/'+id),db.doc('accountRestrictions/'+row.uid),db.doc('privacyDeletionRequests/'+row.uid));
+ if(!latest.updateTime?.isEqual(subject.updateTime)||hold.exists||restriction.get('active')===true||deletion(del.get('status')))return null;
+ return listingSignals(row,rows.map(x=>x.row),estimateValue(id,row,rows,now,{truncated:true}),history);
+}
+module.exports={reportRisk};

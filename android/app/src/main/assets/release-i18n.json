@@ -502,7 +502,15 @@
     "scanLeft": "Links",
     "scanRight": "Rechts",
     "scanInterior": "Innenraum",
-    "scanAcknowledge": "Hinweise gelesen"
+    "scanAcknowledge": "Hinweise gelesen",
+    "riskNotice": "Risikohinweise – keine Betrugsfeststellung; manuell prüfen",
+    "riskLowPrice": "Preis deutlich unter begrenzter Vergleichsstichprobe",
+    "riskPriceChange": "Starke Preisänderung in Stichprobe",
+    "riskDuplicateListing": "Möglicherweise doppeltes Inserat",
+    "riskSamePhoto": "Identische Fotoreferenz in anderem Inserat",
+    "riskPayment": "Mögliche Zahlungsaufforderung",
+    "riskLink": "Externer Link im gemeldeten Chat",
+    "riskSpam": "Wiederholte Nachricht im gemeldeten Chat"
   },
   "en": {
     "messages": "Messages",
@@ -1007,7 +1015,15 @@
     "scanLeft": "Left",
     "scanRight": "Right",
     "scanInterior": "Interior",
-    "scanAcknowledge": "Hints reviewed"
+    "scanAcknowledge": "Hints reviewed",
+    "riskNotice": "Risk hints – not a fraud finding; review manually",
+    "riskLowPrice": "Price well below limited comparison sample",
+    "riskPriceChange": "Large price change in sample",
+    "riskDuplicateListing": "Possible duplicate listing",
+    "riskSamePhoto": "Identical photo reference in another listing",
+    "riskPayment": "Possible payment request",
+    "riskLink": "External link in reported chat",
+    "riskSpam": "Repeated message in reported chat"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1512,7 +1528,15 @@
     "scanLeft": "Majtas",
     "scanRight": "Djathtas",
     "scanInterior": "Brendësia",
-    "scanAcknowledge": "Udhëzimet u lexuan"
+    "scanAcknowledge": "Udhëzimet u lexuan",
+    "riskNotice": "Sinjale rreziku – jo konstatim mashtrimi; kontroll manual",
+    "riskLowPrice": "Çmim shumë nën mostrën e kufizuar krahasuese",
+    "riskPriceChange": "Ndryshim i madh çmimi në mostër",
+    "riskDuplicateListing": "Njoftim ndoshta i dyfishtë",
+    "riskSamePhoto": "Referencë identike fotoje në njoftim tjetër",
+    "riskPayment": "Kërkesë e mundshme pagese",
+    "riskLink": "Lidhje e jashtme në bisedën e raportuar",
+    "riskSpam": "Mesazh i përsëritur në bisedën e raportuar"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1962,7 +1986,15 @@
     "scanLeft": "Sol",
     "scanRight": "Sağ",
     "scanInterior": "İç mekân",
-    "scanAcknowledge": "İpuçları okundu"
+    "scanAcknowledge": "İpuçları okundu",
+    "riskNotice": "Risk ipuçları – dolandırıcılık tespiti değildir; elle inceleyin",
+    "riskLowPrice": "Sınırlı karşılaştırma örneğinin çok altında fiyat",
+    "riskPriceChange": "Örnekte büyük fiyat değişimi",
+    "riskDuplicateListing": "Olası yinelenen ilan",
+    "riskSamePhoto": "Başka ilanda aynı fotoğraf referansı",
+    "riskPayment": "Olası ödeme talebi",
+    "riskLink": "Bildirilen sohbette harici bağlantı",
+    "riskSpam": "Bildirilen sohbette tekrarlanan mesaj"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2412,7 +2444,15 @@
     "scanLeft": "Αριστερά",
     "scanRight": "Δεξιά",
     "scanInterior": "Εσωτερικό",
-    "scanAcknowledge": "Οι υποδείξεις διαβάστηκαν"
+    "scanAcknowledge": "Οι υποδείξεις διαβάστηκαν",
+    "riskNotice": "Ενδείξεις κινδύνου – όχι διαπίστωση απάτης· χειροκίνητος έλεγχος",
+    "riskLowPrice": "Τιμή πολύ κάτω από το περιορισμένο δείγμα σύγκρισης",
+    "riskPriceChange": "Μεγάλη αλλαγή τιμής στο δείγμα",
+    "riskDuplicateListing": "Πιθανή διπλή αγγελία",
+    "riskSamePhoto": "Ίδια αναφορά φωτογραφίας σε άλλη αγγελία",
+    "riskPayment": "Πιθανό αίτημα πληρωμής",
+    "riskLink": "Εξωτερικός σύνδεσμος στην αναφερθείσα συνομιλία",
+    "riskSpam": "Επαναλαμβανόμενο μήνυμα στην αναφερθείσα συνομιλία"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2862,7 +2902,15 @@
     "scanLeft": "Levo",
     "scanRight": "Desno",
     "scanInterior": "Unutrašnjost",
-    "scanAcknowledge": "Saveti pročitani"
+    "scanAcknowledge": "Saveti pročitani",
+    "riskNotice": "Indikacije rizika – ne dokaz prevare; ručna provera",
+    "riskLowPrice": "Cena znatno ispod ograničenog uzorka",
+    "riskPriceChange": "Velika promena cene u uzorku",
+    "riskDuplicateListing": "Moguć duplikat oglasa",
+    "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
+    "riskPayment": "Moguć zahtev za plaćanje",
+    "riskLink": "Spoljna veza u prijavljenom razgovoru",
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -3312,7 +3360,15 @@
     "scanLeft": "Лево",
     "scanRight": "Десно",
     "scanInterior": "Унутрашњост",
-    "scanAcknowledge": "Савети прочитани"
+    "scanAcknowledge": "Савети прочитани",
+    "riskNotice": "Индикације ризика – не доказ преваре; ручна провера",
+    "riskLowPrice": "Цена знатно испод ограниченог узорка",
+    "riskPriceChange": "Велика промена цене у узорку",
+    "riskDuplicateListing": "Могућ дупликат огласа",
+    "riskSamePhoto": "Иста референца фотографије у другом огласу",
+    "riskPayment": "Могућ захтев за плаћање",
+    "riskLink": "Спољна веза у пријављеном разговору",
+    "riskSpam": "Поновљена порука у пријављеном разговору"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3762,7 +3818,15 @@
     "scanLeft": "Levo",
     "scanRight": "Desno",
     "scanInterior": "Notranjost",
-    "scanAcknowledge": "Nasveti prebrani"
+    "scanAcknowledge": "Nasveti prebrani",
+    "riskNotice": "Znaki tveganja – ne dokaz prevare; ročni pregled",
+    "riskLowPrice": "Cena precej pod omejenim primerjalnim vzorcem",
+    "riskPriceChange": "Velika sprememba cene v vzorcu",
+    "riskDuplicateListing": "Možen podvojen oglas",
+    "riskSamePhoto": "Enak sklic na fotografijo v drugem oglasu",
+    "riskPayment": "Možna zahteva za plačilo",
+    "riskLink": "Zunanja povezava v prijavljenem klepetu",
+    "riskSpam": "Ponovljeno sporočilo v prijavljenem klepetu"
   },
   "hr": {
     "messages": "Poruke",
@@ -4212,7 +4276,15 @@
     "scanLeft": "Lijevo",
     "scanRight": "Desno",
     "scanInterior": "Unutrašnjost",
-    "scanAcknowledge": "Savjeti pročitani"
+    "scanAcknowledge": "Savjeti pročitani",
+    "riskNotice": "Pokazatelji rizika – nisu dokaz prijevare; ručna provjera",
+    "riskLowPrice": "Cijena znatno ispod ograničenog uzorka",
+    "riskPriceChange": "Velika promjena cijene u uzorku",
+    "riskDuplicateListing": "Mogući dvostruki oglas",
+    "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
+    "riskPayment": "Mogući zahtjev za plaćanje",
+    "riskLink": "Vanjska poveznica u prijavljenom razgovoru",
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
   },
   "mk": {
     "messages": "Пораки",
@@ -4662,7 +4734,15 @@
     "scanLeft": "Лево",
     "scanRight": "Десно",
     "scanInterior": "Внатрешност",
-    "scanAcknowledge": "Советите се прочитани"
+    "scanAcknowledge": "Советите се прочитани",
+    "riskNotice": "Сигнали за ризик – не доказ за измама; рачна проверка",
+    "riskLowPrice": "Цена значително под ограничениот примерок",
+    "riskPriceChange": "Голема промена на цената во примерокот",
+    "riskDuplicateListing": "Можен дупликат оглас",
+    "riskSamePhoto": "Иста референца на фотографија во друг оглас",
+    "riskPayment": "Можно барање за плаќање",
+    "riskLink": "Надворешна врска во пријавениот разговор",
+    "riskSpam": "Повторена порака во пријавениот разговор"
   },
   "bs": {
     "messages": "Poruke",
@@ -5112,7 +5192,15 @@
     "scanLeft": "Lijevo",
     "scanRight": "Desno",
     "scanInterior": "Unutrašnjost",
-    "scanAcknowledge": "Savjeti pročitani"
+    "scanAcknowledge": "Savjeti pročitani",
+    "riskNotice": "Pokazatelji rizika – nisu dokaz prevare; ručna provjera",
+    "riskLowPrice": "Cijena znatno ispod ograničenog uzorka",
+    "riskPriceChange": "Velika promjena cijene u uzorku",
+    "riskDuplicateListing": "Mogući duplikat oglasa",
+    "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
+    "riskPayment": "Mogući zahtjev za plaćanje",
+    "riskLink": "Vanjska veza u prijavljenom razgovoru",
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
   },
   "cnr": {
     "messages": "Poruke",
@@ -5562,7 +5650,15 @@
     "scanLeft": "Lijevo",
     "scanRight": "Desno",
     "scanInterior": "Unutrašnjost",
-    "scanAcknowledge": "Savjeti pročitani"
+    "scanAcknowledge": "Savjeti pročitani",
+    "riskNotice": "Pokazatelji rizika – nijesu dokaz prevare; ručna provjera",
+    "riskLowPrice": "Cijena znatno ispod ograničenog uzorka",
+    "riskPriceChange": "Velika promjena cijene u uzorku",
+    "riskDuplicateListing": "Mogući duplikat oglasa",
+    "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
+    "riskPayment": "Mogući zahtjev za plaćanje",
+    "riskLink": "Spoljna veza u prijavljenom razgovoru",
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
   },
   "bg": {
     "messages": "Съобщения",
@@ -6012,7 +6108,15 @@
     "scanLeft": "Отляво",
     "scanRight": "Отдясно",
     "scanInterior": "Интериор",
-    "scanAcknowledge": "Указанията са прочетени"
+    "scanAcknowledge": "Указанията са прочетени",
+    "riskNotice": "Сигнали за риск – не доказателство за измама; ръчна проверка",
+    "riskLowPrice": "Цена значително под ограничената сравнителна извадка",
+    "riskPriceChange": "Голяма промяна на цената в извадката",
+    "riskDuplicateListing": "Възможна дублирана обява",
+    "riskSamePhoto": "Еднаква препратка към снимка в друга обява",
+    "riskPayment": "Възможно искане за плащане",
+    "riskLink": "Външна връзка в докладвания чат",
+    "riskSpam": "Повторено съобщение в докладвания чат"
   },
   "ro": {
     "messages": "Mesaje",
@@ -6462,6 +6566,14 @@
     "scanLeft": "Stânga",
     "scanRight": "Dreapta",
     "scanInterior": "Interior",
-    "scanAcknowledge": "Indicații citite"
+    "scanAcknowledge": "Indicații citite",
+    "riskNotice": "Indicii de risc – nu constată fraudă; verificare manuală",
+    "riskLowPrice": "Preț mult sub eșantionul comparativ limitat",
+    "riskPriceChange": "Modificare mare de preț în eșantion",
+    "riskDuplicateListing": "Posibil anunț duplicat",
+    "riskSamePhoto": "Referință foto identică în alt anunț",
+    "riskPayment": "Posibilă solicitare de plată",
+    "riskLink": "Link extern în conversația raportată",
+    "riskSpam": "Mesaj repetat în conversația raportată"
   }
 }

@@ -8,6 +8,8 @@ const { activeDealerPackage } = require('./dealer-packages');
 const { KINDS,caseKey,exportCase }=require('./trust-case-model');
 const { exportEntry,exportEvidence }=require('./vehicle-pass-model');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
+const { reportRisk } = require('./fraud-review');
+const { quota,consumeQuota } = require('./marketplace-security');
 const PAGE = 5;
 const RECENT_SECONDS = 600;
 const ownPaths = Object.freeze({ preferences: 'data', favorites: 'favorites', drafts: 'listingDrafts', alerts: 'searchAlerts', notifications: 'notifications' });
@@ -203,9 +205,24 @@ function privacyModerationHandlers(db, auth) {
       return page(db.collection('accountRestrictions'),cursor,row=>({active:row.active===true,deletion:row.deletion===true,proposal:row.proposal?{active:row.proposal.active,actor:row.proposal.actor,expiresAt:row.proposal.expiresAt}:null}));
     }
     if (typeof queue !== 'string' || !has(adminQueues, queue)) throw new HttpsError('invalid-argument', 'Unknown queue.');
-    await admin(request, queue === 'deletion' ? 'limbaPrivacyAdmin' : 'limbaModerator');
-    return page(db.collection(adminQueues[queue]), cursor, row => queue === 'deletion' ? row : ({...row,
+    const actor=await admin(request, queue === 'deletion' ? 'limbaPrivacyAdmin' : 'limbaModerator');
+    const result=await page(db.collection(adminQueues[queue]), cursor, row => queue === 'deletion' ? row : ({...row,
       reviewStatus: row.reviewStatus ?? (row.moderation?.state === 'hold' ? 'held' : row.moderation?.state === 'dismiss' ? 'dismissed' : null)}));
+    if(queue==='deletion')return result;
+    const flag=db.doc('marketplaceRelease/v1_9'),restriction=db.doc('accountRestrictions/'+actor),deletion=db.doc('privacyDeletionRequests/'+actor);
+    const allowed=async()=>{const [f,r,d]=await db.getAll(flag,restriction,deletion);return f.get('limbaFraudHintsEnabled')===true&&r.get('active')!==true&&!['approved','processing','completed'].includes(d.get('status'));};
+    if(!await allowed())return result;
+    // Limit extra reads; normal report access remains available if advisory assessment fails.
+    try{
+      await db.runTransaction(async tx=>{const [f,r,d,q]=await tx.getAll(flag,restriction,deletion,quota(db,actor,'fraudReview'));if(f.get('limbaFraudHintsEnabled')!==true||r.get('active')===true||['approved','processing','completed'].includes(d.get('status')))throw new HttpsError('permission-denied','Not authorized.');consumeQuota(tx,q,Date.now(),'fraudReview',6,30);});
+      for(const item of result.items){
+        if(item.data.reviewStatus)continue;
+        try{const hints=await reportRisk(db,queue,item.data,actor);if(hints?.length)item.data.riskHints=hints;}catch{/* unavailable is not a clean assessment */}
+      }
+    }catch{/* ordinary queue still works */}
+    await admin(request,'limbaModerator');
+    if(!await allowed())for(const item of result.items)delete item.data.riskHints;
+    return result;
   }
   async function lookupAdminAccount(request) {
     const actor=await admin(request,'limbaModerator');

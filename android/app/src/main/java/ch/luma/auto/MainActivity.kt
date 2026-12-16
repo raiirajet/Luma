@@ -4867,6 +4867,12 @@ class MainActivity : Activity() {
                     else -> listOf("companyName", "status", "reviewStatus", "listingId", "threadId", "reporterUid", "reason", "actor", "action", "target", "createdAt").mapNotNull { key -> if (row.isNull(key)) null else row.optString(key).takeIf { it.isNotBlank() } }.joinToString(" · ")
                 }
                 content.addView(text(id, 14f, ink, true)); content.addView(text(summary, 13f, muted))
+                val risk = row.optJSONArray("riskHints")
+                if (risk != null) {
+                    val allowed = setOf("riskLowPrice", "riskPriceChange", "riskDuplicateListing", "riskSamePhoto", "riskPayment", "riskLink", "riskSpam")
+                    val hints = (0 until risk.length()).map { risk.optString(it) }.filter { it in allowed }
+                    if (hints.isNotEmpty()) content.addView(text(t("riskNotice") + ": " + hints.joinToString(" · ") { t(it) }, 13f, muted))
+                }
                 if (row.optString("revocationProposalId").isNotBlank()) content.addView(text(t("adminPendingDecision"), 13f, muted))
                 fun action(label: String, name: String, body: Map<String, Any>, reason: Boolean = true) {
                     content.addView(btn(t(label), false) {
