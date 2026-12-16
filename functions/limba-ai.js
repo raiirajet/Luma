@@ -40,6 +40,18 @@ function technicalFilters(lower){
  }
  return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));
 }
+// Only explicit year labels and boundaries; do not infer from a bare number.
+function yearFilters(lower){
+ const candidates={};
+ const pattern=/(?:^|[^\p{L}\p{N}])(?:baujahr|erstzulassung|year|godište|godiste|година|yıl|anul|viti)\s*[:=]?\s*(ab|mindestens|from|at least|min(?:imum)?\.?|bis|höchstens|up to|at most|max(?:imum)?\.?|do|от|до|de la|până la)\s*(\d{4})(?=$|[^\p{L}\p{N}])/giu;
+ for(const m of lower.matchAll(pattern)){
+  const n=Number(m[2]);
+  if(n<1950||n>2100)continue;
+  const key=/^(ab|mindestens|from|at least|min|от|de la)/u.test(m[1])?'yearFrom':'yearTo';
+  (candidates[key]??=new Set()).add(String(n));
+ }
+ return Object.fromEntries(Object.entries(candidates).filter(([,v])=>v.size===1).map(([k,v])=>[k,[...v][0]]));
+}
 function parseSearch(text){
  const lower=text.normalize('NFKC').toLowerCase();
  const words=lower.match(/[\p{L}\p{N}]+/gu)||[];
@@ -68,11 +80,11 @@ function parseSearch(text){
   }
  }
  for(const [key,values] of Object.entries(candidates))if(values.size===1)filters[key]=[...values][0];
- Object.assign(filters,technicalFilters(lower));
+ Object.assign(filters,technicalFilters(lower),yearFilters(lower));
  // Drivetrain is not a verified field. A recognized token is an equipment-text filter only.
  const equipment=[...new Set(words.filter(w=>Object.hasOwn(positiveTerms.equipmentTerm,w)).map(w=>positiveTerms.equipmentTerm[w]))];
  if(equipment.length===1)filters.equipmentTerm=equipment[0];
- for(const prefix of ['price','mileage','power','capacity'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){delete filters[prefix+'From'];delete filters[prefix+'To'];}
+ for(const prefix of ['price','mileage','power','capacity','year'])if(filters[prefix+'From']&&filters[prefix+'To']&&Number(filters[prefix+'From'])>Number(filters[prefix+'To'])){delete filters[prefix+'From'];delete filters[prefix+'To'];}
  // Negation/alternative logic is not understood: decline rather than invert a constraint.
  if(words.some(w=>['nicht','kein','keine','keinen','ohne','not','without','except','no','or','oder','sans','bez','ili','ne','degil','değil','нет','без','или','не','χωρίς','ή','fără','sau','pa','ose'].includes(w)))return {};
  return filters;

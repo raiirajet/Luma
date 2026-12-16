@@ -7,6 +7,7 @@ per-response hashes, exact SQL and retrieval time for independent review.
 """
 import argparse
 import csv
+from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -25,6 +26,7 @@ YEAR = 2024
 PAGE_SIZE = 500
 MAX_ROWS = 100000
 MAX_RESPONSE = 4 * 1024 * 1024
+RETRY_DELAYS = (10, 30, 60, 120)
 COLUMNS = ("make", "model", "fuel", "capacity", "power", "year", "status")
 CSV_HEADERS = ("Mk", "Cn", "Ft", "ec (cm3)", "ep (KW)", "year", "Status")
 SELECT = ("SELECT DISTINCT [Mk] AS make, [Cn] AS model, [Ft] AS fuel, "
@@ -35,10 +37,28 @@ SELECT = ("SELECT DISTINCT [Mk] AS make, [Cn] AS model, [Ft] AS fuel, "
 QUERY = SELECT + " ORDER BY make, model, fuel, capacity, power, year, status"
 COUNT = "SELECT COUNT(*) AS total FROM (" + SELECT + ") AS variants"
 
+def retry_delay(header, fallback, now=None):
+    """Respect the server's Retry-After; stop rather than retry too early."""
+    if header is None:
+        return fallback
+    try:
+        seconds = int(header)
+    except (ValueError, TypeError):
+        try:
+            date = parsedate_to_datetime(header)
+            if date.tzinfo is None:
+                return fallback
+            seconds = (date - (now or datetime.now(timezone.utc))).total_seconds()
+        except (ValueError, TypeError, OverflowError):
+            return fallback
+    if seconds > 120:
+        raise RuntimeError("EEA requested a longer pause; retry this QA later")
+    return max(fallback, seconds)
+
 def request_page(query, page, size):
     url = ENDPOINT + "?" + urlencode({"query": query, "p": page, "nrOfHits": size})
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "Limba-EEA-reference-QA/1"})
-    for attempt in range(3):
+    for attempt in range(len(RETRY_DELAYS) + 1):
         try:
             with urlopen(request, timeout=45) as response:
                 final = urlsplit(response.geturl())
@@ -47,16 +67,20 @@ def request_page(query, page, size):
                 raw = response.read(MAX_RESPONSE + 1)
             break
         except HTTPError as error:
-            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == len(RETRY_DELAYS):
                 raise
+            delay = retry_delay(error.headers.get("Retry-After") if error.headers else None, RETRY_DELAYS[attempt])
+            print(f"EEA HTTP {error.code}, page {page}, retry in {delay:g}s", flush=True)
         except (URLError, TimeoutError):
-            if attempt == 2:
+            if attempt == len(RETRY_DELAYS):
                 raise
-        time.sleep(2 ** attempt)
+            delay = RETRY_DELAYS[attempt]
+            print(f"EEA transport unavailable, page {page}, retry in {delay:g}s", flush=True)
+        time.sleep(delay)
     if len(raw) > MAX_RESPONSE:
         raise ValueError("Oversized API response")
     payload = json.loads(raw)
-    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+    if not isinstance(payload, dict) or payload.get("errors") or not isinstance(payload.get("results"), list):
         raise ValueError("Invalid Discodata response")
     return payload["results"], hashlib.sha256(raw).hexdigest()
 

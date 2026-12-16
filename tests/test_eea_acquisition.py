@@ -75,5 +75,30 @@ class AcquisitionTest(unittest.TestCase):
             eea.acquire(self.out, fake)
         self.assertFalse(self.out.exists())
 
+
+    def test_http_retry_after_and_failure(self):
+        from urllib.error import HTTPError
+        from email.message import Message
+        headers = Message()
+        headers["Retry-After"] = "45"
+        error = HTTPError(eea.ENDPOINT, 503, "Unavailable", headers, None)
+        with patch.object(eea, "urlopen", side_effect=error) as request, patch.object(eea.time, "sleep") as sleep:
+            with self.assertRaises(HTTPError):
+                eea.request_page(eea.COUNT, 1, 1)
+            self.assertEqual(request.call_count, 5)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [45,45,60,120])
+        self.assertEqual(eea.retry_delay("invalid", 10), 10)
+        with self.assertRaises(RuntimeError):
+            eea.retry_delay("121", 10)
+
+    def test_permanent_http_error_not_retried(self):
+        from urllib.error import HTTPError
+        error = HTTPError(eea.ENDPOINT, 400, "Invalid query", None, None)
+        with patch.object(eea, "urlopen", side_effect=error) as request, patch.object(eea.time, "sleep") as sleep:
+            with self.assertRaises(HTTPError):
+                eea.request_page(eea.COUNT, 1, 1)
+            self.assertEqual(request.call_count, 1)
+            sleep.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

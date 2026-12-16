@@ -85,3 +85,12 @@ test('range questions do not request odometer facts solely because of km units',
  assert.deepEqual(questionFields('What is the mileage and range in km?'),['mileage','electricRangeKm']);
  assert.deepEqual(questionFields('Какой пробег?'),['mileage']);
 });
+
+test('explicit labelled model-year bounds are not inferred from unrelated numbers',()=>{
+ assert.deepEqual(parseSearch('BMW Baujahr ab 2020'),{make:'BMW',yearFrom:'2020'});
+ assert.deepEqual(parseSearch('electric year from 2020 year up to 2024'),{fuel:'electric',yearFrom:'2020',yearTo:'2024'});
+ assert.deepEqual(parseSearch('BMW 2020'),{make:'BMW'});
+ assert.deepEqual(parseSearch('Baujahr ab 2025 Baujahr bis 2020'),{});
+ assert.deepEqual(parseSearch('year from 1800'),{});
+ assert.deepEqual(parseSearch('kein BMW Baujahr ab 2020'),{});
+});

@@ -36,7 +36,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
       const epoch=++photoEpoch;photoButton.disabled=true;photoFiles.replaceChildren();
       try{
         const snapshot=await localPhotoSnapshot(uid);ensure();if(epoch!==photoEpoch)return;
-        if(!snapshot){say(L('draftPhotoMissing'));return;}
+        if(!snapshot){say(label('draftPhotoMissing','Keine gespeicherten Entwurfsfotos','No saved draft photos'));return;}
         const {draftId,savedAt}=snapshot;
         snapshot.photos.forEach((_,index)=>{
           const button=document.createElement('button');button.type='button';button.className='outline-btn';

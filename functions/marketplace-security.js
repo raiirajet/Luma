@@ -196,6 +196,7 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
       assertWritable(restriction);
       const grant = checkGrant(snapshot, uid);
       if (grant.photos?.[slot]) return { images: grant.images ?? null };
+      if (grant.used) throw new HttpsError('failed-precondition', 'Upload already completed.');
       if(grant.manifest && grant.manifest[slot]!==digest)throw new HttpsError('failed-precondition','Photo selection changed.');
       if ((grant.rulePhotoMode === true) !== reservation.ruleMode) throw new HttpsError('aborted', 'Photo delivery mode changed.');
       const photos = { ...grant.photos, [slot]: url };
