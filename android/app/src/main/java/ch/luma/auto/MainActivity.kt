@@ -2839,6 +2839,7 @@ class MainActivity : Activity() {
         fun current() = screen == "notifications" && list.isAttachedToWindow && cloudUser?.uid == owner && backend.auth?.currentUser?.uid == owner
         fun draw(notifications: List<JSONObject>, cursor: com.google.firebase.firestore.DocumentSnapshot?, error: String?) {
             if (!current()) return
+            val drawnEpoch=epoch
             list.removeAllViews()
             if (error != null || notifications.isEmpty()) {
                 emptyState(list, t(if (error != null) "featureUnavailable" else "notificationsEmpty"))
@@ -2876,7 +2877,7 @@ class MainActivity : Activity() {
                         backend.markNotificationRead(item.optString("id")) { error ->
                             if (current()) {
                                 if (error != null) toast(t("featureUnavailable"))
-                                else if (historical) { item.put("read",true); draw(notifications,cursor,null) }
+                                else if (historical && !busy && epoch==drawnEpoch) { item.put("read",true); draw(notifications,cursor,null) }
                             }
                         }
                     })
