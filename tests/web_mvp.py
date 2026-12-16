@@ -134,9 +134,17 @@ try:
    page.wait_for_function("""() => document.querySelector('#sellImages').files[0]?.lastModified > 0 && document.querySelector('.market-photo-slot img')?.naturalWidth===600 && document.querySelector('.market-photo-slot img')?.naturalHeight===800""")
    assert form.locator('[name="photoKind0"]').input_value()=='damage'
    assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
-   page.once('dialog',lambda d:d.accept())
    form.locator('.market-photo-slot button').nth(5).click()
-   page.wait_for_function("""() => document.querySelector('.market-photo-slot img')?.naturalWidth===600 && document.querySelector('.market-photo-slot img')?.naturalHeight===450""")
+   crop=form.locator('[data-free-crop]')
+   crop.locator('button').nth(1).click()
+   assert crop.count()==0
+   assert form.locator('.market-photo-slot img').first.evaluate('(img)=>img.naturalWidth===600&&img.naturalHeight===800')
+   form.locator('.market-photo-slot button').nth(5).click()
+   crop=form.locator('[data-free-crop]')
+   for index,value in enumerate([10,25,20,15]):
+    crop.locator('input[type=range]').nth(index).evaluate('(input,value)=>{input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}))}',value)
+   crop.locator('button').first.click()
+   page.wait_for_function("""() => document.querySelector('.market-photo-slot img')?.naturalWidth===420 && document.querySelector('.market-photo-slot img')?.naturalHeight===480""")
    assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
    form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
    next_step.click()

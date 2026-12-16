@@ -31,7 +31,7 @@ COLUMNS = ("make", "model", "fuel", "capacity", "power", "year", "status")
 CSV_HEADERS = ("Mk", "Cn", "Ft", "ec (cm3)", "ep (KW)", "year", "Status")
 SELECT = ("SELECT DISTINCT [Mk] AS make, [Cn] AS model, [Ft] AS fuel, "
           "[ec (cm3)] AS capacity, [ep (KW)] AS power, [year] AS year, [status] AS status "
-          "FROM [CO2Emission].[latest].[co2cars] "
+          "FROM [CO2Emission].[latest].[co2cars_2024Fv30] "
           "WHERE [year] = 2024 AND [status] = 'F' "
           "AND [Mk] IS NOT NULL AND [Cn] IS NOT NULL AND [Ft] IS NOT NULL")
 QUERY = SELECT + " ORDER BY make, model, fuel, capacity, power, year, status"
@@ -134,6 +134,7 @@ def acquire(output, fetch=request_page):
         snapshot = build(csv_path, csv_hash, YEAR)
         manifest = {
             "authority": "EEA", "metadata": METADATA, "endpoint": ENDPOINT,
+            "license": "CC-BY-4.0", "copyrightHolder": "Directorate-General for Climate Action (DG-CLIMA)",
             "query": QUERY, "countQuery": COUNT, "registrationYear": YEAR,
             "retrievedAt": datetime.now(timezone.utc).isoformat(),
             "rowMeaning": "distinct projected configurations, not registrations",
@@ -145,6 +146,7 @@ def acquire(output, fetch=request_page):
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         snapshot["source"].update({
             "url": METADATA, "apiEndpoint": ENDPOINT, "query": QUERY,
+            "license": manifest["license"], "copyrightHolder": manifest["copyrightHolder"],
             "retrievedAt": manifest["retrievedAt"], "provenanceSha256": digest(manifest_path),
             "inputMeaning": manifest["rowMeaning"],
         })

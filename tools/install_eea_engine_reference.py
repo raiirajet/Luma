@@ -26,6 +26,7 @@ def main():
             parser.error("Provenance does not match the reviewed source CSV")
         snapshot["source"].update({
             "url":METADATA,"apiEndpoint":ENDPOINT,"query":QUERY,
+            "license":"CC-BY-4.0","copyrightHolder":"Directorate-General for Climate Action (DG-CLIMA)",
             "retrievedAt":manifest["retrievedAt"],"provenanceSha256":digest(args.provenance),
             "inputMeaning":"distinct projected configurations, not registrations",
         })

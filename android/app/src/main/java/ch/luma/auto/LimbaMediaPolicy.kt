@@ -15,6 +15,7 @@ internal object LimbaMediaPolicy {
             "add" -> count < 6 && slot == count && hasFile
             "replace" -> slot in 0 until count && hasFile
             "remove" -> count > 1 && slot in 0 until count && !hasFile
+            "rotate", "crop" -> slot in 0 until count && !hasFile
             else -> false
         }
     }

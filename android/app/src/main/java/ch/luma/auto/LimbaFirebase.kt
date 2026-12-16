@@ -281,7 +281,7 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     fun mediaEnabled(flag: String, done: (Boolean) -> Unit) {
-        require(flag in setOf("photoReplacementEnabled", "dealerMediaEnabled"))
+        require(flag in setOf("photoReplacementEnabled", "dealerMediaEnabled", "photoTransformEnabled"))
         val uid = auth?.currentUser?.uid ?: return done(false)
         val ref = db?.collection("marketplaceRelease")?.document("v1_9") ?: return done(false)
         ref.get(Source.SERVER).addOnCompleteListener { task ->

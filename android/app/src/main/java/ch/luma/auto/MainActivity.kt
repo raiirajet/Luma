@@ -5880,11 +5880,20 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+                val transforms = mutableListOf<View>()
                 expected.forEachIndexed { slot, url ->
                     panel.addView(text("${t("photoNumber")} ${slot + 1}", 15f, ink, true))
                     panel.addView(listingImage(url, "${t("photoNumber")} ${slot + 1}", 140))
                     val replace = btn(t("replacePhoto"), false) { chooseManagedPhoto { submit(slot, "replace", it) } }
                     actions.add(replace); panel.addView(replace)
+                    for((operation,key) in listOf("rotate" to "photoRotate","crop" to "photoCrop")){
+                        val label=t(key)+(if(operation=="crop")" (4:3)" else "")
+                        val transform=btn(label,false){
+                            dialogBuilder().setMessage(label+"?").setNegativeButton(t("cancel"),null)
+                                .setPositiveButton(t("saveChanges")){_,_->submit(slot,operation,null)}.show()
+                        }.apply{visibility=View.GONE}
+                        transforms.add(transform);actions.add(transform);panel.addView(transform)
+                    }
                     if (expected.size > 1) {
                         val remove = btn(t("removeCompanyPhoto"), false) {
                             dialogBuilder().setMessage(t("confirmPhotoRemoval")).setNegativeButton(t("cancel"), null)
@@ -5903,6 +5912,9 @@ class MainActivity : Activity() {
                         dlg.setOnDismissListener { if (mediaDialog === dlg && !mediaBusy) { mediaAction = null; mediaGeneration++ } }
                         dlg.show()
                     }
+                backend.mediaEnabled("photoTransformEnabled"){enabled->
+                    if(enabled&&mediaAccountValid(uid,generation)&&mediaDialog?.isShowing==true)transforms.forEach{it.visibility=View.VISIBLE}
+                }
             }
         }
     }
