@@ -38,6 +38,11 @@ export async function storeDeviceDraftPhotos(uid,draftId,photos,guard){
 export async function readDeviceDraftPhotos(uid,draftId){
  return photoTransaction((store,done)=>{const req=store.get(uid);req.onsuccess=()=>done(validDevicePhotoDraft(req.result,draftId)?req.result.photos:null);});
 }
+// Explicit privacy export reads the single valid snapshot of the supplied account only.
+export async function readDeviceDraftPhotoSnapshot(uid){
+ if(!uid||!globalThis.indexedDB)return null;
+ return photoTransaction((store,done)=>{const req=store.get(uid);req.onsuccess=()=>{const row=req.result;done(validDevicePhotoDraft(row,row?.draftId)?row:null);};});
+}
 
 const fieldLimits = {
   make: 35, model: 65, modelExtension: 40, year: 4, mileage: 12,
