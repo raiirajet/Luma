@@ -113,3 +113,24 @@ test('conflicting technical, year, model and equipment criteria never broaden a 
  assert.deepEqual(parseSearch('BMW X3 BMW X3 mindestens 150 PS mindestens 150 PS'),{make:'BMW',model:'X3',powerFrom:'150'});
  assert.deepEqual(parseSearch('SUV maximal 6,5 l/100 km mindestens 150 PS'),{body:'suv',consumptionTo:'6.5',powerFrom:'150'});
 });
+
+test('text drafts recheck owner text and deletion state after provider returns',async()=>{
+ const {limbaAiTextHandler}=require('./limba-ai');
+ const source='Vehicle has 80000 km and 150 PS.';
+ const flags={limbaAiEnabled:true,limbaAiModelEnabled:true,limbaAiTextEnabled:true};
+ for(const change of ['none','text','owner','deletion']){
+  const rows={'listings/car':{uid:'owner',category:'vehicles',status:'active',make:'BMW',model:'X3',description:source},'marketplaceRelease/v1_9':flags};
+  let revision=0;
+  const snapshot=path=>({ref:db.doc(path),exists:Object.hasOwn(rows,path),data:()=>rows[path],get:k=>rows[path]?.[k],updateTime:{isEqual:other=>other?.revision===revision,revision}});
+  const db={doc:path=>({path,get:async()=>snapshot(path)}),getAll:async(...refs)=>refs.map(ref=>snapshot(ref.path)),runTransaction:async fn=>fn({getAll:async(...refs)=>refs.map(ref=>snapshot(ref.path)),set:()=>{}})};
+  const handler=limbaAiTextHandler(db,{clock:()=>0,provider:async()=>{
+   if(change==='text'){rows['listings/car'].description='Vehicle has 90000 km and 150 PS.';revision++;}
+   if(change==='owner'){rows['listings/car'].uid='other';revision++;}
+   if(change==='deletion')rows['privacyDeletionRequests/owner']={status:'approved'};
+   return source;
+  }});
+  const request={auth:{uid:'owner',token:{email_verified:true}},data:{mode:'improve',listingId:'car',source,locale:'en',consent:true}};
+  if(change==='none')assert.equal((await handler(request)).draft,source);
+  else await assert.rejects(handler(request),{code:change==='deletion'?'permission-denied':'aborted'});
+ }
+});

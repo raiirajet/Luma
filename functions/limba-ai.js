@@ -280,8 +280,10 @@ function limbaAiTextHandler(db,{provider,clock=Date.now}){
   await reserve(db,uid,true,clock,true);
   let draft;
   try{draft=await provider(data.source,data.mode,data.locale);draft=validateTextDraft(data.source,{text:draft});}catch{throw new HttpsError('unavailable','Draft unavailable; facts or format could not be verified.');}
-  const [flag,restriction]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid));
-  if(flag.get('limbaAiEnabled')!==true||flag.get('limbaAiModelEnabled')!==true||flag.get('limbaAiTextEnabled')!==true||restriction.get('active')===true)throw new HttpsError('permission-denied','Assistant unavailable.');
+  const latest=await checkedListing(db,id,uid,true);
+  if(!latest||latest.row.uid!==uid||typeof latest.row.description!=='string'||latest.row.description.trim()!==data.source)throw new HttpsError('aborted','Listing text changed; reload the listing.');
+  const [flag,restriction,deletion]=await db.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid),db.doc('privacyDeletionRequests/'+uid));
+  if(flag.get('limbaAiEnabled')!==true||flag.get('limbaAiModelEnabled')!==true||flag.get('limbaAiTextEnabled')!==true||restriction.get('active')===true||['approved','processing','completed'].includes(deletion.get('status')))throw new HttpsError('permission-denied','Assistant unavailable.');
   return {mode:data.mode,source:'owner-listing-text',locale:data.locale,draft,reviewRequired:true};
  };
 }

@@ -28,3 +28,11 @@ test('noncanonical legacy upload keys cannot inflate completed slots',()=>{
  assert.deepEqual(sanitizeUploadGrant(malformed).uploadedSlots,[0,1]);
  assert.deepEqual(sanitizeUploadGrant({...malformed,count:0}).uploadedSlots,[]);
 });
+
+test('upload export accepts timestamps only, never arbitrary nested legacy metadata',()=>{
+ const expiry=Timestamp.fromMillis(1000);
+ const result=sanitizeUploadGrant({...row,expiresAt:expiry,cleanupAt:{token:'secretToken'}});
+ assert.equal(result.expiresAt,expiry);
+ assert.equal(result.cleanupAt,null);
+ assert.equal(JSON.stringify(result).includes('secret'),false);
+});

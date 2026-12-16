@@ -86,33 +86,41 @@ function photoReplacementHandlers(db,bucket,{sanitize=sanitizePhoto}={}) {
     const transform=TRANSFORMS.has(operation),upload=operation==='replace'||operation==='add';
     if (!['replace','add','remove','rotate','crop','freeCrop'].includes(operation)||(upload&&(!['image/jpeg','image/png','image/webp'].includes(mimeType)||typeof base64!=='string'||base64.length>4*Math.ceil(MAX_BYTES/3)))||(transform&&(mimeType!==undefined||base64!==undefined))||(operation==='freeCrop'?!validMargins(margins):margins!==undefined)||!Array.isArray(expected)||expected.length>6||expected.some(x=>typeof x!=='string'||x.length>2048)) throw new HttpsError('invalid-argument','Invalid photo.');
     const listing=db.doc(`listings/${id}`), restriction=db.doc(`accountRestrictions/${uid}`), hold=db.doc(`listingModeration/${id}`), release=db.doc('marketplaceRelease/v1_9'), enforcement=db.doc('marketplaceSecurity/enforcement');
+    const deletion=db.doc(`privacyDeletionRequests/${uid}`);
     const job=db.collection('photoReplacementJobs').doc(randomUUID()); const path=`listings/${uid}/${id}/replace-${job.id}.jpg`;
     const token=randomUUID(); const canonical=`https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media`;
     let ruleMode=false;
     const photoURL=()=>ruleMode?canonical:`${canonical}&token=${token}`;
-    function check(row,r,h,f,e) {
+    function check(row,r,h,f,e,d) {
       if(f.get('photoReplacementEnabled')!==true || (transform&&f.get('photoTransformEnabled')!==true) || e.get('requirePipeline')!==true) throw new HttpsError('failed-precondition','Photo replacement is unavailable.');
-      if(!row.exists||row.get('uid')!==uid||row.get('category')!=='vehicles'||r.get('active')===true||h.exists) throw new HttpsError('permission-denied','Cannot replace photos.');
+      if(!row.exists||row.get('uid')!==uid||row.get('category')!=='vehicles'||r.get('active')===true||h.exists||['approved','processing','completed'].includes(d.get('status'))) throw new HttpsError('permission-denied','Cannot replace photos.');
       const fields=replacementFields(row.data(),expected,slot,photoURL(),operation);
       if(!expected.every(x=>ownedPath(x,bucket.name,uid,id))) throw new HttpsError('failed-precondition','Listing photos need repair.');
       return fields;
     }
     await db.runTransaction(async tx=>{
-      const [row,r,h,f,e,q]=await tx.getAll(listing,restriction,hold,release,enforcement,quota(db,uid,'photoReplacement'));
+      const [row,r,h,f,e,q,d]=await tx.getAll(listing,restriction,hold,release,enforcement,quota(db,uid,'photoReplacement'),deletion);
       ruleMode=f.get('rulePhotoWritesEnabled')===true;
-      const fields=check(row,r,h,f,e); consumeQuota(tx,q,Date.now(),'photoReplacement',12,40);
+      const fields=check(row,r,h,f,e,d); consumeQuota(tx,q,Date.now(),'photoReplacement',12,40);
       const oldPath=operation==='add'?null:ownedPath(expected[slot],bucket.name,uid,id);
       if(operation==='remove'){tx.update(listing,fields);tx.create(job,{uid,listingId:id,path:null,oldPath,state:'committed',cleanupAt:Timestamp.fromMillis(Date.now())});}
       else tx.create(job,{uid,listingId:id,path,oldPath,state:'pending',cleanupAt:Timestamp.fromMillis(Date.now()+DAY)});
     });
     if(operation==='remove') return {ok:true};
-    const clean=transform?await transformStoredPhoto(bucket,ownedPath(expected[slot],bucket.name,uid,id),operation,sanitize,margins):await sanitize(Buffer.from(base64,'base64'),mimeType);
-    await bucket.file(path).save(clean,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:'image/jpeg',cacheControl:'private,no-store',metadata:ruleMode?{limbaRulePhoto:'true'}:{firebaseStorageDownloadTokens:token}}});
+    let clean;
+    if(transform)clean=await transformStoredPhoto(bucket,ownedPath(expected[slot],bucket.name,uid,id),operation,sanitize,margins);
+    else{
+      const raw=Buffer.from(base64,'base64');
+      try{clean=await sanitize(raw,mimeType);}finally{raw.fill(0);}
+    }
+    try{
+      await bucket.file(path).save(clean,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:'image/jpeg',cacheControl:'private,no-store',metadata:ruleMode?{limbaRulePhoto:'true'}:{firebaseStorageDownloadTokens:token}}});
+    }finally{clean.fill(0);}
     return db.runTransaction(async tx=>{
-      const [row,r,h,f,e,j]=await tx.getAll(listing,restriction,hold,release,enforcement,job);
+      const [row,r,h,f,e,j,d]=await tx.getAll(listing,restriction,hold,release,enforcement,job,deletion);
       if((f.get('rulePhotoWritesEnabled')===true)!==ruleMode)throw new HttpsError('aborted','Photo delivery mode changed. Reload the listing.');
       if(j.get('state')!=='pending') throw new HttpsError('aborted','Photo upload expired.');
-      const fields=check(row,r,h,f,e);tx.update(listing,fields);tx.update(job,{state:'committed',cleanupAt:Timestamp.fromMillis(Date.now())});return {ok:true};
+      const fields=check(row,r,h,f,e,d);tx.update(listing,fields);tx.update(job,{state:'committed',cleanupAt:Timestamp.fromMillis(Date.now())});return {ok:true};
     });
   }
   async function cleanup() {

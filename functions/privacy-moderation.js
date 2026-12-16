@@ -2,7 +2,7 @@
  * No deletion is performed by this module; verified requests enter a human-reviewed queue.
  */
 const { randomUUID } = require('node:crypto');
-const { FieldPath, FieldValue } = require('firebase-admin/firestore');
+const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeDealerPackage } = require('./dealer-packages');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
@@ -37,7 +37,7 @@ function sanitizeUploadGrant(row) {
     const acknowledged=Array.isArray(row.chunks?.[slot])?new Set(row.chunks[slot].filter(i=>Number.isInteger(i)&&i>=0&&i<total)).size:0;
     return {slot,total,acknowledged};
   }).filter(row=>row.total>0);
-  return {photoCount:count,uploadedSlots,chunkProgress,used:row.used===true,expiresAt:row.expiresAt??null,cleanupAt:row.cleanupAt??null,binaryIncluded:false};
+  return {photoCount:count,uploadedSlots,chunkProgress,used:row.used===true,expiresAt:row.expiresAt instanceof Timestamp?row.expiresAt:null,cleanupAt:row.cleanupAt instanceof Timestamp?row.cleanupAt:null,binaryIncluded:false};
 }
 function sanitizeThread(row) {
   // Shared message text and the counterparty's UID are not included in this export.

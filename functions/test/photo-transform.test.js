@@ -32,3 +32,27 @@ test('free remote crop honors four independent margins and rejects invalid recta
  const result=await transformStoredPhoto(bucket,'listings/owner/car/clean-0.jpg','freeCrop',undefined,[10,25,20,15]);
  const info=await sharp(result).metadata();assert.equal(info.width,420);assert.equal(info.height,480);assert.equal(info.exif,undefined);
 });
+
+test('photo replacement rejects approved deletion before reservation or during save',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const {initializeApp,deleteApp}=require('firebase-admin/app');
+ const {getFirestore}=require('firebase-admin/firestore');
+ const {randomUUID}=require('node:crypto');
+ const name='demo-photo-delete-'+randomUUID().slice(0,8),app=initializeApp({projectId:name},name);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),deletion=db.doc('privacyDeletionRequests/owner'),listing=db.doc('listings/car');
+ const bucketName='limba-auto.firebasestorage.app',url='https://firebasestorage.googleapis.com/v0/b/'+bucketName+'/o/'+encodeURIComponent('listings/owner/car/clean-0.jpg')+'?alt=media';
+ await listing.set({uid:'owner',category:'vehicles',image:url,images:[url]});
+ await db.doc('marketplaceRelease/v1_9').set({photoReplacementEnabled:true,rulePhotoWritesEnabled:true});
+ await db.doc('marketplaceSecurity/enforcement').set({requirePipeline:true});
+ let saves=0,retained;
+ const bucket={name:bucketName,file:()=>({save:async bytes=>{saves++;retained=bytes;await deletion.set({status:'approved'});}})};
+ const handlers=photoReplacementHandlers(db,bucket,{sanitize:async()=>Buffer.from([1,2,3])});
+ const request={auth:{uid:'owner',token:{email_verified:true}},data:{listingId:'car',expected:[url],slot:0,operation:'replace',mimeType:'image/jpeg',base64:'AQID'}};
+ await deletion.set({status:'approved'});
+ await assert.rejects(handlers.replace(request),{code:'permission-denied'});
+ assert.equal(saves,0);
+ await deletion.set({status:'pending'});
+ await assert.rejects(handlers.replace(request),{code:'permission-denied'});
+ assert.equal(saves,1);
+ assert.deepEqual([...retained],[0,0,0]);
+ assert.deepEqual((await listing.get()).get('images'),[url]);
+});
