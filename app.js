@@ -56,6 +56,7 @@ const L=k=>releaseText(state.locale,k);
 let photoReplacementEnabled=false;
 let photoTransformEnabled=false;
 let listingUploadResumeEnabled=false;
+let listingUploadChunkEnabled=false;
 let smartSpecsEnabled=offlinePreview;
 let warrantyEnabled=offlinePreview;
 let aiEnabled=false,aiModelEnabled=false,aiTextEnabled=false;
@@ -1537,6 +1538,12 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
    const keyFor=hour=>sha(new TextEncoder().encode(JSON.stringify([expected.draftId,expected.revision,manifest,hour])));
    const [resumeKey,previousResumeKey]=await Promise.all([keyFor(bucket),keyFor(bucket-1)]);
    reservationPayload={...reservationPayload,resumeKey,previousResumeKey,manifest};
+   if(listingUploadChunkEnabled){
+    reservationPayload.chunkManifest=await Promise.all(prepared.map(async blob=>{
+     const hashes=[];for(let offset=0;offset<blob.size;offset+=512*1024){if(!currentEditor())throw Error('Account or editor changed');hashes.push(await sha(await blob.slice(offset,offset+512*1024).arrayBuffer()));}
+     return {size:blob.size,hashes};
+    }));
+   }
   }
   if(!currentEditor())throw Error('Account or editor changed');
   const reservation=await callSecureMarketplace('reserveListingUpload',reservationPayload);
@@ -1550,14 +1557,31 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
    uploadStatus(slot);
    const clean=prepared[slot]||await sanitizedListingPhoto(file);
    if(!currentEditor())throw new Error('Account or editor changed');
-   const base64=await new Promise((resolve,reject)=>{
+   const encode=blob=>new Promise((resolve,reject)=>{
     const reader=new FileReader();
     reader.onload=()=>resolve(String(reader.result).split(',')[1]);
     reader.onerror=reject;
-    reader.readAsDataURL(clean);
+    reader.readAsDataURL(blob);
    });
-   if(!currentEditor())throw new Error('Account or editor changed');
-   ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,mimeType:clean.type,base64}));
+   if(reservation.chunked===true&&reservationPayload.chunkManifest){
+    const acknowledged=reservation.uploadedChunks?.[slot];
+    const spec=reservationPayload.chunkManifest[slot];
+    const skip=new Set(Array.isArray(acknowledged)?acknowledged.filter(i=>Number.isInteger(i)&&i>=0&&i<spec.hashes.length):[]);
+    for(let index=0;index<spec.hashes.length;index++){
+     if(!currentEditor())throw Error('Account or editor changed');
+     if(skip.has(index))continue;
+     const base64=await encode(clean.slice(index*512*1024,(index+1)*512*1024));
+     if(!currentEditor())throw Error('Account or editor changed');
+     const ack=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,action:'chunk',index,base64});
+     if(ack.acknowledged!==index)throw Error('Chunk acknowledgement missing');
+    }
+    if(!currentEditor())throw Error('Account or editor changed');
+    ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,action:'finish'}));
+   }else{
+    const base64=await encode(clean);
+    if(!currentEditor())throw new Error('Account or editor changed');
+    ({images}=await callSecureMarketplace('uploadListingPhoto',{listingId,slot,mimeType:clean.type,base64}));
+   }
    uploadStatus(slot+1);
   }
   if(!Array.isArray(images)||images.length!==files.length)throw new Error('Photo validation incomplete');
@@ -1756,8 +1780,8 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){state.draftPhotoLocalEnabled=snapshot.data()?.draftPhotoLocalEnabled===true;listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;photoTransformEnabled=photoReplacementEnabled&&snapshot.data()?.photoTransformEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
- },()=>{state.draftPhotoLocalEnabled=false;listingUploadResumeEnabled=false;state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;photoTransformEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
+  if(!snapshot.metadata.fromCache){state.draftPhotoLocalEnabled=snapshot.data()?.draftPhotoLocalEnabled===true;listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;listingUploadChunkEnabled=listingUploadResumeEnabled&&snapshot.data()?.listingUploadChunkEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;photoTransformEnabled=photoReplacementEnabled&&snapshot.data()?.photoTransformEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+ },()=>{state.draftPhotoLocalEnabled=false;listingUploadResumeEnabled=false;listingUploadChunkEnabled=false;state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;photoTransformEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){

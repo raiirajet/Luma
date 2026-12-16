@@ -213,6 +213,8 @@ class LimbaFirebase(private val activity: Activity) {
         private set
     var listingUploadResumeEnabled = false
         private set
+    var listingUploadChunkEnabled = false
+        private set
     var radarEditingEnabled = false
         private set
     var radarDigestEnabled = false
@@ -232,6 +234,7 @@ class LimbaFirebase(private val activity: Activity) {
             aiTextEnabled = aiModelEnabled && task.result.getBoolean("limbaAiTextEnabled") == true
             draftPhotoLocalEnabled = task.isSuccessful && task.result.getBoolean("draftPhotoLocalEnabled") == true
             listingUploadResumeEnabled = task.isSuccessful && task.result.getBoolean("listingUploadResumeEnabled") == true
+            listingUploadChunkEnabled = listingUploadResumeEnabled && task.result.getBoolean("listingUploadChunkEnabled") == true
             radarEditingEnabled = task.isSuccessful && task.result.getBoolean("radarEditingEnabled") == true
             radarDigestEnabled = task.isSuccessful && task.result.getBoolean("radarDigestEnabled") == true
             driveEnabled = task.isSuccessful && task.result.getBoolean("limbaDriveRecommendationsEnabled") == true
@@ -1153,7 +1156,7 @@ class LimbaFirebase(private val activity: Activity) {
         val draft = if (draftId == null) null else draftReference() ?: return done("Draft unavailable")
         fun currentAccount() = !closed && auth?.currentUser?.uid == user.uid
 
-        fun uploadPhotos(id: String, secure: Boolean, prepared:List<ByteArray>?=null, completed:Set<Int> = emptySet(), ready:List<String>?=null) {
+        fun uploadPhotos(id: String, secure: Boolean, prepared:List<ByteArray>?=null, completed:Set<Int> = emptySet(), ready:List<String>?=null, chunked:Boolean=false, uploadedChunks:Map<*,*> = emptyMap<Any,Any>()) {
             val document = service.collection("listings").document(id)
             val uploaded = mutableListOf<com.google.firebase.storage.StorageReference>()
             val legacyUrls = mutableListOf<String>()
@@ -1215,23 +1218,36 @@ class LimbaFirebase(private val activity: Activity) {
                         if (photo.isFailure) {
                             failure(photo.exceptionOrNull()?.localizedMessage ?: "Invalid photo")
                         } else if (secure) {
-                            val task = callMarketplace("uploadListingPhoto", mapOf(
-                                "listingId" to id,
-                                "slot" to index,
-                                "mimeType" to "image/jpeg",
-                                "base64" to Base64.encodeToString(photo.getOrThrow(), Base64.NO_WRAP)
-                            ))
-                            if (task == null) {
-                                failure("Marketplace unavailable")
-                            } else {
+                            val bytes=photo.getOrThrow()
+                            fun finish(payload:Map<String,Any>){
+                                if(!currentAccount())return failure("Sign in required")
+                                val task=callMarketplace("uploadListingPhoto",payload)?:return failure("Marketplace unavailable")
                                 task.addOnSuccessListener { result ->
-                                    if (auth?.currentUser?.uid != user.uid) return@addOnSuccessListener failure("Sign in required")
+                                    if (!currentAccount()) return@addOnSuccessListener failure("Sign in required")
                                     progress(index + 1, selected.size)
                                     val urls=((result.data as? Map<*, *>)?.get("images") as? List<*>)?.filterIsInstance<String>()
                                     if(urls?.size==selected.size)completeUrls=urls
                                     uploadAt(index+1)
                                 }.addOnFailureListener { failure(it.localizedMessage ?: "Photo validation failed") }
                             }
+                            if(chunked&&prepared!=null){
+                                val size=512*1024;val count=(bytes.size+size-1)/size
+                                val skip=(uploadedChunks[index.toString()] as? List<*>)?.mapNotNull{(it as? Number)?.toInt()?.takeIf{part->part in 0 until count}}?.toSet().orEmpty()
+                                fun part(position:Int){
+                                    if(!currentAccount())return failure("Sign in required")
+                                    if(position>=count){finish(mapOf("listingId" to id,"slot" to index,"action" to "finish"));return}
+                                    if(position in skip){part(position+1);return}
+                                    val chunk=bytes.copyOfRange(position*size,minOf(bytes.size,(position+1)*size))
+                                    val encoded=try{Base64.encodeToString(chunk,Base64.NO_WRAP)}finally{chunk.fill(0)}
+                                    val task=callMarketplace("uploadListingPhoto",mapOf("listingId" to id,"slot" to index,"action" to "chunk","index" to position,"base64" to encoded))?:return failure("Marketplace unavailable")
+                                    task.addOnSuccessListener{result->
+                                        if(!currentAccount())return@addOnSuccessListener failure("Sign in required")
+                                        if(((result.data as? Map<*,*>)?.get("acknowledged") as? Number)?.toInt()!=position)return@addOnSuccessListener failure("Chunk acknowledgement missing")
+                                        part(position+1)
+                                    }.addOnFailureListener{failure(it.localizedMessage?:"Photo upload failed")}
+                                }
+                                part(0)
+                            }else finish(mapOf("listingId" to id,"slot" to index,"mimeType" to "image/jpeg","base64" to Base64.encodeToString(bytes,Base64.NO_WRAP)))
                         } else {
                             val ref = store.reference.child("listings/${user.uid}/$id/$index.jpg")
                             ref.putBytes(photo.getOrThrow(),
@@ -1267,7 +1283,9 @@ class LimbaFirebase(private val activity: Activity) {
                         val id=row?.get("listingId") as? String
                         val completed=(row?.get("uploadedSlots") as? List<*>)?.mapNotNull{(it as? Number)?.toInt()?.takeIf{slot->slot in selected.indices}}?.toSet().orEmpty()
                         val ready=(row?.get("images") as? List<*>)?.filterIsInstance<String>()
-                        if(id!=null&&isDocumentId(id))uploadPhotos(id,true,prepared,completed,ready) else {prepared?.forEach{it.fill(0)};done("Upload unavailable")}
+                        val chunked=payload.containsKey("chunkManifest")&&row?.get("chunked")==true
+                        val chunks=(row?.get("uploadedChunks") as? Map<*,*>)?:emptyMap<Any,Any>()
+                        if(id!=null&&isDocumentId(id))uploadPhotos(id,true,prepared,completed,ready,chunked,chunks) else {prepared?.forEach{it.fill(0)};done("Upload unavailable")}
                     }.addOnFailureListener{prepared?.forEach{it.fill(0)};done(it.localizedMessage?:"Upload unavailable")}
                 }
                 if(listingUploadResumeEnabled&&draftId!=null){
@@ -1280,10 +1298,21 @@ class LimbaFirebase(private val activity: Activity) {
                             val manifest=prepared.map(::sha)
                             val bucket=System.currentTimeMillis()/3600000
                             fun keyFor(hour:Long)=sha(JSONArray().put(draftId).put(draftRevision).put(JSONArray(manifest)).put(hour).toString().toByteArray(Charsets.UTF_8))
-                            Triple(prepared,manifest,listOf(keyFor(bucket),keyFor(bucket-1)))
+                            val payload=mutableMapOf<String,Any>("count" to selected.size,"resumeKey" to keyFor(bucket),"previousResumeKey" to keyFor(bucket-1),"manifest" to manifest)
+                            if(listingUploadChunkEnabled){
+                                payload["chunkManifest"]=prepared.map{bytes->
+                                    val size=512*1024
+                                    val hashes=(bytes.indices step size).map{offset->
+                                        val chunk=bytes.copyOfRange(offset,minOf(bytes.size,offset+size))
+                                        try{sha(chunk)}finally{chunk.fill(0)}
+                                    }
+                                    mapOf("size" to bytes.size,"hashes" to hashes)
+                                }
+                            }
+                            Pair(prepared,payload)
                         }
                         activity.runOnUiThread{
-                            result.onSuccess{(prepared,manifest,keys)->reserve(mapOf("count" to selected.size,"resumeKey" to keys[0],"previousResumeKey" to keys[1],"manifest" to manifest),prepared)}
+                            result.onSuccess{(prepared,payload)->reserve(payload,prepared)}
                                 .onFailure{done(it.localizedMessage?:"Photo preparation failed")}
                         }
                     }.start()
