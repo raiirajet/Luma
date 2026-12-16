@@ -99,7 +99,14 @@ const questionTerms=[
 ];
 function questionFields(prompt){
  const terms=new Set((prompt.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[]));
- return [...new Set(questionTerms.flatMap(([keys,words])=>words.some(word=>terms.has(word))?keys:[]))];
+ // A unit alone is ambiguous: "range in km" is not a mileage question.
+ const hasRange=questionTerms.some(([keys,words])=>keys.includes('electricRangeKm')&&words.some(word=>word!=='пробег'&&terms.has(word)));
+ if(hasRange)terms.delete('km');
+ // Russian "пробег" means mileage unless another explicit range cue exists.
+ if(terms.has('пробег')&&!hasRange)terms.add('mileage');
+ const fields=questionTerms.flatMap(([keys,words])=>words.some(word=>terms.has(word))?keys:[]);
+ if(terms.has('пробег')&&!hasRange)return [...new Set(fields.filter(key=>key!=='electricRangeKm'))];
+ return [...new Set(fields)];
 }
 function publicFacts(row){
  const out={};
