@@ -515,6 +515,35 @@ class LimbaFirebase(private val activity: Activity) {
     fun watchNotifications(done: (List<JSONObject>, String?) -> Unit): ListenerRegistration? =
         watchQuery(accountCollection("notifications")?.orderBy("createdAt", Query.Direction.DESCENDING)?.limit(100), done = done)
 
+    // Live newest page and explicitly requested older pages share the same stable Firestore order.
+    private fun notificationPage(documents: List<DocumentSnapshot>, done: (List<JSONObject>, DocumentSnapshot?, String?) -> Unit) {
+        val visible = documents.take(100)
+        done(visible.map(::featureDocument), if (documents.size > 100) visible.lastOrNull() else null, null)
+    }
+
+    internal fun watchNotificationPage(done: (List<JSONObject>, DocumentSnapshot?, String?) -> Unit): ListenerRegistration? {
+        val uid = auth?.currentUser?.uid
+        val query = accountCollection("notifications")?.orderBy("createdAt", Query.Direction.DESCENDING)?.limit(101)
+        if (uid == null || query == null) { done(emptyList(), null, "Sign in required"); return null }
+        return query.addSnapshotListener { snapshot, error ->
+            if (closed || auth?.currentUser?.uid != uid) return@addSnapshotListener
+            if (error != null || snapshot == null) done(emptyList(), null, error?.localizedMessage ?: "Read failed")
+            else notificationPage(snapshot.documents, done)
+        }
+    }
+
+    internal fun fetchOlderNotificationPage(uid: String, cursor: DocumentSnapshot, done: (List<JSONObject>, DocumentSnapshot?, String?) -> Unit) {
+        if (closed || auth?.currentUser?.uid != uid || cursor.reference.parent.path != "users/$uid/notifications")
+            return done(emptyList(), null, "Account changed")
+        val query = accountCollection("notifications")?.orderBy("createdAt", Query.Direction.DESCENDING)?.startAfter(cursor)?.limit(101)
+            ?: return done(emptyList(), null, "Firestore unavailable")
+        query.get(Source.SERVER).addOnSuccessListener { snapshot ->
+            if (!closed && auth?.currentUser?.uid == uid) notificationPage(snapshot.documents, done)
+        }.addOnFailureListener { error ->
+            if (!closed && auth?.currentUser?.uid == uid) done(emptyList(), null, error.localizedMessage ?: "Read failed")
+        }
+    }
+
     fun watchSavedSearchAlerts(done: (List<JSONObject>, String?) -> Unit): ListenerRegistration? =
         watchQuery(accountCollection("searchAlerts")?.limit(20), done = done)
 
