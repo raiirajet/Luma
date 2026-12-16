@@ -15,6 +15,30 @@ const safeURL=s=>s,L=s=>s,toast=()=>{},modal=html=>$('modal').innerHTML=html,clo
 const fetchListing=async()=>listing, marketplaceSearch={refresh:()=>{}};
 const callSecureMarketplace=async(name,data)=>{calls.push([name,data]);if(fail)throw Error('conflict');return {ok:true}};
 '''
+# Synthetic CSV fixture tests the importer, never enters a production catalog.
+import hashlib
+import runpy
+import tempfile
+eea=runpy.run_path(str(root/'tools/generate_eea_engine_reference.py'))
+with tempfile.TemporaryDirectory() as tmp:
+    csv_path=Path(tmp)/'fixture.csv'
+    csv_path.write_text('Mk,Cn,Ft,ec (cm3),ep (KW),year,Status\n'
+                        'Example,Model A,petrol,1498,110,2024,F\n'
+                        'example,MODEL A,petrol,1498,110,2024,F\n'
+                        'Example,Model A,electric,,150,2024,F\n'
+                        'Example,Model B,diesel,2000,100,2024,P\n'
+                        'Example,Model C,diesel,2000,100,2023,F\n',encoding='utf-8')
+    sha=hashlib.sha256(csv_path.read_bytes()).hexdigest()
+    result=eea['build'](csv_path,sha,2024)
+    assert result['source']['acceptedRows']==3 and result['source']['variants']==2
+    assert result['source']['registrationYear']==2024 and result['source']['status']=='final'
+    assert result['models']==[{'make':'example','model':'model a','variants':[
+        {'capacityCm3':None,'powerKw':150,'fuelSource':'electric'},
+        {'capacityCm3':1498,'powerKw':110,'fuelSource':'petrol'}]}]
+    try: eea['build'](csv_path,'0'*64,2024)
+    except ValueError: pass
+    else: raise AssertionError('Incorrect source hash accepted')
+print('PASS EEA CSV importer provenance, final/year selection, deduplication and missing capacity')
 with sync_playwright() as p:
     browser=launch_chromium(p,headless=True,args=['--no-sandbox'])
     for w,h in [(1440,900),(390,844)]:
