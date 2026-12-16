@@ -82,3 +82,9 @@ for(const locale of Object.keys(native)){
  assert.equal(releaseText(locale,'privacyLocalPhotoExport'),native[locale].privacyLocalPhotoExport,locale);
 }
 console.log('PASS local draft photo export text x 14 locales');
+
+for(const locale of Object.keys(native))for(const key of ['eeaReferenceTitle','eeaReferenceNote']){
+ assert.ok(native[locale][key]?.trim(),locale+':'+key);
+ assert.equal(releaseText(locale,key),native[locale][key]);
+}
+console.log('PASS EEA reference labels x 14 locales');
