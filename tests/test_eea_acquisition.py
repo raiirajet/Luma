@@ -138,5 +138,60 @@ class ViewerExportTest(unittest.TestCase):
             self.prepare(self.source,self.output,"0"*64,3,self.when)
         self.assertFalse(self.output.exists())
 
+
+class InstallProvenanceTest(unittest.TestCase):
+    def setUp(self):
+        import subprocess
+        self.subprocess = subprocess
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.web = self.root/"eea-engine-reference.js"
+        self.web.write_text("export const EEA_ENGINE_SNAPSHOT=null;\n")
+        self.native = self.root/"android/app/src/main/assets/eea-engine-reference.json"
+        self.native.parent.mkdir(parents=True)
+        raw = self.root/"raw.csv"
+        raw.write_text("Mk,Cn,Ft,ec (cm3),ep (KW),year,Status\nExample,A,electric,,150,2024,F\n")
+        from prepare_eea_viewer_export import prepare
+        self.candidate = self.root/"candidate"
+        prepare(raw,self.candidate,eea.digest(raw),1,"2026-12-16T09:00:00+00:00")
+        self.csv = self.candidate/"eea-final-2024-distinct.csv"
+        self.manifest = self.candidate/"provenance.json"
+
+    def install(self, provenance=True):
+        cmd = [sys.executable,str(Path(eea.__file__).with_name("install_eea_engine_reference.py")),
+               str(self.csv),"--sha256",eea.digest(self.csv),"--registration-year","2024","--root",str(self.root)]
+        if provenance:
+            cmd += ["--provenance",str(self.manifest)]
+        return self.subprocess.run(cmd,capture_output=True,text=True)
+
+    def assert_unmodified(self):
+        self.assertFalse(self.native.exists())
+        self.assertEqual(self.web.read_text(),"export const EEA_ENGINE_SNAPSHOT=null;\n")
+
+    def test_missing_provenance_rejected(self):
+        self.assertNotEqual(self.install(False).returncode,0)
+        self.assert_unmodified()
+
+    def test_invalid_timestamp_or_license_rejected(self):
+        original = json.loads(self.manifest.read_text())
+        for field,value in (("retrievedAt","2026-12-16T09:00:00"),("license","unknown"),("distinctRows",True)):
+            with self.subTest(field=field):
+                self.manifest.write_text(json.dumps({**original,field:value}))
+                self.assertNotEqual(self.install().returncode,0)
+                self.assert_unmodified()
+
+    def test_reviewed_viewer_install(self):
+        result=self.install()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(self.native.read_text())["source"]["provenanceSha256"],eea.digest(self.manifest))
+        self.assertIn("JSON.parse",self.web.read_text())
+
+    def test_incomplete_api_provenance_rejected(self):
+        original=json.loads(self.manifest.read_text())
+        self.manifest.write_text(json.dumps({**original,"method":"api","endpoint":eea.ENDPOINT,"query":eea.QUERY}))
+        self.assertNotEqual(self.install().returncode,0)
+        self.assert_unmodified()
+
 if __name__ == "__main__":
     unittest.main()
