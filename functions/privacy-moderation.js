@@ -6,6 +6,7 @@ const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore')
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeDealerPackage } = require('./dealer-packages');
 const { KINDS,caseKey,exportCase }=require('./trust-case-model');
+const { exportEntry,exportEvidence }=require('./vehicle-pass-model');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
 const PAGE = 5;
 const RECENT_SECONDS = 600;
@@ -105,6 +106,11 @@ function privacyModerationHandlers(db, auth) {
       return page(db.collection(collection).where(field, scope === 'threads' ? 'array-contains' : '==', uid), cursor,
         scope === 'threads' ? sanitizeThread : (scope.endsWith('Reports') ? row => ({listingId:row.listingId ?? null,threadId:row.threadId ?? null,reason:row.reason,createdAt:row.createdAt,reviewStatus:row.reviewStatus ?? null}) : undefined));
     }
+    if(scope==='vehiclePassEntries')return page(db.collection('vehiclePassEntries').where('uid','==',uid),cursor,exportEntry);
+    if(scope==='vehiclePassEvidence')return page(db.collection('vehiclePassEvidence').where('uid','==',uid),cursor,exportEvidence);
+    if(scope==='vehiclePassGrants')return page(db.collection('vehiclePassGrants').where('ownerUid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null}));
+    if(scope==='vehiclePassAudit')return page(db.collection('vehiclePassAudit').where('uid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,action:row.action,createdAt:row.createdAt??null}));
+    if(scope==='trustReviewerAudit')return page(db.collection('trustReviewAudit').where('actorUid','==',uid),cursor,row=>({action:row.action,createdAt:row.createdAt??null}));
     if (scope === 'trustAudit') {
       return page(db.collection('trustReviewAudit').where('targetUid','==',uid),cursor,row=>({action:row.action,caseId:row.caseId,createdAt:row.createdAt??null,reason:typeof row.reason==='string'?row.reason:null}));
     }

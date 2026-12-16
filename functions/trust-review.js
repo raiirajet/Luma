@@ -20,6 +20,7 @@ async function validateEvidence(base64){
  const raw=Buffer.from(base64,'base64');let clean;
  try{
   if(!raw.length||raw.length>MAX_INPUT||raw.toString('base64')!==base64)throw invalid();
+  if(raw.subarray(0,5).toString('ascii')==='%PDF-')throw new HttpsError('invalid-argument','PDF evidence is not enabled.',{reason:'pdf-review-unsupported'});
   clean=await sanitizePhoto(raw,'image/jpeg');
   const m=await sharp(clean).metadata();
   if(clean.length>MAX_OUTPUT||Math.min(m.width||0,m.height||0)<250||Math.max(m.width||0,m.height||0)<400)throw invalid();
@@ -52,7 +53,7 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
    allowKeys(data,['action','kind','consent','base64']);const kind=kindOf(data.kind);
    if(data.consent!==true)throw invalid();
    const id=caseKey(uid,kind),attempt=randomUUID(),clean=await validateEvidence(data.base64);
-   try{return await db.runTransaction(async tx=>{
+   try{await identity(request);return await db.runTransaction(async tx=>{
     const now=clock(),[f,r,d,old,q]=await tx.getAll(flag,restriction(uid),deletion(uid),ref(id),quota(db,uid,'trustSubmit'));
     gate(f,r,d);const row=old.data();
     if(row&&(row.uid!==uid||row.kind!==kind||['pending','in_review','confirmed'].includes(effectiveState(row,now))))throw conflict();
@@ -102,7 +103,7 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
     tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,'viewed',now));
     return {kind:row.kind,attempt,base64:proof.bytes.toString('base64'),mime:'image/jpeg'};
    }
-   if(op==='decide'&&!seen.exists)throw denied();
+   if(op==='decide'&&(!seen.exists||seen.get('actorUid')!==uid||seen.get('attempt')!==attempt||seen.get('caseId')!==id||seen.get('action')!=='view_authorized'||!(millis(seen.get('purgeAt'))>now)))throw denied();
    const field=op==='revoke'?'revocation':'first',first=row[field],decision=data.decision;
    if(!first){
     tx.update(ref(id),{[field]:{uid,decision,reason,checksCompleted:op==='decide'&&data.checksCompleted===true},...(op==='decide'?{state:'in_review'}:{}),updatedAt:stamp(now)});

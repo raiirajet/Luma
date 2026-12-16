@@ -900,7 +900,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  <div class="detail-overview" id="detailOverview">${overview}${gallery}</div>
  <nav class="detail-section-nav" aria-label="${h(T('vehicleDetails'))}">${nav.map(([id,label])=>`<button type="button" class="outline-btn" data-detail-section="${id}">${h(label)}</button>`).join('')}</nav>
  ${section('detailSpecs',T('technicalData'),`<div id="specsHeading" class="spec-table">${specs||h(X('noInfo'))}</div>${marketUI.batteryReport(x)}`)}
- ${section('detailHistory',L('detailConditionHistory'),`<div class="spec-table">${historyFacts}</div>${luxUI.passport(x)}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div><div id="vehiclePriceAlert"></div><section id="listingValue" class="market-listing-section"></section></section>`}`)}
+ ${section('detailHistory',L('detailConditionHistory'),`<div class="spec-table">${historyFacts}</div>${luxUI.passport(x)}${!isDemo(x)&&state.user?.emailVerified?'<button class="outline-btn" type="button" id="vehiclePassPlus">Limba Vehicle Pass+</button><div id="vehiclePassPanel" class="form-stack"></div>':''}${isDemo(x)?'':`<section class="market-listing-section"><h3>${h(L('priceHistory'))}</h3><div id="listingPriceHistory"><p>${h(L('loading'))}</p></div><div id="vehiclePriceAlert"></div><section id="listingValue" class="market-listing-section"></section></section>`}`)}
  ${section('detailDescription',T('vehicleDescription'),`<p class="vehicle-description">${h(isSample(x)?D('description'):(x.description||X('noInfo')))}</p>${isSample(x)?`<div class="sample-note">${h(D('singleDemoNotice'))}</div><p class="photo-credit">${h(D('photoCredit'))} <a href="${h(GTR_PHOTO_PAGE)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons · Joshua Spence · CC BY-SA 4.0</a></p>`:''}`)}
  ${section('detailSeller',L('detailSeller'),`<div class="detail-seller-summary"><img src="assets/limba/icons/profile.png" alt="" class="detail-seller-avatar"><div><strong>${h(seller)}</strong><p>${h([x.city,x.country?countryLabel(x.country):''].filter(Boolean).join(', '))}</p><small>${h(X('sellerClaims'))}</small></div></div><div id="detailDealerPanel" class="listing-dealer"></div>${legacyEmail?`<a class="outline-btn" href="mailto:${h(encodeURIComponent(x.contactEmail))}?subject=${h(encodeURIComponent(x.title))}">${h(T('askSeller'))}</a>`:''}`)}
  <section class="detail-section"><h3>Limba Borderless</h3><div class="spec-table"><div><small>${h(L('customsInListingCountry'))}</small><strong>${h(customsLabel(x))}</strong></div></div>${detailKnownNumber(x.price,1)!==null?luxUI.borderless(x):''}</section>
@@ -908,6 +908,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
 
  detailModalOpening=false;
  luxUI.attachBorderless(x);
+ if($('vehiclePassPlus'))$('vehiclePassPlus').onclick=()=>void openVehiclePassPlus(x);
  $('modal').querySelector('.modal-panel').classList.add('market-detail');
  marketUI.loadPrices(x);
  void marketUI.attachVehiclePriceAlert(x);
@@ -974,6 +975,48 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
    await navigator.clipboard.writeText(url);toast(T('linkCopied'));
   }catch(error){if(error.name!=='AbortError')toast(url)}
  });
+}
+const passTypes=['identification','ownership','service','maintenance','repair','invoice','inspection','accident','damage','warranty','battery','modification','equipment'];
+const passLabels=['passIdentification','trustOwnership','passService','compareMaintenance','passRepair','passInvoice','passInspection','passAccident','photoDamage','compareWarranty','batteryReport','passModification','equipmentText'];
+async function openVehiclePassPlus(car){
+ const panel=$('vehiclePassPanel'),uid=state.user?.uid;if(!panel||!uid)return;
+ const active=()=>panel.isConnected&&state.user?.uid===uid;
+ const generation=(Number(panel.dataset.generation)||0)+1;panel.dataset.generation=String(generation);
+ const current=()=>active()&&panel.dataset.generation===String(generation);
+ const call=async(action,fields={})=>{if(!current())throw Error('closed');const result=await callSecureMarketplace('limbaVehiclePass',{action,listingId:car.id,...fields});if(!current())throw Error('closed');return result;};
+ const message=document.createElement('p');message.setAttribute('role','status');message.textContent=L('loading');panel.replaceChildren(message);
+ const button=(key,fn)=>{const b=document.createElement('button');b.type='button';b.className='outline-btn';b.textContent=L(key);b.onclick=async()=>{if(!current()||b.disabled)return;b.disabled=true;try{await fn();}catch{if(current())message.textContent=L('featureUnavailable');}finally{if(current())b.disabled=false;}};return b;};
+ const input=(key,type='text')=>{const label=document.createElement('label');label.textContent=L(key);const field=document.createElement('input');field.type=type;label.append(field);return [label,field];};
+ try{
+  const result=await call('list');if(!Array.isArray(result.entries))throw Error('invalid');
+  message.textContent=L('passPrivateNote');
+  const ownId=document.createElement('p');ownId.textContent=L('adminAccountId')+': '+uid;panel.append(ownId);
+  for(const item of result.entries){
+   const pos=passTypes.indexOf(item.kind);if(pos<0)continue;
+   const section=document.createElement('section'),line=document.createElement('p');line.textContent=[L(passLabels[pos]),item.date,item.mileage==null?'':item.mileage+' km',L(item.status==='document_filed'?'passFiled':'passSeller')].filter(Boolean).join(' · ');section.append(line);
+   if(result.owner===true){const privateLine=document.createElement('p');privateLine.textContent=[item.notes,item.vin,item.public?L('passPublic'):L('passPrivate')].filter(Boolean).join(' · ');section.append(privateLine);}
+   if(item.canRead===true)section.append(button('trustView',async()=>{
+    const response=await call('read',{entryId:item.id});if(response.mime!=='image/jpeg'||typeof response.base64!=='string'||response.base64.length>550000||!/^[A-Za-z0-9+/=]+$/.test(response.base64))throw Error('invalid');
+    section.querySelector('img')?.remove();const img=document.createElement('img');img.src='data:image/jpeg;base64,'+response.base64;img.alt=L(passLabels[pos]);img.style.maxWidth='100%';section.append(img);
+   }));
+   if(result.owner===true){
+    if(item.canRead===true){const [label,recipient]=input('passRecipient');recipient.maxLength=128;recipient.value=item.recipientUid||'';section.append(label,button('passShare',async()=>{if(!window.confirm(L('passShareConsent')))return;await call('share',{entryId:item.id,recipientUid:recipient.value.trim(),consent:true});await openVehiclePassPlus(car);}),button('passUnshare',async()=>{await call('unshare',{entryId:item.id});await openVehiclePassPlus(car);}));}
+    section.append(button('passRemove',async()=>{if(!window.confirm(L('passRemove')))return;await call('remove',{entryId:item.id});await openVehiclePassPlus(car);}));
+   }
+   panel.append(section);
+  }
+  if(result.owner!==true)return;
+  const form=document.createElement('div');form.className='form-stack';
+  const kindLabel=document.createElement('label');kindLabel.textContent='Limba Vehicle Pass+';const kind=document.createElement('select');passTypes.forEach((value,i)=>{const option=document.createElement('option');option.value=value;option.textContent=L(passLabels[i]);kind.append(option);});kindLabel.append(kind);
+  const [dateLabel,date]=input('passDate','date'),[kmLabel,km]=input('passMileage','number'),[noteLabel,notes]=input('passNotes'),[vinLabel,vin]=input('passVin'),[fileLabel,file]=input('passEvidence','file'),[publicLabel,pub]=input('passPublic','checkbox');
+  date.value=new Date().toISOString().slice(0,10);km.min='0';km.max='1500000';km.step='1';notes.maxLength=500;vin.maxLength=17;file.accept='image/jpeg';kind.onchange=()=>{vinLabel.hidden=kind.value!=='identification';if(vinLabel.hidden)vin.value='';};
+  form.append(kindLabel,dateLabel,kmLabel,noteLabel,vinLabel,fileLabel,publicLabel,button('passAdd',async()=>{
+    const fields={kind:kind.value,date:date.value,mileage:km.value===''?null:Number(km.value),notes:notes.value,vin:vin.value.trim().toUpperCase(),public:pub.checked};
+    const selected=file.files?.[0];if(selected){if(selected.type!=='image/jpeg'||selected.size<1||selected.size>2*1024*1024||!window.confirm(L('passEvidenceConsent')))return;
+      const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(selected);});if(!current()||!url.startsWith('data:image/jpeg;base64,'))throw Error('invalid');fields.base64=url.split(',')[1];fields.consent=true;}
+    await call('add',fields);await openVehiclePassPlus(car);
+  }));panel.append(form);
+ }catch{if(current())message.textContent=L('featureUnavailable');}
 }
 async function fetchListing(id,{fresh=false}={}){
  if(!id||typeof id!=='string'||id.includes('/')||id.length>1500)return null;

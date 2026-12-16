@@ -254,6 +254,45 @@
       "fieldPath": "purgeAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassEntries",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassEntries",
+      "fieldPath": "notes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassEntries",
+      "fieldPath": "vin",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassEvidence",
+      "fieldPath": "bytes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassEvidence",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassGrants",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassAudit",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

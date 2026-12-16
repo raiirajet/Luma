@@ -87,9 +87,9 @@ try {
   const listed = doc(dbA, 'listings', 'car1');
   const trustReviewer = env.authenticatedContext('trust-reviewer',{email_verified:true,limbaTrustReviewer:true}).firestore();
   await env.withSecurityRulesDisabled(async context=>{
-    for(const name of ['trustCases','trustEvidence','trustReviewAudit'])await setDoc(doc(context.firestore(),name,'private-test'),{uid:'alice',targetUid:'alice',bytes:'synthetic'});
+    for(const name of ['trustCases','trustEvidence','trustReviewAudit','vehiclePassEntries','vehiclePassEvidence','vehiclePassGrants','vehiclePassAudit'])await setDoc(doc(context.firestore(),name,'private-test'),{uid:'alice',targetUid:'alice',bytes:'synthetic'});
   });
-  for(const database of [dbA,dbB,dbGuest,trustReviewer])for(const name of ['trustCases','trustEvidence','trustReviewAudit']){
+  for(const database of [dbA,dbB,dbGuest,trustReviewer])for(const name of ['trustCases','trustEvidence','trustReviewAudit','vehiclePassEntries','vehiclePassEvidence','vehiclePassGrants','vehiclePassAudit']){
     await assertFails(getDoc(doc(database,name,'private-test')));
     await assertFails(setDoc(doc(database,name,'client-test'),{uid:'alice'}));
   }

@@ -1276,6 +1276,9 @@ class MainActivity : Activity() {
             }
         }
         if (includeBattery) showDetailBattery(panel,car)
+        if (car != null && cloudUser?.isEmailVerified == true && !car.optBoolean("isDemo") && !car.optBoolean("isPreview") && car.optString("id").isNotBlank()) {
+            panel.addView(btn("Limba Vehicle Pass+", false) { showVehiclePassPlus(car.optString("id")) })
+        }
         parent.addView(panel,lp(-1,-2))
     }
     private fun renderPerformance() {
@@ -4583,7 +4586,7 @@ class MainActivity : Activity() {
                 if (result?.optBoolean("reviewEnabled") == true) {
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
                         isEnabled = true
-                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); showTrustManage(uid, checks) } }
+                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); if(result.optBoolean("canReview")) { val options=arrayOf(t("trustManage"),t("trustQueue")); adminDialog=dialogBuilder().setTitle("Limba Trust").setItems(options){_,i->if(cloudUser?.uid==uid){if(i==0)showTrustManage(uid,checks) else showTrustQueue(uid)}}.setNegativeButton(t("cancel"),null).show() } else showTrustManage(uid, checks) } }
                     }
                 }
             }
@@ -4627,6 +4630,146 @@ class MainActivity : Activity() {
             }.setNegativeButton(t("cancel"), null).create()
         adminDialog = dialog
         dialog.show()
+    }
+
+    private val passTypes = listOf("identification","ownership","service","maintenance","repair","invoice","inspection","accident","damage","warranty","battery","modification","equipment")
+    private val passLabels = listOf("passIdentification","trustOwnership","passService","compareMaintenance","passRepair","passInvoice","passInspection","passAccident","photoDamage","compareWarranty","batteryReport","passModification","equipmentText")
+
+    private fun privateImage(value: JSONObject): android.graphics.Bitmap? = runCatching {
+        require(value.optString("mime") == "image/jpeg")
+        val encoded = value.optString("base64")
+        require(encoded.length in 1..550000)
+        val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+        try { android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size) ?: error("Invalid image") } finally { bytes.fill(0) }
+    }.getOrNull()
+
+    private fun showTrustQueue(uid: String, cursor: String? = null) {
+        val generation = ++adminGeneration
+        val args = mutableMapOf<String,Any>("action" to "queue");cursor?.let{args["cursor"]=it}
+        backend.trustReviewAction(uid,args) { result ->
+            if (!adminCurrent(uid,generation)) return@trustReviewAction
+            val payload=result.getOrNull() ?: run { toast(t("featureUnavailable"));return@trustReviewAction }
+            val items=payload.optJSONArray("items") ?: return@trustReviewAction
+            val rows=(0 until items.length()).mapNotNull{items.optJSONObject(it)}.filter{it.optString("kind") in setOf("identity","company")}
+            val names=rows.map{t(if(it.optString("kind")=="identity")"trustIdentity" else "trustCompany")+" · "+it.optString("id").take(8)}.toMutableList()
+            val next=payload.optString("next").takeIf{!payload.isNull("next")&&it.isNotBlank()}
+            if(next!=null)names.add(t("trustNext"))
+            if(names.isEmpty()){toast(t("adminEmpty"));return@trustReviewAction}
+            adminDialog=dialogBuilder().setTitle(t("trustQueue")).setItems(names.toTypedArray()){_,i->
+                if(adminCurrent(uid,generation)){if(i==rows.size)showTrustQueue(uid,next) else showTrustReviewCase(uid,rows[i],cursor)}
+            }.setNegativeButton(t("cancel"),null).show()
+        }
+    }
+
+    private fun showTrustReviewCase(uid:String,row:JSONObject,cursor:String?) {
+        val generation=++adminGeneration
+        val base=mapOf<String,Any>("caseId" to row.optString("id"),"attempt" to row.optString("attempt"))
+        fun render(bitmap:android.graphics.Bitmap?) {
+            if(!adminCurrent(uid,generation)){bitmap?.recycle();return}
+            val panel=col();val reason=editField(panel,t("trustReason"),"","");reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
+            val revoke=row.optBoolean("canRevoke")
+            val check=CheckBox(this).apply{text=t("trustAttest");setTextColor(ink)}
+            if(bitmap!=null){panel.addView(ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true},lp(-1,px(240)));panel.addView(check)}
+            val dialog=dialogBuilder().setTitle("Limba Trust").setView(panel).setNegativeButton(t("cancel"),null)
+                .setPositiveButton(t(if(revoke)"trustRevoke" else "trustConfirmed"),null)
+                .apply{if(!revoke)setNeutralButton(t("trustRejected"),null)}.create()
+            adminDialog=dialog;dialog.setOnDismissListener{bitmap?.recycle()}
+            dialog.setOnShowListener{
+                dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                fun decide(decision:String){
+                    if(!adminCurrent(uid,generation)||reason.text.toString().isBlank()||decision=="confirmed"&&!check.isChecked)return
+                    val args=base+mapOf("action" to (if(revoke)"revoke" else "decide"),"decision" to decision,"reason" to reason.text.toString(),"checksCompleted" to check.isChecked)
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=false
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.isEnabled=false
+                    backend.trustReviewAction(uid,args){result->if(adminCurrent(uid,generation)&&dialog.isShowing){dialog.dismiss();if(result.isSuccess)showTrustQueue(uid,cursor) else toast(t("featureUnavailable"))}}
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{decide(if(revoke)"revoked" else "confirmed")}
+                if(!revoke)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener{decide("rejected")}
+            };dialog.show()
+        }
+        if(row.optBoolean("canRevoke"))render(null) else backend.trustReviewAction(uid,base+("action" to "view")){result->
+            if(adminCurrent(uid,generation)){val image=result.getOrNull()?.let{privateImage(it)};if(image!=null)render(image) else toast(t("featureUnavailable"))}
+        }
+    }
+
+    private fun showVehiclePassPlus(id:String) {
+        val uid=cloudUser?.uid?:return
+        val generation=++adminGeneration
+        backend.vehiclePassAction(uid,mapOf("action" to "list","listingId" to id)){result->
+            if(!adminCurrent(uid,generation))return@vehiclePassAction
+            val payload=result.getOrNull()?:run{toast(t("featureUnavailable"));return@vehiclePassAction}
+            val rows=payload.optJSONArray("entries")?:return@vehiclePassAction
+            val panel=col().apply{pad(this,16,12)}
+            panel.addView(text(t("passPrivateNote"),13f,muted))
+            panel.addView(text(t("adminAccountId")+": "+uid,13f,muted))
+            fun act(action:String,entry:String,extra:Map<String,Any> = emptyMap()){
+                backend.vehiclePassAction(uid,mapOf("action" to action,"listingId" to id,"entryId" to entry)+extra){r->
+                    if(adminCurrent(uid,generation)){adminDialog?.dismiss();if(r.isSuccess)showVehiclePassPlus(id) else toast(t("featureUnavailable"))}
+                }
+            }
+            for(i in 0 until rows.length()){
+                val row=rows.optJSONObject(i)?:continue
+                val pos=passTypes.indexOf(row.optString("kind"));if(pos<0)continue
+                val entry=row.optString("id")
+                panel.addView(text(listOf(t(passLabels[pos]),row.optString("date"),if(row.isNull("mileage"))"" else row.optString("mileage")+" km",t(if(row.optString("status")=="document_filed")"passFiled" else "passSeller")).filter{it.isNotBlank()}.joinToString(" · "),14f,ink))
+                if(payload.optBoolean("owner"))panel.addView(text(listOf(row.optString("notes"),row.optString("vin"),t(if(row.optBoolean("public"))"passPublic" else "passPrivate")).filter{it.isNotBlank()}.joinToString(" · "),13f,muted))
+                if(row.optBoolean("canRead"))panel.addView(btn(t("trustView"),false){
+                    backend.vehiclePassAction(uid,mapOf("action" to "read","listingId" to id,"entryId" to entry)){r->
+                        if(adminCurrent(uid,generation)&&adminDialog?.isShowing==true){
+                            val image=r.getOrNull()?.let{privateImage(it)}
+                            if(image==null)toast(t("featureUnavailable")) else{
+                                adminDialog?.dismiss()
+                                val imageView=ImageView(this).apply{setImageBitmap(image);adjustViewBounds=true}
+                                val view=dialogBuilder().setTitle("Limba Vehicle Pass+").setView(imageView).setPositiveButton(android.R.string.ok,null).create()
+                                view.setOnDismissListener{imageView.setImageDrawable(null);image.recycle();if(adminDialog===view)adminDialog=null};adminDialog=view;view.show();view.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                        }
+                    }
+                })
+                if(payload.optBoolean("owner")){
+                    if(row.optBoolean("canRead")){
+                        panel.addView(btn(t("passShare"),false){
+                            val form=col();val recipient=editField(form,t("passRecipient"),"","");recipient.filters=arrayOf(android.text.InputFilter.LengthFilter(128))
+                            form.addView(text(t("passShareConsent"),12f,muted))
+                            adminDialog?.dismiss()
+                            adminDialog=dialogBuilder().setTitle(t("passShare")).setView(form).setPositiveButton(t("passShare")){_,_->if(adminCurrent(uid,generation))act("share",entry,mapOf("recipientUid" to recipient.text.toString().trim(),"consent" to true))}.setNegativeButton(t("cancel"),null).show()
+                        })
+                        panel.addView(btn(t("passUnshare"),false){act("unshare",entry)})
+                    }
+                    panel.addView(btn(t("passRemove"),false){dialogBuilder().setMessage(t("passRemove")).setPositiveButton(android.R.string.ok){_,_->if(adminCurrent(uid,generation))act("remove",entry)}.setNegativeButton(t("cancel"),null).show()})
+                }
+            }
+            if(payload.optBoolean("owner"))panel.addView(btn(t("passAdd"),true){adminDialog?.dismiss();showPassAdd(uid,id)})
+            val passDialog=dialogBuilder().setTitle("Limba Vehicle Pass+").setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
+            adminDialog=passDialog;passDialog.setOnDismissListener{if(adminDialog===passDialog)adminDialog=null};passDialog.show();passDialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun showPassAdd(uid:String,id:String){
+        if(cloudUser?.uid!=uid||mediaBusy||mediaPickerOpen)return
+        val panel=col().apply{pad(this,16,12)}
+        val kind=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,passLabels.map{t(it)})}
+        panel.addView(kind)
+        val date=editField(panel,t("passDate"),java.time.LocalDate.now().toString(),"YYYY-MM-DD")
+        val km=editField(panel,t("passMileage"),"","")
+        val notes=editField(panel,t("passNotes"),"","");notes.filters=arrayOf(android.text.InputFilter.LengthFilter(500))
+        val vin=editField(panel,t("passVin"),"","");vin.filters=arrayOf(android.text.InputFilter.LengthFilter(17))
+        val pub=CheckBox(this).apply{text=t("passPublic");setTextColor(ink)};panel.addView(pub)
+        val evidence=CheckBox(this).apply{text=t("passEvidence");setTextColor(ink)};panel.addView(evidence)
+        val addDialog=dialogBuilder().setTitle(t("passAdd")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).setPositiveButton(t("passAdd")){_,_->
+            if(cloudUser?.uid==uid&&!mediaBusy&&!mediaPickerOpen){
+                val fields=mutableMapOf<String,Any>("action" to "add","listingId" to id,"kind" to passTypes[kind.selectedItemPosition],"date" to date.text.toString(),"notes" to notes.text.toString(),"vin" to vin.text.toString().trim().uppercase(java.util.Locale.ROOT),"public" to pub.isChecked)
+                if(km.text.isNotBlank()){val value=km.text.toString().toIntOrNull();if(value==null){toast(t("featureUnavailable"));return@setPositiveButton};fields["mileage"]=value}
+                clearMediaAction();val generation=mediaGeneration
+                fun submit(uri:Uri?){
+                    if(!mediaAccountValid(uid,generation))return
+                    mediaBusy=true;if(uri!=null)fields["consent"]=true
+                    backend.vehiclePassAction(uid,fields,uri){r->if(mediaAccountValid(uid,generation)){mediaBusy=false;if(r.isSuccess)showVehiclePassPlus(id) else toast(t("featureUnavailable"))}}
+                }
+                if(evidence.isChecked)dialogBuilder().setMessage(t("passEvidenceConsent")).setPositiveButton(android.R.string.ok){_,_->if(mediaAccountValid(uid,generation))chooseManagedPhoto{uri->submit(uri)}}.setNegativeButton(t("cancel"),null).show() else submit(null)
+            }
+        }.create()
+        adminDialog=addDialog;addDialog.show();addDialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     private fun adminCurrent(uid: String, generation: Int): Boolean =

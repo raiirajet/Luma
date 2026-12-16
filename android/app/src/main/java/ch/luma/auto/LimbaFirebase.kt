@@ -1062,7 +1062,11 @@ class LimbaFirebase(private val activity: Activity) {
         }.addOnFailureListener { if (!closed && auth?.currentUser?.uid == uid) done(null) }
     }
 
-    fun trustReviewAction(uid: String, fields: Map<String, Any>, uri: Uri? = null, done: (Result<JSONObject>) -> Unit) {
+    fun trustReviewAction(uid: String, fields: Map<String, Any>, uri: Uri? = null, done: (Result<JSONObject>) -> Unit) = privateEvidenceCall(uid, "limbaTrustReview", fields, uri, done)
+
+    fun vehiclePassAction(uid: String, fields: Map<String, Any>, uri: Uri? = null, done: (Result<JSONObject>) -> Unit) = privateEvidenceCall(uid, "limbaVehiclePass", fields, uri, done)
+
+    private fun privateEvidenceCall(uid: String, endpoint: String, fields: Map<String, Any>, uri: Uri?, done: (Result<JSONObject>) -> Unit) {
         if (closed || auth?.currentUser?.uid != uid) return
         Thread {
             val payload = runCatching {
@@ -1088,7 +1092,7 @@ class LimbaFirebase(private val activity: Activity) {
             }
             activity.runOnUiThread {
                 if (!closed && auth?.currentUser?.uid == uid) {
-                    payload.fold({ marketplaceObject("limbaTrustReview", it) { result ->
+                    payload.fold({ marketplaceObject(endpoint, it) { result ->
                         if (!closed && auth?.currentUser?.uid == uid) done(result)
                     } }, { done(Result.failure(it)) })
                 }

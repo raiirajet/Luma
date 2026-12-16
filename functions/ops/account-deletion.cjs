@@ -17,7 +17,7 @@ function validateEnvironment(env) {
   return project;
 }
 const stableId = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
-const scopedQueries = uid => [['listings','uid'],['listingUploads','uid'],['photoReplacementJobs','uid'],['trustCases','uid'],['trustEvidence','uid'],['trustReviewAudit','targetUid'],['reports','reporterUid'],['chatReports','reporterUid']].map(([collection,field])=>({collection,field,uid}));
+const scopedQueries = uid => [['listings','uid'],['listingUploads','uid'],['photoReplacementJobs','uid'],['trustCases','uid'],['trustEvidence','uid'],['trustReviewAudit','targetUid'],['vehiclePassEntries','uid'],['vehiclePassEvidence','uid'],['vehiclePassGrants','ownerUid'],['vehiclePassGrants','recipientUid'],['vehiclePassAudit','uid'],['reports','reporterUid'],['chatReports','reporterUid']].map(([collection,field])=>({collection,field,uid}));
 function validateRequest(row,uid) {
   if (!row || row.uid!==uid || !['approved','processing','completed'].includes(row.status) ||
       !row.reviewedBy || !row.approvedBy || row.reviewedBy===row.approvedBy || row.reviewedBy===uid || row.approvedBy===uid) {
