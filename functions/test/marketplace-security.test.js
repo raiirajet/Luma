@@ -131,7 +131,13 @@ test('resumable grants are owner scoped, immutable, quota safe and acknowledge f
  await assert.rejects(market.uploadListingPhoto(request('resume-other',photo)),{code:'failed-precondition'});
  await assert.rejects(market.uploadListingPhoto(request('resume-owner',{...photo,base64:Buffer.from('bad').toString('base64')})),{code:'failed-precondition'});
  await market.uploadListingPhoto(request('resume-owner',photo));const progress=await market.reserveListingUpload(request('resume-owner',payload));assert.deepEqual(progress.uploadedSlots,[0]);assert.equal(progress.images,null);
+ const crossed={...payload,resumeKey:'c'.repeat(64),previousResumeKey:payload.resumeKey};
+ const resumed=await market.reserveListingUpload(request('resume-owner',crossed));assert.equal(resumed.listingId,first.listingId);assert.deepEqual(resumed.uploadedSlots,[0]);
+ assert.equal((await db.doc('marketplaceQuotas/resume-owner/marketplaceQuotaWindows/listingUpload').get()).get('day.count'),1);
+ await assert.rejects(market.reserveListingUpload(request('resume-owner',{...crossed,manifest:['b'.repeat(64),manifest[1]]})),{code:'failed-precondition'});
+ await assert.rejects(market.reserveListingUpload(request('resume-owner',{...crossed,previousResumeKey:crossed.resumeKey})),{code:'invalid-argument'});
  await assert.rejects(market.reserveListingUpload(request('resume-owner',{...payload,manifest:['b'.repeat(64),manifest[1]]})),{code:'failed-precondition'});
  const finished=await market.uploadListingPhoto(request('resume-owner',{...photo,slot:1}));const ready=await market.reserveListingUpload(request('resume-owner',payload));assert.equal(ready.images.length,2);assert.deepEqual(ready.images,finished.images);assert.equal(photos.size,2);
  await db.doc('listingUploads/'+first.listingId).update({used:true});await assert.rejects(market.reserveListingUpload(request('resume-owner',payload)),{code:'failed-precondition'});
+ await assert.rejects(market.reserveListingUpload(request('resume-owner',crossed)),{code:'failed-precondition'});
 });

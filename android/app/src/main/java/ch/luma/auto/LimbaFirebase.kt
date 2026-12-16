@@ -1278,11 +1278,12 @@ class LimbaFirebase(private val activity: Activity) {
                             catch(error:Exception){prepared.forEach{it.fill(0)};throw error}
                             fun sha(bytes:ByteArray)=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){b->"%02x".format(b.toInt() and 255)}
                             val manifest=prepared.map(::sha)
-                            val key=sha(JSONArray().put(draftId).put(draftRevision).put(JSONArray(manifest)).put(System.currentTimeMillis()/3600000).toString().toByteArray(Charsets.UTF_8))
-                            Triple(prepared,manifest,key)
+                            val bucket=System.currentTimeMillis()/3600000
+                            fun keyFor(hour:Long)=sha(JSONArray().put(draftId).put(draftRevision).put(JSONArray(manifest)).put(hour).toString().toByteArray(Charsets.UTF_8))
+                            Triple(prepared,manifest,listOf(keyFor(bucket),keyFor(bucket-1)))
                         }
                         activity.runOnUiThread{
-                            result.onSuccess{(prepared,manifest,key)->reserve(mapOf("count" to selected.size,"resumeKey" to key,"manifest" to manifest),prepared)}
+                            result.onSuccess{(prepared,manifest,keys)->reserve(mapOf("count" to selected.size,"resumeKey" to keys[0],"previousResumeKey" to keys[1],"manifest" to manifest),prepared)}
                                 .onFailure{done(it.localizedMessage?:"Photo preparation failed")}
                         }
                     }.start()

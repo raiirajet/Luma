@@ -1502,8 +1502,10 @@ async function publishCar(e){e.preventDefault();const form=e.currentTarget;const
   if(listingUploadResumeEnabled){
    for(const file of files){if(!currentEditor())throw Error('Account or editor changed');prepared.push(await sanitizedListingPhoto(file));}
    const manifest=await Promise.all(prepared.map(async blob=>sha(await blob.arrayBuffer())));
-   const resumeKey=await sha(new TextEncoder().encode(JSON.stringify([expected.draftId,expected.revision,manifest,Math.floor(Date.now()/3600000)])));
-   reservationPayload={...reservationPayload,resumeKey,manifest};
+   const bucket=Math.floor(Date.now()/3600000);
+   const keyFor=hour=>sha(new TextEncoder().encode(JSON.stringify([expected.draftId,expected.revision,manifest,hour])));
+   const [resumeKey,previousResumeKey]=await Promise.all([keyFor(bucket),keyFor(bucket-1)]);
+   reservationPayload={...reservationPayload,resumeKey,previousResumeKey,manifest};
   }
   if(!currentEditor())throw Error('Account or editor changed');
   const reservation=await callSecureMarketplace('reserveListingUpload',reservationPayload);

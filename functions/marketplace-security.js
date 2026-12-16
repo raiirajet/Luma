@@ -84,22 +84,35 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     if (!Number.isInteger(count) || count < 1 || count > 6) {
       throw new HttpsError('invalid-argument', 'Select one to six photos.');
     }
-    const resumeKey=request.data?.resumeKey, manifest=request.data?.manifest;
-    const resume=resumeKey!==undefined || manifest!==undefined;
+    const resumeKey=request.data?.resumeKey, manifest=request.data?.manifest, previousResumeKey=request.data?.previousResumeKey;
+    const resume=resumeKey!==undefined || manifest!==undefined || previousResumeKey!==undefined;
     if(resume && (typeof resumeKey!=='string'||!/^[a-f0-9]{64}$/.test(resumeKey)||!Array.isArray(manifest)||manifest.length!==count||manifest.some(x=>typeof x!=='string'||!/^[a-f0-9]{64}$/.test(x)))) {
       throw new HttpsError('invalid-argument','Invalid upload manifest.');
     }
-    const grant = resume ? grants.doc(sha256(JSON.stringify(['listing-upload-resume-v1',uid,resumeKey]))) : grants.doc();
+    if(previousResumeKey!==undefined && (typeof previousResumeKey!=='string'||!/^[a-f0-9]{64}$/.test(previousResumeKey)||previousResumeKey===resumeKey)) {
+      throw new HttpsError('invalid-argument','Invalid previous upload key.');
+    }
+    const grantFor = key => grants.doc(sha256(JSON.stringify(['listing-upload-resume-v1',uid,key])));
+    const grant = resume ? grantFor(resumeKey) : grants.doc();
+    const previousGrant = previousResumeKey===undefined ? null : grantFor(previousResumeKey);
     const now = Date.now();
     const result = await db.runTransaction(async transaction => {
-      const [snapshot, restriction, release, existing] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'), grant);
+      const [snapshot, restriction, release, existing, previous] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'), grant, ...(previousGrant?[previousGrant]:[]));
       assertWritable(restriction);
       if(resume && release.get('listingUploadResumeEnabled')!==true)throw new HttpsError('failed-precondition','Upload resume unavailable.');
-      if(existing.exists){
-        const old=checkGrant(existing,uid);
+      function reuse(doc, ref) {
+        const old=checkGrant(doc,uid);
         if(!resume||old.used||old.count!==count||JSON.stringify(old.manifest)!==JSON.stringify(manifest))throw new HttpsError('failed-precondition','Upload session changed.');
         const uploadedSlots=Object.keys(old.photos||{}).map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<count);
-        return {response:{listingId:grant.id,uploadedSlots,images:old.images??null}};
+        return {response:{listingId:ref.id,uploadedSlots,images:old.images??null}};
+      }
+      if(existing.exists)return reuse(existing,grant);
+      // A prior clock bucket is not itself proof of ownership or validity.
+      // Reuse only the same owner's still-live grant and exact ordered manifest.
+      if(previous?.exists){
+        const old=previous.data();
+        if(old?.uid!==uid||typeof old.expiresAt?.toMillis!=='function')throw new HttpsError('failed-precondition','Upload session changed.');
+        if(old.expiresAt.toMillis()>Date.now())return reuse(previous,previousGrant);
       }
       const signal = consumeQuota(transaction, snapshot, now, 'listingUpload', 6, 20);
       transaction.create(grant, {
