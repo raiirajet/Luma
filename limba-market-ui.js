@@ -71,12 +71,18 @@ export function validValueResult(row) {
  ['lower','upper','median','listingPrice'].every(k=>Number.isSafeInteger(row[k])&&row[k]>0&&row[k]<=999999999)&&row.lower<=row.median&&row.median<=row.upper&&
  Number.isSafeInteger(row.oldestAt)&&Number.isSafeInteger(row.newestAt)&&row.oldestAt>0&&row.oldestAt<=row.newestAt&&row.newestAt<=row.asOf&&row.asOf-row.oldestAt<=90*86400000&&typeof row.truncated==='boolean'&&row.classification===(row.listingPrice<row.lower?'below':row.listingPrice>row.upper?'above':'typical')&&typeof row.country==='string'&&/^(AL|TR|GR|RS|SI|XK|MK|HR|BA|ME|BG|RO)$/.test(row.country);
 }
+// A document snapshot cursor includes Firestore's implicit document-ID tie-breaker.
+export function notificationPage(docs) {
+ const rows=docs.slice(0,100);
+ return {rows:rows.map(doc=>({...doc.data(),id:doc.id})),cursor:docs.length>100?rows.at(-1):null};
+}
 export function createLimbaMarketplace(api) {
  const {el, state, h, price, number, L, F, W, X, modal, toast, openAuth, openListing, renderSavedSearches, queueContact} = api;
  let accountStops = [];
  let panelStops = [];
  let alerts = null;
  let notifications = null;
+ let latestNotificationCursor=null, historicalNotifications=null, historyBusy=false, historyEpoch=0;
  let unreadChats = 0;
 
  let notificationsFailed = false;
@@ -110,6 +116,7 @@ export function createLimbaMarketplace(api) {
   accountStops = [];
   alerts = null;
   notifications = null;
+  latestNotificationCursor=null;historicalNotifications=null;historyBusy=false;historyEpoch++;
   unreadChats = 0;
   notificationsFailed = false;
   busyAlertKeys = new Set();
@@ -140,15 +147,15 @@ export function createLimbaMarketplace(api) {
    renderSavedSearches();
   }));
   accountStops.push(m.onSnapshot(m.query(collection('users', user.uid, 'notifications'),
-   m.orderBy('createdAt', 'desc'), m.limit(100)), snapshot => {
+   m.orderBy('createdAt', 'desc'), m.limit(101)), snapshot => {
    if (generation !== accountGeneration) return;
    notificationsFailed = false;
-   notifications = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+   const page=notificationPage(snapshot.docs);notifications=page.rows;latestNotificationCursor=page.cursor;
    updateInboxButton();
    renderNotifications();
   }, () => {
    if (generation !== accountGeneration) return;
-   notifications = null;
+   notifications = null;latestNotificationCursor=null;
    notificationsFailed = true;
    updateInboxButton();
    renderNotifications();
@@ -301,6 +308,7 @@ export function createLimbaMarketplace(api) {
   el('marketChatTab').addEventListener('click', () => openInbox('messages'));
   el('marketNotificationsTab').addEventListener('click', () => openInbox('notifications'));
   if (tab === 'notifications') {
+   historicalNotifications=null;historyBusy=false;historyEpoch++;
    void connectPriceAlertPreference();
    renderNotifications();
    return;
@@ -349,28 +357,45 @@ export function createLimbaMarketplace(api) {
  function renderNotifications() {
   const target = el('marketNotifications');
   if (!target) return;
-  if (notificationsFailed) { target.textContent = L('featureUnavailable'); return; }
-  if (!notifications) return;
+  if (!historicalNotifications&&notificationsFailed) { target.textContent = L('featureUnavailable'); return; }
+  const visible=historicalNotifications?.rows??notifications;
+  if (!visible) return;
   const grouped=new Map();
-  for(const item of notifications){const batch=item.radarDigest===true&&item.radarBatchId?'batch:'+item.radarBatchId:'single:'+item.id;if(!grouped.has(batch))grouped.set(batch,[]);grouped.get(batch).push(item);}
-  target.innerHTML = notifications.length ? [...grouped.entries()].map(([key,items])=>(key.startsWith('batch:')?'<h3>'+h(L('radarDigestBatch'))+' · '+h(items[0].searchName||'')+'</h3>':'')+items.map(item =>
+  for(const item of visible){const batch=item.radarDigest===true&&item.radarBatchId?'batch:'+item.radarBatchId:'single:'+item.id;if(!grouped.has(batch))grouped.set(batch,[]);grouped.get(batch).push(item);}
+  target.innerHTML = visible.length ? [...grouped.entries()].map(([key,items])=>(key.startsWith('batch:')?'<h3>'+h(L('radarDigestBatch'))+' · '+h(items[0].searchName||'')+'</h3>':'')+items.map(item =>
    `<button type="button" class="market-list-row ${item.read ? '' : 'market-unread'}" data-notice="${h(item.id)}">
     <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.kind==='availableAgain'?L('priceAvailableAgain'):item.searchName)}</span>
     <small>${h(dateText(item.createdAt))}</small></button>`).join('')).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
+  const cursor=historicalNotifications?historicalNotifications.cursor:latestNotificationCursor;
+  if(historicalNotifications)target.insertAdjacentHTML('beforeend',`<button type="button" class="outline-btn" data-notice-latest>${h(L('notifications'))}</button>`);
+  if(cursor)target.insertAdjacentHTML('beforeend',`<button type="button" class="outline-btn" data-notice-older ${historyBusy?'disabled':''}>${h(L('chatOlder'))}</button>`);
   target.onclick = async event => {
+   const owner=state.user?.uid,generation=accountGeneration,epoch=historyEpoch;
+   const current=()=>!!owner&&owner===state.user?.uid&&generation===accountGeneration&&epoch===historyEpoch&&target.isConnected&&el('marketNotifications')===target;
+   if(event.target.closest('[data-notice-latest]')){historicalNotifications=null;historyBusy=false;historyEpoch++;renderNotifications();return;}
+   if(event.target.closest('[data-notice-older]')){
+    if(!cursor||historyBusy||!current())return;
+    historyBusy=true;renderNotifications();
+    try{const m=state.fb.modules;const page=await m.getDocsFromServer(m.query(collection('users',owner,'notifications'),m.orderBy('createdAt','desc'),m.startAfter(cursor),m.limit(101)));
+     if(current())historicalNotifications=notificationPage(page.docs);
+    }catch{if(current())toast(L('featureUnavailable'));}
+    finally{if(current()){historyBusy=false;renderNotifications();}}
+    return;
+   }
    const row = event.target.closest('[data-notice]');
    if (!row) return;
-   const item = notifications.find(notice => notice.id === row.dataset.notice);
-   if (!item) return;
+   const item = visible.find(notice => notice.id === row.dataset.notice);
+   if (!item||!current()) return;
    row.disabled = true;
    if (!item.read) {
     try {
-     await state.fb.modules.updateDoc(documentRef('users', state.user.uid, 'notifications', item.id), {read: true});
+     await state.fb.modules.updateDoc(documentRef('users', owner, 'notifications', item.id), {read: true});
+     if(current()&&historicalNotifications){item.read=true;renderNotifications();}
     } catch {
-     if (target.isConnected) toast(L('featureUnavailable'));
+     if (current()) toast(L('featureUnavailable'));
     }
    }
-   if (target.isConnected) await openListing(item.listingId, {guard: () => target.isConnected});
+   if (current()) await openListing(item.listingId, {guard: current});
    row.disabled = false;
   };
  }
