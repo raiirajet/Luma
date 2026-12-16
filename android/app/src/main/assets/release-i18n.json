@@ -430,7 +430,9 @@
     "engineReferenceTitle": "Motorreferenz – US-Markt (EPA/DOE)",
     "engineReferenceEmpty": "Keine exakte Referenz für Modell und Modelljahr. Angaben am Fahrzeug prüfen.",
     "engineReferenceNote": "Nur US-Modelljahr, keine Fahrzeugidentifikation. Kraftstoffbezeichnung laut Quelle.",
-    "privacyLocalPhotoExport": "Lokale Entwurfsfotos exportieren"
+    "privacyLocalPhotoExport": "Lokale Entwurfsfotos exportieren",
+    "eeaReferenceTitle": "Europäische Motorreferenz (EEA) – Zulassungsjahr",
+    "eeaReferenceNote": "Zulassungsdaten, keine Identifikation des konkreten Fahrzeugs. Angaben am Fahrzeug prüfen."
   },
   "en": {
     "messages": "Messages",
@@ -863,7 +865,9 @@
     "engineReferenceTitle": "Engine reference – US market (EPA/DOE)",
     "engineReferenceEmpty": "No exact reference for model and model year. Verify against the vehicle.",
     "engineReferenceNote": "US model year only, not vehicle identification. Fuel label as reported by source.",
-    "privacyLocalPhotoExport": "Export local draft photos"
+    "privacyLocalPhotoExport": "Export local draft photos",
+    "eeaReferenceTitle": "European engine reference (EEA) – registration year",
+    "eeaReferenceNote": "Registration data, not identification of the specific vehicle. Verify against the vehicle."
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1296,7 +1300,9 @@
     "engineReferenceTitle": "Referencë motori – tregu amerikan (EPA/DOE)",
     "engineReferenceEmpty": "Nuk ka referencë të saktë për modelin dhe vitin. Verifikoni automjetin.",
     "engineReferenceNote": "Vetëm viti i modelit amerikan, jo identifikim automjeti. Karburanti sipas burimit.",
-    "privacyLocalPhotoExport": "Eksporto fotot lokale të draftit"
+    "privacyLocalPhotoExport": "Eksporto fotot lokale të draftit",
+    "eeaReferenceTitle": "Referencë evropiane e motorit (EEA) – viti i regjistrimit",
+    "eeaReferenceNote": "Të dhëna regjistrimi, jo identifikim i automjetit konkret. Verifikoni të dhënat e automjetit."
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1674,7 +1680,9 @@
     "engineReferenceTitle": "Motor referansı – ABD pazarı (EPA/DOE)",
     "engineReferenceEmpty": "Model ve model yılı için tam eşleşme yok. Araçtan doğrulayın.",
     "engineReferenceNote": "Yalnızca ABD model yılı, araç kimliği değildir. Yakıt adı kaynakta belirtildiği gibidir.",
-    "privacyLocalPhotoExport": "Yerel taslak fotoğraflarını dışa aktar"
+    "privacyLocalPhotoExport": "Yerel taslak fotoğraflarını dışa aktar",
+    "eeaReferenceTitle": "Avrupa motor referansı (EEA) – tescil yılı",
+    "eeaReferenceNote": "Tescil verileridir, belirli aracın kimliği değildir. Araç üzerinden doğrulayın."
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2052,7 +2060,9 @@
     "engineReferenceTitle": "Αναφορά κινητήρα – αγορά ΗΠΑ (EPA/DOE)",
     "engineReferenceEmpty": "Δεν υπάρχει ακριβής αναφορά για μοντέλο και έτος. Ελέγξτε το όχημα.",
     "engineReferenceNote": "Μόνο έτος μοντέλου ΗΠΑ, όχι ταυτοποίηση οχήματος. Καύσιμο όπως στην πηγή.",
-    "privacyLocalPhotoExport": "Εξαγωγή τοπικών φωτογραφιών προσχεδίου"
+    "privacyLocalPhotoExport": "Εξαγωγή τοπικών φωτογραφιών προσχεδίου",
+    "eeaReferenceTitle": "Ευρωπαϊκή αναφορά κινητήρα (EEA) – έτος ταξινόμησης",
+    "eeaReferenceNote": "Δεδομένα ταξινόμησης, όχι ταυτοποίηση του συγκεκριμένου οχήματος. Ελέγξτε τα στοιχεία του οχήματος."
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2430,7 +2440,9 @@
     "engineReferenceTitle": "Referenca motora – tržište SAD (EPA/DOE)",
     "engineReferenceEmpty": "Nema tačne reference za model i godište. Proverite vozilo.",
     "engineReferenceNote": "Samo modelska godina SAD, ne identifikacija vozila. Gorivo prema izvoru.",
-    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta"
+    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
+    "eeaReferenceTitle": "Evropska referenca motora (EEA) – godina registracije",
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Proverite podatke na vozilu."
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2808,7 +2820,9 @@
     "engineReferenceTitle": "Референца мотора – тржиште САД (EPA/DOE)",
     "engineReferenceEmpty": "Нема тачне референце за модел и годиште. Проверите возило.",
     "engineReferenceNote": "Само моделска година САД, не идентификација возила. Гориво према извору.",
-    "privacyLocalPhotoExport": "Извези локалне фотографије нацрта"
+    "privacyLocalPhotoExport": "Извези локалне фотографије нацрта",
+    "eeaReferenceTitle": "Европска референца мотора (EEA) – година регистрације",
+    "eeaReferenceNote": "Подаци о регистрацији, не идентификација конкретног возила. Проверите податке на возилу."
   },
   "sl": {
     "messages": "Sporočila",
@@ -3186,7 +3200,9 @@
     "engineReferenceTitle": "Referenca motorja – trg ZDA (EPA/DOE)",
     "engineReferenceEmpty": "Ni natančne reference za model in modelno leto. Preverite vozilo.",
     "engineReferenceNote": "Samo modelno leto ZDA, ne identifikacija vozila. Gorivo po viru.",
-    "privacyLocalPhotoExport": "Izvozi lokalne fotografije osnutka"
+    "privacyLocalPhotoExport": "Izvozi lokalne fotografije osnutka",
+    "eeaReferenceTitle": "Evropska referenca motorja (EEA) – leto registracije",
+    "eeaReferenceNote": "Podatki o registraciji, ne identifikacija konkretnega vozila. Preverite podatke na vozilu."
   },
   "hr": {
     "messages": "Poruke",
@@ -3564,7 +3580,9 @@
     "engineReferenceTitle": "Referenca motora – tržište SAD-a (EPA/DOE)",
     "engineReferenceEmpty": "Nema točne reference za model i modelsku godinu. Provjerite vozilo.",
     "engineReferenceNote": "Samo modelska godina SAD-a, ne identifikacija vozila. Gorivo prema izvoru.",
-    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta"
+    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
+    "eeaReferenceTitle": "Europska referenca motora (EEA) – godina registracije",
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu."
   },
   "mk": {
     "messages": "Пораки",
@@ -3942,7 +3960,9 @@
     "engineReferenceTitle": "Референца за мотор – пазар на САД (EPA/DOE)",
     "engineReferenceEmpty": "Нема точна референца за моделот и годината. Проверете го возилото.",
     "engineReferenceNote": "Само моделска година во САД, не идентификација на возило. Гориво според изворот.",
-    "privacyLocalPhotoExport": "Извези локални фотографии од нацртот"
+    "privacyLocalPhotoExport": "Извези локални фотографии од нацртот",
+    "eeaReferenceTitle": "Европска референца за мотор (EEA) – година на регистрација",
+    "eeaReferenceNote": "Податоци за регистрација, не идентификација на конкретното возило. Проверете ги податоците на возилото."
   },
   "bs": {
     "messages": "Poruke",
@@ -4320,7 +4340,9 @@
     "engineReferenceTitle": "Referenca motora – tržište SAD-a (EPA/DOE)",
     "engineReferenceEmpty": "Nema tačne reference za model i modelsku godinu. Provjerite vozilo.",
     "engineReferenceNote": "Samo modelska godina SAD-a, ne identifikacija vozila. Gorivo prema izvoru.",
-    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta"
+    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
+    "eeaReferenceTitle": "Evropska referenca motora (EEA) – godina registracije",
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu."
   },
   "cnr": {
     "messages": "Poruke",
@@ -4698,7 +4720,9 @@
     "engineReferenceTitle": "Referenca motora – tržište SAD (EPA/DOE)",
     "engineReferenceEmpty": "Nema tačne reference za model i modelsku godinu. Provjerite vozilo.",
     "engineReferenceNote": "Samo modelska godina SAD, ne identifikacija vozila. Gorivo prema izvoru.",
-    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta"
+    "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
+    "eeaReferenceTitle": "Evropska referenca motora (EEA) – godina registracije",
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu."
   },
   "bg": {
     "messages": "Съобщения",
@@ -5076,7 +5100,9 @@
     "engineReferenceTitle": "Справка за двигател – пазар на САЩ (EPA/DOE)",
     "engineReferenceEmpty": "Няма точна справка за модел и моделна година. Проверете автомобила.",
     "engineReferenceNote": "Само моделна година за САЩ, не идентификация на автомобил. Гориво според източника.",
-    "privacyLocalPhotoExport": "Експортиране на локални снимки от черновата"
+    "privacyLocalPhotoExport": "Експортиране на локални снимки от черновата",
+    "eeaReferenceTitle": "Европейска справка за двигател (EEA) – година на регистрация",
+    "eeaReferenceNote": "Данни за регистрация, не идентификация на конкретния автомобил. Проверете данните на автомобила."
   },
   "ro": {
     "messages": "Mesaje",
@@ -5454,6 +5480,8 @@
     "engineReferenceTitle": "Referință motor – piața SUA (EPA/DOE)",
     "engineReferenceEmpty": "Nu există o referință exactă pentru model și an. Verificați vehiculul.",
     "engineReferenceNote": "Doar anul modelului SUA, nu identificarea vehiculului. Combustibil conform sursei.",
-    "privacyLocalPhotoExport": "Exportă fotografiile locale ale ciornei"
+    "privacyLocalPhotoExport": "Exportă fotografiile locale ale ciornei",
+    "eeaReferenceTitle": "Referință europeană pentru motor (EEA) – anul înmatriculării",
+    "eeaReferenceNote": "Date de înmatriculare, nu identificarea vehiculului concret. Verificați datele vehiculului."
   }
 }
