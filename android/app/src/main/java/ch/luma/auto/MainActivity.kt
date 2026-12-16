@@ -2829,8 +2829,16 @@ class MainActivity : Activity() {
             return
         }
         list.addView(text(t("loading"), 14f, muted))
-        screenRegistration = backend.watchNotifications { notifications, error ->
-            if (screen != "notifications" || !list.isAttachedToWindow) return@watchNotifications
+        val owner = cloudUser?.uid ?: return
+        var latest = emptyList<JSONObject>()
+        var latestCursor: com.google.firebase.firestore.DocumentSnapshot? = null
+        var latestError: String? = null
+        var historical = false
+        var busy = false
+        var epoch = 0
+        fun current() = screen == "notifications" && list.isAttachedToWindow && cloudUser?.uid == owner && backend.auth?.currentUser?.uid == owner
+        fun draw(notifications: List<JSONObject>, cursor: com.google.firebase.firestore.DocumentSnapshot?, error: String?) {
+            if (!current()) return
             list.removeAllViews()
             if (error != null || notifications.isEmpty()) {
                 emptyState(list, t(if (error != null) "featureUnavailable" else "notificationsEmpty"))
@@ -2856,7 +2864,7 @@ class MainActivity : Activity() {
                         if (error != null) toast(t("featureUnavailable"))
                     }
                     backend.fetchListing(listing) { car, _ ->
-                        if (screen == "notifications") {
+                        if (current()) {
                             if (car == null) toast(t("listingUnavailable"))
                             else { activePreviewCar = car; openDetails("notifications") }
                         }
@@ -2866,7 +2874,10 @@ class MainActivity : Activity() {
                     panel.addView(space(6))
                     panel.addView(btn(t("notificationRead"), false) {
                         backend.markNotificationRead(item.optString("id")) { error ->
-                            if (error != null) toast(t("featureUnavailable"))
+                            if (current()) {
+                                if (error != null) toast(t("featureUnavailable"))
+                                else if (historical) { item.put("read",true); draw(notifications,cursor,null) }
+                            }
                         }
                     })
                 }
@@ -2874,6 +2885,27 @@ class MainActivity : Activity() {
                 list.addView(space(8))
                 }
             }
+            if (historical) list.addView(btn(t("notifications"), false) {
+                epoch++;historical=false;busy=false
+                draw(latest,latestCursor,latestError)
+            })
+            if (cursor != null) list.addView(btn(t("chatOlder"), false) {
+                if (!current() || busy) return@btn
+                busy=true
+                val request=++epoch
+                draw(notifications,cursor,error)
+                backend.fetchOlderNotificationPage(owner,cursor) { rows,next,failure ->
+                    if (!current() || request != epoch) return@fetchOlderNotificationPage
+                    busy=false
+                    if(failure!=null){toast(t("featureUnavailable"));draw(if(historical)notifications else latest,if(historical)cursor else latestCursor,if(historical)error else latestError)}
+                    else {historical=true;draw(rows,next,null)}
+                }
+            }.apply { isEnabled = !busy })
+        }
+        screenRegistration = backend.watchNotificationPage { rows,cursor,error ->
+            if (!current()) return@watchNotificationPage
+            latest=rows;latestCursor=cursor;latestError=error
+            if(!historical && !busy)draw(latest,latestCursor,latestError)
         }
     }
 
