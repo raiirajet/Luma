@@ -968,9 +968,9 @@ class LimbaFirebase(private val activity: Activity) {
     }
 
     // Photo files are converted to JPEG and constrained to 1600px before upload.
-    internal fun prepareListingPhoto(uri: Uri, operation: String): ByteArray = compress(uri, operation)
+    internal fun prepareListingPhoto(uri: Uri, operation: String, margins:IntArray?=null): ByteArray = compress(uri, operation, margins)
 
-    private fun compress(uri: Uri, operation: String = "none"): ByteArray {
+    private fun compress(uri: Uri, operation: String = "none", margins:IntArray?=null): ByteArray {
         val resolver = activity.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it,null,bounds) }
@@ -1002,8 +1002,8 @@ class LimbaFirebase(private val activity: Activity) {
             edited = when (operation) {
                 "rotate" -> android.graphics.Bitmap.createBitmap(rotated, 0, 0, rotated.width, rotated.height,
                     android.graphics.Matrix().apply { setRotate(90f) }, true)
-                "crop" -> {
-                    val crop = listingPhotoCropBounds(rotated.width, rotated.height)
+                "crop", "freeCrop" -> {
+                    val crop = if(operation=="freeCrop")freeListingPhotoCropBounds(rotated.width,rotated.height,requireNotNull(margins)) else listingPhotoCropBounds(rotated.width, rotated.height)
                     android.graphics.Bitmap.createBitmap(rotated, crop.x, crop.y, crop.width, crop.height)
                 }
                 else -> rotated

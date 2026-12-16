@@ -74,6 +74,14 @@ internal fun listingJpegMetadataFree(bytes: ByteArray): Boolean {
     return false
 }
 
+/** Percentage margins on the oriented, bounded image; minimum retained span 5%. */
+internal fun freeListingPhotoCropBounds(width:Int,height:Int,margins:IntArray):PhotoCropBounds {
+    require(width in 1..1600 && height in 1..1600 && margins.size==4 && margins.all{it in 0..95})
+    require(margins[0]+margins[2]<=95 && margins[1]+margins[3]<=95)
+    val x=width*margins[0]/100;val y=height*margins[1]/100
+    return PhotoCropBounds(x,y,(width-width*margins[2]/100-x).coerceAtLeast(1),(height-height*margins[3]/100-y).coerceAtLeast(1))
+}
+
 /** Center crop without stretching. Called only after bounded decoding. */
 internal data class PhotoCropBounds(val x: Int, val y: Int, val width: Int, val height: Int)
 internal fun listingPhotoCropBounds(width: Int, height: Int): PhotoCropBounds {

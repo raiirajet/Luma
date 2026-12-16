@@ -61,6 +61,13 @@ with sync_playwright() as p:
         print(f'PASS photo order, conflict and retry {w}x{h}')
         page.close()
     page=browser.new_page()
+    crop_source=source[source.index('function freePhotoCropBounds('):source.index('async function openPhotoReplacement(')]
+    page.add_script_tag(content=crop_source)
+    assert page.evaluate("freePhotoCropBounds(1000,600,[10,20,30,20])")=={'x':100,'y':120,'width':600,'height':360}
+    assert page.evaluate("()=>{try{freePhotoCropBounds(100,100,[50,0,50,0]);return false}catch{return true}}")
+    assert page.evaluate("""async()=>{const c=document.createElement('canvas');c.width=100;c.height=100;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,50,100);x.fillStyle='blue';x.fillRect(50,0,50,100);const source=await new Promise(r=>c.toBlob(r,'image/jpeg'));const crop=await sanitizedListingPhoto(source,'freeCrop',[50,0,0,0]);const image=await createImageBitmap(crop);const result=image.width===50&&image.height===100;image.close();return result;}""")
+    page.close()
+    page=browser.new_page()
     page.route('https://drafts.test/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<main></main>'))
     page.goto('https://drafts.test/')
     draft_source=(root/'limba-drafts.js').read_text()

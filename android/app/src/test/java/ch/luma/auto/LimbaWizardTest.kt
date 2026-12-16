@@ -33,6 +33,12 @@ class LimbaWizardTest {
         assertEquals(1f,points.last().x,0.001f);assertEquals(1f,points.last().y,0.001f)
         assertEquals(0.5f,recordedPriceChart(listOf(1L to 20L,2L to 20L)).first().y,0.001f)
     }
+    @Test fun freeCropRetainsUserSelectedArea() {
+        assertEquals(PhotoCropBounds(100,120,600,360),freeListingPhotoCropBounds(1000,600,intArrayOf(10,20,30,20)))
+        assertEquals(PhotoCropBounds(0,0,1,1),freeListingPhotoCropBounds(1,1,intArrayOf(95,95,0,0)))
+        assertThrows(IllegalArgumentException::class.java){freeListingPhotoCropBounds(800,600,intArrayOf(50,0,50,0))}
+        assertThrows(IllegalArgumentException::class.java){freeListingPhotoCropBounds(800,600,intArrayOf(-1,0,0,0))}
+    }
     @Test fun photoCenterCropKeepsCoordinatesAndBounds() {
         assertEquals(PhotoCropBounds(0,0,800,600), listingPhotoCropBounds(800,600))
         assertEquals(PhotoCropBounds(0,175,600,450), listingPhotoCropBounds(600,800))

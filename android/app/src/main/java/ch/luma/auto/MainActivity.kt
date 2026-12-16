@@ -5297,14 +5297,14 @@ class MainActivity : Activity() {
                         }
                     })
                     var editingPhoto = false
-                    fun transform(operation: String) {
+                    fun transform(operation: String,margins:IntArray?=null) {
                         if (editingPhoto || !current()) return
                         editingPhoto = true
                         quality.text = t("loading")
                         Thread {
                             var temp: File? = null
                             val processed = runCatching {
-                                val bytes = backend.prepareListingPhoto(uri, operation)
+                                val bytes = backend.prepareListingPhoto(uri, operation, margins)
                                 try {
                                     val directory = File(cacheDir, "listing-photos").apply { mkdirs() }
                                     File.createTempFile("vehicle-edit-", ".jpg", directory).also { file ->
@@ -5334,9 +5334,60 @@ class MainActivity : Activity() {
                     }
                     photoControls.addView(btn(t("photoRotate"), false) { transform("rotate") })
                     photoControls.addView(btn(t("photoCrop"), false) {
-                        dialogBuilder().setMessage(t("photoCrop") + "?")
-                            .setNegativeButton(t("cancel"), null)
-                            .setPositiveButton(t("saveChanges")) { _, _ -> transform("crop") }.show()
+                        if(!editingPhoto && current()){
+                            editingPhoto=true
+                            Thread {
+                                val bitmap=runCatching{
+                                    val bytes=backend.prepareListingPhoto(uri,"none")
+                                    try{BitmapFactory.decodeByteArray(bytes,0,bytes.size) ?: error("Invalid image")}finally{bytes.fill(0)}
+                                }.getOrNull()
+                                runOnUiThread {
+                                    if(bitmap==null||!current()){
+                                        bitmap?.recycle();editingPhoto=false
+                                        if(current())quality.text=t("photoProcessingFailed")
+                                    }else{
+                                        val margins=IntArray(4)
+                                        val layout=LinearLayout(this@MainActivity).apply{orientation=LinearLayout.VERTICAL;setPadding(16,8,16,8)}
+                                        val preview=object:View(this@MainActivity){
+                                            override fun onDraw(canvas:android.graphics.Canvas){
+                                                super.onDraw(canvas)
+                                                if(bitmap.isRecycled||width<=0||height<=0)return
+                                                val crop=freeListingPhotoCropBounds(bitmap.width,bitmap.height,margins)
+                                                val scale=minOf(width.toFloat()/crop.width,height.toFloat()/crop.height)
+                                                val w=crop.width*scale;val h=crop.height*scale
+                                                canvas.drawBitmap(bitmap,android.graphics.Rect(crop.x,crop.y,crop.x+crop.width,crop.y+crop.height),android.graphics.RectF((width-w)/2,(height-h)/2,(width+w)/2,(height+h)/2),android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+                                            }
+                                        }.apply{contentDescription=t("photoCrop")}
+                                        layout.addView(preview,LinearLayout.LayoutParams(-1,(180*resources.displayMetrics.density).toInt()))
+                                        listOf("photoCropLeft","photoCropTop","photoCropRight","photoCropBottom").forEachIndexed{i,key->
+                                            val label=text(t(key)+" 0%",13f,muted)
+                                            layout.addView(label)
+                                            val slider=android.widget.SeekBar(this@MainActivity).apply{max=95;contentDescription=t(key)}
+                                            slider.setOnSeekBarChangeListener(object:android.widget.SeekBar.OnSeekBarChangeListener{
+                                                override fun onProgressChanged(bar:android.widget.SeekBar,value:Int,fromUser:Boolean){
+                                                    val bounded=minOf(value,95-margins[(i+2)%4])
+                                                    if(value!=bounded){bar.progress=bounded;return}
+                                                    margins[i]=bounded;label.text=t(key)+" "+bounded+"%";preview.invalidate()
+                                                }
+                                                override fun onStartTrackingTouch(bar:android.widget.SeekBar){}
+                                                override fun onStopTrackingTouch(bar:android.widget.SeekBar){}
+                                            })
+                                            layout.addView(slider)
+                                        }
+                                        val scroll=ScrollView(this@MainActivity).apply{addView(layout)}
+                                        var confirmed=false
+                                        val dialog=dialogBuilder().setTitle(t("photoCrop")).setView(scroll)
+                                            .setNegativeButton(t("cancel"),null)
+                                            .setPositiveButton(t("saveChanges")){_,_->confirmed=true}.create()
+                                        dialog.setOnDismissListener{
+                                            bitmap.recycle();editingPhoto=false
+                                            if(confirmed&&current())transform("freeCrop",margins.copyOf())
+                                        }
+                                        dialog.show()
+                                    }
+                                }
+                            }.start()
+                        }
                     })
                 }
             }

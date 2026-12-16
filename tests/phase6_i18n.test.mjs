@@ -88,3 +88,6 @@ for(const locale of Object.keys(native))for(const key of ['eeaReferenceTitle','e
  assert.equal(releaseText(locale,key),native[locale][key]);
 }
 console.log('PASS EEA reference labels x 14 locales');
+
+for(const locale of Object.keys(native))for(const key of ["photoCropLeft","photoCropTop","photoCropRight","photoCropBottom"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+console.log('PASS free crop margin labels x 14 locales');

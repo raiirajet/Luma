@@ -432,7 +432,11 @@
     "engineReferenceNote": "Nur US-Modelljahr, keine Fahrzeugidentifikation. Kraftstoffbezeichnung laut Quelle.",
     "privacyLocalPhotoExport": "Lokale Entwurfsfotos exportieren",
     "eeaReferenceTitle": "Europäische Motorreferenz (EEA) – Zulassungsjahr",
-    "eeaReferenceNote": "Zulassungsdaten, keine Identifikation des konkreten Fahrzeugs. Angaben am Fahrzeug prüfen."
+    "eeaReferenceNote": "Zulassungsdaten, keine Identifikation des konkreten Fahrzeugs. Angaben am Fahrzeug prüfen.",
+    "photoCropLeft": "Links",
+    "photoCropTop": "Oben",
+    "photoCropRight": "Rechts",
+    "photoCropBottom": "Unten"
   },
   "en": {
     "messages": "Messages",
@@ -867,7 +871,11 @@
     "engineReferenceNote": "US model year only, not vehicle identification. Fuel label as reported by source.",
     "privacyLocalPhotoExport": "Export local draft photos",
     "eeaReferenceTitle": "European engine reference (EEA) – registration year",
-    "eeaReferenceNote": "Registration data, not identification of the specific vehicle. Verify against the vehicle."
+    "eeaReferenceNote": "Registration data, not identification of the specific vehicle. Verify against the vehicle.",
+    "photoCropLeft": "Left",
+    "photoCropTop": "Top",
+    "photoCropRight": "Right",
+    "photoCropBottom": "Bottom"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1302,7 +1310,11 @@
     "engineReferenceNote": "Vetëm viti i modelit amerikan, jo identifikim automjeti. Karburanti sipas burimit.",
     "privacyLocalPhotoExport": "Eksporto fotot lokale të draftit",
     "eeaReferenceTitle": "Referencë evropiane e motorit (EEA) – viti i regjistrimit",
-    "eeaReferenceNote": "Të dhëna regjistrimi, jo identifikim i automjetit konkret. Verifikoni të dhënat e automjetit."
+    "eeaReferenceNote": "Të dhëna regjistrimi, jo identifikim i automjetit konkret. Verifikoni të dhënat e automjetit.",
+    "photoCropLeft": "Majtas",
+    "photoCropTop": "Lart",
+    "photoCropRight": "Djathtas",
+    "photoCropBottom": "Poshtë"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1682,7 +1694,11 @@
     "engineReferenceNote": "Yalnızca ABD model yılı, araç kimliği değildir. Yakıt adı kaynakta belirtildiği gibidir.",
     "privacyLocalPhotoExport": "Yerel taslak fotoğraflarını dışa aktar",
     "eeaReferenceTitle": "Avrupa motor referansı (EEA) – tescil yılı",
-    "eeaReferenceNote": "Tescil verileridir, belirli aracın kimliği değildir. Araç üzerinden doğrulayın."
+    "eeaReferenceNote": "Tescil verileridir, belirli aracın kimliği değildir. Araç üzerinden doğrulayın.",
+    "photoCropLeft": "Sol",
+    "photoCropTop": "Üst",
+    "photoCropRight": "Sağ",
+    "photoCropBottom": "Alt"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2062,7 +2078,11 @@
     "engineReferenceNote": "Μόνο έτος μοντέλου ΗΠΑ, όχι ταυτοποίηση οχήματος. Καύσιμο όπως στην πηγή.",
     "privacyLocalPhotoExport": "Εξαγωγή τοπικών φωτογραφιών προσχεδίου",
     "eeaReferenceTitle": "Ευρωπαϊκή αναφορά κινητήρα (EEA) – έτος ταξινόμησης",
-    "eeaReferenceNote": "Δεδομένα ταξινόμησης, όχι ταυτοποίηση του συγκεκριμένου οχήματος. Ελέγξτε τα στοιχεία του οχήματος."
+    "eeaReferenceNote": "Δεδομένα ταξινόμησης, όχι ταυτοποίηση του συγκεκριμένου οχήματος. Ελέγξτε τα στοιχεία του οχήματος.",
+    "photoCropLeft": "Αριστερά",
+    "photoCropTop": "Πάνω",
+    "photoCropRight": "Δεξιά",
+    "photoCropBottom": "Κάτω"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2442,7 +2462,11 @@
     "engineReferenceNote": "Samo modelska godina SAD, ne identifikacija vozila. Gorivo prema izvoru.",
     "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
     "eeaReferenceTitle": "Evropska referenca motora (EEA) – godina registracije",
-    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Proverite podatke na vozilu."
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Proverite podatke na vozilu.",
+    "photoCropLeft": "Levo",
+    "photoCropTop": "Gore",
+    "photoCropRight": "Desno",
+    "photoCropBottom": "Dole"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -2822,7 +2846,11 @@
     "engineReferenceNote": "Само моделска година САД, не идентификација возила. Гориво према извору.",
     "privacyLocalPhotoExport": "Извези локалне фотографије нацрта",
     "eeaReferenceTitle": "Европска референца мотора (EEA) – година регистрације",
-    "eeaReferenceNote": "Подаци о регистрацији, не идентификација конкретног возила. Проверите податке на возилу."
+    "eeaReferenceNote": "Подаци о регистрацији, не идентификација конкретног возила. Проверите податке на возилу.",
+    "photoCropLeft": "Лево",
+    "photoCropTop": "Горе",
+    "photoCropRight": "Десно",
+    "photoCropBottom": "Доле"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3202,7 +3230,11 @@
     "engineReferenceNote": "Samo modelno leto ZDA, ne identifikacija vozila. Gorivo po viru.",
     "privacyLocalPhotoExport": "Izvozi lokalne fotografije osnutka",
     "eeaReferenceTitle": "Evropska referenca motorja (EEA) – leto registracije",
-    "eeaReferenceNote": "Podatki o registraciji, ne identifikacija konkretnega vozila. Preverite podatke na vozilu."
+    "eeaReferenceNote": "Podatki o registraciji, ne identifikacija konkretnega vozila. Preverite podatke na vozilu.",
+    "photoCropLeft": "Levo",
+    "photoCropTop": "Zgoraj",
+    "photoCropRight": "Desno",
+    "photoCropBottom": "Spodaj"
   },
   "hr": {
     "messages": "Poruke",
@@ -3582,7 +3614,11 @@
     "engineReferenceNote": "Samo modelska godina SAD-a, ne identifikacija vozila. Gorivo prema izvoru.",
     "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
     "eeaReferenceTitle": "Europska referenca motora (EEA) – godina registracije",
-    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu."
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu.",
+    "photoCropLeft": "Lijevo",
+    "photoCropTop": "Gore",
+    "photoCropRight": "Desno",
+    "photoCropBottom": "Dolje"
   },
   "mk": {
     "messages": "Пораки",
@@ -3962,7 +3998,11 @@
     "engineReferenceNote": "Само моделска година во САД, не идентификација на возило. Гориво според изворот.",
     "privacyLocalPhotoExport": "Извези локални фотографии од нацртот",
     "eeaReferenceTitle": "Европска референца за мотор (EEA) – година на регистрација",
-    "eeaReferenceNote": "Податоци за регистрација, не идентификација на конкретното возило. Проверете ги податоците на возилото."
+    "eeaReferenceNote": "Податоци за регистрација, не идентификација на конкретното возило. Проверете ги податоците на возилото.",
+    "photoCropLeft": "Лево",
+    "photoCropTop": "Горе",
+    "photoCropRight": "Десно",
+    "photoCropBottom": "Долу"
   },
   "bs": {
     "messages": "Poruke",
@@ -4342,7 +4382,11 @@
     "engineReferenceNote": "Samo modelska godina SAD-a, ne identifikacija vozila. Gorivo prema izvoru.",
     "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
     "eeaReferenceTitle": "Evropska referenca motora (EEA) – godina registracije",
-    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu."
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu.",
+    "photoCropLeft": "Lijevo",
+    "photoCropTop": "Gore",
+    "photoCropRight": "Desno",
+    "photoCropBottom": "Dolje"
   },
   "cnr": {
     "messages": "Poruke",
@@ -4722,7 +4766,11 @@
     "engineReferenceNote": "Samo modelska godina SAD, ne identifikacija vozila. Gorivo prema izvoru.",
     "privacyLocalPhotoExport": "Izvezi lokalne fotografije nacrta",
     "eeaReferenceTitle": "Evropska referenca motora (EEA) – godina registracije",
-    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu."
+    "eeaReferenceNote": "Podaci o registraciji, ne identifikacija konkretnog vozila. Provjerite podatke na vozilu.",
+    "photoCropLeft": "Lijevo",
+    "photoCropTop": "Gore",
+    "photoCropRight": "Desno",
+    "photoCropBottom": "Dolje"
   },
   "bg": {
     "messages": "Съобщения",
@@ -5102,7 +5150,11 @@
     "engineReferenceNote": "Само моделна година за САЩ, не идентификация на автомобил. Гориво според източника.",
     "privacyLocalPhotoExport": "Експортиране на локални снимки от черновата",
     "eeaReferenceTitle": "Европейска справка за двигател (EEA) – година на регистрация",
-    "eeaReferenceNote": "Данни за регистрация, не идентификация на конкретния автомобил. Проверете данните на автомобила."
+    "eeaReferenceNote": "Данни за регистрация, не идентификация на конкретния автомобил. Проверете данните на автомобила.",
+    "photoCropLeft": "Ляво",
+    "photoCropTop": "Горе",
+    "photoCropRight": "Дясно",
+    "photoCropBottom": "Долу"
   },
   "ro": {
     "messages": "Mesaje",
@@ -5482,6 +5534,10 @@
     "engineReferenceNote": "Doar anul modelului SUA, nu identificarea vehiculului. Combustibil conform sursei.",
     "privacyLocalPhotoExport": "Exportă fotografiile locale ale ciornei",
     "eeaReferenceTitle": "Referință europeană pentru motor (EEA) – anul înmatriculării",
-    "eeaReferenceNote": "Date de înmatriculare, nu identificarea vehiculului concret. Verificați datele vehiculului."
+    "eeaReferenceNote": "Date de înmatriculare, nu identificarea vehiculului concret. Verificați datele vehiculului.",
+    "photoCropLeft": "Stânga",
+    "photoCropTop": "Sus",
+    "photoCropRight": "Dreapta",
+    "photoCropBottom": "Jos"
   }
 }
