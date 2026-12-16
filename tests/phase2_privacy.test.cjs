@@ -160,3 +160,9 @@ test('manual dealer packages: role check, immutable catalog ID, assignment expir
 test('malformed deletion reviews never establish an account restriction',async()=>{
  for(const reviewedBy of [null,'alice','privacy2']){const {h,request,data}=setup({'privacyDeletionRequests/alice':{uid:'alice',status:'in_review',reviewedBy}});await reject(h.approveDeletion(request('privacy2',{uid:'alice'})),'permission-denied');assert(!data.has('accountRestrictions/alice'));}
 });
+
+
+test('disabled fraud hints do not load server-only analysis or return stored hints',async()=>{
+ const {h,request}=setup({'reports/r':{listingId:'car',reporterUid:'alice',riskHints:['untrusted']}});
+ const result=await h.listAdminCases(request('mod1',{queue:'listingReports'}));assert.equal(result.items.length,1);assert.equal(result.items[0].data.riskHints,undefined);
+});

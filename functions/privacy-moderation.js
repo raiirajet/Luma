@@ -8,8 +8,6 @@ const { activeDealerPackage } = require('./dealer-packages');
 const { KINDS,caseKey,exportCase }=require('./trust-case-model');
 const { exportEntry,exportEvidence }=require('./vehicle-pass-model');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
-const { reportRisk } = require('./fraud-review');
-const { quota,consumeQuota } = require('./marketplace-security');
 const PAGE = 5;
 const RECENT_SECONDS = 600;
 const ownPaths = Object.freeze({ preferences: 'data', favorites: 'favorites', drafts: 'listingDrafts', alerts: 'searchAlerts', notifications: 'notifications' });
@@ -216,6 +214,8 @@ function privacyModerationHandlers(db, auth) {
     if(!await allowed())return result;
     // Limit extra reads; normal report access remains available if advisory assessment fails.
     try{
+      const { reportRisk } = require('./fraud-review');
+      const { quota,consumeQuota } = require('./marketplace-security');
       await db.runTransaction(async tx=>{const [f,r,d,q]=await tx.getAll(flag,restriction,deletion,quota(db,actor,'fraudReview'));if(f.get('limbaFraudHintsEnabled')!==true||r.get('active')===true||['approved','processing','completed'].includes(d.get('status')))throw new HttpsError('permission-denied','Not authorized.');consumeQuota(tx,q,Date.now(),'fraudReview',6,30);});
       for(const item of result.items){
         if(item.data.reviewStatus)continue;
