@@ -36,6 +36,14 @@ test('chunk upload is private, resumes acknowledged bytes, verifies full digest 
  await assert.rejects(market.uploadListingPhoto(request('owner',{...send(0),index:parts.length})));
  await assert.rejects(market.uploadListingPhoto(request('owner',{...send(0),slot:1})));
  await assert.rejects(market.uploadListingPhoto(request('owner',{...send(0),base64:Buffer.alloc(parts[0].length).toString('base64')})),{code:'failed-precondition'});
+ const deletion=db.doc('privacyDeletionRequests/owner');
+ await deletion.set({status:'approved'});
+ await assert.rejects(market.reserveListingUpload(request('owner',payload)),{code:'permission-denied'});
+ await assert.rejects(market.uploadListingPhoto(request('owner',send(0))),{code:'permission-denied'});
+ await assert.rejects(market.uploadListingPhoto(request('owner',finish)),{code:'permission-denied'});
+ await assert.rejects(market.uploadListingPhoto(request('owner',{listingId:id,slot:0,mimeType:'image/jpeg',base64:bytes.toString('base64')})),{code:'permission-denied'});
+ assert.equal(objects.size,0);
+ await deletion.set({status:'pending'});
  await market.uploadListingPhoto(request('owner',send(0)));
  await market.uploadListingPhoto(request('owner',send(0)));
  const resumed=await market.reserveListingUpload(request('owner',payload));assert.deepEqual(resumed.uploadedChunks,{'0':[0]});

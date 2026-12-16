@@ -134,3 +134,8 @@ test('text drafts recheck owner text and deletion state after provider returns',
   else await assert.rejects(handler(request),{code:change==='deletion'?'permission-denied':'aborted'});
  }
 });
+
+test('explicit non-EUR budgets do not silently broaden assistant searches',()=>{
+ for(const prompt of ['BMW unter 30000 CHF','Toyota unter 30000 Franken','SUV under $30000','BMW under 30000 GBP','SUV unter 30000 EUR und 40000 CHF'])assert.deepEqual(parseSearch(prompt),{},prompt);
+ assert.deepEqual(parseSearch('try BMW under 30000 EUR'),{make:'BMW',priceTo:'30000'});
+});

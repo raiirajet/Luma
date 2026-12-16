@@ -87,6 +87,11 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     if (restriction.get('active') === true) throw new HttpsError('permission-denied', 'Account actions are restricted.');
   }
   const restrictionFor = uid => db.doc(`accountRestrictions/${uid}`);
+  const deletionFor = uid => db.doc(`privacyDeletionRequests/${uid}`);
+  function assertUploadWritable(restriction,deletion) {
+    assertWritable(restriction);
+    if(['approved','processing','completed'].includes(deletion.get('status')))throw new HttpsError('permission-denied','Account actions are restricted.');
+  }
 
   async function reserveListingUpload(request) {
     const uid = verifiedUid(request);
@@ -110,8 +115,8 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     const previousGrant = previousResumeKey===undefined ? null : grantFor(previousResumeKey);
     const now = Date.now();
     const result = await db.runTransaction(async transaction => {
-      const [snapshot, restriction, release, existing, previous] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'), grant, ...(previousGrant?[previousGrant]:[]));
-      assertWritable(restriction);
+      const [snapshot, restriction, release, existing, deletion, previous] = await transaction.getAll(quota(db, uid, 'listingUpload'), restrictionFor(uid), db.doc('marketplaceRelease/v1_9'), grant, deletionFor(uid), ...(previousGrant?[previousGrant]:[]));
+      assertUploadWritable(restriction,deletion);
       if(resume && release.get('listingUploadResumeEnabled')!==true)throw new HttpsError('failed-precondition','Upload resume unavailable.');
       const chunksEnabled=Boolean(chunkManifest)&&release.get('listingUploadChunkEnabled')===true;
       function reuse(doc, ref) {
@@ -204,8 +209,8 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
         const digest=sha256(bytes);
         if(bytes.toString('base64')!==base64)throw new HttpsError('invalid-argument','Invalid chunk encoding.');
         const reservation=await db.runTransaction(async tx=>{
-          const [snapshot,r,release,q]=await tx.getAll(ref,restriction,releaseRef,quota(db,uid,'photoChunk'));
-          assertWritable(r);const grant=checkGrant(snapshot,uid),spec=requireChunkAccess(grant,release,slot);
+          const [snapshot,r,release,q,deletion]=await tx.getAll(ref,restriction,releaseRef,quota(db,uid,'photoChunk'),deletionFor(uid));
+          assertUploadWritable(r,deletion);const grant=checkGrant(snapshot,uid),spec=requireChunkAccess(grant,release,slot);
           if(index>=spec.hashes.length||bytes.length!==chunkLength(spec,index)||spec.hashes[index]!==digest)throw new HttpsError('failed-precondition','Chunk selection changed.');
           if(grant.photos?.[slot]||grant.chunks?.[slot]?.includes(index))return {done:true};
           consumeQuota(tx,q,Date.now(),'photoChunk',240,1000);
@@ -216,8 +221,8 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
         try{await target.save(bytes,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:'application/octet-stream',cacheControl:'private,no-store',metadata:{limbaUploadChunk:'true',sha256:digest}}});}
         catch(error){if(Number(error.code)!==412)throw error;await verifyChunkObject(target,digest,bytes.length);}
         return await db.runTransaction(async tx=>{
-          const [snapshot,r,release]=await tx.getAll(ref,restriction,releaseRef);
-          assertWritable(r);const grant=checkGrant(snapshot,uid),spec=requireChunkAccess(grant,release,slot);
+          const [snapshot,r,release,deletion]=await tx.getAll(ref,restriction,releaseRef,deletionFor(uid));
+          assertUploadWritable(r,deletion);const grant=checkGrant(snapshot,uid),spec=requireChunkAccess(grant,release,slot);
           if(spec.hashes[index]!==digest||chunkLength(spec,index)!==bytes.length)throw new HttpsError('failed-precondition','Chunk selection changed.');
           if(!grant.photos?.[slot]&&!grant.chunks?.[slot]?.includes(index)){
             const chunks={...grant.chunks,[slot]:[...(grant.chunks?.[slot]||[]),index].sort((a,b)=>a-b)};
@@ -227,8 +232,8 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
         });
       }finally{bytes.fill(0);}
     }
-    const [snapshot,r,release]=await db.getAll(ref,restriction,releaseRef);
-    assertWritable(r);const grant=checkGrant(snapshot,uid),spec=requireChunkAccess(grant,release,slot);
+    const [snapshot,r,release,deletion]=await db.getAll(ref,restriction,releaseRef,deletionFor(uid));
+    assertUploadWritable(r,deletion);const grant=checkGrant(snapshot,uid),spec=requireChunkAccess(grant,release,slot);
     if(grant.photos?.[slot])return {images:grant.images??null};
     if(!spec.hashes.every((_,i)=>grant.chunks?.[slot]?.includes(i)))throw new HttpsError('failed-precondition','Missing photo chunks.');
     const assembled=Buffer.alloc(spec.size);
@@ -269,8 +274,8 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     const digest=sha256(bytes);
     const now = Date.now();
     const reservation = await db.runTransaction(async transaction => {
-      const [snapshot, limit, restriction, release] = await transaction.getAll(ref, quota(db, uid, 'photo'), restrictionFor(uid), ...(fromChunks?[releaseRef]:[]));
-      assertWritable(restriction);
+      const [snapshot, limit, restriction, deletion, release] = await transaction.getAll(ref, quota(db, uid, 'photo'), restrictionFor(uid), deletionFor(uid), ...(fromChunks?[releaseRef]:[]));
+      assertUploadWritable(restriction,deletion);
       const grant = checkGrant(snapshot, uid);
       if(fromChunks)requireChunkAccess(grant,release,slot);
       if (slot >= grant.count) throw new HttpsError('invalid-argument', 'Invalid photo position.');
@@ -283,10 +288,11 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     if (reservation.signal) logger.warn('Marketplace rate threshold reached', { action: reservation.signal });
 
     const clean = await sanitize(bytes, mimeType);
-    const url = await storePhoto(uid, listingId, slot, clean, reservation.ruleMode);
+    let url;
+    try{url = await storePhoto(uid, listingId, slot, clean, reservation.ruleMode);}finally{clean.fill(0);}
     return db.runTransaction(async transaction => {
-      const [snapshot, restriction, release] = await transaction.getAll(ref, restrictionFor(uid), ...(fromChunks?[releaseRef]:[]));
-      assertWritable(restriction);
+      const [snapshot, restriction, deletion, release] = await transaction.getAll(ref, restrictionFor(uid), deletionFor(uid), ...(fromChunks?[releaseRef]:[]));
+      assertUploadWritable(restriction,deletion);
       const grant = checkGrant(snapshot, uid);
       if(fromChunks)requireChunkAccess(grant,release,slot);
       if (grant.photos?.[slot]) return { images: grant.images ?? null };

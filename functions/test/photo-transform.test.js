@@ -56,3 +56,20 @@ test('photo replacement rejects approved deletion before reservation or during s
  assert.deepEqual([...retained],[0,0,0]);
  assert.deepEqual((await listing.get()).get('images'),[url]);
 });
+
+test('photo reorder cannot proceed once deletion is approved',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const {initializeApp,deleteApp}=require('firebase-admin/app');
+ const {getFirestore}=require('firebase-admin/firestore');
+ const {randomUUID}=require('node:crypto');
+ const {reorderListingPhotosHandler}=require('../listing-photo-order');
+ const name='demo-photo-order-'+randomUUID().slice(0,8),app=initializeApp({projectId:name},name);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),ref=db.doc('listings/car'),deletion=db.doc('privacyDeletionRequests/owner');
+ await ref.set({uid:'owner',category:'vehicles',images:['a','b'],image:'a'});
+ const request={auth:{uid:'owner',token:{email_verified:true}},data:{listingId:'car',expected:['a','b'],order:[1,0]}};
+ await deletion.set({status:'approved'});
+ await assert.rejects(reorderListingPhotosHandler(db)(request),{code:'permission-denied'});
+ assert.deepEqual((await ref.get()).get('images'),['a','b']);
+ await deletion.set({status:'pending'});
+ assert.deepEqual(await reorderListingPhotosHandler(db)(request),{ok:true});
+ assert.deepEqual((await ref.get()).get('images'),['b','a']);
+});

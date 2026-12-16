@@ -108,13 +108,18 @@ function privacyModerationHandlers(db, auth) {
     if (scope === 'listingHistory') {
       const listing = db.doc(`listings/${inputId(request.data?.listingId, 'listing')}`);
       if ((await listing.get()).get('uid') !== uid) throw new HttpsError('permission-denied', 'Private listing history.');
-      return page(listing.collection('priceHistory'), cursor);
+      const result=await page(listing.collection('priceHistory'), cursor);
+      if((await listing.get()).get('uid')!==uid)throw new HttpsError('permission-denied','Private listing history.');
+      return result;
     }
     if (scope === 'messages') {
       const thread = db.doc(`chatThreads/${inputId(threadId, 'thread')}`);
       const participants = (await thread.get()).get('participants');
       if (!Array.isArray(participants) || !participants.includes(uid)) throw new HttpsError('permission-denied', 'Private conversation.');
-      return page(thread.collection('messages').where('senderUid', '==', uid), cursor);
+      const result=await page(thread.collection('messages').where('senderUid', '==', uid), cursor);
+      const latest=(await thread.get()).get('participants');
+      if(!Array.isArray(latest)||!latest.includes(uid))throw new HttpsError('permission-denied','Private conversation.');
+      return result;
     }
     throw new HttpsError('invalid-argument', 'Unknown export scope.');
   }

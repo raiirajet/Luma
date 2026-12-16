@@ -36,3 +36,14 @@ test('upload export accepts timestamps only, never arbitrary nested legacy metad
  assert.equal(result.cleanupAt,null);
  assert.equal(JSON.stringify(result).includes('secret'),false);
 });
+
+test('export rechecks thread membership and listing ownership after page read',async()=>{
+ for(const scope of ['messages','listingHistory']){
+  let reads=0;
+  const get=async()=>({get:key=>key==='participants'?(reads++===0?['owner']:['other']):(reads++===0?'owner':'other')});
+  const query={where:()=>query,orderBy:()=>query,limit:()=>query,get:async()=>({docs:[]})};
+  const db={doc:()=>({get,collection:()=>query})};
+  const handler=privacyModerationHandlers(db,{getUser:async uid=>({uid,disabled:false})});
+  await assert.rejects(handler.exportPersonalData({auth:{uid:'owner',token:{auth_time:Math.floor(Date.now()/1000)}},data:{scope,threadId:'thread',listingId:'car'}}),{code:'permission-denied'});
+ }
+});

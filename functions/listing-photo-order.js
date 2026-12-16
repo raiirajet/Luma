@@ -28,8 +28,8 @@ function reorderListingPhotosHandler(db) {
     const id = inputId(listingId, 'listing');
     const ref = db.doc(`listings/${id}`);
     return db.runTransaction(async tx => {
-      const [listing, restriction, hold] = await tx.getAll(ref, db.doc(`accountRestrictions/${uid}`), db.doc(`listingModeration/${id}`));
-      if (!listing.exists || listing.get('uid') !== uid || listing.get('category') !== 'vehicles' || restriction.get('active') === true || hold.exists) {
+      const [listing, restriction, hold, deletion] = await tx.getAll(ref, db.doc(`accountRestrictions/${uid}`), db.doc(`listingModeration/${id}`), db.doc(`privacyDeletionRequests/${uid}`));
+      if (!listing.exists || listing.get('uid') !== uid || listing.get('category') !== 'vehicles' || restriction.get('active') === true || hold.exists || ['approved','processing','completed'].includes(deletion.get('status'))) {
         throw new HttpsError('permission-denied', 'Cannot change listing photos.');
       }
       const fields = photoOrderFields(listing.data(), expected, order);
