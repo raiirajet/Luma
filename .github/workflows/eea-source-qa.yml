@@ -1,0 +1,33 @@
+name: Limba EEA source QA (review artifact only)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/acquire_eea_engine_reference.py'
+      - '.github/workflows/eea-source-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate importer offline
+        run: python3 -m unittest discover -s tests -p test_eea_acquisition.py
+      - name: Obtain final 2024 EEA distinct configurations
+        run: python3 tools/acquire_eea_engine_reference.py --output "${RUNNER_TEMP}/eea-candidate"
+      - name: Upload review-only data and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: limba-eea-2024-review-candidate
+          path: ${{ runner.temp }}/eea-candidate/
+          if-no-files-found: error
+          retention-days: 7

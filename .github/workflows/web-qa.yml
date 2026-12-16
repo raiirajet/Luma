@@ -59,6 +59,9 @@ jobs:
       - name: Stage web files and validate JavaScript syntax
         run: |
           python3 scripts/stage_web.py
+          python3 -m unittest discover -s tests -p test_eea_acquisition.py
+          test -f dist/web/eea-engine-reference.js
+          test -n "$(find dist/web/web-assets -name eea-engine-reference.js -type f -print -quit)"
           find dist/web -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' path; do
             node --input-type=module --check < "$path"
           done
