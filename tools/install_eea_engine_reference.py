@@ -2,6 +2,7 @@
 """Install the same reviewed official EEA snapshot on web and Android, without deployment."""
 import argparse
 import json
+import re
 from pathlib import Path
 from generate_eea_engine_reference import build, digest
 
@@ -17,15 +18,29 @@ def main():
     if args.provenance:
         manifest=json.loads(args.provenance.read_text(encoding="utf-8"))
         from acquire_eea_engine_reference import ENDPOINT, METADATA, QUERY, YEAR
-        if (manifest.get("authority")!="EEA" or manifest.get("endpoint")!=ENDPOINT
-                or manifest.get("metadata")!=METADATA or manifest.get("query")!=QUERY
-                or manifest.get("registrationYear")!=YEAR or args.registration_year!=YEAR
-                or manifest.get("csvSha256")!=args.sha256
-                or manifest.get("distinctRows")!=snapshot["source"]["inputRows"]
-                or not isinstance(manifest.get("retrievedAt"),str)):
+        from prepare_eea_viewer_export import VIEWER, MAX_SOURCE_ROWS
+        common = (manifest.get("authority")=="EEA" and manifest.get("metadata")==METADATA
+                  and manifest.get("registrationYear")==YEAR and args.registration_year==YEAR
+                  and manifest.get("csvSha256")==args.sha256
+                  and manifest.get("distinctRows")==snapshot["source"]["inputRows"]
+                  and isinstance(manifest.get("retrievedAt"),str))
+        source_fields = {}
+        if manifest.get("method")=="reviewed-viewer-csv":
+            if not (common and manifest.get("endpoint")==VIEWER
+                    and manifest.get("selection")=={"year":YEAR,"status":"Final"}
+                    and type(manifest.get("sourceRows")) is int
+                    and snapshot["source"]["inputRows"]<=manifest["sourceRows"]<=MAX_SOURCE_ROWS
+                    and manifest.get("viewerExpectedRows")==manifest["sourceRows"]
+                    and re.fullmatch(r"[a-f0-9]{64}",str(manifest.get("sourceCsvSha256")))
+                    and manifest.get("sourceReviewRequired") is True):
+                parser.error("Viewer provenance does not match the reviewed source CSV")
+            source_fields={"viewer":VIEWER,"sourceCsvSha256":manifest["sourceCsvSha256"]}
+        elif common and manifest.get("endpoint")==ENDPOINT and manifest.get("query")==QUERY:
+            source_fields={"apiEndpoint":ENDPOINT,"query":QUERY}
+        else:
             parser.error("Provenance does not match the reviewed source CSV")
         snapshot["source"].update({
-            "url":METADATA,"apiEndpoint":ENDPOINT,"query":QUERY,
+            "url":METADATA,**source_fields,
             "license":"CC-BY-4.0","copyrightHolder":"Directorate-General for Climate Action (DG-CLIMA)",
             "retrievedAt":manifest["retrievedAt"],"provenanceSha256":digest(args.provenance),
             "inputMeaning":"distinct projected configurations, not registrations",

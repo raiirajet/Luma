@@ -100,5 +100,43 @@ class AcquisitionTest(unittest.TestCase):
             self.assertEqual(request.call_count, 1)
             sleep.assert_not_called()
 
+class ViewerExportTest(unittest.TestCase):
+    def setUp(self):
+        from prepare_eea_viewer_export import prepare
+        self.prepare = prepare
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.source = Path(self.temp.name)/"raw.csv"
+        self.output = Path(self.temp.name)/"candidate"
+        self.source.write_text("Mk,Cn,Ft,ec (cm3),ep (KW),year,scStatus,vin\n"
+            "Example,A,electric,,150,2024,Final,PRIVATE-VIN\n"
+            "Example,A,electric,,150,2024,Final,ANOTHER-VIN\n"
+            "Example,B,petrol,1498,110,2024,Final,OTHER-VIN\n",encoding="utf-8")
+        self.when = "2026-12-16T09:00:00+00:00"
+
+    def test_viewer_projection_and_provenance(self):
+        manifest=self.prepare(self.source,self.output,eea.digest(self.source),3,self.when)
+        self.assertEqual(manifest["distinctRows"],2)
+        self.assertEqual(manifest["sourceRows"],3)
+        self.assertEqual(manifest["sourceCsvSha256"],eea.digest(self.source))
+        self.assertIn("viewerExpectedRows",manifest)
+        for f in self.output.iterdir():
+            self.assertNotIn("PRIVATE-VIN",f.read_text())
+        self.assertEqual(manifest["csvSha256"],eea.digest(self.output/"eea-final-2024-distinct.csv"))
+
+    def test_viewer_rejects_partial_and_provisional(self):
+        with self.assertRaises(ValueError):
+            self.prepare(self.source,self.output,eea.digest(self.source),4,self.when)
+        self.assertFalse(self.output.exists())
+        self.source.write_text(self.source.read_text().replace("Final","Provisional",1))
+        with self.assertRaises(ValueError):
+            self.prepare(self.source,self.output,eea.digest(self.source),3,self.when)
+        self.assertFalse(self.output.exists())
+
+    def test_viewer_requires_recorded_sha(self):
+        with self.assertRaises(ValueError):
+            self.prepare(self.source,self.output,"0"*64,3,self.when)
+        self.assertFalse(self.output.exists())
+
 if __name__ == "__main__":
     unittest.main()
