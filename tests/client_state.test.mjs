@@ -142,3 +142,15 @@ assert.equal(driveRank(pool,{prefs:{searches:true},searches:[{filters:{model:'X3
 console.log('PASS Drive opt-in, eligibility, model preference, reason attribution, expiry, deck and signals');
 
 }
+
+// Firestore snapshot cursors retain the document identity when timestamps are tied.
+{
+ const {notificationPage}=await import('../limba-market-ui.js');
+ const docs=Array.from({length:101},(_,i)=>({id:'doc-'+i,data:()=>({id:'untrusted',createdAt:123,read:false})}));
+ const first=notificationPage(docs);
+ assert.equal(first.rows.length,100);assert.equal(first.rows[0].id,'doc-0');assert.equal(first.cursor,docs[99]);
+ assert.equal(new Set(first.rows.map(x=>x.id)).size,100);
+ const last=notificationPage(docs.slice(100));assert.deepEqual(last.rows.map(x=>x.id),['doc-100']);assert.equal(last.cursor,null);
+ assert.equal(notificationPage(docs.slice(0,100)).cursor,null);assert.deepEqual(notificationPage([]),{rows:[],cursor:null});
+ console.log('PASS notification page boundary, authoritative document ID and tied timestamp cursor');
+}
