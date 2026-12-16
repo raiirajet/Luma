@@ -58,10 +58,11 @@ test('photo order moves cover and metadata, does not change files or add URLs',(
  assert.throws(()=>photoOrderFields(car,[...photos].reverse(),[0,1,2]),{code:'aborted'});
 });
 test('photo-order transaction denies anonymous, foreign, unverified, restricted and held accounts',async()=>{
- let restriction=false,hold=false,updated;
- const db={doc:path=>path,runTransaction:async fn=>fn({getAll:async()=>[{exists:true,get:k=>car[k],data:()=>car},{get:()=>restriction},{exists:hold}],update:(ref,fields)=>{assert.equal(ref,'listings/car');updated=fields;}})};
+ let restriction=false,hold=false,deletion='pending',updated;
+ const db={doc:path=>path,runTransaction:async fn=>fn({getAll:async()=>[{exists:true,get:k=>car[k],data:()=>car},{get:()=>restriction},{exists:hold},{get:k=>k==='status'?deletion:undefined}],update:(ref,fields)=>{assert.equal(ref,'listings/car');updated=fields;}})};
  const handler=orderHandler(db),data={listingId:'car',expected:photos,order:[1,2,0]};const req=(uid,verified=true)=>({auth:{uid,token:{email_verified:verified}},data});
  await assert.rejects(handler({data}),{code:'unauthenticated'});await assert.rejects(handler(req('bob')),{code:'permission-denied'});await assert.rejects(handler(req('alice',false)),{code:'failed-precondition'});
  restriction=true;await assert.rejects(handler(req('alice')),{code:'permission-denied'});restriction=false;hold=true;await assert.rejects(handler(req('alice')),{code:'permission-denied'});hold=false;
+ for(const status of ['approved','processing','completed']){deletion=status;await assert.rejects(handler(req('alice')),{code:'permission-denied'});}deletion='pending';
  assert.equal(updated,undefined);assert.deepEqual(await handler(req('alice')),{ok:true});assert.equal(updated.image,photos[1]);
 });

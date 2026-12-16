@@ -139,3 +139,10 @@ test('explicit non-EUR budgets do not silently broaden assistant searches',()=>{
  for(const prompt of ['BMW unter 30000 CHF','Toyota unter 30000 Franken','SUV under $30000','BMW under 30000 GBP','SUV unter 30000 EUR und 40000 CHF'])assert.deepEqual(parseSearch(prompt),{},prompt);
  assert.deepEqual(parseSearch('try BMW under 30000 EUR'),{make:'BMW',priceTo:'30000'});
 });
+
+
+test('explicit EUR prefixes retain budget limits without a currency conversion',()=>{
+ assert.deepEqual(parseSearch('BMW unter EUR 30’000'),{make:'BMW',priceTo:'30000'});
+ assert.deepEqual(parseSearch('SUV under €25000'),{body:'suv',priceTo:'25000'});
+ assert.deepEqual(parseSearch('BMW unter CHF 30’000'),{});
+});

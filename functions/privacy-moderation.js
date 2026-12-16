@@ -339,7 +339,9 @@ function privacyModerationHandlers(db, auth) {
       await assertAdminNotRestricted(tx, actor);
       const row = await tx.get(ref);
       if (!row.exists || row.get('status') !== 'in_review') throw new HttpsError('failed-precondition', 'Review first.');
-      if (row.get('reviewedBy') === actor) throw new HttpsError('permission-denied', 'Second privacy administrator required.');
+      const reviewer=row.get('reviewedBy');
+      if (typeof reviewer!=='string'||!reviewer||reviewer===actor||reviewer===uid||row.get('uid')!==uid) throw new HttpsError('permission-denied', 'Second privacy administrator required.');
+      tx.set(db.doc(`accountRestrictions/${uid}`),{active:true,deletion:true,updatedAt:now()},{merge:true});
       tx.update(ref, { status: 'approved', approvedBy: actor, updatedAt: now() });
       tx.create(db.collection('moderationAudit').doc(), { actor, target: uid, action: 'deletion_approved', createdAt: now() });
       return { status: 'approved' };

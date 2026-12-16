@@ -63,6 +63,10 @@ test('deletion is explicit, idempotent, independent review and never implies com
   await reject(h.approveDeletion(request('privacy',{uid:'alice'})),'permission-denied');
   assert.equal((await h.approveDeletion(request('privacy2',{uid:'alice'}))).status,'approved');
   assert.equal((await h.getDeletionStatus(request('alice'))).status,'approved');
+  assert.equal(data.get('accountRestrictions/alice').active,true);assert.equal(data.get('accountRestrictions/alice').deletion,true);
+  await reject(h.accountGuard(request('alice'),()=>assert.fail('write must be blocked')),'permission-denied');
+  assert.equal((await h.exportPersonalData(request('alice',{scope:'account'}))).items[0].data.deletionRequest.status,'approved');
+  await reject(h.restrictAccount(request('mod1',{uid:'alice',active:false,reason:'reviewed'})),'failed-precondition');
 });
 test('moderation privileges require live claims, holds cannot be lifted by same actor',async()=>{
   const {h,request,data}=setup({'reports/r':{listingId:'car',reporterUid:'bob'},'listings/car':{uid:'alice',status:'active'}});
@@ -150,4 +154,9 @@ test('manual dealer packages: role check, immutable catalog ID, assignment expir
  data.get('dealerPackageAssignments/alice').expiresAt=Date.now()-1;assert.equal((await h.getDealerPackage(request('alice'))).package,null);await h.assignDealerPackage(request('dealer',assignment));
  await h.saveDealerPackage(request('dealer',{...catalog,active:false}));assert.equal((await h.getDealerPackage(request('alice'))).package,null);await reject(h.saveDealerPackage(request('dealer',catalog)),'failed-precondition');
  await h.assignDealerPackage(request('dealer',{uid:'alice',remove:true,reason:'Contract ended'}));assert(!data.has('dealerPackageAssignments/alice'));
+});
+
+
+test('malformed deletion reviews never establish an account restriction',async()=>{
+ for(const reviewedBy of [null,'alice','privacy2']){const {h,request,data}=setup({'privacyDeletionRequests/alice':{uid:'alice',status:'in_review',reviewedBy}});await reject(h.approveDeletion(request('privacy2',{uid:'alice'})),'permission-denied');assert(!data.has('accountRestrictions/alice'));}
 });

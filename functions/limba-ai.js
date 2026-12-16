@@ -71,7 +71,7 @@ function explicitModel(lower,make){
  return found.size>1?false:found.size===1?[...found][0]:null;
 }
 function parseSearch(text){
- const lower=text.normalize('NFKC').toLowerCase();
+ const lower=text.normalize('NFKC').toLowerCase().replace(/(?:\b(?:eur|euros?)\s*|€\s*)(\d{1,3}(?:[ '\u2019.,]\d{3})+|\d{1,9})(?=$|[^\p{L}\p{N}])/gu,'$1 eur');
  const words=lower.match(/[\p{L}\p{N}]+/gu)||[];
  // Search price criteria are EUR-only. Do not silently discard explicit foreign currencies.
  if(/(?:\d\s*(?:chf|franken|usd|gbp|try|ron|bgn|rsd|mkd|bam|all)\b|\b(?:chf|usd|gbp|try|ron|bgn|rsd|mkd|bam|all)\s*\d)/u.test(lower)||/\d\s*[$£₺]/u.test(lower)||/[$£₺]\s*\d/u.test(lower))return {};
