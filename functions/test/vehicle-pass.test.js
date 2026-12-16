@@ -16,7 +16,8 @@ test('vehicle pass validates calendar, mileage and private VIN; PDF is explicitl
 test('vehicle pass owner isolation, redaction, temporary grants, expiry and listing generation',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
  const project='demo-pass-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
  const db=getFirestore(app);let now=Date.now();
- const auth={getUser:async uid=>({uid,emailVerified:true,disabled:false})};
+ let onAuthRead=null;
+ const auth={getUser:async uid=>{if(onAuthRead)await onAuthRead(uid);return {uid,emailVerified:true,disabled:false};}};
  const h=vehiclePassHandlers(db,auth,{clock:()=>now});
  const req=(uid,data)=>({auth:{uid,token:{email_verified:true,auth_time:Math.floor(now/1000)}},data:{listingId:'car',...data}});
  const flags=db.doc('marketplaceRelease/v1_9'),listing=db.doc('listings/car');
@@ -38,6 +39,9 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  await h.action(req('owner',share));
  assert.equal((await h.action(req('buyer',{action:'list'}))).entries.length,2);
  assert.equal((await h.action(req('buyer',{action:'read',entryId:privateId}))).mime,'image/jpeg');
+ let buyerReads=0;onAuthRead=async uid=>{if(uid==='buyer'&&++buyerReads===2)await db.doc('vehiclePassGrants/'+privateId).delete();};
+ try{await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});}finally{onAuthRead=null;}
+ await h.action(req('owner',share));
  await assert.rejects(h.action(req('stranger',{action:'read',entryId:privateId})),{code:'permission-denied'});
  await db.doc('accountRestrictions/owner').set({active:true});
  await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});

@@ -112,11 +112,13 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
   });
   if(op!=='read')return result;
   await identity(request);
-  const latest=await db.getAll(...refs,entry(entryId),evidence(entryId),grant(entryId));
-  const ctx=access(...latest.slice(0,5),uid,id),row=latest[5].data(),proof=latest[6].data(),g=latest[7].data(),now=clock();
-  if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,now)||row.uid!==ctx.row.uid||!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now)))throw denied();
-  const [or,od]=await db.getAll(restriction(row.uid),del(row.uid));if(!canAct(or,od))throw denied();
-  return {mime:'image/jpeg',base64:proof.bytes.toString('base64')};
+  return db.runTransaction(async tx=>{
+   const latest=await tx.getAll(...refs,entry(entryId),evidence(entryId),grant(entryId));
+   const ctx=access(...latest.slice(0,5),uid,id),row=latest[5].data(),proof=latest[6].data(),g=latest[7].data(),now=clock();
+   if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,now)||row.uid!==ctx.row.uid||!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now)))throw denied();
+   const [or,od]=await tx.getAll(restriction(row.uid),del(row.uid));if(!canAct(or,od))throw denied();
+   return {mime:'image/jpeg',base64:proof.bytes.toString('base64')};
+  });
  }
  async function deleted(event){
   const id=event.params.listingId,key=passKey(id,event.data?.data());if(!key)return;

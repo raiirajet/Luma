@@ -1506,9 +1506,11 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
      if(!current()||scanButton.disabled)return;
      scanButton.disabled=true;output.textContent=L('loading');
      const samples=[];
+      const fresh=async()=>{try{const m=state.fb.modules,s=await m.getDocFromServer(m.doc(state.fb.db,'marketplaceRelease','v1_9'));return current()&&s.data()?.limbaScanEnabled===true;}catch{return false;}};
      try{
-      for(const file of selection){if(!current())return;try{samples.push(await scanPhoto(file));}catch{samples.push(null);}}
-      if(!current())return;output.replaceChildren();
+       if(!await fresh()){output.replaceChildren();return;}
+       for(const file of selection){if(!current())return;try{samples.push(await scanPhoto(file));}catch{samples.push(null);}}
+      if(!await fresh()){output.replaceChildren();return;}output.replaceChildren();
       const note=document.createElement('p');note.textContent=L('scanDisclaimer');output.append(note);
       for(let i=0;i<samples.length;i++){
        const sample=samples[i],issues=sample?[...sample.issues]:['scanUnreadable'];
@@ -1521,7 +1523,7 @@ function openSell(id=null){if(typeof id!=='string')id=null;const existing=id?sta
       for(const key of scanViews){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.onchange=()=>{if(check.checked)selectedViews.add(key);else selectedViews.delete(key);refresh();};label.append(check,document.createTextNode(L(key)));output.append(label);}
       refresh();output.append(missing);
       const ack=document.createElement('button');ack.type='button';ack.className='outline-btn';ack.textContent=L('scanAcknowledge');ack.onclick=()=>{if(current())output.replaceChildren();};output.append(ack);
-     }finally{samples.forEach(s=>s?.gray.fill(0));if(current())scanButton.disabled=false;}
+     }finally{samples.forEach(s=>{if(s){s.gray.fill(0);s.colors.fill(0);s.digest=null;}});if(current())scanButton.disabled=false;}
     };
    }
   }
