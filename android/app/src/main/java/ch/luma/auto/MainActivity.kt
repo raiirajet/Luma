@@ -4434,7 +4434,19 @@ class MainActivity : Activity() {
         privacyExportUid = uid
         val current = { !isDestroyed && !isFinishing && privacyExportGeneration == generation && cloudUser?.uid == uid && backend.auth?.currentUser?.uid == uid }
         toast(permissionText("Datenexport wird erstellt …", "Preparing data export …"))
-        LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }, savedComparisonIds(), drivePrefsJson(readDrivePrefs(uid))) result@{ result ->
+        Thread {
+            val metadata = runCatching {
+                draftPhotoStore.exportSnapshot(uid)?.let { snapshot ->
+                    try {
+                        JSONObject().put("draftId",snapshot.draftId).put("savedAt",snapshot.savedAt)
+                            .put("expiresAt",snapshot.expiresAt).put("photoCount",snapshot.photos.size)
+                            .put("photosIncluded",false)
+                    } finally { snapshot.photos.forEach { it.fill(0) } }
+                } ?: JSONObject.NULL
+            }.getOrElse { JSONObject().put("status","unavailable").put("photosIncluded",false) }
+            runOnUiThread {
+                if (!current()) return@runOnUiThread
+                LimbaPrivacyExport(current, { args, complete -> backend.exportPersonalDataPage(uid, args, complete) }, savedComparisonIds(), drivePrefsJson(readDrivePrefs(uid)), metadata) result@{ result ->
             if (!current()) return@result
             privacyExportBusy = false
             val bytes = result.getOrNull()
@@ -4454,6 +4466,8 @@ class MainActivity : Activity() {
             } catch (_: Exception) {
                 privacyPickerOpen = false
                 clearPrivacyExport(); toast(t("featureUnavailable"))
+            }
+                }.start()
             }
         }.start()
     }
