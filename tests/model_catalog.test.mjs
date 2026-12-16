@@ -28,3 +28,16 @@ assert.deepEqual(engineReferences('VW','Golf',1984).filter(x=>x.fuel==='Electric
 assert.deepEqual(engineReferences('VW','not a model',2015),[]);
 assert.deepEqual(engineReferences('VW','Golf',0),[]);
 console.log('PASS: exact year/make/model US reference and native parity');
+
+// Synthetic reference exercises lookup only. Never install it into the app assets.
+const {EEA_ENGINE_SNAPSHOT,eeaEngineRows}=await import('../eea-engine-reference.js');
+const fs=await import('node:fs');
+const path='android/app/src/main/assets/eea-engine-reference.json';
+if(EEA_ENGINE_SNAPSHOT===null)assert.equal(fs.existsSync(path),false);
+else assert.deepEqual(EEA_ENGINE_SNAPSHOT,JSON.parse(readFileSync(path,'utf8')));
+const synthetic={schemaVersion:1,source:{authority:'EEA',status:'final',sha256:'a'.repeat(64),registrationYear:2024},models:[{make:'example',model:'a',variants:[{capacityCm3:null,powerKw:150,fuelSource:'electric'},{capacityCm3:1498,powerKw:110,fuelSource:'petrol'},{capacityCm3:0,powerKw:110,fuelSource:'invalid'}]}]};
+assert.equal(eeaEngineRows(synthetic,'Example',' A ',2024).length,2);
+assert.deepEqual(eeaEngineRows(synthetic,'Example','A',2023),[]);
+assert.deepEqual(eeaEngineRows(null,'Example','A',2024),[]);
+assert.deepEqual(eeaEngineRows({...synthetic,source:{...synthetic.source,status:'provisional'}},'Example','A',2024),[]);
+console.log('PASS: optional EEA registration-year reference, validation and asset parity');
