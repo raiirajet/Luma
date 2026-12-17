@@ -70,16 +70,23 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
               const labels={not_requested:'trustNotChecked',pending:'trustPending',in_review:'trustReview',reviewed:'documentReviewed',rejected:'trustRejected',expired:'trustExpired',withdrawn:'trustRevoked',revoked:'trustRevoked'};
               if(!Object.hasOwn(labels,item.status))continue;
               const section=document.createElement('section'),title=document.createElement('p');title.textContent=L(labels[item.status])+' · '+item.entryId.slice(0,8);section.append(title);
+              if(item.canReassign===true)section.append(button('trustReassign',async()=>{
+                const reason=window.prompt(L('trustReason'));if(!reason?.trim()||reason.length>300||!window.confirm(L('trustReassign')))return;
+                await guardedCall('limbaVehicleDocumentReview',{action:'reassign',entryId:item.entryId,attempt:item.attempt,reason});if(panel.isConnected)await load(cursor);
+              }));
               section.append(button(item.canRevoke===true?'trustRevoke':'trustView',async()=>{
                 const viewGen=++epoch;panel.replaceChildren();
                 const base={entryId:item.entryId,attempt:item.attempt};
                 const revoke=item.canRevoke===true;
                 if(!revoke){
-                  const doc=await guardedCall('limbaVehicleDocumentReview',{action:'view',...base});
+                  const doc=await guardedCall('limbaVehicleDocumentReview',{action:'view',...base,acceptMultiPage:true});
                   if(viewGen!==epoch||!panel.isConnected)return;
-                  if(doc.mime!=='image/jpeg'||typeof doc.base64!=='string'||doc.base64.length>550000||!/^[A-Za-z0-9+/=]+$/.test(doc.base64))throw Error('Invalid evidence');
+                  const pages=Array.isArray(doc.pages)?doc.pages:[doc.base64];
+                  if(doc.mime!=='image/jpeg'||pages.length<1||pages.length>3||Array.isArray(doc.pages)&&(doc.pageCount!==pages.length||doc.base64!=null)||pages.some(x=>typeof x!=='string'||!x.length||x.length>550000||!/^[A-Za-z0-9+/=]+$/.test(x))||pages.reduce((n,x)=>n+x.length,0)>1050000)throw Error('Invalid evidence');
                   const c=doc.context||{},details=document.createElement('p');details.textContent=[c.make,c.model,c.date,c.mileage==null?'':c.mileage+' km',c.vin,c.notes].filter(Boolean).join(' · ');
-                  const img=document.createElement('img');img.src='data:image/jpeg;base64,'+doc.base64;img.alt=L('passEvidence');img.style.maxWidth='100%';panel.append(details,img);
+                  const images=pages.map((x,i)=>{const img=document.createElement('img');img.src='data:image/jpeg;base64,'+x;img.alt=L('passEvidence')+' '+(i+1)+'/'+pages.length;img.style.maxWidth='100%';return img;});
+                  await Promise.all(images.map(img=>img.decode()));if(viewGen!==epoch||!panel.isConnected||!current())return;
+                  panel.append(details,...images);
                 }
                 const note=document.createElement('p');note.textContent=L('documentReviewNote');panel.append(note);
                 const reason=document.createElement('input');reason.maxLength=300;reason.placeholder=L('trustReason');reason.setAttribute('aria-label',L('trustReason'));panel.append(reason);

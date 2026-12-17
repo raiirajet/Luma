@@ -47,6 +47,15 @@ test('vehicle review binds consent, evidence and generation; two distinct live r
  assert.equal((await review.action(req('owner',status))).status,'expired');await proof.set(originalProof);
  await listing.update({createdAt:Timestamp.fromMillis(now)});await assert.rejects(review.action(req('owner',status)),{code:'permission-denied'});await listing.set(original);
  assert.equal((await review.action(req('r3',{action:'revoke',entryId:id,attempt,reason:'Synthetic revocation'}))).status,'revoked');
+ await review.action(req('owner',request));
+ const fresh=(await review.action(req('r1',{action:'queue'}))).items[0].attempt;
+ await review.action(req('r1',{...view,attempt:fresh}));
+ await review.action(req('r1',{...decide,attempt:fresh}));
+ const reset={action:'reassign',entryId:id,attempt:fresh,reason:'Synthetic reviewer replacement'};
+ await assert.rejects(review.action(req('r2',reset)),{code:'failed-precondition'});
+ roles.delete('r1');const reopened=await review.action(req('r2',reset));assert.equal(reopened.status,'pending');assert.notEqual(reopened.attempt,fresh);roles.add('r1');
+ await assert.rejects(review.action(req('r2',{...decide,attempt:fresh})),{code:'failed-precondition'});
+ await assert.rejects(review.action(req('r2',{...decide,attempt:reopened.attempt})),{code:'permission-denied'});
  await flag.update({limbaVehicleDocumentReviewEnabled:false});
  assert.equal((await review.action(req('owner',{action:'withdraw',entryId:id}))).status,'withdrawn');
 });

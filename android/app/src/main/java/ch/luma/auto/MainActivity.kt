@@ -4975,6 +4975,21 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun privateDocumentPages(value:JSONObject):List<android.graphics.Bitmap>? {
+        val pages=value.optJSONArray("pages")
+        if(pages==null)return privateImage(value)?.let{listOf(it)}
+        if(value.optString("mime")!="image/jpeg"||!value.isNull("base64")||pages.length() !in 1..3||value.optInt("pageCount")!=pages.length())return null
+        val encoded=(0 until pages.length()).map{pages.opt(it) as? String ?: return null}
+        if(encoded.any{it.isEmpty()||it.length>550000}||encoded.sumOf{it.length}>1050000)return null
+        val images=mutableListOf<android.graphics.Bitmap>()
+        for(page in encoded){
+            val image=privateImage(JSONObject().put("mime","image/jpeg").put("base64",page))
+            if(image==null){images.forEach{it.recycle()};return null}
+            images.add(image)
+        }
+        return images
+    }
+
     private val documentReviewLabels=mapOf("not_requested" to "trustNotChecked","pending" to "trustPending","in_review" to "trustReview","reviewed" to "documentReviewed","rejected" to "trustRejected","expired" to "trustExpired","withdrawn" to "trustRevoked","revoked" to "trustRevoked")
 
     private fun showVehicleDocumentQueue(uid:String,cursor:String?=null){
@@ -4990,27 +5005,54 @@ class MainActivity : Activity() {
             if(next!=null)names.add(t("trustNext"))
             if(names.isEmpty()){toast(t("adminEmpty"));return@vehicleDocumentReviewAction}
             adminDialog=dialogBuilder().setTitle(t("documentReviewTitle")).setItems(names.toTypedArray()){_,i->
-                if(adminCurrent(uid,generation)){if(i==rows.size)showVehicleDocumentQueue(uid,next) else showVehicleDocumentCase(uid,rows[i],cursor)}
+                if(adminCurrent(uid,generation)){if(i==rows.size)showVehicleDocumentQueue(uid,next) else showVehicleDocumentOptions(uid,rows[i],cursor)}
             }.setNegativeButton(t("cancel"),null).show()
         }
+    }
+
+    private fun showVehicleDocumentOptions(uid:String,row:JSONObject,cursor:String?){
+        if(!row.optBoolean("canReassign")){showVehicleDocumentCase(uid,row,cursor);return}
+        val generation=++adminGeneration
+        adminDialog=dialogBuilder().setTitle(t("documentReviewTitle")).setItems(arrayOf(t("trustView"),t("trustReassign"))){_,i->
+            if(adminCurrent(uid,generation)){
+                if(i==0)showVehicleDocumentCase(uid,row,cursor) else {
+                    val panel=col();val reason=editField(panel,t("trustReason"),"","");reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
+                    val dialog=dialogBuilder().setTitle(t("trustReassign")).setView(panel).setNegativeButton(t("cancel"),null).setPositiveButton(t("trustReassign"),null).create()
+                    adminDialog=dialog;dialog.setOnShowListener{
+                        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                        val submit=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        submit.setOnClickListener{
+                            if(adminCurrent(uid,generation)&&reason.text.toString().isNotBlank()){
+                                submit.isEnabled=false
+                                backend.vehicleDocumentReviewAction(uid,mapOf("action" to "reassign","entryId" to row.optString("entryId"),"attempt" to row.optString("attempt"),"reason" to reason.text.toString())){result->
+                                    if(adminCurrent(uid,generation)&&dialog.isShowing){dialog.dismiss();if(result.isSuccess)showVehicleDocumentQueue(uid,cursor) else toast(t("featureUnavailable"))}
+                                }
+                            }
+                        }
+                    };dialog.show()
+                }
+            }
+        }.setNegativeButton(t("cancel"),null).show()
     }
 
     private fun showVehicleDocumentCase(uid:String,row:JSONObject,cursor:String?){
         val generation=++adminGeneration
         val base=mapOf<String,Any>("entryId" to row.optString("entryId"),"attempt" to row.optString("attempt"))
         val revoke=row.optBoolean("canRevoke")
-        fun render(bitmap:android.graphics.Bitmap?,context:JSONObject?){
-            if(!adminCurrent(uid,generation)){bitmap?.recycle();return}
+        fun render(bitmaps:List<android.graphics.Bitmap>,context:JSONObject?){
+            if(!adminCurrent(uid,generation)){bitmaps.forEach{it.recycle()};return}
             val panel=col();panel.addView(text(t("documentReviewNote"),13f,muted))
             if(context!=null)panel.addView(text(listOf("make","model","date","mileage","vin","notes").map{context.optString(it).takeIf{v->v!="null"}.orEmpty()}.filter{it.isNotBlank()}.joinToString(" · "),14f,ink))
-            val image=ImageView(this).apply{adjustViewBounds=true;setImageBitmap(bitmap)}
-            if(bitmap!=null)panel.addView(image,lp(-1,px(240)))
+            val images=bitmaps.mapIndexed{i,bitmap->
+                panel.addView(text(t("passEvidence")+" "+(i+1)+"/"+bitmaps.size,13f,muted))
+                ImageView(this).apply{adjustViewBounds=true;setImageBitmap(bitmap);contentDescription=t("passEvidence")+" "+(i+1)+"/"+bitmaps.size;panel.addView(this,lp(-1,-2))}
+            }
             val reason=editField(panel,t("trustReason"),"","");reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
             val check=CheckBox(this).apply{text=t("trustAttest");setTextColor(ink)}
             if(!revoke)panel.addView(check)
             val dialog=dialogBuilder().setTitle(t("documentReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
                 .setPositiveButton(t(if(revoke)"trustRevoke" else "documentReviewed"),null).apply{if(!revoke)setNeutralButton(t("trustRejected"),null)}.create()
-            adminDialog=dialog;dialog.setOnDismissListener{image.setImageDrawable(null);bitmap?.recycle();if(adminDialog===dialog)adminDialog=null}
+            adminDialog=dialog;dialog.setOnDismissListener{images.forEach{it.setImageDrawable(null)};bitmaps.forEach{it.recycle()};if(adminDialog===dialog)adminDialog=null}
             dialog.setOnShowListener{
                 dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                 fun decide(decision:String){
@@ -5023,15 +5065,15 @@ class MainActivity : Activity() {
                 if(!revoke)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener{decide("rejected")}
             };dialog.show()
         }
-        if(revoke)render(null,null) else backend.vehicleDocumentReviewAction(uid,base+("action" to "view")){result->
-            if(adminCurrent(uid,generation)){val value=result.getOrNull();val bitmap=value?.let{privateImage(it)};if(bitmap!=null)render(bitmap,value?.optJSONObject("context")) else toast(t("featureUnavailable"))}
+        if(revoke)render(emptyList(),null) else backend.vehicleDocumentReviewAction(uid,base+mapOf("action" to "view","acceptMultiPage" to true)){result->
+            if(adminCurrent(uid,generation)){val value=result.getOrNull();val bitmaps=value?.let{privateDocumentPages(it)};if(bitmaps!=null)render(bitmaps,value?.optJSONObject("context")) else toast(t("featureUnavailable"))}
         }
     }
 
     private fun showVehiclePassPlus(id:String) {
         val uid=cloudUser?.uid?:return
         val generation=++adminGeneration
-        backend.vehiclePassAction(uid,mapOf("action" to "list","listingId" to id)){result->
+        backend.vehiclePassAction(uid,mapOf("action" to "list","listingId" to id,"acceptMultiPage" to true)){result->
             if(!adminCurrent(uid,generation))return@vehiclePassAction
             val payload=result.getOrNull()?:run{toast(t("featureUnavailable"));return@vehiclePassAction}
             val rows=payload.optJSONArray("entries")?:return@vehiclePassAction
@@ -5050,14 +5092,17 @@ class MainActivity : Activity() {
                 panel.addView(text(listOf(t(passLabels[pos]),row.optString("date"),if(row.isNull("mileage"))"" else row.optString("mileage")+" km",t(if(row.optString("status")=="document_filed")"passFiled" else "passSeller")).filter{it.isNotBlank()}.joinToString(" · "),14f,ink))
                 if(payload.optBoolean("owner"))panel.addView(text(listOf(row.optString("notes"),row.optString("vin"),t(if(row.optBoolean("public"))"passPublic" else "passPrivate")).filter{it.isNotBlank()}.joinToString(" · "),13f,muted))
                 if(row.optBoolean("canRead"))panel.addView(btn(t("trustView"),false){
-                    backend.vehiclePassAction(uid,mapOf("action" to "read","listingId" to id,"entryId" to entry)){r->
+                    backend.vehiclePassAction(uid,mapOf("action" to "read","listingId" to id,"entryId" to entry,"acceptMultiPage" to true)){r->
                         if(adminCurrent(uid,generation)&&adminDialog?.isShowing==true){
-                            val image=r.getOrNull()?.let{privateImage(it)}
-                            if(image==null)toast(t("featureUnavailable")) else{
+                            val bitmaps=r.getOrNull()?.let{privateDocumentPages(it)}
+                            if(bitmaps==null)toast(t("featureUnavailable")) else{
                                 adminDialog?.dismiss()
-                                val imageView=ImageView(this).apply{setImageBitmap(image);adjustViewBounds=true}
-                                val view=dialogBuilder().setTitle("Limba Vehicle Pass+").setView(imageView).setPositiveButton(android.R.string.ok,null).create()
-                                view.setOnDismissListener{imageView.setImageDrawable(null);image.recycle();if(adminDialog===view)adminDialog=null};adminDialog=view;view.show();view.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                                val pages=col();val views=bitmaps.mapIndexed{i,bitmap->
+                                    pages.addView(text(t("passEvidence")+" "+(i+1)+"/"+bitmaps.size,13f,muted))
+                                    ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true;contentDescription=t("passEvidence")+" "+(i+1)+"/"+bitmaps.size;pages.addView(this,lp(-1,-2))}
+                                }
+                                val view=dialogBuilder().setTitle("Limba Vehicle Pass+").setView(ScrollView(this).apply{addView(pages)}).setPositiveButton(android.R.string.ok,null).create()
+                                view.setOnDismissListener{views.forEach{it.setImageDrawable(null)};bitmaps.forEach{it.recycle()};if(adminDialog===view)adminDialog=null};adminDialog=view;view.show();view.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                             }
                         }
                     }

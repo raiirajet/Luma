@@ -1020,7 +1020,7 @@ async function openVehiclePassPlus(car){
  const button=(key,fn)=>{const b=document.createElement('button');b.type='button';b.className='outline-btn';b.textContent=L(key);b.onclick=async()=>{if(!current()||b.disabled)return;b.disabled=true;try{await fn();}catch{if(current())message.textContent=L('featureUnavailable');}finally{if(current())b.disabled=false;}};return b;};
  const input=(key,type='text')=>{const label=document.createElement('label');label.textContent=L(key);const field=document.createElement('input');field.type=type;label.append(field);return [label,field];};
  try{
-  const result=await call('list');if(!Array.isArray(result.entries))throw Error('invalid');
+  const result=await call('list',{acceptMultiPage:true});if(!Array.isArray(result.entries))throw Error('invalid');
   message.textContent=L('passPrivateNote');
   const ownId=document.createElement('p');ownId.textContent=L('adminAccountId')+': '+uid;panel.append(ownId);
   for(const item of result.entries){
@@ -1028,8 +1028,12 @@ async function openVehiclePassPlus(car){
    const section=document.createElement('section'),line=document.createElement('p');line.textContent=[L(passLabels[pos]),item.date,item.mileage==null?'':item.mileage+' km',L(item.status==='document_filed'?'passFiled':'passSeller')].filter(Boolean).join(' · ');section.append(line);
    if(result.owner===true){const privateLine=document.createElement('p');privateLine.textContent=[item.notes,item.vin,item.public?L('passPublic'):L('passPrivate')].filter(Boolean).join(' · ');section.append(privateLine);}
    if(item.canRead===true)section.append(button('trustView',async()=>{
-    const response=await call('read',{entryId:item.id});if(response.mime!=='image/jpeg'||typeof response.base64!=='string'||response.base64.length>550000||!/^[A-Za-z0-9+/=]+$/.test(response.base64))throw Error('invalid');
-    section.querySelector('img')?.remove();const img=document.createElement('img');img.src='data:image/jpeg;base64,'+response.base64;img.alt=L(passLabels[pos]);img.style.maxWidth='100%';section.append(img);
+    const response=await call('read',{entryId:item.id,acceptMultiPage:true});
+    const pages=Array.isArray(response.pages)?response.pages:[response.base64];
+    if(response.mime!=='image/jpeg'||pages.length<1||pages.length>3||Array.isArray(response.pages)&&(response.pageCount!==pages.length||response.base64!=null)||pages.some(x=>typeof x!=='string'||!x.length||x.length>550000||!/^[A-Za-z0-9+/=]+$/.test(x))||pages.reduce((n,x)=>n+x.length,0)>1050000)throw Error('invalid');
+    const images=pages.map((x,i)=>{const img=document.createElement('img');img.src='data:image/jpeg;base64,'+x;img.alt=L(passLabels[pos])+' '+(i+1)+'/'+pages.length;img.style.maxWidth='100%';return img;});
+    await Promise.all(images.map(img=>img.decode()));if(!current())return;
+    section.querySelectorAll('img').forEach(img=>img.remove());section.append(...images);
    }));
    if(result.owner===true){
     const reviewLabels={not_requested:'trustNotChecked',pending:'trustPending',in_review:'trustReview',reviewed:'documentReviewed',rejected:'trustRejected',expired:'trustExpired',withdrawn:'trustRevoked',revoked:'trustRevoked'};
