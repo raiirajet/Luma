@@ -6,7 +6,7 @@ const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore')
 const { HttpsError } = require('firebase-functions/v2/https');
 const { activeDealerPackage } = require('./dealer-packages');
 const { KINDS,caseKey,exportCase }=require('./trust-case-model');
-const { exportEntry,exportEvidence }=require('./vehicle-pass-model');
+const { exportEntry,exportEvidence,evidenceValid }=require('./vehicle-pass-model');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
 const PAGE = 5;
 const appealGeneration=row=>Number.isInteger(row?.updatedAt?.seconds)&&Number.isInteger(row?.updatedAt?.nanoseconds)?String(row.updatedAt.seconds)+':'+String(row.updatedAt.nanoseconds):null;
@@ -118,7 +118,27 @@ function privacyModerationHandlers(db, auth) {
     }
     if(scope==='sellerReviewReports')return page(db.collection('sellerReviewReports').where('reporterUid','==',uid),cursor,row=>({reviewId:row.reviewId,reason:row.reason,state:row.state,decisionReason:row.decisionReason??null,createdAt:row.createdAt??null}));
     if(scope==='vehiclePassEntries')return page(db.collection('vehiclePassEntries').where('uid','==',uid),cursor,exportEntry);
-    if(scope==='vehiclePassEvidence')return page(db.collection('vehiclePassEvidence').where('uid','==',uid),cursor,exportEvidence);
+    if(scope==='vehiclePassEvidence'){
+      // Export belongs to the evidence author, not to a current sharing recipient.
+      // Never let inconsistent/orphaned evidence return binary data automatically.
+      let q=db.collection('vehiclePassEvidence').where('uid','==',uid).orderBy(FieldPath.documentId()).limit(PAGE+1);
+      if(cursor!=null)q=q.startAfter(caseId(cursor));
+      const result=await db.runTransaction(async tx=>{
+        const rows=(await tx.get(q)).docs,items=[],time=Date.now();
+        for(const doc of rows.slice(0,PAGE)){
+          const row=doc.data();
+          if(row.uid!==uid)throw new HttpsError('permission-denied','Private evidence.');
+          const entry=(await tx.get(db.doc('vehiclePassEntries/'+doc.id))).data();
+          const valid=entry?.uid===uid&&entry.id===doc.id&&evidenceValid(row,entry,time);
+          const data=exportEvidence(row,time);
+          if(!valid){data.base64=null;data.mime=null;}
+          items.push({id:doc.id,data});
+        }
+        return {items,next:rows.length>PAGE?rows[PAGE-1].id:null};
+      });
+      await identity(request);
+      return result;
+    }
     if(scope==='vehiclePassGrants')return page(db.collection('vehiclePassGrants').where('ownerUid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null}));
     if(scope==='vehiclePassReceived')return page(db.collection('vehiclePassGrants').where('recipientUid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null}));
     if(scope==='vehiclePassAccessAudit')return page(db.collection('vehiclePassAudit').where('actorUid','==',uid),cursor,row=>({action:row.action,createdAt:row.createdAt??null}));

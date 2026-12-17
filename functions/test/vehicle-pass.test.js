@@ -61,6 +61,16 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  const privacy=privacyModerationHandlers(db,auth);
  assert.equal((await privacy.exportPersonalData(req('owner',{scope:'vehiclePassEntries'}))).items.length,2);
  assert.equal((await privacy.exportPersonalData(req('buyer',{scope:'vehiclePassEvidence'}))).items.length,0);
+ const ownEvidence=async()=> (await privacy.exportPersonalData(req('owner',{scope:'vehiclePassEvidence'}))).items.find(x=>x.id===privateId).data;
+ assert.equal((await ownEvidence()).mime,'image/jpeg');
+ const entryRef=db.doc('vehiclePassEntries/'+privateId),savedEntry=(await entryRef.get()).data();
+ for(const patch of [{uid:'stranger'},{passKey:'foreign'},{evidenceExpiresAt:Timestamp.fromMillis(now+1000)}]){
+  await entryRef.update(patch);assert.equal((await ownEvidence()).base64,null);await entryRef.set(savedEntry);
+ }
+ await entryRef.delete();assert.equal((await ownEvidence()).base64,null);await entryRef.set(savedEntry);
+ assert.equal((await ownEvidence()).mime,'image/jpeg');
+ let exportReads=0;onAuthRead=async uid=>{if(uid==='owner'&&++exportReads===2)disabled.add(uid);};
+ try{await assert.rejects(ownEvidence(),{code:'permission-denied'});}finally{onAuthRead=null;disabled.delete('owner');}
  const received=(await privacy.exportPersonalData(req('buyer',{scope:'vehiclePassReceived'}))).items;
  assert.equal(received.length,1);assert.equal(received[0].data.entryId,privateId);assert(!Object.hasOwn(received[0].data,'ownerUid'));
  assert.equal((await privacy.exportPersonalData(req('stranger',{scope:'vehiclePassReceived'}))).items.length,0);
