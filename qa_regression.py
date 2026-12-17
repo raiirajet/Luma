@@ -117,9 +117,9 @@ with sync_playwright() as p:
    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+2'), 'horizontal overflow'
    assert_country_strip(page)
   assert page.locator('#makeOptions option[value="Nissan"]').count()==1
-  assert page.locator('#makeOptions option').count()>=400
-  assert page.locator('#makeOptions option[value="Togg"]').count()==1
-  assert page.locator('#makeOptions option[value="Zastava"]').count()==1
+  assert page.locator('#makeOptions option').count()==1
+  assert page.locator('#makeOptions option[value="Togg"]').count()==0
+  assert page.locator('#makeOptions option[value="Zastava"]').count()==0
   assert page.evaluate('validCarMake("Ungewöhnliche Marke")')
   assert page.evaluate('resolveCarMake("Skoda")')=='Škoda'
   assert page.evaluate('resolveCarMake("vw")')=='Volkswagen'
@@ -140,9 +140,9 @@ with sync_playwright() as p:
   assert page.locator('#performanceView').is_visible()
   assert page.locator('#performanceGrid .car-card').count()==0
   navigation(page,'home')
-  # The built-in catalogs open without typing and offer live narrowing.
+  # Search only offers the active preview inventory, not the sell catalogue.
   page.locator('[data-catalog-toggle="make"]').click()
-  assert page.locator('#makeDropdown .catalog-option').count()>=400
+  assert page.locator('#makeDropdown .catalog-option:not(.catalog-clear)').count()==1
   page.locator('#makeDropdown [data-catalog-choice="Nissan"]').click()
   assert page.locator('#make').input_value()=='Nissan'
   page.locator('[data-catalog-toggle="model"]').click()
@@ -153,8 +153,11 @@ with sync_playwright() as p:
   page.locator('#clearAll').click()
   # Exact search ranges (not just fixed coarse mileage tiers).
   page.locator('#advancedToggle').click()
-  page.locator('#body').select_option('suv')
-  assert page.locator('#carGrid .car-card').count()==0
+  assert page.locator('#body option[value="suv"]').count()==0
+  assert page.locator('#fuel option[value="electric"]').count()==0
+  assert page.locator('#transmission option[value="manual"]').count()==0
+  page.locator('#body').select_option('coupe')
+  assert page.locator('#carGrid .car-card').count()==1
   page.locator('#clearAll').click()
   page.locator('#powerFrom').fill('551')
   assert page.locator('#carGrid .car-card').count()==0
