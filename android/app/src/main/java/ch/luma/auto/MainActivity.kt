@@ -166,6 +166,7 @@ class MainActivity : Activity() {
     private val previewCars = mutableListOf<JSONObject>()
     private val cloudCars = mutableListOf<JSONObject>()
     private var confirmedSearchInventory: List<JSONObject> = emptyList()
+    private var confirmedSearchInventoryComplete = false
     private var refreshSearchInventory: (() -> Unit)? = null
     private val ownCars = mutableListOf<JSONObject>()
     private var cloudStars = mutableSetOf<String>()
@@ -605,8 +606,9 @@ class MainActivity : Activity() {
                     if (listingSearchEnabled) {
                         if (screen == "home") refreshSearchInventory?.invoke()
                     } else { listingsLoaded = true; legacySearchFailure=true; toast(error); render() }
-                }, { confirmed ->
+                }, { confirmed, complete ->
                     confirmedSearchInventory = confirmed
+                    confirmedSearchInventoryComplete = complete
                     if (screen == "home") refreshSearchInventory?.invoke()
                 })
             }
@@ -1029,7 +1031,7 @@ class MainActivity : Activity() {
 
     // Public inventory only; never include private drafts, favorites or the full sell catalogue.
     private fun searchInventoryValues(field: String, selectedMake: String = "", selectedModel: String = ""): List<String> {
-        val source = if (listingSearchEnabled) confirmedSearchInventory + searchResults else confirmedSearchInventory
+        val source = if (listingSearchEnabled && !confirmedSearchInventoryComplete) (searchResults + confirmedSearchInventory).associateBy { it.optString("id") }.values.toList() else confirmedSearchInventory
         return source.filter { car ->
             car.optString("category") == "vehicles" && car.optString("status") == "active" &&
                 (activeCountry.isEmpty() || car.optString("country") in activeCountry) &&
