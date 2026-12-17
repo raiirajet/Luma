@@ -1,5 +1,13 @@
 # Limba 3.0 – Experience – Arbeitsblock 1.2
 
+### 17.12.2026 – Premium-Designabnahme: Dialogstabilität, Legacy und Offline-PWA (3.8)
+
+- Basis bdd0dc9: Android-QA 49995746948 und Firebase-QA 49995747145 erfolgreich. Web-QA 49995746891: Design-Smoke bestanden, MVP-Regression nach Foto-Freiausschnitt bei Weiter-Button mit Playwright "element is not stable" fehlgeschlagen. Korrektur: implizite Scrollanimation und Scroll-Anchoring im Dialog deaktiviert, Platz für Foto-Status reserviert; der echte Klicktest bleibt bestehen. Ursache nicht abschliessend reproduziert; neue CI muss die Korrektur bestätigen.
+- Web/PWA: Katalog-/Ort-/Länder-/Kontomenüs, Fotoeditor, Meldungs-/Händler-/Vergleichsrahmen, Textkontraste und Fokuszustände vereinheitlicht. Native Android: weitere bestehende Konto-/Einstellungs-/Detailaktionsflächen und Drive-Overlay in Premium-Optik. Native Systemdialoge bewusst unverändert; keine neuen Icons/Übersetzungen oder Original-Asset-Änderungen.
+- Generische DE/EN-Offlineseite mit Premium-Light/Dark, responsivem Layout und Forced-Colors-Fallback. Nur Cache-Namenswechsel limba-premium-3, unveränderte Allowlist offline.html/offline.css, keine Kontodaten oder zusätzliche Netzwerkzugriffe. Echte Loopback-PWA-Screenshot-Prüfung für 390/1440px und beide Themes ergänzt. Bereits erzeugte Browserbilder: Web-QA 49995746891, Artefakt 17089051887 (vor Korrektur, keine Live-Daten).
+- Prebuilds 49995746716, 49994739394, 49993814331 bei Prüfung noch in Create Template. Neue QA, tatsächliche Android-Gerätebilder, Sichtabnahme sämtlicher Unterseiten und offene Phase-2/3-Blocker nicht abgeschlossen. APK ausdrücklich erst nach erfolgreicher Prüfung freigegeben; in diesem Commit keine Paketierung, keine Veröffentlichung, keine Versionserhöhung (2.0.3/28), kein Deploy, keine Phase 4.
+
+
 ### 17.12.2026 – Limba Premium: plattformübergreifende Designpolitur (3.8)
 
 - Web/PWA: neutrale Premium-Oberflächen statt bunter Schnellzugriffskacheln, abgestufte Schatten, 28px Fahrzeug-/Hauptkarten, verfeinerte Typografie, profil- und dashboardübergreifende Gradientflächen, Formular-/Detail-/Filter-/Dialograhmen, Primärbuttons und bestehende Floating-Navigation mit 16px Blur (solider Fallback), reduzierte Bewegung und Forced-Colors-Fallback. Native Android: passende Gradient-Endpunkte, gemeinsame Button-Ripples, Toolbar, Floating-Navigation, Fahrzeugkarten, Suchformular, Dashboard, Profil und Detailabschnitte; keine native Echtzeit-Unschärfe, stattdessen solide verlaufende Fläche. 16 Premium-Vektor-Icons aus vorherigem Commit und Original-PNGs unverändert. Keine Änderung an Routen, Datenzugriff, Firebase, Sprachdateien, Version 2.0.3/Build 28 oder Offline-Cache-Strategie.

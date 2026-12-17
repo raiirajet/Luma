@@ -1,6 +1,6 @@
 /* Network-first navigation; only a generic offline page is cached. Never cache user data. */
 const prefix = 'limba-offline:' + self.registration.scope + ':';
-const cacheName = prefix + 'limba-air-2';
+const cacheName = prefix + 'limba-premium-3';
 const offlineURL = new URL('offline.html', self.registration.scope).href;
 const offlineCSS = new URL('offline.css', self.registration.scope).href;
 self.addEventListener('install', event => {

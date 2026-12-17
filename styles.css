@@ -1369,3 +1369,31 @@ body { overflow-x:clip; }
   background-image:none;box-shadow:none;border:1px solid CanvasText;
  }
 }
+
+/* Premium acceptance: stable interactive dialogs and remaining legacy surfaces. */
+/* Browser-driven scrolling for focus, validation and photo-editor relayout must not animate. */
+html {scroll-behavior:auto;}
+.modal-panel {scroll-behavior:auto;overflow-anchor:none;background-color:var(--paper);}
+.modal-panel :is(.listing-wizard-pane,.listing-wizard-actions,.market-photo-slot) {scroll-behavior:auto;}
+.market-photo-slot {border-radius:16px;background:var(--paper);border-color:var(--premium-edge);}
+.market-photo-slot .photo-order-thumb {display:block;flex:none;}
+.market-photo-slot .helper[role="status"] {min-height:1.5em;margin-block:0;line-height:1.5;}
+:is(.catalog-options,.search-country-panel,.place-results,.account-menu) {
+ background-color:var(--paper);border-color:var(--premium-edge);box-shadow:var(--premium-lift);
+}
+.catalog-option {background:var(--paper);color:var(--ink);min-height:48px;border-radius:12px;}
+.catalog-option:is(:hover,:focus,.is-active,[aria-selected="true"]),
+.catalog-option.catalog-clear {background:var(--selection);color:var(--ink);}
+.catalog-option:focus-visible {outline:2px solid var(--accent-ink);outline-offset:-2px;}
+.account-menu button {color:var(--ink);border-radius:12px;}
+.account-menu button:is(:hover,:focus-visible) {background:var(--selection);}
+:is(.market-photo-slot,.listing-report,.dealer-queue-item,.compare-cost-card) {
+ border-color:var(--premium-edge);border-radius:16px;
+}
+.vehicle-description {color:var(--ink)!important;}
+.photo-credit {color:var(--muted)!important;}
+.photo-credit a {color:var(--accent-ink);}
+.market-photo-slot small {color:var(--muted);}
+@media(forced-colors:active) {
+ .catalog-option:focus-visible {outline-color:Highlight;}
+}

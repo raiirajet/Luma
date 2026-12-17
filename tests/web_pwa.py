@@ -2,7 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import sys, threading, time
+import sys, threading, time, os
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(root))
 from qa_browser import launch_chromium
@@ -38,6 +38,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dis
     context.set_offline(True)
     page.reload(wait_until='domcontentloaded')
     assert page.get_by_role('heading',name='Keine Internetverbindung').is_visible()
+    evidence=Path(os.environ.get('LIMBA_QA_SCREENSHOTS',str(root/'qa-evidence'/'screenshots')))
+    evidence.mkdir(parents=True,exist_ok=True)
+    for width,height in [(390,844),(1440,900)]:
+        page.set_viewport_size({'width':width,'height':height})
+        for theme,end in [('light','#edf2f7'),('dark','#1d2c39')]:
+            page.emulate_media(color_scheme=theme,reduced_motion='reduce')
+            assert page.locator('main').evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('gradient')")
+            assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--end').trim()")==end
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.screenshot(path=str(evidence/f'{width}-{theme}-pwa-offline.png'),animations='disabled')
     context.set_offline(False);page.reload(wait_until='domcontentloaded')
     assert page.locator('#dashboardView').is_visible()
     assert page.locator('#dashboardView .car-card').count() == 0

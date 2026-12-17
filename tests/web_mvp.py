@@ -147,6 +147,8 @@ try:
    page.wait_for_function("""() => document.querySelector('.market-photo-slot img')?.naturalWidth===420 && document.querySelector('.market-photo-slot img')?.naturalHeight===480""")
    assert form.locator('[name="photoNote0"]').input_value()=='Scratch on the rear bumper.'
    form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
+   # Photo relayout must not start a smooth implicit scroll while the user advances.
+   assert next_step.evaluate("(e)=>getComputedStyle(e.closest('.modal-panel')).scrollBehavior")=='auto'
    next_step.click()
    form.locator('[name="price"]').fill('14800')
    next_step.click()

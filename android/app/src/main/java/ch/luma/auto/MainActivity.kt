@@ -2088,7 +2088,7 @@ class MainActivity : Activity() {
     private fun showAdvanced() {
         val panel=col().apply{setPadding(px(15),px(5),px(15),px(15))}
         fun group(key:String):LinearLayout {
-            val shell=col(paper).apply{background=c(paper,16,border);pad(this,10,6)}
+            val shell=col(paper).apply{background=premiumSurface(16);pad(this,10,6)}
             val inner=col().apply{visibility=if(key in expandedFilterGroups)View.VISIBLE else View.GONE}
             lateinit var header:TextView
             fun update(){val open=inner.visibility==View.VISIBLE;header.text=(if(open)"▾ " else "▸ ")+t(key);header.contentDescription=header.text}
@@ -3329,7 +3329,7 @@ class MainActivity : Activity() {
         content.addView(text(t("settings"),25f,ink,true));content.addView(space(12))
         val user=cloudUser
         fun category(key:String,build:(LinearLayout)->Unit) {
-            val shell=col(paper).apply { background=c(paper,20,border);pad(this,12,6) }
+            val shell=col(paper).apply { background=premiumSurface(20);pad(this,12,6) }
             val inner=col().apply { pad(this,3,8) }
             build(inner)
             fun expanded()=key in expandedPreferences
@@ -3904,7 +3904,7 @@ class MainActivity : Activity() {
             navigate("home")
         },lp(48,48))
         full.addView(top,fp(-1,-2,Gravity.TOP))
-        val overlay=col().apply {setPadding(px(19),px(14),px(19),px(24)); background = c(paper, 28, border); elevation = px(6).toFloat() }
+        val overlay=col().apply {setPadding(px(19),px(14),px(19),px(24)); background = premiumSurface(); elevation = px(6).toFloat() }
         val live=current!=null && current.optString("id") !in previewCars.map{it.optString("id")}
         overlay.addView(text((if(live)t("carsNav")else t("previewOnly")).uppercase()+"  ·  "+(swipeIndex+1)+"/"+all.size,11f,orange,true))
         overlay.addView(space(7))
@@ -4164,7 +4164,7 @@ class MainActivity : Activity() {
         content.addView(space(12))
         content.addView(btn(t("backToListing"),false){activePreviewCar=null;goBack()})
         scroll=body(main,content)
-        val actions=col(paper).apply { background=c(paper,20,border);pad(this,12,8) }
+        val actions=col(paper).apply { background=premiumSurface(20);pad(this,12,8) }
         if(live&&cloudUser?.isEmailVerified==true&&backend.aiEnabled)actions.addView(btn("Limba AI",false){showLimbaAi(id)})
         if(capabilities.message) actions.addView(btn(t("sellerMessage")){startSellerChat(car)})
         val actionRow=row()
@@ -4245,7 +4245,7 @@ class MainActivity : Activity() {
         info.addView(space(10))
         info.addView(btn(if(backFromDetail=="swipe")t("backToSwipe")else t("backToListing"),true){goBack()})
         content.addView(info);body(main,content)
-        val actions=row(paper).apply { background=c(paper,20,border);pad(this,12,8) }
+        val actions=row(paper).apply { background=premiumSurface(20);pad(this,12,8) }
         actions.addView(btn(t("saveFavourites"),false){setFavorite(!starred);renderDetails()}.apply{isSelected=starred},LinearLayout.LayoutParams(0,-2,1f))
         actions.addView(spaceHorizontal(8))
         actions.addView(btn(t("shareCar"),false){shareWebsite()},LinearLayout.LayoutParams(0,-2,1f))

@@ -1,7 +1,13 @@
-/* Generic offline screen: no account data or stored preference access. */
-html {color-scheme:light dark;font:100%/1.6 system-ui,sans-serif;--bg:#f5f6fb;--paper:#fff;--ink:#17263e;--border:#dfe4ef;--accent:#b74410;}
-body {margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);}
-main {width:min(34rem,calc(100% - 2rem));padding:1.5rem;box-sizing:border-box;background:var(--paper);border-radius:24px;border:1px solid var(--border);}
-h1,h2 {line-height:1.2;overflow-wrap:anywhere;}
-.brand {font-weight:800;letter-spacing:.12em;color:var(--accent);}
-@media(prefers-color-scheme:dark) {html {--bg:#0f1a24;--paper:#182632;--ink:#eff5fa;--border:#425668;--accent:#7ab9ff;}}
+/* Generic public offline screen: no account data or stored preference access. */
+html {color-scheme:light dark;font:100%/1.6 system-ui,sans-serif;--bg:#f5f6fb;--paper:#fff;--end:#edf2f7;--ink:#17263e;--muted:#52617a;--border:#d4dde7;--accent:#b74410;--shadow:0 2px 5px #17263e09,0 16px 40px #17263e16;}
+body {margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);padding:16px;box-sizing:border-box;}
+main {width:min(34rem,100%);padding:clamp(1.25rem,5vw,2.25rem);box-sizing:border-box;background:linear-gradient(145deg,var(--paper),var(--end));border-radius:28px;border:1px solid var(--border);box-shadow:var(--shadow);}
+h1,h2 {line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.025em;}
+h1 {font-size:clamp(1.5rem,5vw,2rem);margin:.5rem 0;}
+h2 {font-size:1.15rem;margin:0 0 .5rem;}
+p {color:var(--muted);overflow-wrap:anywhere;}
+.brand {font-weight:800;letter-spacing:.12em;color:var(--accent);margin:0 0 1.25rem;}
+section {border-top:1px solid var(--border);margin-top:1.5rem;padding-top:1.25rem;}
+section p {margin-bottom:0;}
+@media(prefers-color-scheme:dark) {html {--bg:#0f1a24;--paper:#182632;--end:#1d2c39;--ink:#eff5fa;--muted:#b1c2d0;--border:#425668;--accent:#7ab9ff;--shadow:0 2px 5px #0002,0 16px 40px #0005;}}
+@media(forced-colors:active) {main {background-image:none;box-shadow:none;border:1px solid CanvasText;}}
