@@ -694,3 +694,6 @@ Motorisierungsvergleich von 2–4 zuvor ausgewählten eindeutigen Inseraten: ser
 Fachberichte Scan, Fraud und Seller Reviews aktualisiert. Keine Funktionsänderung in diesem Dokumentationscommit; Version 2.0.3/28, Original-Assets, 14 Sprachen und Sicherheitsregeln unverändert. Keine APK, Deploy, Migration, Live-Flags, kostenpflichtige KI oder Phase 4.
 
 - CI-Zwischenstand: Scan/Foto-Commit `b7ce4bf` Firebase 50069354312 erfolgreich, Android 50069354378, Web 50069354328, Prebuild 50069353282 laufend. Bewertungscommit `b9c4fdc` Android 50069578850, Web 50069578827, Firebase 50069578839, Prebuild 50069578031 laufend. Keine vollständige Abnahme; neue Dokumentations-QA ebenfalls erforderlich.
+
+### 17.12.2026 – Verbindliches Restaufgabenregister
+[65 Arbeitsblöcke, Abnahmekriterien, Prioritäten und externe Blocker](https://github.com/raiirajet/Luma/blob/main/docs/LIMBA_3_MASTERPLAN.md) dokumentiert. Basis 7b186c9: Android 50071159000, Web 50071159063, Firebase 50071158935 erfolgreich. Phase 4–7 gesperrt; keine Vollabnahme behauptet. Keine Funktionsänderung in diesem Commit, neue QA erforderlich.

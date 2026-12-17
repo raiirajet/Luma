@@ -1,0 +1,147 @@
+# Limba Auto 3.0 – verbindlicher Masterplan und Restaufgabenregister
+
+Stand 17.12.2026. Basis `7b186c9f5e3cb6d367a6b68c6ddd76214021425b` auf `raiirajet/Luma main`. Quelle: Original Schreiben.txt, 2'165 Zeilen, Version vom 15.12.2026, und AGENTS.md; [Phase 1](LIMBA_3_PHASE1_ACCEPTANCE.md), [Phase 2](LIMBA_3_PHASE2_ACCEPTANCE.md), [Phase 3](LIMBA_3_PHASE3_ACCEPTANCE.md), [Release-Checkliste](RELEASE_CHECKLIST.md). Dieses Register konkretisiert, ersetzt aber nicht die Originalanforderungen. Alle 65 IDs genau einmal. Keine Fortschrittsprozente.
+
+## Status und Priorität
+
+- **V** = vollständig implementiert und mit vollständiger Abnahme nachgewiesen. Derzeit kein gesamter Arbeitsblock entsprechend belegt.
+- **I** = dokumentierter Kern implementiert, vollständige Abnahme ausstehend; mögliche Restfunktionen bei Detailinventur nicht ausgeschlossen.
+- **T** = teilweise implementiert, konkrete funktionale oder technische Restarbeiten.
+- **N** = vollständige geforderte Funktion/Abnahme nicht implementiert bzw. nicht nachgewiesen; bei späteren Phasen vorhandene Altmodule erst inventarisieren, nicht als gelöscht oder sicher abwesend behaupten.
+- **B** = externer Blocker oder gesonderte Freigabe erforderlich (zusätzlich zu I/T/N). **G** = Phase nicht freigegeben, nicht beginnen. Status bezieht sich auf gesamten Arbeitsblock, nicht Einzeltest.
+- **P0** Sicherheits-/Datenschutzrisiken, **P1** Kernfunktion/Datenkonsistenz, **P2** UX/Qualität. G bleibt gesperrt. P0 vor P1 vor P2; externe Blocker parallel separat dokumentieren statt die gleiche Arbeit zu wiederholen.
+
+## QA-Basis
+
+Android [50071159000](https://github.com/raiirajet/Luma/actions/runs/50071159000), Web [50071159063](https://github.com/raiirajet/Luma/actions/runs/50071159063), Firebase [50071158935](https://github.com/raiirajet/Luma/actions/runs/50071158935) erfolgreich auf Basiscommit. Alle drei auch für Einspruchs-UI 67327d7 und Backend 033a360 erfolgreich. Prebuild 50069578031 erfolgreich; fünf einzeln sichtbare laufende Prebuilds (50071158416, 50070660719, 50070474958, 50069772666, 50069353282); API meldet sechs, einer ohne Details. Keine queued. Keine vollständige historische Loganalyse. Neue Commits brauchen eigene QA.
+
+## Arbeitsblöcke
+
+### Phase 1 – Limba Experience
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 1.1 Globales Limba-Air-Designsystem | T | Gemeinsame Tokens, Light/Dark/System, Kontraste | Legacy-Ansichten vereinheitlichen; Typografie, Abstände, Dialoge und alle Zustände vergleichen | Designmatrix, tatsächliche Screenshots, Kontrast und Gerätefreigabe | P2 |
+| 1.2 Vollständiges Icon-System | T | Originalassets und Icon-Zuordnungen, Premium-Icons | Inventar aller 24 im Masterprompt benannten Ziele; fehlende 3D-Assets ergänzen, Dateigrössen und Plattformparität prüfen | Icon-Matrix und visuelle Freigabe; spätere Feature-Icons an deren Phase koppeln | P2 |
+| 1.3 Floating-Navigation 2.0 | I | Fünf Hauptziele, Badges, Filter-/Scrollzustand | Zurück, IME, Gesten, Systemleisten und Desktop in realen Clients prüfen | Geräte-/Browser-Matrix | P2 |
+| 1.4 Personalisierte Startseite | T | Gastmodus, Opt-out, verfügbare Module | Profilbild, tatsächliche Radar-/Preis-/Empfehlungsdaten und Leerzustände inventarisieren; spätere Module nicht vortäuschen | Gast/Konto/Opt-out, echte Daten, keine Platzhalter | P2 |
+| 1.5 Fahrzeugkarten 2.0 | T | Galerie, Favoriten, Vergleich, Preis-/Neu-Hinweise | Value-/Trust-Anzeige und vollständige Spezifikationen gegen vorhandene Daten prüfen | Kartenmatrix für private/Händler/fehlende Daten, Geräteprüfung | P2 |
+| 1.6 Fahrzeugdetailansicht 2.0 | T | Struktur, Galerie, Verkäufer, Pass, Bewertungen | Technik-/Historien-/Garantieangaben und Verkäuferlinks auf Vollständigkeit prüfen; Angebote/Termine erst Phase 4 | Datenherkunft, Rollen, Aktionen und Responsive-Tests | P2 |
+| 1.7 Persönliches Dashboard | T | 13 Kategorien, Konto, Rollen, Datenschutz | Private Profilbilder und Währungseinstellungen prüfen; Termine/MyCar in Phase 4/6 | Eigentum/Upload/Löschung, Konto-/Sprachwechsel | P2 |
+| 1.8 Neuer Inseratassistent | I | 10 Schritte, Entwürfe, atomarer Abschluss, lokale Fotoentwürfe | Reale Neustart-, Netzwerk-, Konflikt- und Pflichtfeldtests; vorhandene Entwurfsfunktionen nicht erneut entwickeln | Keine Dubletten bei Wiederholung; Android/Web/PWA-Gerätenachweis | P1 |
+| 1.9 Fotoverwaltung 2.0 | I | Fotoersatz, Sortierung, Zuschnitt, Drehung, Byte-Wiederaufnahme und lokale Entwürfe | Metadaten, grosse Dateien, Speicher, konkurrierende Bearbeitung und sichere Wiederaufnahme unter realen Bedingungen | Medien-/EXIF-/GPS-/Netzwerk- und Stagingtests | P1 |
+| 1.10 Animationen und Barrierefreiheit | T | Reduced motion, Fokus, Labels, Haptik | WCAG 2.2 AA vollständig, 48dp, TalkBack, Reflow, Tastatur, schwache Geräte | Automatisierte und manuelle A11y-Matrix | P2 |
+| 1.11 Abnahme Phase 1 | T+B | Browser-Screenshots, Theme-/Sprachmatrix, QA | Offene 1.1–1.10 prüfen, reale Android-Aufnahmen und PWA-Installation | Geräte und ausdrückliche Freigabe; keine APK in aktuellem Auftrag | P1 |
+
+### Phase 2 – Limba Smart
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 2.1 Intelligente Fahrzeugsuche | T+B | Serversuche, Filter, Kataloggrundlage und bestandsbasierter Index | Offiziellen EEA-Import, Motorisierungen, Suchvollständigkeit/Indexgenerationen, Trefferzahlen und sämtliche Filter prüfen | Herkunft/Hash/Zeilenbeleg, >300 synthetische Inserate, Last/Kosten; EEA-Quelle extern | P1 |
+| 2.2 Filterverwaltung | I | Kategorien, Kacheln, Reset, gespeicherte Filter und Suchzustand | Trefferzahl-/Bestandsindex-Konsistenz und Rücknavigation mit Radar prüfen | Kombinations-, Race- und Paginationstests | P2 |
+| 2.3 Limba Radar | T | Bearbeitung, Pause, Digest und Einwilligungen | Historische Pagination, lückenlose begrenzte Queue/Überlast, reale FCM-Zustellung | Duplikat-, Grenz-, Opt-out- und Geräte-/Scheduler-Tests | P1 |
+| 2.4 Preisalarme 2.0 | T+B | Preisalarme, Verlauf, Push-Grundlage | Ziel-/Prozent-/Wiederverfügbarkeitsfälle inventarisieren und reale Zustellung testen | Keine Meldung ohne Opt-in; FCM-Gerät/Staging | P1 |
+| 2.5 Limba Value | T | Schätzung aus tatsächlichen Inseratpreisen mit Stichprobe/Unsicherheit | Antrieb/vergleichbare Ausstattung, repräsentative Vergleichsdaten, Kosten und regionale Genauigkeit | Keine Werte bei unzureichender Stichprobe; kontrollierte und reale Daten | P2 |
+| 2.6 Fahrzeugvergleich 2.0 | T | Bis vier Fahrzeuge, technische Daten/Garantie und Szenarien | Währungsumrechnung, belastbare Unterhalts-/Importkosten, Differenzfilter und gespeicherte Vergleiche prüfen | Quellen-/Datums-/Rundungs- und Vergleichsmatrix; keine erfundenen Kosten | P1 |
+| 2.7 Limba AI | T+B | Optionale strukturierte Suche, regelbasierte Hilfe, Text-/Fragefunktionen | Freie Unterhaltung und Anbieteradapter, Quellenbindung, Kostenbudget, Prompt-Injection, sämtliche verlangten Assistenzfälle | Mock-Provider/Schema/Quoten; echter Anbieter nur nach Datenschutz-/Kostenfreigabe | P1 |
+| 2.8 Intelligente Empfehlungen und Limba Drive | I | Freiwillige Präferenzen, Favoriten/Swipe, Opt-out | Erklärbarkeit, Undo/Reset, Vielfalt und reale Empfehlungsgüte prüfen; keine bezahlten Empfehlungen als neutral | Kontowechsel/Opt-out, echte Bestandsdaten, Last/Kosten | P2 |
+| 2.9 Abnahme Phase 2 | T+B | Automatisierte Regressionen, Foto-/Radar-Härtung | Alle 2.1–2.8 Reste, echte FCM-, EEA-, AI-, Währungs-, Geräte- und Kostenabnahme | Nachweise statt grünem Build allein; externe Quelle/Anbieter/Geräte/Freigabe | P1 |
+
+### Phase 3 – Limba Trust
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 3.1 Limba Trust | T+B | Status, geschützte Nachweise, Vier-Augen, Widerruf, Neuzuweisung | Telefon-/Identitäts-/Unternehmens-/Besitz-/Dokumentverifizierung getrennt nach realer Prüfaussage inventarisieren | Unabhängiger amtlicher Nachweis und Rollen-/Ablauftests; keine erfundene Bestätigung | P0 |
+| 3.2 Identitäts- und Händlerprüfung | T+B | Private JPEG-Nachweise, Prüferrollen, Audit, Ablauf, Neuzuweisung; isolierte PDF-QA grün | PDF-Produktintegration, Mehrseiten, Paket-Pinning/Angriffskorpus, unabhängige Prüfung und Retention | Staging-IAM, private Zugriffe, echte Nachweise und Rechtsfreigabe | P0 |
+| 3.3 Limba Vehicle Pass+ | T+B | Private VIN/Notizen, zeitgebundene Freigaben, Eigentümer-Recheck, Ablauf/Widerruf | Sichere PDF-Nachweise und unabhängige amtliche Historie; Herkunft je Feld und sämtliche Dokumenttypen prüfen | Grant-/Generations-/Rollen-/Gerätetest; externe Datenquelle erforderlich | P0 |
+| 3.4 Limba Scan | T | Lokale Qualität, Duplikate, Rotation und Belichtung, manuelle Perspektiven | Automatische Perspektiven, sichtbare Auffälligkeiten/Manipulationen, repräsentative Kalibrierung | Kein Diagnose-/Sicherheitsversprechen; Offline- und Gerätematrix | P1 |
+| 3.5 Betrugsschutz | T | Preis-/Chat-/Uploadhinweise, exakte Bildbytes, Einspruch gegen Schreibsperre | Serverseitige visuelle Ähnlichkeit, Linkreputation, Spam/Bots/Mehrkonten, Inserat-/Auth-Einsprüche | Berechtigungen und Erklärbarkeit, Fehlalarm-/Lasttests, keine automatische irreversible Sanktion | P0 |
+| 3.6 Verkäuferbewertungen | T | Kommunikationsbewertung, Antwort, Meldung, Moderation, Rückzug, Käufer-Einspruch | Einspruch gegen moderierte Verkäuferantwort, verifizierter Kauf nur bei echtem Nachweis, Datenschutz und Moderationslast | Unabhängigkeit, Revision, keine Mehrfachbewertung, keine öffentliche private Historie | P0 |
+| 3.7 Sichere Daten- und Fotoarchitektur | T+B | Tokenfreier Erstupload/Ersatz, Demo-Migration, Export, wiederaufnehmbare Demo-Löschung mit Restprüfung | Race-/Generationsschutz, Indexrestbestände, Staging-Inventur, produktive Migration/Löschung und Backup/Retention | Negative Zugriffstests, Wiederaufnahme, Backup/Rollback; produktive Ausführung separat freigeben | P0 |
+| 3.8 Abnahme Phase 3 | T+B | QA inklusive PDF-Sandbox, Neuzuweisung, Vehicle Pass, Scan, Bewertungen/Einsprüche | Alle 3.1–3.7 und Altblocker 1–2; Manipulations-/Rollen-/Export-/Audit-/Geräteprüfung | Keine Vollabnahme ohne Nachweise; Phase 4 nur auf ausdrückliche Freigabe | P0 |
+
+### Phase 4 – Limba Connect
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 4.1 Chat 2.0 | T+G | Bestehender Textchat, Meldung/Blockierung, Status/Pagination als Grundlage | Inventarisieren und sichere Bilder/Dokumente/Audio, Schreibindikator, Suche, Archiv, Stumm, Vorlagen vervollständigen | Servervalidierung, keine öffentlichen privaten Tokens, Beteiligten-/Race-Tests | G |
+| 4.2 Automatische Chat-Übersetzung | N+B+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Originaltext, optionale automatische Übersetzung, 14 Sprachen, Präferenz je Chat, Fehlerzustände | Datenschutz-/Anbieterfreigabe; Opt-in und Original erhalten | G |
+| 4.3 Limba Connect – Termine | N+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Besichtigung/Probefahrt, Vorschlag/Gegenvorschlag, Bestätigung/Verschieben/Absage, Kalender, Verfügbarkeit, Erinnerungen | Transaktionen gegen Doppelbuchung, Zeitzonen, Teilnehmerrechte | G |
+| 4.4 Kaufangebote und Preisverhandlungen | N+B+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Angebot/Gegenangebot, Bedingungen, Fristen, Annahme/Ablehnung/Rückzug/Ablauf | Beteiligtenrechte, Revision, rechtliche Wirkung vor Livebetrieb | G |
+| 4.5 Fahrzeugreservierungen | N+B+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Anfrage, Entscheidung, Beendigung, Ablauf und Historie | Konfliktschutz; Anzahlungen/Zahlung separat freigeben | G |
+| 4.6 Benachrichtigungszentrale 2.0 | T+G | Bestehender Posteingang, Radar/Preis-Push-Grundlage | Alle neun Kategorien, gelesen/entfernen einzeln/gesamt, Einstellungen, Zähler und Deep Links | Keine Auditlöschung, keine Duplikate; FCM-Gerätetest | G |
+| 4.7 Abnahme Phase 4 | N+G | Nicht begonnen | Chatmedien, Pagination, Termine, Angebote, Reservierungen, Zeit/Zeitzonen, blockierte Nutzer, Übersetzung/Datenschutz | Vollständige Regression und Freigabe | G |
+
+### Phase 5 – Limba Business
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 5.1 Händlerdashboard 2.0 | T+G | Bestehende Händlerverwaltung/Statistikgrundlage | Alle 14 Kennzahlen, Diagramme, Statuskacheln, Zeiträume und tatsächliche Ereignisse | Reproduzierbare Statistiken, Rollen, keine erfundenen Werte | G |
+| 5.2 Händlerprofil und Showroom | T+G | Firmenprofile, Logos/Fotos, Showroom-Grundlage | Titelbild, Öffnungszeiten, Standorte, Kontakte, Dienste, Bestand, Bewertungen und öffentliche Seite | Profil-/Medienrechte und visuelle Abnahme | G |
+| 5.3 Mitarbeiterverwaltung | N+G | Phase-5-Rollenmodell nicht nachgewiesen | Sieben Rollen, Einladung, Entzug/Deaktivierung, sicherer Inhaberwechsel, Audit | Mandantentrennung, keine Rollenerweiterung | G |
+| 5.4 Professionelle Fahrzeugbestandsverwaltung | N+G | Vorhandene Einzelinseratverwaltung | Sammelaktionen, Duplikate, Bestandsnummern/Notizen, CSV-Import/Export, Vorschau/Validierung/Wiederaufnahme | Teilfehler, Idempotenz, Mandantentrennung | G |
+| 5.5 Händlerpakete | T+B+G | Bestehende Paketberechtigungen/Entzug | Standard/Pro/Business, Laufzeiten, Wechsel, Kündigung, Kontingente und Audit | Produktstruktur/Preise freigeben, serverseitige Rechte | G |
+| 5.6 Zahlungs- und Abonnementsystem | N+B+G | Keine vollständige sichere Zahlungsintegration nachgewiesen | Adapter, Serverpreise, signierte idempotente Webhooks, Rechnungen, Rückerstattung, Kündigung | Anbieter/Preise/Store-Regeln freigeben, Testmodus, keine Kartendaten | G |
+| 5.7 Hervorgehobene Inserate | N+G | Phase-5-Werbesystem nicht nachgewiesen | Buchung, zeitliche Sichtbarkeit, Statistik, Ablauf und Kennzeichnung | Berechtigung, Werbung von Empfehlungen trennen | G |
+| 5.8 Admin-Konsole 2.0 | T+G | Bestehende Admin-/Trust-/Händler-/Auditfunktionen | Gesamtübersicht, Mitarbeiter, Flags, Systemzustand; Händlerwiderruf >100 wiederaufnehmbar | Vier-Augen, Rollen, Teilfehler bei grossen Beständen | G |
+| 5.9 Abnahme Phase 5 | N+G | Nicht begonnen | Alle 5.1–5.8 inkl. Import, Pakete, Statistik, Zahlungen im Testmodus | Mandantentrennung, keine Eigenfreigabe, vollständige QA | G |
+
+### Phase 6 – Limba Mobility
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 6.1 Limba MyCar | N+G | Garage für gespeicherte Fahrzeuge ist kein MyCar | Privater eigener Bestand mit technischen Daten, Kennzeichen, Kauf, Fotos, Dokumenten/Service | Eigentum, private Voreinstellung, Export/Löschung | G |
+| 6.2 Wartungs- und Serviceverwaltung | N+G | Phase-6-Funktion nicht nachgewiesen | Service, Öl/Reifen/Bremsen, Prüfung, Versicherung/Garantie, Reparaturen, Kalender und Kilometererinnerung | Keine verbindlichen Herstellerangaben ohne Quelle; Zustellung | G |
+| 6.3 Fahrzeugkosten | N+G | Phase-6-Funktion nicht nachgewiesen | Alle zehn Kostenkategorien, Monats-/Jahres-/km-Werte, Verlauf und Fahrzeugvergleich | Tatsächlich vs. geschätzt; Währungen und Rechenfälle | G |
+| 6.4 Limba Value – Wertentwicklung eigener Fahrzeuge | N+G | Value für Inserate ist Grundlage | MyCar mit Kaufpreis, Marktwert, Historie, Verlust, Vergleich, Unsicherheit, Inseratübernahme | Keine erfundenen Werte, Datenberechtigungen | G |
+| 6.5 Limba Borderless+ | T+B+G | Bestehender Importkostenrechner als Grundlage | Währungen, Transport, Zoll/MwSt/Abgaben, Zulassung, Prüfungen, Quellen/Datum/Version, unbekannte Kosten | Amtliche landesspezifische Sätze, Referenzfälle, keine Garantie | G |
+| 6.6 Transportangebote | N+B+G | Keine vollständige Vermittlung nachgewiesen | Abhol-/Zielort, Zeitraum, Anfrage, Angebote, Anbieter, Status/Kommunikation | Reale Anbieter nur nach Freigabe; keine erfundenen Angebote | G |
+| 6.7 Internationale Fahrzeugvergleiche | T+B+G | Vergleich und internationale Suche vorhanden | Wechselkurse, Import/Transport/Zulassung, regionale Preise, Historie und Verifizierung, Gesamtkaufkosten | Belegte Quellen und Referenzrechnungen | G |
+| 6.8 Update-System | T+B+G | Versions-/Changelog-Grundlage; vollständiger Updatepfad nicht nachgewiesen | Installierte/verfügbare Version, Hinweise, vertrauenswürdiger Store, Signatur/Integrität, Datenerhalt | Monotoner VersionCode, reale Update-/Signaturprüfung nach Freigabe | G |
+| 6.9 Abnahme Phase 6 | N+G | Nicht begonnen | MyCar, Wartung/Kosten, Erinnerungen, Währungen/Import, Transport und Update | Privatheit und Datenerhalt, Referenzfälle und Geräte-QA | G |
+
+### Phase 7 – Limba Final
+
+| ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
+|---|---|---|---|---|---|
+| 7.1 Vollständige Quellcodeprüfung | T+G | Laufende Teilprüfungen und CI | Alle Quell-/Ressourcen-/Konfigurations-/Test-/Dokudateien; Fehler, Abhängigkeiten, Race, Kosten, Speicher | Vollständiges Inventar und Befundregister | G |
+| 7.2 Vollständige Firebase-Abnahme | T+B+G | Emulator-QA und bestehende Auth/Firestore/Storage/Functions/FCM | Alle Dienste inkl. App Check/Play Integrity, IAM, Indizes, Tokens, Allowlist, Kosten, reale Pushes | Staging und schrittweise Freigabe; keine vorzeitige Erzwingung | G |
+| 7.3 Datenschutz und vollständige Kontolöschung | T+B+G | Demo-Löschung, Export und Restdatenprüfung | Produktionsfencing, verwaiste Daten, Indizes, MyCar/KI/Händler/Chat/Jobs, Backups, Aufbewahrung | Recht/Backup/Restore und separat genehmigte Ausführung | G |
+| 7.4 Sicherheitsprüfung | T+B+G | Automatisierte Teilprüfungen | IDOR, Rollen, Upload, Angebote/Zahlungen/Webhooks, KI, Rate Limits, XSS/CSP, Links, Geheimnisse/IAM | Keine ungeklärten hohen/kritischen Befunde; unabhängige Prüfung | G |
+| 7.5 Performanceoptimierung | T+B+G | Pagination, Caching, Offline-QA als Grundlage | Start/Lade-/Scrollzeiten, RAM/Netz/Akku, Functions/Kosten; 1k/10k und ggf. 100k Fahrzeuge | Messberichte, 100k und kostenrelevante Tests nur freigegeben | G |
+| 7.6 Vollständige Übersetzungsabnahme | T+B+G | 14 Sprachen, automatisierte Parität | Sämtliche UI-/Push-/Rechts-/KI-/Admintexte, Formate/Plural, Layout und sprachliche Stichproben | Keine sichtbaren Keys/Clipping; rechtliche Fachprüfung | G |
+| 7.7 Vollständige Android-Abnahme | T+B+G | Kompilierung, Lint, Unit-Tests, Gradle-QA | Instrumentation, Rechte, Kamera/GPS/FCM, Offline, Neustart/Sitzung, Display/OS, Update | Echte Geräte, Signatur/ID erhalten, APK nur nach Freigabe | G |
+| 7.8 Vollständige Web- und PWA-Abnahme | T+B+G | Browser-/Responsive-/Offline-QA | Chromium/Firefox/Safari, Tablet/Mobil/Desktop, Deep Links, Installation, SW/Cache/CSP/CORS/A11y, Screenshots | Browser-/Geräte-/Staging-Matrix | G |
+| 7.9 GitHub-CI und Buildkette | T+B+G | Automatische QA und getrennte manuelle Workflows | Vollständige historische Workflow-/Logprüfung, Recovery, APK/Hosting/Firebase-Workflows prüfen ohne Produktion | Keine continue-on-error-Umgehung; manuelle Freigabe | G |
+| 7.10 Vollständige End-to-End-Testfälle | T+G | Teilweise automatisierte Benutzerabläufe | Alle 40 Originalabläufe inkl. späterer Module, positive/negative Rechte, Unterbrechung/Wiederaufnahme | Einzeln belegte Ergebnisse je Client | G |
+| 7.11 Dokumentation | T+G | README/CHANGELOG/Android/Release und Fachberichte; Masterplan in diesem Commit | Architektur, Firebase, Security, Admin, Händler, KI, Datenschutz, Backup, Migration, Deploy, Test-/Releaseberichte vervollständigen | Alle sieben Pflichtdokumente und aktuelle Nachweise | G |
+| 7.12 Release-Freigabe | N+B+G | Keine finale Freigabe oder 3.0.0-Release | Alle Kriterien erfüllen, Backup/Rollback, Freigaben; erst danach APK, Signatur, Version, Update, SHA-256 und ZIP | Ausdrückliche separate APK-/Deploy-/Veröffentlichungsfreigaben | G |
+
+## Aktive Abarbeitung Phase 1–3
+
+- [ ] P0: 3.2/3.3 PDF-Angriffskorpus, isolierte Pipeline, Nachweiszugriff und Retention; amtliche Prüfung separat blockiert.
+- [ ] P0: 3.5/3.6 Betrugs-/Bewertungsrechte, unabhängige Moderation, Bildabgleich und Revisionsschutz; keine automatischen Sanktionen.
+- [ ] P0: 3.7 Export-/Löschabdeckung, späte Schreibvorgänge, Suchindexgenerationen, Tokenmigration ausschliesslich Demo/Staging, Backup/Restore.
+- [ ] P1: 2.1/2.6/2.7 EEA-Provenienz, Währungsreferenz und KI-Adapter mit synthetischen Tests; externe Freigaben getrennt.
+- [ ] P1: 2.3/2.4 Radar-Historie/Preisalarm, FCM- und Suchindex-Konsistenz; reale Geräte separat.
+- [ ] P1/P2: 1.1–1.10, 2.2/2.5/2.8, 3.4 funktionale Lücken, A11y und UI-/Sprachparität; tatsächliche Geräteabnahme getrennt.
+- [ ] P0: 3.8 sowie 1.11/2.9 Abschlussbericht, vollständige Nachweise und ausdrückliche nächste Phasenfreigabe.
+
+### Externe Blocker und Freigaben
+
+| ID | Hindernis | Nächster belegbarer Schritt |
+|---|---|---|
+| B01 | EEA-Export nicht vollständig verfügbar, historische HTTP/DNS-Fehler | Offiziellen vollständigen Export mit Lizenz, Abrufzeit, Zeilenanzahl, Original-/Projektionshash und unabhängiger Quellenprüfung beschaffen; keine erfundenen Daten |
+| B02 | Amtliche Identitäts-, Besitz-, Fahrzeughistorien- und Kaufnachweise | Rechtmässige Quelle/Prüfprozess und Freigabe dokumentieren; Status nicht behaupten |
+| B03 | KI/Übersetzung/Wechselkurs/Transport/Payment externe Anbieter | Kosten, Rechte, Datenschutz, aktuelle Quellen und separaten Anbieterentscheid dokumentieren; Offline-Adapter ohne Livekosten |
+| B04 | Reale Geräte, FCM, Browser-/Sprach-/WCAG- und Stagingprüfung | Testmatrix, Geräte/zugelassene Staging-Umgebung und reproduzierbare Nachweise; keine APK oder produktive Änderungen ohne Freigabe |
+| B05 | Produktive Migration, Löschung, Retention, Backup, IAM, Rechtsabnahme | Demo-/Staging-Test und Restore, schriftlicher Freigabeentscheid vor Produktion |
+| B06 | Phase 4–7 und Release | Ausdrückliche Freigabe je Phase; APK/Deploy/Veröffentlichung separat |
+
+## Verbindliche Pflege und Querschnittsanforderungen
+
+Bei jedem Arbeitsblock ID, Änderung, Commit, konkrete Testfälle/Run-IDs und offene Kriterien ergänzen. Historische Berichte nicht stillschweigend umdeuten. Erhalten: Android/Kotlin, Web/PWA, Original-Logo/Assets, 14 Sprachen, Firebase-Regeln und echte Daten. Neue Datenmodelle nur mit Eigentum, Regeln, Validierung, Indizes, Retention, Löschung, Export, Migration und Kosten. Flags standardmässig aus, dokumentierte Abhängigkeiten, Rollback und Client-Kompatibilität. Alle Lade-/Leer-/Fehler-/Sitzungs-/Race-/Retry-/Abbruch-/Resume-Zustände prüfen. Keine Branches, APK/AAB, Versionserhöhung (2.0.3/28), produktiver Deploy, Migration, Live-Flag oder kostenpflichtige KI. AGENTS.md gilt bei Abweichungen der historischen Branchstrategie. Originalanforderungen an 40 E2E-Fälle, sieben Pflichtdokumente und 20 Berichtspunkte bleiben verbindlich.
+
+## Änderungsjournal
+
+- 17.12.2026: initiales Register aus Schreiben.txt und vorhandenen Abnahmeberichten. Status ist konservative dokumentationsgestützte Inventur, keine erneute Zeile-für-Zeile-Prüfung des gesamten Quellcodes. 28 begonnene Arbeitsblöcke, 37 noch nicht freigegebene spätere Blöcke, 0 vollständig abgenommene Phasen. Kein produktiver Eingriff.
