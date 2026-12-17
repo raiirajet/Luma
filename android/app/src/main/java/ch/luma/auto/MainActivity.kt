@@ -610,7 +610,7 @@ class MainActivity : Activity() {
                 }, { confirmed ->
                     confirmedSearchInventory = confirmed
                     if (screen == "home" && listingSearchEnabled) redrawSearchResults?.invoke()
-                })
+                }, enabled)
             }
         }
         render()
@@ -1030,7 +1030,7 @@ class MainActivity : Activity() {
             .filter { it.isNotBlank() }.joinToString(" ")
 
     // Public inventory only; never include private drafts, favorites or the full sell catalogue.
-    private fun searchInventoryValues(field: String, selectedMake: String = "", selectedModel: String = ""): List<String> {
+    private fun searchInventoryCounts(field: String, selectedMake: String = "", selectedModel: String = ""): Map<String,Long> {
         val source = if (BuildConfig.DEBUG && !backend.ready) {
             val ownPreview = previewCars.filter { previewUser.isNotBlank() && it.optString("uid") == previewUser }
             val demo = JSONObject().put("category","vehicles").put("status","active").put("make","Nissan")
@@ -1038,20 +1038,27 @@ class MainActivity : Activity() {
                 .put("fuel","petrol").put("transmission","automatic").put("body","coupe").put("sellerType","privateSeller")
             ownPreview + demo
         } else confirmedSearchInventory
-        return source.filter { car ->
+        val matches = source.filter { car ->
             car.optString("category") == "vehicles" && car.optString("status") == "active" &&
                 (activeCountry.isEmpty() || car.optString("country") in activeCountry) &&
                 (selectedMake.isBlank() || canonicalBrand(selectedMake).equals(canonicalBrand(car.optString("make")), true)) &&
                 (selectedModel.isBlank() || normalizeCatalogName(selectedModel) == normalizeCatalogName(car.optString("model")))
-        }.map { car -> if (field == "make") canonicalBrand(car.optString(field)) else car.optString(field) }
-            .filter { it.isNotBlank() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+        }
+        val counts = mutableMapOf<String,Long>()
+        for (car in matches) {
+            val value = if (field == "make") canonicalBrand(car.optString(field)) else car.optString(field)
+            if (value.isNotBlank()) counts[value] = (counts[value] ?: 0L) + car.optLong("inventoryCount",1L).coerceAtLeast(1L)
+        }
+        return counts.toSortedMap(String.CASE_INSENSITIVE_ORDER)
     }
+    private fun searchInventoryValues(field: String, selectedMake: String = "", selectedModel: String = ""): List<String> =
+        searchInventoryCounts(field,selectedMake,selectedModel).keys.toList()
     private fun availableSearchChoices(field: String, values: List<Pair<String,String>>): List<Pair<String,String>> {
         val available = searchInventoryValues(field, make, model).toSet()
         return values.filter { it.first.isBlank() || it.first in available }
     }
 
-    private fun smartCatalogAdapter(values:List<String>):ArrayAdapter<String> {
+    private fun smartCatalogAdapter(values:List<String>, counts:Map<String,Long> = emptyMap()):ArrayAdapter<String> {
         val source=values.toList()
         return object:ArrayAdapter<String>(fieldTheme(),android.R.layout.simple_dropdown_item_1line,source.toMutableList()){
             private val smartFilter=object:android.widget.Filter(){
@@ -1065,6 +1072,13 @@ class MainActivity : Activity() {
                 }
             }
             override fun getFilter():android.widget.Filter=smartFilter
+            override fun getView(position:Int, convertView:View?, parent:android.view.ViewGroup):View {
+                val view = super.getView(position,convertView,parent)
+                val item = getItem(position).orEmpty()
+                val count = counts[item]
+                if (view is TextView && count != null) view.text = "$item (${java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag(locale)).format(count)})"
+                return view
+            }
         }
     }
 
@@ -1430,14 +1444,18 @@ class MainActivity : Activity() {
         form.addView(space(7))
         val makeField = autoComplete(make, t("allMakes"), searchInventoryValues("make"),smart=true) { make = it }
         val modelField = autoComplete(model, t("allModels"), searchInventoryValues("model",make),smart=true) { model = it }
+        val initialMakeCounts = searchInventoryCounts("make")
+        val initialModelCounts = searchInventoryCounts("model",make)
+        makeField.setAdapter(smartCatalogAdapter(initialMakeCounts.keys.toList(),initialMakeCounts))
+        modelField.setAdapter(smartCatalogAdapter(initialModelCounts.keys.toList(),initialModelCounts))
         compactSearchPair(form, t("make"), makeField, t("model"), modelField)
         makeField.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val choices = searchInventoryValues("model",s.toString().trim())
+                val choices = searchInventoryCounts("model",s.toString().trim())
                 // Only reset the selected model after an actual make change.
                 if (s.toString().trim() != make && modelField.text.isNotBlank()) modelField.setText("")
-                modelField.setAdapter(smartCatalogAdapter(choices))
+                modelField.setAdapter(smartCatalogAdapter(choices.keys.toList(),choices))
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
@@ -1453,11 +1471,11 @@ class MainActivity : Activity() {
         fun inventoryKeywords() = (searchInventoryValues("make") + searchInventoryValues("model") +
             searchInventoryValues("engineName")).distinct()
         val keywordField = autoComplete(keyword, t("keywordExample"), inventoryKeywords(),smart=true) { }.apply { id = View.generateViewId() }
-        var inventorySignature = Triple(searchInventoryValues("make"), searchInventoryValues("model",make), inventoryKeywords())
+        var inventorySignature = Triple(initialMakeCounts, initialModelCounts, inventoryKeywords())
         refreshSearchInventory = {
-            val next = Triple(searchInventoryValues("make"), searchInventoryValues("model",makeField.text.toString().trim()), inventoryKeywords())
-            if (next.first != inventorySignature.first) makeField.setAdapter(smartCatalogAdapter(next.first))
-            if (next.second != inventorySignature.second) modelField.setAdapter(smartCatalogAdapter(next.second))
+            val next = Triple(searchInventoryCounts("make"), searchInventoryCounts("model",makeField.text.toString().trim()), inventoryKeywords())
+            if (next.first != inventorySignature.first) makeField.setAdapter(smartCatalogAdapter(next.first.keys.toList(),next.first))
+            if (next.second != inventorySignature.second) modelField.setAdapter(smartCatalogAdapter(next.second.keys.toList(),next.second))
             if (next.third != inventorySignature.third) keywordField.setAdapter(smartCatalogAdapter(next.third))
             inventorySignature = next
         }
