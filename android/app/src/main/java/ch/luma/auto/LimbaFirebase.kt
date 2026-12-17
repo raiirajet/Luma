@@ -107,16 +107,24 @@ class LimbaFirebase(private val activity: Activity) {
     private fun featureDocument(snapshot: DocumentSnapshot): JSONObject =
         (toJsonValue(snapshot.data.orEmpty()) as JSONObject).put("id", snapshot.id)
 
-    fun watchPublic(onChanged: (List<JSONObject>) -> Unit, onError: (String) -> Unit, onConfirmed: (List<JSONObject>, Boolean) -> Unit = { _, _ -> }) {
+    fun watchPublic(onChanged: (List<JSONObject>) -> Unit, onError: (String) -> Unit, onConfirmed: (List<JSONObject>) -> Unit = {}) {
         val service = db ?: return
         publicListener?.remove()
         publicListener = service.collection("listings").whereEqualTo("status","active")
-            .limit(300).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
                 if (closed) return@addSnapshotListener
-                if (error != null) { onConfirmed(emptyList(), false); onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
-                val docs = snapshot?.documents.orEmpty().filter { it.get("category") == "vehicles" }
+                if (error != null) { onConfirmed(emptyList()); onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
+                // Use one full live public query; do not merge old server-result pages into facets.
+                val docs = snapshot?.documents.orEmpty().filter {
+                    it.get("category") == "vehicles" && it.get("status") == "active" &&
+                        !it.id.startsWith("demo-") && it.getBoolean("isDemo") != true && it.getBoolean("isPreview") != true &&
+                        !it.getString("make").isNullOrBlank() && !it.getString("model").isNullOrBlank()
+                }
                 val confirmed = snapshot != null && !snapshot.metadata.isFromCache
-                onConfirmed(if (confirmed) docs.filter { !it.metadata.hasPendingWrites() }.mapNotNull { runCatching { asJson(it) }.getOrNull() } else emptyList(), confirmed && snapshot != null && snapshot.size() < 300 && !snapshot.metadata.hasPendingWrites())
+                val facetKeys = listOf("category","status","make","model","country","engineName","fuel","transmission","body","sellerType")
+                onConfirmed(if (confirmed) docs.filter { !it.metadata.hasPendingWrites() }.map { doc ->
+                    JSONObject().put("id",doc.id).also { row -> facetKeys.forEach { key -> row.put(key,doc.get(key) as? String ?: "") } }
+                } else emptyList())
                 onChanged(docs.mapNotNull { runCatching { asJson(it) }.getOrNull() })
             }
     }
