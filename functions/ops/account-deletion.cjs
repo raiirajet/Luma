@@ -84,6 +84,7 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   await step('storage',()=>bucket.deleteFiles({prefix:`listings/${uid}/`,force:true}));
   // Recheck direct ownership after completed stages. In-flight tasks can finish late.
   // A restart invalidates only affected checkpoints; never declare completion with leftovers.
+  async function checkResiduals(){
   const retry=new Set();
   for(const item of scopedQueries(uid))if((await queryFor(item).limit(1).get()).docs.length)retry.add(item.collection==='listings'?'listings':'ownedDocuments');
   if((await threads.limit(1).get()).docs.length)retry.add('threads');
@@ -93,10 +94,15 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   const [remainingFiles]=await bucket.getFiles({prefix:`listings/${uid}/`,autoPaginate:false,maxResults:1});
   if(remainingFiles.length)retry.add('storage');
   if(retry.size){for(const name of retry)completed.delete(name);await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});throw Error('Late owned data detected; rerun deletion before completing.');}
+  }
+  await checkResiduals();
   // Auth is removed last; interrupted runs can be retried with the same request.
   await step('deleteAuth',()=>ignoreMissingAuth(()=>auth.deleteUser(uid)));
   let authPresent=false;try{await auth.getUser(uid);authPresent=true;}catch(error){if(error.code!=='auth/user-not-found')throw error;}
   if(authPresent){completed.delete('deleteAuth');await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});throw Error('Auth account remains; rerun deletion.');}
+  // Check once more after Auth deletion: a delayed task may write while Auth is being removed.
+  // A late write invalidates the corresponding checkpoint even though Auth is already gone.
+  await checkResiduals();
   await request.update({status:'completed',completedAt:serverTimestamp(),updatedAt:serverTimestamp(),demo:true});
   return {demo:true,status:'completed'};
 }

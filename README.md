@@ -1,3 +1,7 @@
+### 17.12.2026 – Phase 3.8: abschliessender Restdatencheck nach Auth-Löschung (Demo)
+
+- Bestehende lokale Demo-Löschkaskade prüft die bekannten Eigentumsabfragen, Unterkollektionen, Nachrichten, Quoten und Storage-Präfixe zusätzlich nach Auth-Löschung. Späte Daten invalidieren betroffene Checkpoints; Abschluss wird verweigert, Wiederholung bleibt möglich, auch wenn Auth schon entfernt ist. Neuer deterministischer Mock-Test erzeugt verspäteten privaten Trust-Nachweis während Auth-Löschung und prüft Wiederaufnahme. Keine produktive Löschung, kein neuer Dienst, keine Regeländerung. Keine Garantie gegen Schreibvorgänge nach der letzten Prüfung; Produktionsfencing, vollständige Retention/Backup-Abnahme und Inventar alter Indexgenerationen bleiben offen. Neue CI erforderlich. Keine APK, Versionserhöhung, Deploy, Migration, KI-Aktivierung oder Phase 4.
+
 ### 17.12.2026 – Phase 3.8: PDF-Parsergrenzen und aktive Inhalte (QA-only)
 
 - Ausgangscommit `ac20c16`: Android [50062148977](https://github.com/raiirajet/Luma/actions/runs/50062148977), Web/PWA [50062148970](https://github.com/raiirajet/Luma/actions/runs/50062148970), Firebase [50062148946](https://github.com/raiirajet/Luma/actions/runs/50062148946) erfolgreich. Vier Prebuilds beim Abruf laufend (50062149267, 50061366939, 50061222081, 50059673443), keine queued. Keine vollständige historische Loganalyse.

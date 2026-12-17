@@ -166,3 +166,24 @@ test('disabled fraud hints do not load server-only analysis or return stored hin
  const {h,request}=setup({'reports/r':{listingId:'car',reporterUid:'alice',riskHints:['untrusted']}});
  const result=await h.listAdminCases(request('mod1',{queue:'listingReports'}));assert.equal(result.items.length,1);assert.equal(result.items[0].data.riskHints,undefined);
 });
+
+
+test('demo deletion rechecks owned residuals after Auth removal and safely resumes',async()=>{
+ const {processDemoDeletion}=require('../functions/ops/account-deletion.cjs');
+ const env={GCLOUD_PROJECT:'demo-limba',FIRESTORE_EMULATOR_HOST:'127.0.0.1:8082',FIREBASE_AUTH_EMULATOR_HOST:'127.0.0.1:9099',FIREBASE_STORAGE_EMULATOR_HOST:'127.0.0.1:9199'};
+ const data=new Map([['privacyDeletionRequests/alice',{uid:'alice',status:'approved',reviewedBy:'p',approvedBy:'q'}]]);
+ const snap=path=>({id:path.split('/').at(-1),ref:doc(path),exists:data.has(path),data:()=>data.get(path)});
+ function doc(path){return {path,get:async()=>snap(path),delete:async()=>data.delete(path),update:async patch=>data.set(path,{...data.get(path),...patch}),listCollections:async()=>[],collection:name=>query(path+'/'+name)};}
+ function query(path,group=false,filters=[],cap=Infinity){return {where:(f,o,v)=>query(path,group,[...filters,[f,o,v]],cap),limit:n=>query(path,group,filters,n),get:async()=>({docs:[...data.keys()].filter(p=>(group?p.split('/').at(-2)===path:p.slice(0,p.lastIndexOf('/'))===path)&&filters.every(([f,o,v])=>o==='array-contains'?data.get(p)[f]?.includes(v):data.get(p)[f]===v)).slice(0,cap).map(snap)})};}
+ const db={doc,collection:path=>query(path),collectionGroup:path=>query(path,true),recursiveDelete:async ref=>data.delete(ref.path),runTransaction:async work=>work({get:ref=>ref.get(),set:(ref,patch)=>ref.update(patch),update:(ref,patch)=>ref.update(patch)})};
+ let present=true;
+ const missing=()=>Object.assign(new Error('Missing'),{code:'auth/user-not-found'});
+ const auth={updateUser:async()=>{},revokeRefreshTokens:async()=>{},getUser:async()=>{if(!present)throw missing();return {uid:'alice'};},deleteUser:async()=>{if(!present)throw missing();present=false;data.set('trustEvidence/late',{uid:'alice'});}};
+ const bucket={name:'demo-limba.appspot.com',deleteFiles:async()=>{},getFiles:async()=>[[]]};
+ const args={db,auth,bucket,uid:'alice',env,execute:true,serverTimestamp:()=>123};
+ await assert.rejects(processDemoDeletion(args),/Late owned data/);
+ const request=data.get('privacyDeletionRequests/alice');
+ assert.equal(request.status,'processing');assert(!request.completedSteps.includes('ownedDocuments'));assert(request.completedSteps.includes('deleteAuth'));
+ assert.equal((await processDemoDeletion(args)).status,'completed');
+ assert(!data.has('trustEvidence/late'));assert.equal(present,false);
+});
