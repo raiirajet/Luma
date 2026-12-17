@@ -29,6 +29,13 @@ with sync_playwright() as p:
         for theme in ['light','dark','system']:
             page.evaluate('(theme)=>setTheme(theme)',theme)
             assert page.locator('html').get_attribute('data-theme') == (None if theme=='system' else theme)
+        # Premium tokens and cards remain consistent in both appearance modes.
+        for premium_theme, expected in [('light','#edf2f7'),('dark','#1d2c39')]:
+            page.evaluate('(theme)=>setTheme(theme)',premium_theme)
+            assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--premium-surface-end').trim()")==expected
+            assert page.locator('.car-card').first.evaluate("(e)=>parseFloat(getComputedStyle(e).borderTopLeftRadius)")==28
+            assert page.locator('.dashboard-hero').evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('gradient')")
+            assert page.locator('.car-card').first.evaluate("(e)=>parseFloat(getComputedStyle(e).transitionDuration)")==0
         # A system-light client must render the same surfaces as explicit light.
         page.emulate_media(color_scheme='light', reduced_motion='reduce')
         page.evaluate("setTheme('light')")

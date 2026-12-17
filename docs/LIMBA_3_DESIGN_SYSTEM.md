@@ -1,4 +1,10 @@
 # Limba 3.0 – Experience – Arbeitsblock 1.2
+
+### 17.12.2026 – Limba Premium: plattformübergreifende Designpolitur (3.8)
+
+- Web/PWA: neutrale Premium-Oberflächen statt bunter Schnellzugriffskacheln, abgestufte Schatten, 28px Fahrzeug-/Hauptkarten, verfeinerte Typografie, profil- und dashboardübergreifende Gradientflächen, Formular-/Detail-/Filter-/Dialograhmen, Primärbuttons und bestehende Floating-Navigation mit 16px Blur (solider Fallback), reduzierte Bewegung und Forced-Colors-Fallback. Native Android: passende Gradient-Endpunkte, gemeinsame Button-Ripples, Toolbar, Floating-Navigation, Fahrzeugkarten, Suchformular, Dashboard, Profil und Detailabschnitte; keine native Echtzeit-Unschärfe, stattdessen solide verlaufende Fläche. 16 Premium-Vektor-Icons aus vorherigem Commit und Original-PNGs unverändert. Keine Änderung an Routen, Datenzugriff, Firebase, Sprachdateien, Version 2.0.3/Build 28 oder Offline-Cache-Strategie.
+- Basis 0835677: Android-QA 49994740072, Web-QA 49994740032, Firebase-QA 49994740087 erfolgreich. Prebuilds 49994739394 und 49993814331 zuletzt laufend. Kontraste der neuen Farb-Endpunkte vor Commit rechnerisch geprüft; Browser- und JUnit-Regressionen ergänzt. Neue CI, visuelle Vollabnahme aller Unterseiten und reale Android-Geräteprüfung offen. Keine APK, kein Deploy, kein neuer Branch, Phase 4 nicht begonnen. Phase 3.8 nicht abgenommen.
+
 Stand 2026-12-15. Quellcode-Implementierung; vollständige Abnahme ausstehend.
 
 ## Änderungen

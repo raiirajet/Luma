@@ -632,6 +632,18 @@ class MainActivity : Activity() {
         setColor(color); cornerRadius = px(radius).toFloat()
         if (stroke != null) setStroke(px(1), stroke)
     }
+    private fun premiumSurface(radius: Int = LimbaDesign.PremiumCardRadius): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(paper, LimbaDesign.premiumSurfaceEnd(darkMode))).apply {
+            cornerRadius = px(radius).toFloat()
+            setStroke(px(1), LimbaDesign.premiumEdge(darkMode))
+        }
+    private fun premiumAction(fill: Int, stroke: Int?, radius: Int): GradientDrawable =
+        if (fill == accentFill) GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(fill, LimbaDesign.premiumAccentEnd(darkMode))).apply {
+            cornerRadius = px(radius).toFloat()
+            if (stroke != null) setStroke(px(1), stroke)
+        } else c(fill, radius, stroke)
     private fun gradient(): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xF0000D17.toInt(), 0x660B2838, 0x140B2838)
     )
@@ -651,14 +663,14 @@ class MainActivity : Activity() {
     }
     private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = LimbaDesign.ControlRadius) =
         android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410),
-            c(fill, radius, stroke), c(Color.WHITE, radius))
+            premiumAction(fill, stroke, radius), c(Color.WHITE, radius))
     private fun motionEnabled(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
     private fun animateEntrance(view: View) {
         view.animate().cancel()
         view.alpha = 1f
         if (motionEnabled()) {
             view.alpha = .86f
-            view.animate().alpha(1f).setDuration(160L).start()
+            view.animate().alpha(1f).setDuration(LimbaDesign.PremiumMotionMs).start()
         }
     }
     private fun actionFeedback(view: View) {
@@ -837,7 +849,7 @@ class MainActivity : Activity() {
     }
 
     private fun toolbar(main: LinearLayout, section: String, back: (() -> Unit)? = null) {
-        val line = row(paper).apply { background = c(paper, 22, border); elevation = px(2).toFloat() }
+        val line = row(paper).apply { background = premiumSurface(22); elevation = px(2).toFloat() }
         line.setPadding(px(12), px(7), px(12), px(7))
         if (back != null) {
             val backButton = iconButton(R.drawable.limba_back, t("backToMarket")) { goBack() }
@@ -861,9 +873,9 @@ class MainActivity : Activity() {
     private fun navigation(main: LinearLayout) {
         val nav = row(paper).apply {
             gravity = Gravity.CENTER
-            background = c(paper, 30, border)
+            background = premiumSurface(LimbaDesign.PremiumNavRadius)
             setPadding(px(5), px(4), px(5), px(4))
-            elevation = px(if (darkMode) 2 else 7).toFloat()
+            elevation = px(if (darkMode) 3 else 7).toFloat()
         }
         val routes = listOf(
             Triple("discover", R.drawable.limba_home, t("homeNav")),
@@ -881,13 +893,13 @@ class MainActivity : Activity() {
                 isClickable = true; isFocusable = true; minimumHeight = px(64)
                 contentDescription = name
                 isSelected = selected
-                background = actionBackground(if (primary) accentFill else if (selected) selectedSurface else paper, null, 22)
+                background = actionBackground(if (primary) accentFill else if (selected) selectedSurface else Color.TRANSPARENT, null, 22)
                 actionRole(this)
             }
-            val glyphSize = if (primary) 34 else 29
+            val glyphSize = if (primary) 34 else 28
             val glyph = drawableIcon(icon, if (primary) onAccent else if (selected) orange else muted, glyphSize)
             val center = FrameLayout(this).apply {
-                background = c(if (primary) accentFill else if (selected) selectedSurface else LimbaDesign.pastel(darkMode, routes.indexOfFirst { it.first == route } % 4), 16)
+                background = c(if (primary) accentFill else if (selected) selectedSurface else LimbaDesign.premiumSurfaceEnd(darkMode), 16)
             }
             center.addView(glyph, fp(glyphSize, glyphSize, Gravity.CENTER))
             if (route == "messages") {
@@ -1337,7 +1349,7 @@ class MainActivity : Activity() {
             shortcuts.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { if (index > 0) marginStart = px(8) })
         }
         content.addView(shortcuts, lp(-1, -2).apply { setMargins(px(16), 0, px(16), px(12)) })
-        val showcase = col(paper).apply { background = c(paper, 24, border); pad(this, 17, 12); elevation = px(3).toFloat() }
+        val showcase = col(paper).apply { background = premiumSurface(); pad(this, 17, 12); elevation = px(LimbaDesign.premiumElevation(darkMode)).toFloat() }
         fun updateShowcase() {
             showcase.removeAllViews()
             val candidates = visibleCloudCars().take(8)
@@ -1353,7 +1365,7 @@ class MainActivity : Activity() {
                 updateShowcase()
             })
         }
-        val form = col(paper).apply { background = c(paper, 24, border); elevation = px(3).toFloat(); setPadding(px(16), px(15), px(16), px(16)) }
+        val form = col(paper).apply { background = premiumSurface(); elevation = px(LimbaDesign.premiumElevation(darkMode)).toFloat(); setPadding(px(16), px(15), px(16), px(16)) }
         form.addView(text(t("carsNav"), 18f, ink, true))
         form.addView(space(7))
         val makes = brands.optJSONArray("makes")
@@ -1792,8 +1804,8 @@ class MainActivity : Activity() {
     private fun spaceHorizontal(width: Int) = View(this).apply { layoutParams = lp(width, 1) }
     private fun carCard(): LinearLayout {
         val card = col(paper)
-        card.background = c(paper, 24, border)
-        card.elevation = px(3).toFloat()
+        card.background = c(paper, LimbaDesign.PremiumCardRadius, LimbaDesign.premiumEdge(darkMode))
+        card.elevation = px(LimbaDesign.premiumElevation(darkMode)).toFloat()
         card.clipToOutline = true
         val picture = image(228)
         card.addView(picture, lp(-1, 228))
@@ -1975,7 +1987,7 @@ class MainActivity : Activity() {
         val cardBackground = if (isPerformance && darkMode) 0xff1b2935.toInt() else paper
         val foreground = if (isPerformance && darkMode) onAccent else ink
         val subdued = if (isPerformance && darkMode) 0xffc6d4dd.toInt() else muted
-        val view = col(cardBackground).apply { background = c(cardBackground, LimbaDesign.Radius, if (isPerformance && darkMode) 0xff456276.toInt() else border); clipToOutline = true; elevation = px(3).toFloat() }
+        val view = col(cardBackground).apply { background = c(cardBackground, LimbaDesign.PremiumCardRadius, if (isPerformance && darkMode) 0xff456276.toInt() else LimbaDesign.premiumEdge(darkMode)); clipToOutline = true; elevation = px(LimbaDesign.premiumElevation(darkMode)).toFloat() }
         val favorite = {
             if (live && cloudUser == null) showAccount()
             else if (live) backend.toggleFavorite(id, !liked) { error -> if (error != null) toast(error) }
@@ -1986,7 +1998,7 @@ class MainActivity : Activity() {
             }
         }
         view.addView(cardGallery(car, live, liked, open, favorite), lp(-1, 236))
-        val content = col().apply { pad(this, 15, 12) }
+        val content = col().apply { pad(this, 16, 14) }
         val priceRow = row()
         priceRow.addView(text(if (car.optDouble("price").isFinite() && car.optDouble("price") > 0) euro(car.optInt("price")) else t("noInfo"),
             26f, if (isPerformance && darkMode) 0xffffcc75.toInt() else orange, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -3435,7 +3447,7 @@ class MainActivity : Activity() {
                 !it.optBoolean("isDemo") && !it.optBoolean("isPreview") && it.optDouble("price").isFinite() && it.optDouble("price") > 0
         }.distinctBy { it.optString("id") }
         val newest = real.filter { it.optLong("createdAt") > 0 }.sortedByDescending { it.optLong("createdAt") }.take(6)
-        val hero = col(paper).apply { background = c(paper, 24, border); pad(this, 16, 16) }
+        val hero = col(paper).apply { background = premiumSurface(); pad(this, 18, 16); elevation = px(LimbaDesign.premiumElevation(darkMode)).toFloat() }
         val welcome = row()
         welcome.addView(text(t("homeWelcome"), 24f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
         if (cloudUser != null) welcome.addView(iconButton(R.drawable.limba_profile, t("accountNav")) { navigate("account") }, lp(48, 48))
@@ -3456,14 +3468,15 @@ class MainActivity : Activity() {
         })
         content.addView(hero)
         content.addView(space(12))
-        fun tile(name: String, glyph: String, index: Int, action: () -> Unit): View = col().apply {
+        fun tile(name: String, glyph: String, action: () -> Unit): View = col().apply {
             gravity = Gravity.CENTER; minimumHeight = px(90); pad(this, 7, 10)
-            background = actionBackground(LimbaDesign.pastel(darkMode, index % 4), border, 22)
+            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410), premiumSurface(22), c(Color.WHITE, 22))
+            elevation = px(2).toFloat()
             isClickable = true; isFocusable = true; contentDescription = name; actionRole(this)
             addView(ImageView(this@MainActivity).apply {
                 setImageDrawable(LimbaExperienceIcons.drawable(glyph)); scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, lp(40, 40))
+            }, lp(44, 44))
             addView(text(name, 12f, ink, true).apply { gravity = Gravity.CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
             setOnClickListener { action() }
         }
@@ -3482,10 +3495,10 @@ class MainActivity : Activity() {
                 }
             }.setNegativeButton(t("cancel"), null).show()
         }))
-        tiles.chunked(2).forEachIndexed { rowIndex, items ->
+        tiles.chunked(2).forEach { items ->
             val line = row()
             items.forEachIndexed { i, item ->
-                line.addView(tile(item.first, item.second.first, rowIndex * 2 + i, item.second.second),
+                line.addView(tile(item.first, item.second.first, item.second.second),
                     LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = px(8) })
             }
             if (items.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -3660,7 +3673,7 @@ class MainActivity : Activity() {
         content.addView(text(t("profileDashboard"),24f,ink,true));content.addView(space(12))
         val user=cloudUser
         val local=BuildConfig.DEBUG&&!backend.ready&&previewUser.isNotBlank()
-        val hero=col(paper).apply {background=c(paper,24,border);pad(this,16,16)}
+        val hero=col(paper).apply {background=premiumSurface();pad(this,18,16)}
         val identity=row().apply{gravity=Gravity.CENTER_VERTICAL}
         identity.addView(drawableIcon(R.drawable.limba_profile,ink,64),lp(64,64))
         identity.addView(spaceHorizontal(12))
@@ -4017,7 +4030,7 @@ class MainActivity : Activity() {
             knownDetailNumber(car.opt(key),min,max)
         fun choice(key: String, options: Set<String>) = value(key).takeIf { it in options }?.let(::t).orEmpty()
         fun section(title: String): LinearLayout = col(paper).apply {
-            background = c(paper, 20, border); pad(this, 14, 14)
+            background = premiumSurface(22); pad(this, 14, 14)
             addView(text(title, 20f, ink, true).apply { if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
             addView(space(9))
         }

@@ -33,6 +33,18 @@ class LimbaAirTokensTest {
         }
     }
 
+    @Test fun premiumGradientEndpointsRemainReadable() {
+        for (dark in listOf(false, true)) {
+            for (fg in listOf(LimbaDesign.ink(dark), LimbaDesign.muted(dark), LimbaDesign.accentText(dark))) {
+                assertTrue(contrast(fg, LimbaDesign.premiumSurfaceEnd(dark)) >= 4.5)
+            }
+            assertTrue(contrast(LimbaDesign.White, LimbaDesign.premiumAccentEnd(dark)) >= 4.5)
+        }
+        assertEquals(28, LimbaDesign.PremiumCardRadius)
+        assertEquals(30, LimbaDesign.PremiumNavRadius)
+        assertEquals(160L, LimbaDesign.PremiumMotionMs)
+    }
+
     @Test fun sharedControlsRetainMinimumTouchSize() {
         assertEquals(48, LimbaDesign.Touch)
         assertEquals(16, LimbaDesign.ControlRadius)

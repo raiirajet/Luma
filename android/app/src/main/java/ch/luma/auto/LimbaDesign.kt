@@ -26,5 +26,13 @@ internal object LimbaDesign {
     fun selection(dark: Boolean) = if (dark) 0xff233b50.toInt() else 0xffffe5d7.toInt()
     fun pastel(dark: Boolean, index: Int): Int = if (dark) surface(dark) else
         intArrayOf(0xffffe5d7.toInt(), 0xffe5efff.toInt(), 0xffe7f4ec.toInt(), 0xffeee8ff.toInt())[index.coerceIn(0, 3)]
+    // Premium presentation tokens; semantic palette and touch sizes stay unchanged.
+    const val PremiumCardRadius = 28
+    const val PremiumNavRadius = 30
+    const val PremiumMotionMs = 160L
+    fun premiumSurfaceEnd(dark: Boolean) = if (dark) 0xff1d2c39.toInt() else 0xffedf2f7.toInt()
+    fun premiumEdge(dark: Boolean) = if (dark) border(true) else 0xffd4dde7.toInt()
+    fun premiumAccentEnd(dark: Boolean) = if (dark) 0xff0753b3.toInt() else 0xff94350c.toInt()
+    fun premiumElevation(dark: Boolean) = if (dark) 2 else 5
     fun twoColumns(widthDp: Int, fontScale: Float) = widthDp >= 700 && fontScale <= 1.25f
 }
