@@ -90,7 +90,7 @@ function inventoryValues(field, make='', model=''){
 function refreshSmartSuggestions(loaded){
  const history=readSmartHistory();
  const values=searchInventory().flatMap(c=>[resolveCarMake(c.make),c.model,[c.make,c.model].filter(Boolean).join(' ')]);
- const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=(keyword.value.trim()?smartSuggestions(keyword.value,values):smartSuggestions('',values)).map(v=>`<option value="${h(v)}"></option>`).join('');
+ const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=smartSuggestions(keyword.value,values).map(v=>`<option value="${h(v)}"></option>`).join('');
  $('clearSearchHistory').hidden=!history.length;
  const engine=$('engineTerm');if(engine)$('engineSuggestions').innerHTML=smartSuggestions(engine.value,inventoryValues('engineName',state.filters.make,state.filters.model)).map(v=>`<option value="${h(v)}"></option>`).join('');
 }
@@ -292,7 +292,7 @@ function setupCatalogChooser(ids=['make','model']){const controller=new AbortCon
  function close(id){$(id+'Dropdown').classList.add('hidden');$(id).setAttribute('aria-expanded','false');$(id).removeAttribute('aria-activedescendant');closers[id].active=-1;}
  function paint(id,all=false){
   const input=$(id),box=$(id+'Dropdown'),term=all?'':normalizeMake(input.value);
-  const raw=listFor(id),items=term?(ids[0]==='make'?smartSuggestions(term,raw,60):raw.filter(s=>normalizeMake(s).includes(term))):raw;
+  const raw=listFor(id),items=term?(id===ids[0]?smartSuggestions(term,raw,raw.length):raw.filter(s=>normalizeMake(s).includes(term))):raw;
   const current=closers[id];current.items=items;current.active=-1;
   let html=`<p class="catalog-count">${items.length} ${S('catalogCount')}</p>`;
   if(!raw.length&&id===ids[1]&&!$(ids[0]).value.trim()&&ids[0]==='sellMake')html+=`<p class="catalog-hint">${h(S('chooseMake'))}</p>`;
@@ -568,13 +568,12 @@ function renderAll(){
   if(focusedGrid)$('carGrid').querySelector(`[data-open="${CSS.escape(focusedGrid)}"]${focusControl}`)?.focus({preventScroll:true});
  }
  $('emptyResults').classList.toggle('hidden',invalid||radiusUnavailable||arr.length!==0||pending||failed||marketplaceSearch.hasMore);
- const limitedLegacy=false;
- const resultTotal=searchCountState({pending,failed,hasMore:searching&&marketplaceSearch.hasMore,limited:limitedLegacy})==='loaded'?L('loadedResults'):T('searchResultCount');
+ const resultTotal=searchCountState({pending,failed,hasMore:searching&&marketplaceSearch.hasMore,limited:false})==='loaded'?L('loadedResults'):T('searchResultCount');
  const resultMessage=invalid?'':radiusUnavailable?'':arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
  if($('resultCount').textContent!==resultMessage)$('resultCount').textContent=resultMessage;
- const progressMessage=invalid?L('filterInvalid'):radiusUnavailable?L('featureUnavailable'):failed?L('searchLoadError'):pending?L('loading'):limitedLegacy?(state.locale==='de'?'Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.':'Limited legacy search – more vehicles may exist.'):'';
+ const progressMessage=invalid?L('filterInvalid'):radiusUnavailable?L('featureUnavailable'):failed?L('searchLoadError'):pending?L('loading'):'';
  if($('searchProgress').textContent!==progressMessage)$('searchProgress').textContent=progressMessage;
- $('searchProgress').classList.toggle('hidden',!invalid&&!radiusUnavailable&&!pending&&!failed&&!limitedLegacy);
+ $('searchProgress').classList.toggle('hidden',!invalid&&!radiusUnavailable&&!pending&&!failed);
  $('loadMoreSearch').classList.toggle('hidden',invalid||radiusUnavailable||(searching?(!marketplaceSearch.hasMore&&!failed):arr.length<=localResultLimit));
  $('loadMoreSearch').disabled=pending;
  $('loadMoreSearch').textContent=L(failed?'retry':'loadMore');
@@ -1898,7 +1897,7 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
    serverActive=snapshot.docs.map(doc=>({...doc.data(),id:doc.id,createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.status==='active'&&x.make&&x.model&&!x.isDemo&&!x.isPreview&&!x.id.startsWith('demo-'));
    if(snapshot.metadata.fromCache){
     confirmedInventory=[];
-    if(!serverActive.length){if(marketplaceSearch.enabled)mergeListings();return;}
+    if(!serverActive.length){mergeListings();return;}
    } else {
     const confirmedIds=new Set(snapshot.docs.filter(doc=>!doc.metadata.hasPendingWrites).map(doc=>doc.id));
     confirmedInventory=publicInventoryRows(serverActive.filter(car=>confirmedIds.has(car.id)));
@@ -1926,7 +1925,7 @@ function wireMarketplace(){
   requestAnimationFrame(()=>{if(state.view==='home'&&mobileSearchSelected){$('keyword').focus({preventScroll:true});$('searchAnchor').scrollIntoView({block:'start',behavior:'instant'});}});
  });
  for(const id of ['loadMoreSearch','loadMorePerformance']) $(id).addEventListener('click',()=>{
-  if(marketplaceSearch.enabled)marketplaceSearch.more();else {localResultLimit+=LOCAL_RESULT_BATCH;renderAll();}
+  if(marketplaceSearch.enabled)marketplaceSearch.more();else if(listingLoad==='failed')void retryListingLoad();else {localResultLimit+=LOCAL_RESULT_BATCH;renderAll();}
  });
  $('retryListings').addEventListener('click',retryListingLoad);
  $('headerSell').addEventListener('click',()=>openSell());
