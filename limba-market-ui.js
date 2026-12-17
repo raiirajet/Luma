@@ -438,7 +438,9 @@ export function createLimbaMarketplace(api) {
    <div class="market-chat-actions">
     <button type="button" class="outline-btn" id="marketChatBlock" disabled>${h(L('chatBlock'))}</button>
     <button type="button" class="outline-btn" id="marketChatReport" disabled>${h(L('chatReport'))}</button>
+    <button type="button" class="outline-btn" id="sellerReviewChat" disabled>${h(L('sellerReviewTitle'))}</button>
    </div>
+   <div id="sellerReviewChatPanel"></div>
    <form id="marketReportForm" class="market-report-form hidden">
     <label for="marketReportReason">${h(L('chatReportReason'))}</label>
     <textarea id="marketReportReason" required maxlength="160" rows="2"></textarea>
@@ -466,6 +468,7 @@ export function createLimbaMarketplace(api) {
    for (const button of form.querySelectorAll('[data-quick]')) button.disabled = !canSend;
    blockButton.disabled = !verified || !thread || blocking;
    reportButton.disabled = !verified || !thread;
+   el('sellerReviewChat').disabled=!verified||!thread;
    blockButton.textContent = L(blockedBySelf ? 'chatUnblock' : 'chatBlock');
    status.textContent = !verified ? W('verifiedRequired') : blocked ? L('chatBlocked') : '';
   }
@@ -586,6 +589,7 @@ export function createLimbaMarketplace(api) {
     if (target.isConnected) refreshThreadControls();
    }
   });
+  el('sellerReviewChat').onclick=()=>void showReviewChat(threadId,el('sellerReviewChatPanel'));
   reportButton.addEventListener('click', () => {
    reportForm.classList.toggle('hidden');
    if (!reportForm.classList.contains('hidden')) el('marketReportReason').focus();
@@ -611,6 +615,39 @@ export function createLimbaMarketplace(api) {
   });
  }
 
+ const reviewCall=data=>api.callSecureMarketplace('limbaSellerReview',data);
+ const reviewState=s=>L(({pending:'sellerReviewPending',published:'sellerReviewPublished',hidden:'sellerReviewHidden'})[s]||'adminEmpty');
+ function reviewLine(panel,value){const p=document.createElement('p');p.textContent=value;panel.append(p);}
+ function reviewButton(panel,key,fn){const b=document.createElement('button');b.type='button';b.className='outline-btn';b.textContent=L(key);b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn();}catch{if(b.isConnected)toast(L('featureUnavailable'));}finally{b.disabled=false;}};panel.append(b);return b;}
+ const reviewCurrent=(panel,uid)=>panel?.isConnected&&uid&&state.user?.uid===uid;
+ async function showReviewChat(threadId,panel){
+  const uid=state.user?.uid;if(!reviewCurrent(panel,uid))return;const generation=String(Number(panel.dataset.reviewGeneration||0)+1);panel.dataset.reviewGeneration=generation;const current=()=>reviewCurrent(panel,uid)&&panel.dataset.reviewGeneration===generation;
+  panel.textContent=L('loading');
+  try{
+   const res=await reviewCall({action:'chat',threadId});if(!current())return;panel.replaceChildren();reviewLine(panel,L('sellerReviewCommunication'));
+   if(res.review){const row=res.review;reviewLine(panel,row.rating+'/5 · '+reviewState(row.state));reviewLine(panel,row.text);if(row.reply){reviewLine(panel,L('sellerReviewReply')+': '+row.reply+' · '+reviewState(row.replyState));}}
+   if(!res.canSubmit&&!res.canReply&&!res.review)reviewLine(panel,L('adminEmpty'));
+   if(res.canSubmit||res.canReply){
+    const form=document.createElement('form');form.className='form-stack';
+    const label=document.createElement('label');let rating;
+    if(res.canSubmit){label.textContent=L('sellerReviewScore');rating=document.createElement('select');for(let i=1;i<=5;i++){const opt=document.createElement('option');opt.value=String(i);opt.textContent=String(i);rating.append(opt);}label.append(rating);form.append(label);}
+    const txtLabel=document.createElement('label');txtLabel.textContent=L(res.canSubmit?'sellerReviewText':'sellerReviewReply');const body=document.createElement('textarea');body.required=true;body.maxLength=500;txtLabel.append(body);form.append(txtLabel);
+    const submit=document.createElement('button');submit.type='submit';submit.className='outline-btn';submit.textContent=L(res.canSubmit?'sellerReviewSubmit':'sellerReviewReply');form.append(submit);
+    form.onsubmit=async e=>{e.preventDefault();if(!current()||submit.disabled||!body.value.trim())return;submit.disabled=true;try{await reviewCall(res.canSubmit?{action:'submit',threadId,rating:Number(rating.value),text:body.value}:{action:'reply',reviewId:res.review.id,revision:res.review.revision,text:body.value});if(current())await showReviewChat(threadId,panel);}catch{if(current())toast(L('featureUnavailable'));}finally{submit.disabled=false;}};panel.append(form);
+   }
+  }catch{if(current())panel.textContent=L('featureUnavailable');}
+ }
+ async function showSellerReviews(listingId,panel,cursor=null){
+  const uid=state.user?.uid;if(!reviewCurrent(panel,uid))return;const generation=String(Number(panel.dataset.reviewGeneration||0)+1);panel.dataset.reviewGeneration=generation;const current=()=>reviewCurrent(panel,uid)&&panel.dataset.reviewGeneration===generation;
+  panel.textContent=L('loading');
+  try{
+   const res=await reviewCall({action:'list',listingId,...(cursor?{cursor}:{})});if(!current())return;panel.replaceChildren();reviewLine(panel,L('sellerReviewCommunication'));
+   if(!res.items.length)reviewLine(panel,L('adminEmpty'));
+   for(const row of res.items){const section=document.createElement('section');reviewLine(section,row.rating+'/5 · '+row.text);if(row.reply)reviewLine(section,L('sellerReviewReply')+': '+row.reply);
+    reviewButton(section,'chatReport',async()=>{if(!current())return;const reason=window.prompt(L('chatReportReason'));if(!reason?.trim()||reason.length>500)return;await reviewCall({action:'report',reviewId:row.id,reason});if(current())toast(L('chatReported'));});panel.append(section);}
+   if(res.next)reviewButton(panel,'adminMore',()=>showSellerReviews(listingId,panel,res.next));
+  }catch{if(current())panel.textContent=L('featureUnavailable');}
+ }
  async function attachVehiclePriceAlert(car) {
   const target=el('vehiclePriceAlert');const uid=state.user?.uid;
   if(!target||!canUseAccount()||!state.user.emailVerified||car.uid===uid||car.isDemo||car.isPreview||String(car.id).startsWith('demo-'))return;
@@ -734,5 +771,5 @@ export function createLimbaMarketplace(api) {
  }
 
  return {homeData:()=>({notices:notifications||[],unreadChats,unreadNotifications:notifications?.filter(n=>!n.read).length||0}),connectAccount, stopPanel, updateInboxButton, openInbox, savedAlertButton, orphanedAlerts, hasAlert, setAlert,
-  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, openRadarEdit, replaceRadar, startChat, loadPrices, attachVehiclePriceAlert, attachLimbaValue, photoFields, photoSummary, batteryFields, batteryReport};
+  toggleAlert, toggleRadarPrice, setRadarInterval, toggleRadarPause, openRadarEdit, replaceRadar, startChat, loadPrices, attachVehiclePriceAlert, attachLimbaValue, showSellerReviews, photoFields, photoSummary, batteryFields, batteryReport};
 }

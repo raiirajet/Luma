@@ -1278,6 +1278,7 @@ class MainActivity : Activity() {
         if (includeBattery) showDetailBattery(panel,car)
         if (car != null && cloudUser?.isEmailVerified == true && !car.optBoolean("isDemo") && !car.optBoolean("isPreview") && car.optString("id").isNotBlank()) {
             panel.addView(btn("Limba Vehicle Pass+", false) { showVehiclePassPlus(car.optString("id")) })
+            panel.addView(btn(t("sellerReviewTitle"),false){showSellerReviews(car.optString("id"))})
         }
         parent.addView(panel,lp(-1,-2))
     }
@@ -3044,6 +3045,8 @@ class MainActivity : Activity() {
         controls.addView(block, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(spaceHorizontal(8))
         controls.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
+        val reviewButton=btn(t("sellerReviewTitle"),false){showReviewChat(threadId)}
+        content.addView(reviewButton)
         fun syncControls() {
             val blockedBy = jsonStrings(thread?.optJSONArray("blockedBy"))
             val blocked = blockedBy.isNotEmpty()
@@ -3063,6 +3066,7 @@ class MainActivity : Activity() {
             block.text = t(if (user.uid in blockedBy) "chatUnblock" else "chatBlock")
             block.isEnabled = writable && !changingBlock
             report.isEnabled = writable
+            reviewButton.isEnabled=writable
         }
         val history = linkedMapOf<String, JSONObject>()
         var cursor: String? = null
@@ -3191,6 +3195,85 @@ class MainActivity : Activity() {
         }
         conversationDialog = dialog
         dialog.show()
+    }
+
+    private fun sellerReviewStatus(value:String)=t(when(value){"pending"->"sellerReviewPending";"published"->"sellerReviewPublished";"hidden"->"sellerReviewHidden";else->"adminEmpty"})
+    private fun showReviewChat(threadId:String){
+        val uid=cloudUser?.uid?:return
+        val generation=++adminGeneration
+        backend.adminCall(uid,"limbaSellerReview",mapOf("action" to "chat","threadId" to threadId)){result->
+            if(!adminCurrent(uid,generation))return@adminCall
+            if(result==null){toast(t("featureUnavailable"));return@adminCall}
+            val panel=col().apply{pad(this,16,12)}
+            panel.addView(text(t("sellerReviewCommunication"),13f,muted))
+            val review=result.optJSONObject("review")
+            if(review!=null){
+                panel.addView(text(review.optInt("rating").toString()+"/5 · "+sellerReviewStatus(review.optString("state")),14f,ink,true))
+                panel.addView(text(review.optString("text"),14f,ink))
+                if(!review.isNull("reply"))panel.addView(text(t("sellerReviewReply")+": "+review.optString("reply")+" · "+sellerReviewStatus(review.optString("replyState")),14f,ink))
+            }
+            val submit=result.optBoolean("canSubmit");val reply=result.optBoolean("canReply")
+            val builder=dialogBuilder().setTitle(t("sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
+            var rating:EditText?=null;var body:EditText?=null
+            if(submit||reply){
+                if(submit)rating=editField(panel,t("sellerReviewScore"),"5","",true)
+                body=editField(panel,t(if(submit)"sellerReviewText" else "sellerReviewReply"),"","").apply{filters=arrayOf(android.text.InputFilter.LengthFilter(500))}
+                builder.setPositiveButton(t(if(submit)"sellerReviewSubmit" else "sellerReviewReply"),null)
+            }else if(review==null)panel.addView(text(t("adminEmpty"),14f,muted))
+            val dialog=builder.create();adminDialog=dialog
+            dialog.setOnShowListener{
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener{
+                    if(!adminCurrent(uid,generation))return@setOnClickListener
+                    val words=body?.text?.toString()?.trim().orEmpty();val score=rating?.text?.toString()?.toIntOrNull()
+                    if(words.isBlank()||(submit&&(score==null||score !in 1..5))){toast(t("featureUnavailable"));return@setOnClickListener}
+                    val args=if(submit)mapOf<String,Any>("action" to "submit","threadId" to threadId,"rating" to (score?:0),"text" to words)else mapOf<String,Any>("action" to "reply","reviewId" to (review?.optString("id")?:""),"revision" to (review?.optInt("revision")?:0),"text" to words)
+                    val save=dialog.getButton(AlertDialog.BUTTON_POSITIVE);save.isEnabled=false
+                    backend.adminCall(uid,"limbaSellerReview",args){outcome->if(adminCurrent(uid,generation)&&dialog.isShowing){if(outcome==null){save.isEnabled=true;toast(t("featureUnavailable"))}else{dialog.dismiss();showReviewChat(threadId)}}}
+                }
+            };dialog.show()
+        }
+    }
+    private fun showSellerReviews(listingId:String,cursor:String?=null){
+        val uid=cloudUser?.uid?:return;val generation=++adminGeneration
+        val args=mutableMapOf<String,Any>("action" to "list","listingId" to listingId);if(cursor!=null)args["cursor"]=cursor
+        backend.adminCall(uid,"limbaSellerReview",args){result->
+            if(!adminCurrent(uid,generation))return@adminCall
+            if(result==null){toast(t("featureUnavailable"));return@adminCall}
+            val panel=col().apply{pad(this,16,12)};panel.addView(text(t("sellerReviewCommunication"),13f,muted))
+            val dialog=dialogBuilder().setTitle(t("sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
+            val items=result.optJSONArray("items")
+            if(items==null||items.length()==0)panel.addView(text(t("adminEmpty"),14f,muted))
+            if(items!=null)for(i in 0 until items.length()){
+                val row=items.optJSONObject(i)?:continue
+                panel.addView(text(row.optInt("rating").toString()+"/5 · "+row.optString("text"),14f,ink))
+                if(!row.isNull("reply"))panel.addView(text(t("sellerReviewReply")+": "+row.optString("reply"),13f,muted))
+                panel.addView(btn(t("chatReport"),false){if(adminCurrent(uid,generation)){dialog.dismiss();nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to "report","reviewId" to row.optString("id")),true){showSellerReviews(listingId,cursor)}}})
+            }
+            if(!result.isNull("next"))panel.addView(btn(t("adminMore"),false){if(adminCurrent(uid,generation)){dialog.dismiss();showSellerReviews(listingId,result.optString("next"))}})
+            adminDialog=dialog;dialog.show()
+        }
+    }
+    private fun showReviewQueue(uid:String,queue:String,cursor:String?=null){
+        val generation=++adminGeneration;val args=mutableMapOf<String,Any>("action" to "queue","queue" to queue);if(cursor!=null)args["cursor"]=cursor
+        backend.adminCall(uid,"limbaSellerReview",args){result->
+            if(!adminCurrent(uid,generation))return@adminCall
+            if(result==null){toast(t("featureUnavailable"));return@adminCall}
+            val panel=col().apply{pad(this,16,12)}
+            val dialog=dialogBuilder().setTitle(t(if(queue=="reports")"sellerReviewReports" else "sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
+            val items=result.optJSONArray("items")
+            if(items==null||items.length()==0)panel.addView(text(t("adminEmpty"),14f,muted))
+            if(items!=null)for(i in 0 until items.length()){
+                val item=items.optJSONObject(i)?:continue;val row=if(queue=="reports")item.optJSONObject("review")?:continue else item
+                panel.addView(text(t("sellerReviewCommunication")+" · "+row.optInt("rating")+"/5",13f,muted))
+                panel.addView(text(row.optString("text"),14f,ink))
+                if(!row.isNull("reply"))panel.addView(text(t("sellerReviewReply")+": "+row.optString("reply"),14f,ink))
+                if(queue=="reports")panel.addView(text(item.optString("reason"),14f,muted))
+                val options=when{queue=="reports"&&item.optString("state")=="pending"->listOf("adminDismiss" to "dismiss","sellerReviewHide" to "hide");queue=="reviews"&&row.optString("state")=="pending"->listOf("sellerReviewPublish" to "publish","sellerReviewHide" to "hide");queue=="reviews"&&row.optString("state")=="published"&&row.optString("replyState")=="pending"->listOf("sellerReviewPublish" to "publishReply","sellerReviewHide" to "hideReply");else->emptyList()}
+                for((key,decision) in options)panel.addView(btn(t(key),false){if(adminCurrent(uid,generation)){dialog.dismiss();nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to if(queue=="reports")"resolve" else "moderate",(if(queue=="reports")"reportId" else "reviewId") to item.optString("id"),"revision" to row.optInt("revision"),"decision" to decision),true){showReviewQueue(uid,queue,cursor)}}})
+            }
+            if(!result.isNull("next"))panel.addView(btn(t("adminMore"),false){if(adminCurrent(uid,generation)){dialog.dismiss();showReviewQueue(uid,queue,result.optString("next"))}})
+            adminDialog=dialog;dialog.show()
+        }
     }
 
     private fun showChatReport(threadId: String) {
@@ -4796,7 +4879,7 @@ class MainActivity : Activity() {
             val choices = mutableListOf<Pair<String, String>>()
             if (roles?.optBoolean("moderator") == true) choices.addAll(listOf(
                 "adminAccounts" to "accounts", "adminAccountLookup" to "lookup", "adminRestrictions" to "restrictions",
-                "adminListingReports" to "listingReports", "adminChatReports" to "chatReports", "appealTitle" to "accountAppeals"))
+                "adminListingReports" to "listingReports", "adminChatReports" to "chatReports", "appealTitle" to "accountAppeals", "sellerReviewTitle" to "sellerReviews", "sellerReviewReports" to "sellerReviewReports"))
             if (roles?.optBoolean("dealerAdmin") == true) choices.addAll(listOf("dealerReview" to "dealers", "dealerPackages" to "packages", "dealerPackageAssignments" to "packageAssignments"))
             if (roles?.optBoolean("privacyAdmin") == true) choices.add("privacyRequest" to "deletion")
             if (choices.isEmpty()) { toast(t("featureUnavailable")); return@adminCall }
@@ -4805,7 +4888,7 @@ class MainActivity : Activity() {
                 .setItems(choices.map { t(it.first) }.toTypedArray()) { _, i ->
                     if (adminCurrent(uid, generation)) {
                         val (label, queue) = choices[i]
-                        if (queue == "lookup") nativeAccountLookup(uid) else nativeAdminPage(uid, queue, label)
+                        if (queue == "lookup") nativeAccountLookup(uid) else if(queue=="sellerReviews"||queue=="sellerReviewReports")showReviewQueue(uid,if(queue=="sellerReviews")"reviews" else "reports") else nativeAdminPage(uid, queue, label)
                     }
                 }.setNegativeButton(t("cancel"), null).show()
         }

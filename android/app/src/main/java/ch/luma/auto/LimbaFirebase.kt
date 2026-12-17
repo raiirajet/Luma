@@ -1049,7 +1049,7 @@ class LimbaFirebase(private val activity: Activity) {
     fun adminCall(uid: String, name: String, args: Map<String, Any>, done: (JSONObject?) -> Unit) {
         if (closed || auth?.currentUser?.uid != uid || name !in setOf(
                 "getPrivacyRoles", "listAdminCases", "lookupAdminAccount", "reviewDealer", "revokeDealer",
-                "reviewDeletion", "approveDeletion", "reviewReport", "releaseListingHold", "restrictAccount", "limbaAccountAppeal",
+                "reviewDeletion", "approveDeletion", "reviewReport", "releaseListingHold", "restrictAccount", "limbaAccountAppeal", "limbaSellerReview",
                 "getDealerPackage", "saveDealerPackage", "assignDealerPackage")) return done(null)
         val task = callMarketplace(name, args) ?: return done(null)
         task.addOnSuccessListener { response ->
