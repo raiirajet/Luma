@@ -37,6 +37,10 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  const share={action:'share',entryId:privateId,recipientUid:'buyer',consent:true};
  await assert.rejects(h.action(req('buyer',share)),{code:'permission-denied'});
  await h.action(req('owner',share));
+ const proof=db.doc('vehiclePassEvidence/'+privateId),grantDoc=db.doc('vehiclePassGrants/'+privateId),originalProof=(await proof.get()).data();
+ await proof.update({listingId:'foreign'});await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});await proof.set(originalProof);
+ await proof.update({bytes:Buffer.from('%PDF-1.7')});await assert.rejects(h.action(req('owner',{action:'read',entryId:privateId})),{code:'permission-denied'});await proof.set(originalProof);
+ const originalGrant=(await grantDoc.get()).data();await grantDoc.update({listingId:'foreign'});await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});await grantDoc.set(originalGrant);
  assert.equal((await h.action(req('buyer',{action:'list'}))).entries.length,2);
  assert.equal((await h.action(req('buyer',{action:'read',entryId:privateId}))).mime,'image/jpeg');
  let buyerReads=0;onAuthRead=async uid=>{if(uid==='buyer'&&++buyerReads===2)await db.doc('vehiclePassGrants/'+privateId).delete();};
@@ -69,4 +73,16 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  assert.equal((await db.doc('vehiclePassEvidence/'+id).get()).exists,false);
  assert.equal((await db.doc('vehiclePassEntries/'+privateId).get()).exists,false);
  assert.equal((await db.doc('vehiclePassGrants/'+privateId).get()).exists,false);
+});
+
+test('private evidence rejects empty and non-JPEG data and mismatched expiration',()=>{
+ const {boundedJpeg}=require('../private-evidence-format'),{exportEvidence,evidenceValid,grantValid}=require('../vehicle-pass-model');
+ const now=1000,stamp=Timestamp.fromMillis,bytes=Buffer.from([255,216,255,217,0]);
+ assert.equal(boundedJpeg(bytes),false);assert.equal(boundedJpeg(Buffer.from('%PDF-1.7')),false);assert.equal(boundedJpeg(Buffer.alloc(0)),false);
+ const jpg=Buffer.from([255,216,255,255,217]);assert.equal(boundedJpeg(jpg),true); // markers only; no decode claim
+ const entry={uid:'owner',id:'proof',passKey:'key',listingId:'car',evidenceExpiresAt:stamp(now+10000),purgeAt:stamp(now+20000)};
+ const proof={uid:'owner',entryId:'proof',passKey:'key',listingId:'car',bytes:jpg,expiresAt:stamp(now+10000)};
+ assert.equal(evidenceValid(proof,entry,now),true);assert.equal(evidenceValid({...proof,expiresAt:stamp(now+10001)},entry,now),false);
+ assert.equal(grantValid({recipientUid:'buyer',ownerUid:'owner',entryId:'proof',passKey:'key',listingId:'car',expiresAt:stamp(now+10001)},entry,'buyer',now),false);
+ assert.equal(exportEvidence({...proof,bytes:Buffer.from('bad')},now).base64,null);
 });

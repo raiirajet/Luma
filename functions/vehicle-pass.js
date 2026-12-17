@@ -43,7 +43,7 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
   return {row,key,owner:row.uid===uid};
  }
  function event(tx,id,row,actor,action,now){tx.create(audit.doc(),{entryId:id,uid:row.uid,listingId:row.listingId,actorUid:actor,action,createdAt:stamp(now),purgeAt:stamp(now+90*DAY)});}
- function currentEntry(row,id,key,now){return row?.id===id&&row.passKey===key&&ms(row.purgeAt)>now;}
+ function currentEntry(row,id,key,listingId,now){return row?.id===id&&row.passKey===key&&row.listingId===listingId&&ms(row.purgeAt)>now;}
  function allowed(data,keys){if(Object.keys(data).some(k=>!keys.includes(k)))throw invalid();}
  async function action(request){
   const data=inputObject(request.data),op=data.action,uid=await identity(request),id=inputId(data.listingId,'listing');
@@ -59,7 +59,7 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
     const docs=(await tx.get(db.collection('vehiclePassEntries').where('passKey','==',ctx.key).limit(12))).docs;
     const now=clock(),items=[];
     for(const doc of docs){
-     const row=doc.data();if(!currentEntry(row,doc.id,ctx.key,now)||row.uid!==ctx.row.uid)continue;
+     const row=doc.data();if(!currentEntry(row,doc.id,ctx.key,id,now)||row.uid!==ctx.row.uid)continue;
      const [g,e]=await tx.getAll(grant(doc.id),evidence(doc.id));
      const shared=grantValid(g.data(),row,uid,now)&&evidenceValid(e.data(),row,now);
      if(!ctx.owner&&row.public!==true&&!shared)continue;
@@ -98,7 +98,7 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
   const result=await db.runTransaction(async tx=>{
    const a=await tx.getAll(...refs,entry(entryId),evidence(entryId),grant(entryId),quota(db,uid,'vehiclePassWrite'));
    const ctx=access(...a.slice(0,5),uid,id,op!=='read',cleanup),row=a[5].data(),proof=a[6].data(),g=a[7].data(),now=clock();
-   if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,now)||row.uid!==ctx.row.uid)throw denied();
+   if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,id,now)||row.uid!==ctx.row.uid)throw denied();
    const [or,od,...recipientState]=await tx.getAll(restriction(row.uid),del(row.uid),...(recipient?[restriction(recipient),del(recipient)]:[]));
    if(!cleanup&&(!canAct(or,od)||recipient&&!canAct(...recipientState)))throw denied();
    if(op==='read'&&(!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now))))throw denied();
@@ -115,7 +115,7 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
   return db.runTransaction(async tx=>{
    const latest=await tx.getAll(...refs,entry(entryId),evidence(entryId),grant(entryId));
    const ctx=access(...latest.slice(0,5),uid,id),row=latest[5].data(),proof=latest[6].data(),g=latest[7].data(),now=clock();
-   if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,now)||row.uid!==ctx.row.uid||!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now)))throw denied();
+   if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,id,now)||row.uid!==ctx.row.uid||!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now)))throw denied();
    const [or,od]=await tx.getAll(restriction(row.uid),del(row.uid));if(!canAct(or,od))throw denied();
    return {mime:'image/jpeg',base64:proof.bytes.toString('base64')};
   });

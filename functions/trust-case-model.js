@@ -1,5 +1,6 @@
 // Private, server-only Trust case model. No public badges or entitlement changes.
 const {stableId}=require('./model');
+const {boundedJpeg}=require('./private-evidence-format');
 const KINDS=['identity','company'];
 const DAY=86400000, REVIEW_MS=7*DAY, VERIFIED_MS=90*DAY, AUDIT_MS=90*DAY;
 const caseKey=(uid,kind)=>stableId('limba-trust-v1',uid,kind);
@@ -12,7 +13,7 @@ function effectiveState(row,now=Date.now()){
 }
 function hasEvidence(row,evidence,now=Date.now()){
  return !!row&&!!evidence&&['pending','in_review'].includes(row.state)&&millis(row.expiresAt)>now&&
- evidence.uid===row.uid&&evidence.attempt===row.attempt&&millis(evidence.expiresAt)>now&&Buffer.isBuffer(evidence.bytes)&&evidence.bytes.length>0&&evidence.bytes.length<=400*1024;
+ evidence.uid===row.uid&&evidence.attempt===row.attempt&&millis(evidence.expiresAt)>now&&millis(evidence.expiresAt)===millis(row.expiresAt)&&boundedJpeg(evidence.bytes);
 }
 function exportCase(row,evidence,uid,now=Date.now()){
  if(!row||row.uid!==uid||!KINDS.includes(row.kind))return null;
