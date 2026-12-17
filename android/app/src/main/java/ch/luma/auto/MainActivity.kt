@@ -1883,7 +1883,7 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val submit = actionButton("searchNav") {
             val term = query.text.toString().trim()
-            if (term.length < 2) { query.error = t("locationSearchHint"); return@btn }
+            if (term.length < 2) { query.error = t("locationSearchHint"); return@actionButton }
             list.removeAllViews()
             list.addView(text(t("loading"), 14f, muted))
             backend.lookupListingPlaces(term, country) { result ->
@@ -6159,7 +6159,7 @@ class MainActivity : Activity() {
                 fun current(generation:Long,id:String)=!isDestroyed&&backend.auth?.currentUser?.uid==draft.uid&&photoDraftOwner==draft.uid&&photoDraftGeneration==generation&&draft.id==id&&backend.draftPhotoLocalEnabled
                 val keep=actionButton("draftPhotoKeep",false){
                     val id=draft.id;val generation=photoDraftGeneration;val selection=pickedImages.toList()
-                    if(selection.isEmpty()||!current(generation,id))return@btn
+                    if(selection.isEmpty()||!current(generation,id))return@actionButton
                     storageStatus.text=t("loading")
                     Thread{
                         val bytes=mutableListOf<ByteArray>()
@@ -6173,7 +6173,7 @@ class MainActivity : Activity() {
                 }
                 val load=actionButton("draftPhotoRestore",false){
                     val id=draft.id;val generation=photoDraftGeneration
-                    if(pickedImages.isNotEmpty()||!current(generation,id))return@btn
+                    if(pickedImages.isNotEmpty()||!current(generation,id))return@actionButton
                     storageStatus.text=t("loading")
                     Thread{
                         val temp=mutableListOf<File>()
@@ -6646,7 +6646,7 @@ class MainActivity : Activity() {
                     }
                     val freeCrop=actionButton("photoCrop",false){
                         val path=backend.rulePhotoPath(url.substringBefore("&token="))
-                        if(path==null||!path.startsWith("listings/$uid/$id/")||!mediaAccountValid(uid,generation)||mediaBusy){status.text=t("photoProcessingFailed");return@btn}
+                        if(path==null||!path.startsWith("listings/$uid/$id/")||!mediaAccountValid(uid,generation)||mediaBusy){status.text=t("photoProcessingFailed");return@actionButton}
                         mediaBusy=true;actions.forEach{it.isEnabled=false};status.text=t("loading")
                         backend.readRulePhoto(path){bytes->
                             if(!mediaAccountValid(uid,generation)||mediaDialog?.isShowing!=true){bytes?.fill(0);mediaBusy=false;return@readRulePhoto}

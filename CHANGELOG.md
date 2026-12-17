@@ -1,3 +1,7 @@
+### 17.12.2026 – Icon-QA: native Lambda-Rücksprunglabels
+
+- Android-QA 50147144040 auf 35b6753 scheiterte an vier impliziten return@btn-Labels nach Umstellung auf actionButton. Labels korrigiert, Schutzbedingungen unverändert; Firebase 50147143972 erfolgreich. Neue Android- und Web-QA erforderlich. Keine APK, Deploy oder Versionserhöhung.
+
 ### 17.12.2026 – Icon-QA: Korrektur der Web-Dialogvorlagen
 
 - Web-QA 50147143971 auf 35b6753 meldete einen Syntaxfehler: Template-Interpolation in alten verketteten HTML-Strings. Korrektur mit expliziter Verkettung und ohne doppelte Dashboard-Icons; Meine Inserate im Web-Dashboard auf MyCar vereinheitlicht. Neue QA erforderlich, keine APK/Veröffentlichung/Versionserhöhung. Die erste Icon-Korrektur bb94c86 bleibt nachweislich grün.
