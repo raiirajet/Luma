@@ -15,7 +15,7 @@ import {CAR_MAKES,normalizeMake,resolveCarMake,validCarMake,modelSuggestions,eng
 import {EEA_ENGINE_SNAPSHOT,eeaEngineRows} from './eea-engine-reference.js';
 import {createWebMarketplaceSearch} from './limba-web-search.js';
 import {mountListingWizard,clearDeviceDraftPhotos,readDeviceDraftPhotoSnapshot} from './limba-drafts.js';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed,activeFilterCount,searchCountState,validFilterRanges,normalizeDrivePrefs,driveReal,driveRank,driveRecord,driveSimilarity,driveDeck} from './limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed,activeFilterCount,searchCountState,validFilterRanges,publicInventoryRows,LOCAL_RESULT_BATCH,localResultWindow,normalizeDrivePrefs,driveReal,driveRank,driveRecord,driveSimilarity,driveDeck} from './limba-client-state.js';
 import {listingBadges} from './functions/listing-badges.mjs';
 import {smartListingKeyword,smartTextMatch,smartSuggestions,smartSpecRanges,smartSpecFilterKeys,smartSpecNumber,matchesSmartSpecs} from './functions/smart-search.mjs';
 
@@ -81,7 +81,7 @@ function searchHistoryKey(){return (state.user?.uid?'user:'+state.user.uid+':':'
 function readSmartHistory(){const stored=restore(searchHistoryKey(),[]);return Array.isArray(stored)?stored.filter(v=>typeof v==='string'&&v.trim()).slice(0,12):[];}
 function rememberSmartSearch(){const term=state.filters.keyword.trim().slice(0,120);if(term)persist(searchHistoryKey(),[term,...readSmartHistory().filter(v=>v!==term)].slice(0,12));}
 function searchInventory(){
- const source=offlinePreview?state.listings:[...new Map([...(marketplaceSearch.enabled&&!confirmedInventoryComplete?marketplaceSearch.items:[]),...confirmedInventory].map(c=>[c.id,c])).values()];
+ const source=offlinePreview?state.listings:confirmedInventory;
  return source.filter(c=>c.category==='vehicles'&&c.status==='active'&&(!c.isPreview||offlinePreview&&state.user?.isPreview&&c.uid===state.user.uid)&&(!state.countries.length||state.countries.includes(c.country)));
 }
 function inventoryValues(field, make='', model=''){
@@ -95,6 +95,7 @@ function refreshSmartSuggestions(loaded){
  const engine=$('engineTerm');if(engine)$('engineSuggestions').innerHTML=smartSuggestions(engine.value,inventoryValues('engineName',state.filters.make,state.filters.model)).map(v=>`<option value="${h(v)}"></option>`).join('');
 }
 function searchChanged(){
+ localResultLimit=LOCAL_RESULT_BATCH;
  resetDriveSession();
  persistAccount('currentSearch',{filters:state.filters,sort:state.sort,radius:state.radius,radiusName:state.radiusName});
  if(showFilterValidation())marketplaceSearch.refresh();else if(marketplaceSearch.enabled)marketplaceSearch.invalidate();
@@ -127,8 +128,8 @@ function switchAccount(user){
  dashboardAccountSwitching=false;marketplaceSearch.refresh({force:true});renderDashboard();renderProfile();
  if(['settings','account'].includes(state.view))void refreshProfileRoles();
 }
-let legacyAtLimit=false;
-let confirmedInventory=[],confirmedInventoryComplete=false,serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
+let localResultLimit=LOCAL_RESULT_BATCH;
+let confirmedInventory=[],serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
 const favoriteCars=new Map();
 let listingLoad = offlinePreview ? 'ready' : 'loading';
 let legacyRetry;
@@ -236,7 +237,7 @@ const labelFor=(field,v)=>T(v||field);
 const isSample=x=>x?.id==='demo-nissan-gtr';
 const isDemo=x=>Boolean(x?.isDemo||x?.isPreview||String(x?.id||'').startsWith('demo-'));
 const toast=(msg)=>{$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3200)};
-const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast,selection:quickCompareIds,allowPreview:offlinePreview,fetchFresh:id=>fetchListing(id,{fresh:!offlinePreview}),loadSaved:()=>state.user?.uid&&!state.user.isPreview?restore('user:'+state.user.uid+':comparison',[]):[],saveSaved:ids=>!!state.user?.uid&&!state.user.isPreview&&persistClientValue(window.localStorage,'user:'+state.user.uid+':comparison',ids),attachValue:(car,target)=>marketUI.attachLimbaValue(car,target),clearQuick:()=>{quickCompareIds.clear();quickCompareGeneration++;syncQuickCompare();}});
+const luxUI=createLimbaExperiences({el:$,state,filtered:()=>filtered(),performanceWindow:cars=>marketplaceSearch.enabled?cars:localResultWindow(cars,localResultLimit),carCard,cardGallery,price,number,flag,countryLabel,h,safeURL,T,F,X,L,isDemo,openDetails:openListing,modal,toast,selection:quickCompareIds,allowPreview:offlinePreview,fetchFresh:id=>fetchListing(id,{fresh:!offlinePreview}),loadSaved:()=>state.user?.uid&&!state.user.isPreview?restore('user:'+state.user.uid+':comparison',[]):[],saveSaved:ids=>!!state.user?.uid&&!state.user.isPreview&&persistClientValue(window.localStorage,'user:'+state.user.uid+':comparison',ids),attachValue:(car,target)=>marketUI.attachLimbaValue(car,target),clearQuick:()=>{quickCompareIds.clear();quickCompareGeneration++;syncQuickCompare();}});
 const marketUI=createLimbaMarketplace({el:$,state,h,price,number,L,T,F,W,X,modal,toast,openAuth,openListing,callSecureMarketplace,renderSavedSearches,queueContact,currentRadarSearch:()=>({filters:smartFilterState(),countries:[...state.countries],...(state.radius?{radius:state.radius}:{})}),radarFilterTitle:searchFilterTitle,onHomeData:()=>{if(!dashboardAccountSwitching)renderAll();}});
 const privacyUI=createPrivacyUI({state,el:$,modal,toast,call:callSecureMarketplace,openAuth,L,localComparison:uid=>comparisonIds(restore('user:'+uid+':comparison',[])),clearLocalComparison:uid=>persistClientValue(window.localStorage,'user:'+uid+':comparison',[]),localDrive:uid=>drivePrefs(uid),clearLocalDrive:uid=>{if(storeDrivePrefs(uid,{}))resetDriveSession();},clearLocalPhotos:uid=>clearDeviceDraftPhotos(uid),localPhotoSnapshot:uid=>readDeviceDraftPhotoSnapshot(uid)});
 const dealerUI=createDealerAccountUI({el:$,state,h,L,T,modal,toast,openAuth,carCard,openListing,countryLabel,COUNTRIES,number,callSecureMarketplace,onProfileChange:renderProfile});
@@ -559,26 +560,30 @@ function renderAll(){
  const focus=document.activeElement;
  const focusedGrid=$('carGrid').contains(focus)?focus.closest('[data-open]')?.dataset.open:null;
  const focusControl=focus.matches('[data-like]')?' [data-like]':focus.matches('.card-details')?' .card-details':'';
- const nextCards=arr.length ? arr.map(car=>carCard(car)).join('') : pending ? skeletonCards() : '';
+ const visible=searching?arr:localResultWindow(arr,localResultLimit);
+ const nextCards=visible.length ? visible.map(car=>carCard(car)).join('') : pending ? skeletonCards() : '';
  if(lastResultMarkup!==nextCards){
   $('carGrid').innerHTML=nextCards;
   lastResultMarkup=nextCards;
   if(focusedGrid)$('carGrid').querySelector(`[data-open="${CSS.escape(focusedGrid)}"]${focusControl}`)?.focus({preventScroll:true});
  }
- $('emptyResults').classList.toggle('hidden',invalid||radiusUnavailable||arr.length!==0||pending||failed||marketplaceSearch.hasMore||(!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius))));
- const limitedLegacy=!searching&&!offlinePreview&&(legacyAtLimit||Boolean(state.radius));
+ $('emptyResults').classList.toggle('hidden',invalid||radiusUnavailable||arr.length!==0||pending||failed||marketplaceSearch.hasMore);
+ const limitedLegacy=false;
  const resultTotal=searchCountState({pending,failed,hasMore:searching&&marketplaceSearch.hasMore,limited:limitedLegacy})==='loaded'?L('loadedResults'):T('searchResultCount');
  const resultMessage=invalid?'':radiusUnavailable?'':arr.length||(!pending&&!failed)?`${number(arr.length)} ${resultTotal}`:'';
  if($('resultCount').textContent!==resultMessage)$('resultCount').textContent=resultMessage;
  const progressMessage=invalid?L('filterInvalid'):radiusUnavailable?L('featureUnavailable'):failed?L('searchLoadError'):pending?L('loading'):limitedLegacy?(state.locale==='de'?'Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.':'Limited legacy search – more vehicles may exist.'):'';
  if($('searchProgress').textContent!==progressMessage)$('searchProgress').textContent=progressMessage;
  $('searchProgress').classList.toggle('hidden',!invalid&&!radiusUnavailable&&!pending&&!failed&&!limitedLegacy);
- $('loadMoreSearch').classList.toggle('hidden',invalid||!searching||(!marketplaceSearch.hasMore&&!failed));
+ $('loadMoreSearch').classList.toggle('hidden',invalid||radiusUnavailable||(searching?(!marketplaceSearch.hasMore&&!failed):arr.length<=localResultLimit));
  $('loadMoreSearch').disabled=pending;
  $('loadMoreSearch').textContent=L(failed?'retry':'loadMore');
  $('radiusControls').classList.toggle('hidden',!searching);
- document.querySelectorAll('[data-seller-segment]').forEach(button=>
-  button.setAttribute('aria-pressed',String(button.dataset.sellerSegment===state.filters.sellerType)));
+ const availableSellers=inventoryValues('sellerType',state.filters.make,state.filters.model);
+ document.querySelectorAll('[data-seller-segment]').forEach(button=>{
+  const value=button.dataset.sellerSegment;button.hidden=Boolean(value&&value!==state.filters.sellerType&&!availableSellers.includes(value));
+  button.setAttribute('aria-pressed',String(value===state.filters.sellerType));
+ });
  renderActiveFilters();
  const garagePool=offlinePreview?state.listings:[...favoriteCars.values()];
  const fav=garagePool.filter(x=>state.favorites.includes(x.id)&&x.category==='vehicles'&&x.status==='active');$('favoritesGrid').innerHTML=luxUI.garageCards(fav)+(!offlinePreview&&state.user&&!state.user.isPreview?state.favorites.filter(id=>!fav.some(car=>car.id===id)).map(id=>`<div class="market-listing-section"><p>${h(L('listingUnavailable'))} · ${h(id.slice(-8))}</p><button type="button" class="outline-btn" data-remove-unavailable="${h(id)}">${h(T('delete'))}</button></div>`).join(''):'');
@@ -593,7 +598,7 @@ function renderAll(){
  syncQuickCompare();
  if (state.view === 'performance') {
   if (pending && !$('performanceGrid').querySelector('[data-open]')) $('performanceGrid').innerHTML = skeletonCards();
-  $('loadMorePerformance').classList.toggle('hidden', !searching || (!marketplaceSearch.hasMore && !failed));
+  $('loadMorePerformance').classList.toggle('hidden', searching ? (!marketplaceSearch.hasMore && !failed) : arr.filter(car=>car.performance===true||String(car.modelExtension||'').trim()||String(car.modificationNotes||'').trim()).length<=localResultLimit);
   $('loadMorePerformance').textContent=L(failed?'retry':'loadMore');
   $('loadMorePerformance').disabled=pending;
  }
@@ -1876,7 +1881,7 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  const collection=db.collection(state.fb.db,'listings');
  legacyRetry=()=>{
   stopLegacySearch?.();stopLegacySearch=null;
-  beginListingLoad();applySearchRelease(false);renderAll();
+  beginListingLoad();applySearchRelease(listingSearchEndpoint);renderAll();
  };
  let stopLegacySearch;
  function applySearchRelease(endpoint){
@@ -1887,21 +1892,20 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
    else marketplaceSearch.setEnabled(true);
   } else marketplaceSearch.setEnabled(false);
   if(stopLegacySearch)return;
-  const query=db.query(collection,db.where('status','==','active'),db.limit(300));
+  // One live, unbounded public snapshot: no fixed inventory sample and no extra listener.
+  const query=db.query(collection,db.where('status','==','active'));
   stopLegacySearch=db.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
-   legacyAtLimit=snapshot.size>=300;
-   serverActive=snapshot.docs.map(doc=>({id:doc.id,...doc.data(),createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.make&&x.model);
+   serverActive=snapshot.docs.map(doc=>({...doc.data(),id:doc.id,createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.status==='active'&&x.make&&x.model&&!x.isDemo&&!x.isPreview&&!x.id.startsWith('demo-'));
    if(snapshot.metadata.fromCache){
-    confirmedInventory=[];confirmedInventoryComplete=false;
+    confirmedInventory=[];
     if(!serverActive.length){if(marketplaceSearch.enabled)mergeListings();return;}
    } else {
     const confirmedIds=new Set(snapshot.docs.filter(doc=>!doc.metadata.hasPendingWrites).map(doc=>doc.id));
-    confirmedInventory=serverActive.filter(car=>confirmedIds.has(car.id));
-    confirmedInventoryComplete=snapshot.size<300&&!snapshot.metadata.hasPendingWrites;
+    confirmedInventory=publicInventoryRows(serverActive.filter(car=>confirmedIds.has(car.id)));
    }
    clearTimeout(legacyDeadline);listingLoad='ready';
    mergeListings();
-  },error=>{console.error('cars fetch',error);confirmedInventory=[];confirmedInventoryComplete=false;listingLoad='failed';mergeListings()});
+  },error=>{console.error('cars fetch',error);confirmedInventory=[];listingLoad='failed';mergeListings()});
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
@@ -1921,7 +1925,9 @@ function wireMarketplace(){
   restoreAnchorPending=false;
   requestAnimationFrame(()=>{if(state.view==='home'&&mobileSearchSelected){$('keyword').focus({preventScroll:true});$('searchAnchor').scrollIntoView({block:'start',behavior:'instant'});}});
  });
- for(const id of ['loadMoreSearch','loadMorePerformance']) $(id).addEventListener('click',marketplaceSearch.more);
+ for(const id of ['loadMoreSearch','loadMorePerformance']) $(id).addEventListener('click',()=>{
+  if(marketplaceSearch.enabled)marketplaceSearch.more();else {localResultLimit+=LOCAL_RESULT_BATCH;renderAll();}
+ });
  $('retryListings').addEventListener('click',retryListingLoad);
  $('headerSell').addEventListener('click',()=>openSell());
  for (const id of ['menuSavedSearches','mobileSavedSearches']) $(id).addEventListener('click',()=>{
