@@ -1,12 +1,14 @@
 """Offline QA-only rasterizer. Do not expose to Firebase, HTTP or real documents."""
 import base64
 import json
-import os
+from io import BytesIO
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+
+from PIL import Image
 
 MAX_INPUT = 2 * 1024 * 1024
 MAX_PAGES = 3
@@ -18,6 +20,19 @@ def run(args, timeout):
     return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, timeout=timeout, check=True,
                           env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LC_ALL": "C"}).stdout
+
+def validate_jpeg(jpg):
+    # Decode independently from Poppler's renderer, inside the same QA sandbox.
+    # Check dimensions before pixel allocation; verify and fully decode.
+    if not 5 <= len(jpg) <= MAX_PAGE_BYTES or not jpg.startswith(b"\xff\xd8\xff") or not jpg.endswith(b"\xff\xd9"):
+        raise ValueError("jpeg")
+    with Image.open(BytesIO(jpg), formats=["JPEG"]) as image:
+        width, height = image.size
+        if not (1 <= width <= MAX_EDGE and 1 <= height <= MAX_EDGE) or image.mode not in ("RGB", "L"):
+            raise ValueError("jpeg geometry")
+        image.verify()
+    with Image.open(BytesIO(jpg), formats=["JPEG"]) as image:
+        image.load()
 
 def raster(raw):
     if not raw.startswith(b"%PDF-") or len(raw) > MAX_INPUT or not raw.rstrip().endswith(b"%%EOF"):
@@ -44,8 +59,7 @@ def raster(raw):
             if path.name != f"page-{n}.jpg" or not path.is_file() or path.stat().st_size > MAX_PAGE_BYTES:
                 raise ValueError("output")
             jpg = path.read_bytes()
-            if len(jpg) < 5 or not jpg.startswith(b"\xff\xd8\xff") or not jpg.endswith(b"\xff\xd9"):
-                raise ValueError("jpeg")
+            validate_jpeg(jpg)
             result.append(base64.b64encode(jpg).decode("ascii"))
         return {"mime": "image/jpeg", "pages": result}
 

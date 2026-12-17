@@ -27,7 +27,7 @@ def pdf(pages):
     out.extend(f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
     return bytes(out)
 
-def invoke(raw):
+def invoke(raw, validator_tests=False):
     # No host mounts, network, secrets, Docker socket or cloud identities.
     # Unique name enables forced cleanup even if the client times out.
     import uuid
@@ -37,7 +37,35 @@ def invoke(raw):
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--pids-limit", "32", "--memory", "256m", "--memory-swap", "256m",
             "--cpus", "1", "--user", "65532:65532", "--log-driver", "none",
-            IMAGE]
+            ]
+    if validator_tests:
+        # Fixed synthetic-only test program; no caller-controlled command options.
+        args += ["--entrypoint", "/usr/bin/python3", IMAGE, "-I", "-c", """
+import sys
+from io import BytesIO
+from PIL import Image
+sys.path.insert(0, '/opt/limba')
+from worker import validate_jpeg
+
+def jpeg(size):
+    buf = BytesIO()
+    Image.new('RGB', size).save(buf, format='JPEG')
+    return buf.getvalue()
+
+valid = jpeg((1400, 2))
+validate_jpeg(valid)
+for bad in (b'\\xff\\xd8\\xfffake\\xff\\xd9', jpeg((1401, 2)),
+            jpeg((2, 1401)), valid[:50] + b'\\xff\\xd9',
+            valid + b'x' * (400 * 1024) + b'\\xff\\xd9'):
+    try:
+        validate_jpeg(bad)
+    except Exception:
+        continue
+    raise AssertionError('invalid JPEG accepted')
+print('validated')
+"""]
+    else:
+        args.append(IMAGE)
     try:
         return subprocess.run(args, input=raw, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=25, check=False)
@@ -59,6 +87,11 @@ class TestSandbox(unittest.TestCase):
                 self.assertTrue(jpg.startswith(b"\xff\xd8\xff"))
                 self.assertTrue(jpg.endswith(b"\xff\xd9"))
                 self.assertLessEqual(len(jpg), 400 * 1024)
+
+    def test_independent_jpeg_validation(self):
+        result = invoke(b"", validator_tests=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertEqual(result.stdout.strip(), b"validated")
 
     def test_invalid_or_over_limit(self):
         for raw in (b"not a pdf", b"%PDF-1.4\n%%EOF", pdf(4), pdf(1) + b"trailing", b"%PDF-" + b"x" * (2 * 1024 * 1024) + b"%%EOF"):

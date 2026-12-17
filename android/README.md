@@ -1,3 +1,8 @@
+### 17.12.2026 – Phase 3.8: unabhängige PDF-Rasterausgabeprüfung (QA-only)
+
+- Basis `9d7da594`: Android-QA [50056885104](https://github.com/raiirajet/Luma/actions/runs/50056885104), Web/PWA-QA [50056885127](https://github.com/raiirajet/Luma/actions/runs/50056885127), Firebase-QA [50056885101](https://github.com/raiirajet/Luma/actions/runs/50056885101) erfolgreich, einschliesslich PDF-Sandbox-Job 154317306327. Codespaces 50056884909 beim Abruf laufend; keine vollständige historische Loganalyse. Vorherige rote Android-/Web-Läufe sind nicht als bestanden markiert.
+- QA-Prototyp: zusätzlicher JPEG-Decoder (Ubuntu python3-pil), Format/Modus, Byte- und Kantenlimit vor vollständiger Dekodierung; synthetische Negativtests im selben eingeschränkten Container (falsche Marker, abgeschnittene Datei, zu grosse Kanten/Bytes). Keine unabhängige Prozess-/VM-Sicherheitsgrenze. Keine echten Dokumente, Produkt-PDF weiterhin abgewiesen; Paket-/Digest-Pinning, Scan, Angriffskorpus, Staging-IAM/Datenschutz und Clientintegration bleiben offen. Neue CI noch nicht bestätigt; keine lokale Docker-Ausführung. Keine neuen UI-Texte, 14 Sprachen/Assets/Firebase-Regeln unverändert. Keine APK, kein Deploy, keine Migration, keine Versionserhöhung, keine Phase 4.
+
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
 ### 17.12.2026 – Serverseitiger Bestandsfilterindex und Trefferzahlen (Android/Web/PWA)
