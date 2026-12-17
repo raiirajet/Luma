@@ -85,6 +85,14 @@ const validSearch = {
 
 try {
   const listed = doc(dbA, 'listings', 'car1');
+  const reviewModerator=env.authenticatedContext('review-mod',{email_verified:true,limbaModerator:true}).firestore();
+  await env.withSecurityRulesDisabled(async context=>{
+    for(const name of ['sellerReviews','sellerReviewReports'])await setDoc(doc(context.firestore(),name,'server-only'),{buyerUid:'alice',sellerUid:'bob',state:'published',rating:5});
+  });
+  for(const database of [dbA,dbB,dbGuest,reviewModerator])for(const name of ['sellerReviews','sellerReviewReports']){
+    const record=doc(database,name,'server-only');await assertFails(getDoc(record));await assertFails(getDocs(query(collection(database,name),limit(1))));await assertFails(setDoc(doc(database,name,'forged'),{state:'published'}));await assertFails(updateDoc(record,{rating:1}));await assertFails(deleteDoc(record));
+  }
+
   const trustReviewer = env.authenticatedContext('trust-reviewer',{email_verified:true,limbaTrustReviewer:true}).firestore();
   await env.withSecurityRulesDisabled(async context=>{
     for(const name of ['trustCases','trustEvidence','trustReviewAudit','vehiclePassEntries','vehiclePassEvidence','vehiclePassGrants','vehiclePassAudit'])await setDoc(doc(context.firestore(),name,'private-test'),{uid:'alice',targetUid:'alice',bytes:'synthetic'});

@@ -12,10 +12,12 @@ async function reportRisk(db,queue,report,actor,now=Date.now()){
   const thread=db.doc('chatThreads/'+report.threadId),snap=await thread.get(),row=snap.data();
   if(!Array.isArray(row?.participants)||row.participants.length!==2||!row.participants.includes(report.reporterUid)||row.participants.includes(actor))return null;
   const other=row.participants.find(x=>x!==report.reporterUid);
-  if(!validId(other))return null;
+  if(!validId(other)||row.listingId!==report.listingId)return null;
+  const del=db.doc('privacyDeletionRequests/'+other),reporterDel=db.doc('privacyDeletionRequests/'+report.reporterUid);
+  if((await db.getAll(del,reporterDel)).some(x=>deletion(x.get('status'))))return null;
   const messages=(await thread.collection('messages').orderBy('sequence','desc').limit(20).get()).docs;
-  const latest=await thread.get();
-  if(!latest.updateTime?.isEqual(snap.updateTime))return null;
+  const [latest,...deletions]=await db.getAll(thread,del,reporterDel);
+  if(!latest.updateTime?.isEqual(snap.updateTime)||deletions.some(x=>deletion(x.get('status'))))return null;
   // Only reported counterparty's messages; no excerpts, URLs or identities in result.
   const cutoff=report.createdAt?.toMillis?.();if(!Number.isFinite(cutoff))return null;
   return chatSignals(messages.filter(x=>x.get('senderUid')===other&&Number.isFinite(x.get('createdAt')?.toMillis?.())&&x.get('createdAt').toMillis()<=cutoff).map(x=>x.data()));

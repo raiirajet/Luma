@@ -18,13 +18,17 @@ test('communication reviews require two-sided interaction and independent modera
  await assert.rejects(call('seller',submit),{code:'failed-precondition'});
  assert.equal((await call('buyer',{action:'chat',threadId})).canSubmit,true);
  const {id}=await call('buyer',submit);await assert.rejects(call('buyer',submit),{code:'failed-precondition'});
+ const secondId=stableId('another','buyer','seller');await db.doc('chatThreads/'+secondId).set({listingId:'another',buyerUid:'buyer',sellerUid:'seller',participants:['buyer','seller']});
+ await assert.rejects(call('buyer',{...submit,threadId:secondId}),{code:'failed-precondition'});
  assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
  await assert.rejects(call('seller',{action:'moderate',reviewId:id,revision:1,decision:'publish',reason:'Reviewed'}),{code:'permission-denied'});
+ await assert.rejects(call('mod',{action:'moderate',reviewId:id,revision:0,decision:'publish',reason:'Reviewed'}),{code:'failed-precondition'});
  await call('mod',{action:'moderate',reviewId:id,revision:1,decision:'publish',reason:'Reviewed'});
  const list=await call('outsider',{action:'list',listingId:'car'});assert.equal(list.items[0].kind,'communication');assert(!JSON.stringify(list).includes('buyerUid'));
  await call('seller',{action:'reply',reviewId:id,revision:2,text:'Thank you'});assert.equal((await call('outsider',{action:'list',listingId:'car'})).items[0].reply,null);
  await call('mod',{action:'moderate',reviewId:id,revision:3,decision:'publishReply',reason:'Reviewed'});
  assert.equal((await call('outsider',{action:'list',listingId:'car'})).items[0].reply,'Thank you');
+ await db.doc('privacyDeletionRequests/buyer').set({status:'approved'});assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);await assert.rejects(call('seller',{action:'chat',threadId}),{code:'permission-denied'});await db.doc('privacyDeletionRequests/buyer').delete();
  await call('outsider',{action:'report',reviewId:id,reason:'Review concern'});await call('outsider',{action:'report',reviewId:id,reason:'Retry'});
  const q=await call('mod',{action:'queue',queue:'reports'});assert.equal(q.items.length,1);
  await call('mod',{action:'resolve',reportId:q.items[0].id,revision:4,decision:'hide',reason:'Reviewed concern'});assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);

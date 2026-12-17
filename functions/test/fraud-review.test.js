@@ -21,6 +21,7 @@ test('moderator fraud hints are opt-in, bounded to the reported counterparty and
  assert.equal((await h.listAdminCases(req('buyer'))).items[0].data.riskHints,undefined);
  assert.equal((await db.doc('accountRestrictions/seller').get()).exists,false);
  assert.equal((await db.doc('chatReports/report').get()).get('reviewStatus'),undefined);
+ await db.doc('privacyDeletionRequests/seller').set({status:'approved'});assert.equal((await h.listAdminCases(req('mod'))).items[0].data.riskHints,undefined);await db.doc('privacyDeletionRequests/seller').delete();
  await flag.update({limbaFraudHintsEnabled:false});assert.equal((await h.listAdminCases(req('mod'))).items[0].data.riskHints,undefined);
  await db.doc('accountRestrictions/mod').set({active:true});await assert.rejects(h.listAdminCases(req('mod')),{code:'permission-denied'});
 });

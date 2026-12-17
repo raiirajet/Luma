@@ -29,6 +29,7 @@ function sellerReviewHandlers(db,auth){
  }
  async function gate(tx,uid){const [f,r,d]=await tx.getAll(flag,restriction(uid),deletion(uid));requireOpen(f);if(blocked(r,d))throw denied();}
  async function allowed(tx,uid){if(!validUid(uid))return false;const [r,d]=await tx.getAll(restriction(uid),deletion(uid));return !blocked(r,d);}
+ async function notDeleting(tx,uid){if(!validUid(uid))return false;return !['approved','processing','completed'].includes((await tx.get(deletion(uid))).get('status'));}
  async function threadContext(tx,uid,threadId){
   const ref=db.doc('chatThreads/'+threadId),s=await tx.get(ref),row=s.data();
   if(!row||!validUid(row.buyerUid)||!validUid(row.sellerUid)||row.buyerUid===row.sellerUid||!Array.isArray(row.participants)||row.participants.length!==2||!row.participants.includes(row.buyerUid)||!row.participants.includes(row.sellerUid)||!row.participants.includes(uid)||!validUid(row.listingId)||stableId(row.listingId,row.buyerUid,row.sellerUid)!==threadId)throw denied();
@@ -59,6 +60,7 @@ function sellerReviewHandlers(db,auth){
    if(op==='chat'||op==='submit'){
     const ctx=await threadContext(tx,uid,inputId(data.threadId,'thread')),ref=reviews.doc(ctx.key),old=await tx.get(ref),row=old.data();
     if(row&&(row.buyerUid!==ctx.row.buyerUid||row.sellerUid!==ctx.row.sellerUid))throw denied();
+    if(!await notDeleting(tx,ctx.row.buyerUid)||!await notDeleting(tx,ctx.row.sellerUid))throw denied();
     const eligible=uid===ctx.row.buyerUid&&!old.exists&&await interaction(tx,ctx);
     if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,review:row?ownRow(ref.id,row):null});
     if(!eligible)throw conflict();
@@ -70,7 +72,7 @@ function sellerReviewHandlers(db,auth){
    if(op==='list'){
     const id=inputId(data.listingId,'listing'),ref=db.doc('listings/'+id),listing=(await tx.get(ref)).data();
     if(!publicSearchListing(id,listing)||!await allowed(tx,listing.uid)||(await tx.get(db.doc('listingModeration/'+id))).exists)throw denied();
-    let query=reviews.where('sellerUid','==',listing.uid).orderBy(FieldPath.documentId()).limit(11);if(cursor)query=query.startAfter(cursor);
+    let query=reviews.where('sellerUid','==',listing.uid).where('state','==','published').orderBy(FieldPath.documentId()).limit(11);if(cursor)query=query.startAfter(cursor);
     const docs=(await tx.get(query)).docs,items=[];
     for(const d of docs.slice(0,10)){const row=d.data();if(row.state==='published'&&row.kind==='communication'&&validUid(row.buyerUid)&&await allowed(tx,row.buyerUid))items.push(publicRow(d.id,row));}
     return finish({items,next:docs.length>10?docs[9].id:null});
@@ -81,9 +83,9 @@ function sellerReviewHandlers(db,auth){
     const docs=(await tx.get(query)).docs,items=[];
     for(const d of docs.slice(0,5)){
      const row=d.data();
-     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid)items.push(ownRow(d.id,row));}
+     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push(ownRow(d.id,row));}
      else if(row.reporterUid!==uid&&row.buyerUid!==uid&&row.sellerUid!==uid){
-      const review=await tx.get(reviews.doc(inputId(row.reviewId,'review')));if(review.exists)items.push({id:d.id,state:row.state,reason:row.reason,review:ownRow(review.id,review.data())});
+      const review=await tx.get(reviews.doc(inputId(row.reviewId,'review')));if(review.exists&&review.get('buyerUid')===row.buyerUid&&review.get('sellerUid')===row.sellerUid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid)&&await notDeleting(tx,row.reporterUid))items.push({id:d.id,state:row.state,reason:row.reason,review:ownRow(review.id,review.data())});
      }
     }
     return finish({items,next:docs.length>5?docs[4].id:null});
@@ -94,7 +96,8 @@ function sellerReviewHandlers(db,auth){
     if(!reportRow||reportRow.state!=='pending'||reportRow.reporterUid===uid)throw denied();reviewId=inputId(reportRow.reviewId,'review');
    }else reviewId=inputId(data.reviewId,'review');
    const ref=reviews.doc(reviewId),row=(await tx.get(ref)).data();
-   if(!row||row.kind!=='communication'||!validUid(row.buyerUid)||!validUid(row.sellerUid)||row.buyerUid===row.sellerUid)throw denied();
+   if(!row||row.kind!=='communication'||!validUid(row.buyerUid)||!validUid(row.sellerUid)||row.buyerUid===row.sellerUid||!await notDeleting(tx,row.buyerUid)||!await notDeleting(tx,row.sellerUid))throw denied();
+   if(reportRow&&(reportRow.buyerUid!==row.buyerUid||reportRow.sellerUid!==row.sellerUid||!await notDeleting(tx,reportRow.reporterUid)))throw denied();
    if(op==='report'){
     if(row.state!=='published'||uid===row.buyerUid||!await allowed(tx,row.sellerUid)||!await allowed(tx,row.buyerUid))throw denied();
     const report=reports.doc(stableId('seller-review-report-v1',reviewId,uid)),old=await tx.get(report);
