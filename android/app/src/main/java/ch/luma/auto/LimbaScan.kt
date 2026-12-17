@@ -37,7 +37,16 @@ internal object LimbaScan {
     }
     fun similar(a:Sample,b:Sample):Boolean {
         if(a.digest!=null&&a.digest==b.digest)return true
-        if(a.contrast<12||b.contrast<12||abs(ln(a.aspect/b.aspect))>.08||a.colors.indices.any{abs(a.colors[it]-b.colors[it])>8})return false
-        return a.gray.indices.sumOf{abs(a.gray[it]-b.gray[it])}/count<=5
+        if(a.contrast<12||b.contrast<12||a.colors.indices.any{abs(a.colors[it]-b.colors[it])>8})return false
+        for(turn in 0..3){
+            if(abs(ln(if(turn%2==1)a.aspect*b.aspect else a.aspect/b.aspect))>.08)continue
+            var delta=0.0
+            for(y in 0 until size)for(x in 0 until size){
+                val j=when(turn){0->y*size+x;1->x*size+63-y;2->(63-y)*size+63-x;else->(63-x)*size+y}
+                delta+=abs(a.gray[y*size+x]-b.gray[j])
+            }
+            if(delta/count<=5)return true
+        }
+        return false
     }
 }

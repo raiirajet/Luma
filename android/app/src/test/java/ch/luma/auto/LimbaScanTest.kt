@@ -5,6 +5,13 @@ import org.junit.Test
 
 class LimbaScanTest {
     private fun grid(fn:(Int,Int)->Int)=IntArray(64*64){i->val v=fn(i%64,i/64);0xff000000.toInt() or (v shl 16) or (v shl 8) or v}
+    @Test fun rotatedDuplicatesRespectAspect(){
+        fun pattern(x:Int,y:Int)=if(x<20)40 else if(y<15)220 else 120
+        val original=LimbaScan.pixels(grid(::pattern),800,600)
+        assertTrue(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(y,63-x)},600,800)))
+        assertTrue(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(63-x,63-y)},800,600)))
+        assertFalse(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(y,63-x)},800,600)))
+    }
     @Test fun flagsAndDuplicates(){
         val dark=LimbaScan.pixels(grid{_,_->20},640,480)
         assertTrue("scanDark" in dark.issues);assertTrue("scanBlur" in dark.issues)

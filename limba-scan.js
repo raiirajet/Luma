@@ -19,9 +19,17 @@ export function scanPixels(rgba,width,height){
 }
 export function scanSimilar(a,b){
  if(a.digest&&a.digest===b.digest)return true;
- if(a.contrast<12||b.contrast<12||Math.abs(Math.log(a.aspect/b.aspect))>.08||a.colors.some((v,i)=>Math.abs(v-b.colors[i])>8))return false;
- let delta=0;for(let i=0;i<scanCount;i++)delta+=Math.abs(a.gray[i]-b.gray[i]);
- return delta/scanCount<=5;
+ if(a.contrast<12||b.contrast<12||a.colors.some((v,i)=>Math.abs(v-b.colors[i])>8))return false;
+ for(let turn=0;turn<4;turn++){
+  if(Math.abs(Math.log(turn%2?a.aspect*b.aspect:a.aspect/b.aspect))>.08)continue;
+  let delta=0;
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const j=turn===0?y*64+x:turn===1?x*64+63-y:turn===2?(63-y)*64+63-x:(63-x)*64+y;
+   delta+=Math.abs(a.gray[y*64+x]-b.gray[j]);
+  }
+  if(delta/scanCount<=5)return true;
+ }
+ return false;
 }
 export const scanViews=['scanFront','scanRear','scanLeft','scanRight','scanInterior'];
 export function scanMissing(selected){return scanViews.filter(x=>!selected.includes(x));}

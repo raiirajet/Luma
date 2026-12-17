@@ -21,3 +21,11 @@ test('cross-account exact matches require current access both before and after r
  assert.equal(await samePhotoBytes(bucket,subject,[item('a','same')],async()=>true),false);
  let calls=0;assert.equal(await samePhotoBytes(bucket,subject,[other],async()=>++calls<4),false);
 });
+
+test('matches a secondary photo with bounded unique canonical paths',async()=>{
+ const {samePhotoBytes,photoPaths}=require('../fraud-photo');
+ const item=(uid,id)=>({id,row:{uid,images:[0,0,1,2,3].map(n=>'https://firebasestorage.googleapis.com/v0/b/demo/o/'+encodeURIComponent('listings/'+uid+'/'+id+'/clean-'+n+'.jpg')+'?alt=media')}});
+ const subject=item('a','car'),other=item('b','car2');assert.equal(photoPaths('demo','car',subject.row).length,3);
+ const reads=[];const bucket={name:'demo',file:(p)=>({getMetadata:async()=>[{size:3,generation:'123',contentType:'image/jpeg',metadata:{limbaRulePhoto:'true'}}],createReadStream:()=>{reads.push(p);return Readable.from([Buffer.from(p.endsWith('clean-1.jpg')?'abc':p.includes('/a/')?'aaa':'bbb')]);}})};
+ assert.equal(await samePhotoBytes(bucket,subject,[other],async()=>true),true);assert(reads.some(p=>p.includes('/b/')&&p.endsWith('clean-1.jpg')));assert(reads.length<=6);
+});
