@@ -24,6 +24,30 @@ function validateRequest(row,uid) {
     throw new Error('Two independent privacy administrators must approve an existing user request.');
   }
 }
+// Only invoked inside the isolated demo deletion operation. Never change the
+// active generation or infer ownership from an old contribution alone.
+async function purgeListingInventory(db,id,uid){
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw Error('Unexpected inventory listing ID; manual review required.');
+  // listDocuments includes missing parent documents with subcollections.
+  const generations=await db.collection('inventoryIndexJobs').listDocuments();
+  for(const generation of generations){
+    const gen=generation.id;
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(gen))throw Error('Unexpected inventory generation; manual review required.');
+    await db.runTransaction(async tx=>{
+      const listing=await tx.get(db.doc('listings/'+id));
+      if(listing.exists&&listing.get('uid')!==uid)throw Error('Listing ownership changed; manual review required.');
+      const ledgerRef=db.doc('inventoryIndexJobs/'+gen+'/contributions/'+id);
+      const ledger=await tx.get(ledgerRef);
+      if(!ledger.exists)return;
+      const key=ledger.get('key');
+      if(typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))throw Error('Invalid inventory contribution; manual review required.');
+      const facet=db.doc('inventoryIndexes/'+gen+'/rows/'+key),row=await tx.get(facet),count=row.get('count');
+      if(!Number.isSafeInteger(count)||count<1)throw Error('Invalid inventory count; manual review required.');
+      if(count===1)tx.delete(facet);else tx.update(facet,{count:count-1});
+      tx.delete(ledgerRef);
+    });
+  }
+}
 async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimestamp,env=process.env}) {
   const project=validateEnvironment(env);
   if (execute && ![`${project}.appspot.com`,`${project}.firebasestorage.app`].includes(bucket?.name)) throw Error('Require demo project bucket.');
@@ -36,7 +60,7 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   const threads=db.collection('chatThreads').where('participants','array-contains',uid);
   const ownMessages=db.collectionGroup ? db.collectionGroup('messages').where('senderUid','==',uid) : null;
   const roots=['users','dealerApplications','dealerRevocationProposals','dealerPackageAssignments','dealerProfiles','dealerMedia','androidPushAccounts','dealerAnalytics','marketplaceQuotas','accountAppeals'];
-  const plan={demo:true,uid,status:current.status,roots,ownedQueries:scopedQueries(uid).map(x=>x.collection),sharedChatPolicy:'Remove own messages and participant reference, block future sends, retain counterparty messages.',storagePrefix:`listings/${uid}/`,retained:'Restricted deletion receipt, account tombstone, moderation records, backup copies, expiring hashed analytics/receipt metadata.'};
+  const plan={demo:true,uid,status:current.status,roots,ownedQueries:scopedQueries(uid).map(x=>x.collection),sharedChatPolicy:'Remove own messages and participant reference, block future sends, retain counterparty messages.',storagePrefix:`listings/${uid}/`,inventoryPolicy:'Remove verified owned listing contributions in every known generation, using one resumable listing checkpoint.',retained:'Restricted deletion receipt, account tombstone, moderation records, backup copies, expiring hashed analytics/receipt metadata.'};
   if (!execute) return plan;
   if (!ownMessages) throw Error('Collection group inspection required.');
   // Operators must run one worker at a time in an isolated emulator. The lock
@@ -56,13 +80,32 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   async function drain(query, remove) {
     for(;;){const page=(await query.limit(50).get()).docs;if(!page.length)return;for(const row of page)await remove(row);}
   }
-  // Remove owned listing descendants and pending search jobs before deleting listings.
-  await step('listings',()=>drain(queryFor({collection:'listings',field:'uid'}),async row=>{
-    await drain(db.collection('listingSearchJobs').where('listingId','==',row.id),job=>job.ref.delete());
-    await drain(db.collection('priceAlertJobs').where('listingId','==',row.id),job=>job.ref.delete());
-    await db.doc(`listingModeration/${row.id}`).delete();
-    await db.recursiveDelete(row.ref);
-  }));
+  // A single private checkpoint survives interruption after listing deletion.
+  // The ID is recorded only from a currently owned listing, never from a client.
+  async function removeListing(id){
+    const ref=db.doc('listings/'+id),live=await ref.get();
+    if(live.exists&&live.get('uid')!==uid)throw Error('Listing ownership changed; manual review required.');
+    await purgeListingInventory(db,id,uid);
+    await drain(db.collection('listingSearchJobs').where('listingId','==',id),job=>job.ref.delete());
+    await drain(db.collection('priceAlertJobs').where('listingId','==',id),job=>job.ref.delete());
+    await db.doc(`listingModeration/${id}`).delete();
+    await db.recursiveDelete(ref);
+    await purgeListingInventory(db,id,uid);
+    await request.update({pendingInventoryListingId:null,updatedAt:serverTimestamp()});
+  }
+  const pending=current.pendingInventoryListingId;
+  if(pending!=null){
+    if(typeof pending!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(pending))throw Error('Invalid inventory checkpoint; manual review required.');
+    completed.delete('listings');
+  }
+  await step('listings',async()=>{
+    if(pending!=null)await removeListing(pending);
+    await drain(queryFor({collection:'listings',field:'uid'}),async row=>{
+      if(!/^[A-Za-z0-9_-]{1,128}$/.test(row.id))throw Error('Unexpected listing ID; manual review required.');
+      await request.update({pendingInventoryListingId:row.id,updatedAt:serverTimestamp()});
+      await removeListing(row.id);
+    });
+  });
   // Never delete another participant's authored messages. A retained thread is closed.
   await step('threads',()=>drain(threads,async row=>{
     await drain(row.ref.collection('messages').where('senderUid','==',uid),message=>message.ref.delete());
@@ -86,6 +129,7 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   // A restart invalidates only affected checkpoints; never declare completion with leftovers.
   async function checkResiduals(){
   const retry=new Set();
+  if((await request.get()).data()?.pendingInventoryListingId!=null)retry.add('listings');
   for(const item of scopedQueries(uid))if((await queryFor(item).limit(1).get()).docs.length)retry.add(item.collection==='listings'?'listings':'ownedDocuments');
   if((await threads.limit(1).get()).docs.length)retry.add('threads');
   if((await ownMessages.limit(1).get()).docs.length)retry.add('orphanMessages');

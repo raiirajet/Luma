@@ -63,3 +63,43 @@ test('inventory reconciliation crosses 300, handles retries, out-of-order events
     assert.equal((await db.doc('inventoryIndexes/new-gen').get()).exists,false);
   } finally { await deleteApp(app); }
 });
+
+
+test('demo account deletion removes contributions in active and old generations, preserves other sellers and resumes after invalid count', {skip:!process.env.FIRESTORE_EMULATOR_HOST,timeout:180000}, async () => {
+  const project='demo-limba-index-deletion',app=initializeApp({projectId:project},'inventory-deletion');
+  try{
+    const db=getFirestore(app),uid='private-id',release=db.doc('marketplaceRelease/v1_9');
+    const listing=id=>db.doc('listings/'+id),req=db.doc('privacyDeletionRequests/'+uid);
+    await req.set({uid,status:'approved',reviewedBy:'p',approvedBy:'q'});
+    await listing('delete-one').set(car);await listing('retain-two').set({...car,uid:'other'});
+    const key=rowKey(projection('delete-one',car));
+    for(const gen of ['old','active']){
+      await release.set({inventoryIndexBuildEnabled:true,inventoryIndexGeneration:gen});
+      await syncInventoryListing(db,'delete-one');await syncInventoryListing(db,'retain-two');
+    }
+    const facet=gen=>db.doc('inventoryIndexes/'+gen+'/rows/'+key);
+    const ledger=(gen,id)=>db.doc('inventoryIndexJobs/'+gen+'/contributions/'+id);
+    // A corrupt count must fail closed; the listing ID checkpoint must survive.
+    await facet('old').update({count:0});
+    let present=true;const missing=()=>Object.assign(new Error('Missing'),{code:'auth/user-not-found'});
+    const auth={updateUser:async()=>{},revokeRefreshTokens:async()=>{},deleteUser:async()=>{present=false;},getUser:async()=>{if(!present)throw missing();return {uid};}};
+    const bucket={name:project+'.appspot.com',deleteFiles:async()=>{},getFiles:async()=>[[]]};
+    const env={GCLOUD_PROJECT:project,FIRESTORE_EMULATOR_HOST:process.env.FIRESTORE_EMULATOR_HOST,FIREBASE_AUTH_EMULATOR_HOST:'127.0.0.1:9099',FIREBASE_STORAGE_EMULATOR_HOST:'127.0.0.1:9199'};
+    const {processDemoDeletion}=require('../ops/account-deletion.cjs');
+    const args={db,auth,bucket,uid,env,execute:true,serverTimestamp:()=>Date.now()};
+    await assert.rejects(processDemoDeletion(args),/Invalid inventory count/);
+    assert.equal((await req.get()).get('pendingInventoryListingId'),'delete-one');
+    assert.equal((await listing('delete-one').get()).exists,true);assert.equal(present,true);
+    await facet('old').update({count:2});
+    assert.equal((await processDemoDeletion(args)).status,'completed');
+    assert.equal((await listing('delete-one').get()).exists,false);assert.equal((await listing('retain-two').get()).exists,true);
+    for(const gen of ['old','active']){
+      assert.equal((await ledger(gen,'delete-one').get()).exists,false);
+      assert.equal((await ledger(gen,'retain-two').get()).exists,true);
+      assert.equal((await facet(gen).get()).get('count'),1);
+    }
+    assert.equal((await req.get()).get('pendingInventoryListingId'),null);
+    assert.equal((await processDemoDeletion(args)).status,'completed');
+    for(const gen of ['old','active'])assert.equal((await facet(gen).get()).get('count'),1);
+  }finally{await deleteApp(app);}
+});
