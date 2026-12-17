@@ -238,7 +238,9 @@ export function inventoryFacetCounts(rows,field,make,model,normalizeMake,canonic
   const value=field==='make'?canonicalMake(c.make):c[field];
   if(typeof value!=='string'||!value.trim())continue;
   const n=Number.isSafeInteger(c.inventoryCount)&&c.inventoryCount>0?c.inventoryCount:1;
-  counts.set(value,(counts.get(value)||0)+n);
+  const key=field==='make'||field==='model'?normalizeMake(value):value;
+  const old=counts.get(key);
+  counts.set(key,{name:old&&old.name<value?old.name:value,count:(old?.count||0)+n});
  }
- return counts;
+ return new Map([...counts.values()].map(({name,count})=>[name,count]));
 }
