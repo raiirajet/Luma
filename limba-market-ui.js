@@ -626,6 +626,11 @@ export function createLimbaMarketplace(api) {
   try{
    const res=await reviewCall({action:'chat',threadId});if(!current())return;panel.replaceChildren();reviewLine(panel,L('sellerReviewCommunication'));
    if(res.review){const row=res.review;reviewLine(panel,row.rating+'/5 · '+reviewState(row.state));reviewLine(panel,row.text);if(row.reply){reviewLine(panel,L('sellerReviewReply')+': '+row.reply+' · '+reviewState(row.replyState));}}
+   if(res.canWithdraw===true&&res.review)reviewButton(panel,'sellerReviewWithdraw',async()=>{
+    if(!current()||!window.confirm(L('sellerReviewWithdraw')))return;
+    await reviewCall({action:'withdraw',reviewId:res.review.id,revision:res.review.revision});
+    if(current())await showReviewChat(threadId,panel);
+   });
    if(!res.canSubmit&&!res.canReply&&!res.review)reviewLine(panel,L('adminEmpty'));
    if(res.canSubmit||res.canReply){
     const form=document.createElement('form');form.className='form-stack';

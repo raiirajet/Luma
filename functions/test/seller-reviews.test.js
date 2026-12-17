@@ -22,6 +22,10 @@ test('communication reviews require two-sided interaction and independent modera
  await assert.rejects(call('buyer',{...submit,threadId:secondId}),{code:'failed-precondition'});
  assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
  assert.equal((await call('seller',{action:'chat',threadId})).review,null);
+ assert.equal((await call('buyer',{action:'chat',threadId})).canWithdraw,true);
+ assert.equal((await call('seller',{action:'chat',threadId})).canWithdraw,false);
+ await assert.rejects(call('seller',{action:'withdraw',reviewId:id,revision:1}),{code:'permission-denied'});
+ await assert.rejects(call('buyer',{action:'withdraw',reviewId:id,revision:0}),{code:'failed-precondition'});
  await assert.rejects(call('seller',{action:'moderate',reviewId:id,revision:1,decision:'publish',reason:'Reviewed'}),{code:'permission-denied'});
  await assert.rejects(call('mod',{action:'moderate',reviewId:id,revision:0,decision:'publish',reason:'Reviewed'}),{code:'failed-precondition'});
  await call('mod',{action:'moderate',reviewId:id,revision:1,decision:'publish',reason:'Reviewed'});
@@ -34,4 +38,21 @@ test('communication reviews require two-sided interaction and independent modera
  await call('outsider',{action:'report',reviewId:id,reason:'Review concern'});await call('outsider',{action:'report',reviewId:id,reason:'Retry'});
  const q=await call('mod',{action:'queue',queue:'reports'});assert.equal(q.items.length,1);
  await call('mod',{action:'resolve',reportId:q.items[0].id,revision:4,decision:'hide',reason:'Reviewed concern'});assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
+});
+
+test('buyer can withdraw a published communication review without permitting a replacement or re-publication',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-withdraw-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));const db=getFirestore(app);
+ const auth={getUser:async uid=>({uid,emailVerified:true,disabled:false,customClaims:uid==='mod'?{limbaModerator:true}:{}})};
+ const h=sellerReviewHandlers(db,auth),call=(uid,data)=>h.action({auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),...(uid==='mod'?{limbaModerator:true}:{})}},data});
+ const threadId=stableId('car','buyer','seller'),id=stableId('seller-review-v1','buyer','seller');
+ await db.doc('marketplaceRelease/v1_9').set({limbaSellerReviewsEnabled:true});
+ await db.doc('listings/car').set({category:'vehicles',status:'active',uid:'seller',make:'VW',model:'Golf'});
+ await db.doc('chatThreads/'+threadId).set({listingId:'car',buyerUid:'buyer',sellerUid:'seller',participants:['buyer','seller']});
+ await db.doc('sellerReviews/'+id).set({buyerUid:'buyer',sellerUid:'seller',threadId,kind:'communication',rating:4,text:'Example review',state:'published',revision:2,history:[]});
+ assert.equal((await call('buyer',{action:'chat',threadId})).canWithdraw,true);
+ assert.equal((await call('buyer',{action:'withdraw',reviewId:id,revision:2})).state,'hidden');
+ assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
+ assert.equal((await call('seller',{action:'chat',threadId})).review,null);
+ const own=await call('buyer',{action:'chat',threadId});assert.equal(own.canWithdraw,false);assert.equal(own.canSubmit,false);assert.equal(own.review.history.at(-1).action,'review_withdrawn');
+ await assert.rejects(call('mod',{action:'moderate',reviewId:id,revision:3,decision:'publish',reason:'Example'}),{code:'failed-precondition'});
 });

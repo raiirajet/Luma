@@ -3319,6 +3319,20 @@ class MainActivity : Activity() {
                 builder.setPositiveButton(t(if(submit)"sellerReviewSubmit" else "sellerReviewReply"),null)
             }else if(review==null)panel.addView(text(t("adminEmpty"),14f,muted))
             val dialog=builder.create();adminDialog=dialog
+            if(result.optBoolean("canWithdraw")&&review!=null){
+                panel.addView(btn(t("sellerReviewWithdraw"),false){
+                    if(adminCurrent(uid,generation)&&dialog.isShowing){
+                        dialogBuilder().setTitle(t("sellerReviewWithdraw")).setNegativeButton(t("cancel"),null)
+                            .setPositiveButton(t("sellerReviewWithdraw")){_,_->
+                                if(adminCurrent(uid,generation)&&dialog.isShowing){
+                                    backend.adminCall(uid,"limbaSellerReview",mapOf("action" to "withdraw","reviewId" to review.optString("id"),"revision" to review.optInt("revision"))){outcome->
+                                        if(adminCurrent(uid,generation)&&dialog.isShowing){if(outcome==null)toast(t("featureUnavailable")) else{dialog.dismiss();showReviewChat(threadId)}}
+                                    }
+                                }
+                            }.show()
+                    }
+                })
+            }
             dialog.setOnShowListener{
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener{
                     if(!adminCurrent(uid,generation))return@setOnClickListener

@@ -531,7 +531,7 @@
     "sellerReviewHidden": "Nicht öffentlich",
     "sellerReviewReports": "Bewertungsmeldungen",
     "sellerReviewPublish": "Freigeben",
-    "sellerReviewHide": "Ausblenden"
+    "sellerReviewHide": "Ausblenden", "sellerReviewWithdraw": "Bewertung zurückziehen"
   },
   "en": {
     "messages": "Messages",
@@ -1065,7 +1065,7 @@
     "sellerReviewHidden": "Not public",
     "sellerReviewReports": "Review reports",
     "sellerReviewPublish": "Approve publication",
-    "sellerReviewHide": "Hide"
+    "sellerReviewHide": "Hide", "sellerReviewWithdraw": "Withdraw review"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1599,7 +1599,7 @@
     "sellerReviewHidden": "Jo publik",
     "sellerReviewReports": "Raportimet e vlerësimeve",
     "sellerReviewPublish": "Mirato publikimin",
-    "sellerReviewHide": "Fshih"
+    "sellerReviewHide": "Fshih", "sellerReviewWithdraw": "Tërhiq vlerësimin"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -2078,7 +2078,7 @@
     "sellerReviewHidden": "Herkese açık değil",
     "sellerReviewReports": "Değerlendirme bildirimleri",
     "sellerReviewPublish": "Yayımlamayı onayla",
-    "sellerReviewHide": "Gizle"
+    "sellerReviewHide": "Gizle", "sellerReviewWithdraw": "Değerlendirmeyi geri çek"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2557,7 +2557,7 @@
     "sellerReviewHidden": "Μη δημόσιο",
     "sellerReviewReports": "Αναφορές αξιολογήσεων",
     "sellerReviewPublish": "Έγκριση δημοσίευσης",
-    "sellerReviewHide": "Απόκρυψη"
+    "sellerReviewHide": "Απόκρυψη", "sellerReviewWithdraw": "Απόσυρση αξιολόγησης"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -3036,7 +3036,7 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij"
+    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocenu"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -3515,7 +3515,7 @@
     "sellerReviewHidden": "Није јавно",
     "sellerReviewReports": "Пријаве оцена",
     "sellerReviewPublish": "Одобри објаву",
-    "sellerReviewHide": "Сакриј"
+    "sellerReviewHide": "Сакриј", "sellerReviewWithdraw": "Повуци оцену"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3994,7 +3994,7 @@
     "sellerReviewHidden": "Ni javno",
     "sellerReviewReports": "Prijave ocen",
     "sellerReviewPublish": "Odobri objavo",
-    "sellerReviewHide": "Skrij"
+    "sellerReviewHide": "Skrij", "sellerReviewWithdraw": "Umik ocene"
   },
   "hr": {
     "messages": "Poruke",
@@ -4473,7 +4473,7 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocjena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij"
+    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocjenu"
   },
   "mk": {
     "messages": "Пораки",
@@ -4952,7 +4952,7 @@
     "sellerReviewHidden": "Не е јавно",
     "sellerReviewReports": "Пријави на оценки",
     "sellerReviewPublish": "Одобри објава",
-    "sellerReviewHide": "Сокриј"
+    "sellerReviewHide": "Сокриј", "sellerReviewWithdraw": "Повлечи ја оценката"
   },
   "bs": {
     "messages": "Poruke",
@@ -5431,7 +5431,7 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocjena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij"
+    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocjenu"
   },
   "cnr": {
     "messages": "Poruke",
@@ -5910,7 +5910,7 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocjena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij"
+    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocjenu"
   },
   "bg": {
     "messages": "Съобщения",
@@ -6389,7 +6389,7 @@
     "sellerReviewHidden": "Не е публично",
     "sellerReviewReports": "Сигнали за оценки",
     "sellerReviewPublish": "Одобри публикуването",
-    "sellerReviewHide": "Скрий"
+    "sellerReviewHide": "Скрий", "sellerReviewWithdraw": "Оттегли оценката"
   },
   "ro": {
     "messages": "Mesaje",
@@ -6868,6 +6868,6 @@
     "sellerReviewHidden": "Nepublic",
     "sellerReviewReports": "Raportări ale evaluărilor",
     "sellerReviewPublish": "Aprobă publicarea",
-    "sellerReviewHide": "Ascunde"
+    "sellerReviewHide": "Ascunde", "sellerReviewWithdraw": "Retrage evaluarea"
   }
 }

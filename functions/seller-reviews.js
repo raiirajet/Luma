@@ -53,11 +53,11 @@ function sellerReviewHandlers(db,auth){
   }
   return true;
  }
- const shape={chat:['threadId'],submit:['threadId','rating','text'],reply:['reviewId','revision','text'],list:['listingId','cursor'],report:['reviewId','reason'],queue:['queue','cursor'],moderate:['reviewId','revision','decision','reason'],resolve:['reportId','revision','decision','reason']};
+ const shape={chat:['threadId'],submit:['threadId','rating','text'],reply:['reviewId','revision','text'],withdraw:['reviewId','revision'],list:['listingId','cursor'],report:['reviewId','reason'],queue:['queue','cursor'],moderate:['reviewId','revision','decision','reason'],resolve:['reportId','revision','decision','reason']};
  async function action(request){
   const data=inputObject(request.data),op=data.action;
   if(!Object.hasOwn(shape,op)||Object.keys(data).some(k=>k!=='action'&&!shape[op].includes(k)))throw invalid();
-  const admin=['queue','moderate','resolve'].includes(op),write=['submit','reply','report','moderate','resolve'].includes(op),uid=await identity(request,admin,write);
+  const admin=['queue','moderate','resolve'].includes(op),write=['submit','reply','withdraw','report','moderate','resolve'].includes(op),uid=await identity(request,admin,write);
   const cursor=data.cursor==null?null:inputId(data.cursor,'cursor');
   return db.runTransaction(async tx=>{
    await gate(tx,uid);
@@ -68,7 +68,7 @@ function sellerReviewHandlers(db,auth){
     if(row&&(row.buyerUid!==ctx.row.buyerUid||row.sellerUid!==ctx.row.sellerUid))throw denied();
     if(!await notDeleting(tx,ctx.row.buyerUid)||!await notDeleting(tx,ctx.row.sellerUid))throw denied();
     const eligible=uid===ctx.row.buyerUid&&!old.exists&&await interaction(tx,ctx);
-    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,review:row?participantRow(ref.id,row,uid):null});
+    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,canWithdraw:uid===ctx.row.buyerUid&&['pending','published'].includes(row?.state),review:row?participantRow(ref.id,row,uid):null});
     if(!eligible)throw conflict();
     if(!Number.isInteger(data.rating)||data.rating<1||data.rating>5)throw invalid();
     const text=inputText(data.text,500,'review');
@@ -112,6 +112,12 @@ function sellerReviewHandlers(db,auth){
     return finish({reported:true});
    }
    if(!Number.isSafeInteger(data.revision)||data.revision!==row.revision)throw conflict();
+   if(op==='withdraw'){
+    if(uid!==row.buyerUid)throw denied();
+    if(!['pending','published'].includes(row.state))throw conflict();
+    tx.update(ref,{state:'hidden',revision:row.revision+1,updatedAt:stamp(),history:history(row,'review_withdrawn',uid)});
+    return finish({state:'hidden'});
+   }
    if(op==='reply'){
     if(uid!==row.sellerUid||row.state!=='published'||row.replyState||!await allowed(tx,row.buyerUid))throw denied();
     tx.update(ref,{reply:inputText(data.text,500,'reply'),replyState:'pending',revision:row.revision+1,updatedAt:stamp(),history:history(row,'reply_submitted',uid)});
