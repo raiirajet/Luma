@@ -15,7 +15,7 @@ import {CAR_MAKES,normalizeMake,resolveCarMake,validCarMake,modelSuggestions,eng
 import {EEA_ENGINE_SNAPSHOT,eeaEngineRows} from './eea-engine-reference.js';
 import {createWebMarketplaceSearch} from './limba-web-search.js';
 import {mountListingWizard,clearDeviceDraftPhotos,readDeviceDraftPhotoSnapshot} from './limba-drafts.js';
-import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed,activeFilterCount,searchCountState,validFilterRanges,publicInventoryRows,LOCAL_RESULT_BATCH,localResultWindow,normalizeDrivePrefs,driveReal,driveRank,driveRecord,driveSimilarity,driveDeck} from './limba-client-state.js';
+import {restoreClientValue,persistClientValue,blankFilters,normalizeStoredSearch,normalizeSavedSearches,dashboardListings,cardPhotoUrls,cardEvidence,detailKnownNumber,detailPhotoEntries,detailCapabilities,profileOverview,profileAdminAllowed,activeFilterCount,searchCountState,validFilterRanges,publicInventoryRows,inventoryAggregateRows,inventoryFacetCounts,LOCAL_RESULT_BATCH,localResultWindow,normalizeDrivePrefs,driveReal,driveRank,driveRecord,driveSimilarity,driveDeck} from './limba-client-state.js';
 import {listingBadges} from './functions/listing-badges.mjs';
 import {smartListingKeyword,smartTextMatch,smartSuggestions,smartSpecRanges,smartSpecFilterKeys,smartSpecNumber,matchesSmartSpecs} from './functions/smart-search.mjs';
 
@@ -84,8 +84,11 @@ function searchInventory(){
  const source=offlinePreview?state.listings:confirmedInventory;
  return source.filter(c=>c.category==='vehicles'&&c.status==='active'&&(!c.isPreview||offlinePreview&&state.user?.isPreview&&c.uid===state.user.uid)&&(!state.countries.length||state.countries.includes(c.country)));
 }
+function inventoryCounts(field,make='',model=''){
+ return inventoryFacetCounts(searchInventory(),field,make,model,normalizeMake,resolveCarMake);
+}
 function inventoryValues(field, make='', model=''){
- return [...new Set(searchInventory().filter(c=>(!make||normalizeMake(resolveCarMake(c.make))===normalizeMake(resolveCarMake(make)))&&(!model||normalizeMake(c.model)===normalizeMake(model))).map(c=>field==='make'?resolveCarMake(c.make):c[field]).filter(v=>typeof v==='string'&&v.trim()))].sort((a,b)=>a.localeCompare(b));
+ return [...inventoryCounts(field,make,model).keys()].sort((a,b)=>a.localeCompare(b));
 }
 function refreshSmartSuggestions(){
  const history=readSmartHistory();
@@ -293,11 +296,12 @@ function setupCatalogChooser(ids=['make','model']){const controller=new AbortCon
  function paint(id,all=false){
   const input=$(id),box=$(id+'Dropdown'),term=all?'':normalizeMake(input.value);
   const raw=listFor(id),items=term?(id===ids[0]?smartSuggestions(term,raw,raw.length):raw.filter(s=>normalizeMake(s).includes(term))):raw;
+  const counts=ids[0]==='make'?inventoryCounts(id,id==='model'?$(ids[0]).value:''):null;
   const current=closers[id];current.items=items;current.active=-1;
   let html=`<p class="catalog-count">${items.length} ${S('catalogCount')}</p>`;
   if(!raw.length&&id===ids[1]&&!$(ids[0]).value.trim()&&ids[0]==='sellMake')html+=`<p class="catalog-hint">${h(S('chooseMake'))}</p>`;
   else if(!items.length)html+=`<p class="catalog-hint">${h(S('catalogEmpty'))}</p>`;
-  else html+=`<button type="button" class="catalog-option catalog-clear" data-catalog-option="${id}" data-catalog-choice="">${h(id===ids[0]?T('allMakes'):T('allModels'))}</button>`+items.map((name,i)=>`<button type="button" class="catalog-option" id="${id}Item${i}" role="option" data-catalog-option="${id}" data-catalog-choice="${h(name)}">${h(name)}</button>`).join('');
+  else html+=`<button type="button" class="catalog-option catalog-clear" data-catalog-option="${id}" data-catalog-choice="">${h(id===ids[0]?T('allMakes'):T('allModels'))}</button>`+items.map((name,i)=>`<button type="button" class="catalog-option" id="${id}Item${i}" role="option" data-catalog-option="${id}" data-catalog-choice="${h(name)}">${h(name)}${counts?.has(name)?' ('+number(counts.get(name))+')':''}</button>`).join('');
   box.innerHTML=html;
  }
  function open(id,all=false){
@@ -1878,22 +1882,14 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
   marketplaceSearch.refresh();renderRadius();mergeListings();applyTranslations();void hydrateFavorites(generation);
  });
  const collection=db.collection(state.fb.db,'listings');
- legacyRetry=()=>{
-  stopLegacySearch?.();stopLegacySearch=null;
-  beginListingLoad();applySearchRelease(listingSearchEndpoint);renderAll();
- };
- let stopLegacySearch;
- function applySearchRelease(endpoint){
-  const changed = listingSearchEndpoint !== (endpoint || null);
-  listingSearchEndpoint = endpoint || null;
-  if(endpoint){
-   if (marketplaceSearch.enabled && changed) marketplaceSearch.refresh({immediate:true,force:true});
-   else marketplaceSearch.setEnabled(true);
-  } else marketplaceSearch.setEnabled(false);
+ let stopLegacySearch,stopIndexMeta,stopIndexRows,inventoryGeneration,watchVersion=0;
+ let initialReleaseTimer=setTimeout(()=>applySearchRelease(null,null),12000);
+ function startLegacy(){
   if(stopLegacySearch)return;
-  // One live, unbounded public snapshot: no fixed inventory sample and no extra listener.
+  const version=watchVersion;
   const query=db.query(collection,db.where('status','==','active'));
   stopLegacySearch=db.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
+   if(version!==watchVersion||!stopLegacySearch)return;
    serverActive=snapshot.docs.map(doc=>({...doc.data(),id:doc.id,createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.status==='active'&&x.make&&x.model&&!x.isDemo&&!x.isPreview&&!x.id.startsWith('demo-'));
    if(snapshot.metadata.fromCache){
     confirmedInventory=[];
@@ -1902,13 +1898,46 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
     const confirmedIds=new Set(snapshot.docs.filter(doc=>!doc.metadata.hasPendingWrites).map(doc=>doc.id));
     confirmedInventory=publicInventoryRows(serverActive.filter(car=>confirmedIds.has(car.id)));
    }
-   clearTimeout(legacyDeadline);listingLoad='ready';
-   mergeListings();
-  },error=>{console.error('cars fetch',error);confirmedInventory=[];listingLoad='failed';mergeListings()});
+   clearTimeout(legacyDeadline);listingLoad='ready';mergeListings();
+  },error=>{if(version!==watchVersion||!stopLegacySearch)return;console.error('cars fetch',error);confirmedInventory=[];listingLoad='failed';mergeListings()});
  }
- applySearchRelease(false);
+ function stopInventory(){
+  watchVersion++;stopIndexRows?.();stopIndexMeta?.();stopLegacySearch?.();
+  stopIndexRows=stopIndexMeta=stopLegacySearch=null;confirmedInventory=[];serverActive=[];
+ }
+ function watchInventory(gen,force=false){
+  if(!force&&gen===inventoryGeneration)return;
+  stopInventory();inventoryGeneration=gen;
+  if(!gen){startLegacy();return;}
+  const version=watchVersion;
+  const fallback=()=>{if(version!==watchVersion)return;stopIndexRows?.();stopIndexRows=null;confirmedInventory=[];startLegacy();mergeListings();};
+  stopIndexMeta=db.onSnapshot(db.doc(state.fb.db,'inventoryIndexes',gen),{includeMetadataChanges:true},meta=>{
+   if(version!==watchVersion)return;
+   if(meta.metadata.fromCache){confirmedInventory=[];mergeListings();return;}
+   if(meta.data()?.ready!==true){fallback();return;}
+   if(stopIndexRows)return;
+   stopLegacySearch?.();stopLegacySearch=null;serverActive=[];confirmedInventory=[];
+   const rows=db.collection(state.fb.db,'inventoryIndexes',gen,'rows');
+   stopIndexRows=db.onSnapshot(rows,{includeMetadataChanges:true},snapshot=>{
+    if(version!==watchVersion||!stopIndexRows)return;
+    confirmedInventory=snapshot.metadata.fromCache?[]:inventoryAggregateRows(snapshot.docs.filter(doc=>!doc.metadata.hasPendingWrites).map(doc=>({...doc.data(),id:doc.id})));
+    mergeListings();
+   },fallback);
+  },fallback);
+ }
+ legacyRetry=()=>{beginListingLoad();watchInventory(inventoryGeneration??null,true);renderAll();};
+ function applySearchRelease(endpoint,gen=null){
+  clearTimeout(initialReleaseTimer);
+  const changed = listingSearchEndpoint !== (endpoint || null);
+  listingSearchEndpoint = endpoint || null;
+  if(endpoint){
+   if (marketplaceSearch.enabled && changed) marketplaceSearch.refresh({immediate:true,force:true});
+   else marketplaceSearch.setEnabled(true);
+  } else marketplaceSearch.setEnabled(false);
+  watchInventory(endpoint&&typeof gen==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(gen)?gen:null);
+ }
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
-  if(!snapshot.metadata.fromCache){state.draftPhotoLocalEnabled=snapshot.data()?.draftPhotoLocalEnabled===true;limbaScanEnabled=snapshot.data()?.limbaScanEnabled===true;listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;listingUploadChunkEnabled=listingUploadResumeEnabled&&snapshot.data()?.listingUploadChunkEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;photoTransformEnabled=photoReplacementEnabled&&snapshot.data()?.photoTransformEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null));renderAll();}
+  if(!snapshot.metadata.fromCache){state.draftPhotoLocalEnabled=snapshot.data()?.draftPhotoLocalEnabled===true;limbaScanEnabled=snapshot.data()?.limbaScanEnabled===true;listingUploadResumeEnabled=snapshot.data()?.listingUploadResumeEnabled===true;listingUploadChunkEnabled=listingUploadResumeEnabled&&snapshot.data()?.listingUploadChunkEnabled===true;state.radarPriceDropsEnabled=snapshot.data()?.radarPriceDropsEnabled===true;state.radarEditingEnabled=snapshot.data()?.radarEditingEnabled===true;state.radarDigestEnabled=snapshot.data()?.radarDigestEnabled===true;{const next=snapshot.data()?.limbaDriveRecommendationsEnabled===true;if(next!==driveEnabled)resetDriveSession();driveEnabled=next;}warrantyEnabled=snapshot.data()?.warrantyEnabled===true;aiEnabled=snapshot.data()?.limbaAiEnabled===true;aiModelEnabled=aiEnabled&&snapshot.data()?.limbaAiModelEnabled===true;aiTextEnabled=aiModelEnabled&&snapshot.data()?.limbaAiTextEnabled===true;smartSpecsEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.smartSpecsEnabled===true;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.photoReplacementEnabled===true;photoTransformEnabled=photoReplacementEnabled&&snapshot.data()?.photoTransformEnabled===true;state.dealerMediaEnabled=state.fb.secureFunctions!=null&&snapshot.data()?.dealerMediaEnabled===true;applySearchRelease(state.fb.secureFunctions && (snapshot.data()?.searchEnabled===true ? 'searchListings' : snapshot.data()?.firestoreSearchEnabled===true ? 'searchListingsFirestore' : null),snapshot.data()?.inventoryIndexBuildEnabled===true&&snapshot.data()?.inventoryIndexEnabled===true?snapshot.data()?.inventoryIndexGeneration:null);renderAll();}
  },()=>{state.draftPhotoLocalEnabled=false;limbaScanEnabled=false;listingUploadResumeEnabled=false;listingUploadChunkEnabled=false;state.radarPriceDropsEnabled=false;state.radarEditingEnabled=false;state.radarDigestEnabled=false;driveEnabled=false;resetDriveSession();warrantyEnabled=false;aiEnabled=false;aiModelEnabled=false;aiTextEnabled=false;smartSpecsEnabled=false;setAdvancedFilters(!$('advancedFilters').classList.contains('hidden'));photoReplacementEnabled=false;photoTransformEnabled=false;state.dealerMediaEnabled=false;applySearchRelease(false);renderAll();});
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
