@@ -11,7 +11,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
     : text('Aktion fehlgeschlagen. Keine erfolgreiche Ausführung bestätigt.','Action failed. Success has not been confirmed.');
   function attach() {
     const button = el('privacyOpen');
-    if (button) { button.textContent=text('Datenschutz und Moderation','Privacy and moderation'); button.onclick=open; }
+    if (button) { button.innerHTML=icon('security')+'<span>'+safe(text('Datenschutz und Moderation','Privacy and moderation'))+'</span>'; button.onclick=open; }
   }
   function open() {
     const uid=state.user?.uid;
