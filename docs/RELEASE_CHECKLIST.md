@@ -765,3 +765,8 @@ Motorisierungsvergleich von 2–4 zuvor ausgewählten eindeutigen Inseraten: ser
 
 
 - Ergänzung zur Prüfer-Neuzuweisung 3.8: Browser-Mock-Regression für Desktop/Mobil mit fehlender Begründung, bestätigter Neuzuweisung ohne Entscheid-/Nachweisabruf, aktualisierter Fallgeneration und ausgeblendeter Aktion nach Wiedereröffnung. 14 Web-/Native-Textwerte auf Identität geprüft. Kein Live-Test; neue CI erforderlich.
+
+### 17.12.2026 – 3.8 Fachberichte und CI-Zwischenstand
+Fachberichte Scan, Fraud und Seller Reviews aktualisiert. Keine Funktionsänderung in diesem Dokumentationscommit; Version 2.0.3/28, Original-Assets, 14 Sprachen und Sicherheitsregeln unverändert. Keine APK, Deploy, Migration, Live-Flags, kostenpflichtige KI oder Phase 4.
+
+- CI-Zwischenstand: Scan/Foto-Commit `b7ce4bf` Firebase 50069354312 erfolgreich, Android 50069354378, Web 50069354328, Prebuild 50069353282 laufend. Bewertungscommit `b9c4fdc` Android 50069578850, Web 50069578827, Firebase 50069578839, Prebuild 50069578031 laufend. Keine vollständige Abnahme; neue Dokumentations-QA ebenfalls erforderlich.
