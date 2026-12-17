@@ -56,3 +56,35 @@ test('buyer can withdraw a published communication review without permitting a r
  const own=await call('buyer',{action:'chat',threadId});assert.equal(own.canWithdraw,false);assert.equal(own.canSubmit,false);assert.equal(own.review.history.at(-1).action,'review_withdrawn');
  await assert.rejects(call('mod',{action:'moderate',reviewId:id,revision:3,decision:'publish',reason:'Example'}),{code:'failed-precondition'});
 });
+
+test('moderated hidden review supports one private independent appeal, not voluntary withdrawal',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-appeal-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));const db=getFirestore(app);
+ const roles={m1:{limbaModerator:true},m2:{limbaModerator:true}},auth={getUser:async uid=>({uid,emailVerified:true,disabled:false,customClaims:roles[uid]??{}})};
+ const h=sellerReviewHandlers(db,auth),call=(uid,data)=>h.action({auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),...roles[uid]}},data});
+ const threadId=stableId('car','buyer','seller'),id=stableId('seller-review-v1','buyer','seller'),ref=db.doc('sellerReviews/'+id);
+ await db.doc('marketplaceRelease/v1_9').set({limbaSellerReviewsEnabled:true});
+ await db.doc('listings/car').set({category:'vehicles',status:'active',uid:'seller',make:'VW',model:'Golf'});
+ await db.doc('chatThreads/'+threadId).set({listingId:'car',buyerUid:'buyer',sellerUid:'seller',participants:['buyer','seller']});
+ await ref.set({buyerUid:'buyer',sellerUid:'seller',threadId,kind:'communication',rating:4,text:'Example',state:'pending',revision:1,history:[]});
+ await call('m1',{action:'moderate',reviewId:id,revision:1,decision:'hide',reason:'Moderated'});
+ const appeal={action:'appeal',reviewId:id,revision:2,reason:'Private appeal'};
+ assert.equal((await call('buyer',{action:'chat',threadId})).canAppeal,true);
+ await assert.rejects(call('seller',appeal),{code:'permission-denied'});
+ await call('buyer',appeal);
+ assert.equal((await call('seller',{action:'chat',threadId})).appeal,null);
+ assert.equal((await call('buyer',{action:'chat',threadId})).appeal.state,'pending');
+ assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
+ await assert.rejects(call('buyer',{...appeal,revision:3}),{code:'failed-precondition'});
+ const decision={action:'decideAppeal',reviewId:id,revision:3,decision:'publish',reason:'Independent review'};
+ await assert.rejects(call('m1',decision),{code:'permission-denied'});
+ await assert.rejects(call('m2',{...decision,revision:2}),{code:'failed-precondition'});
+ const q=await call('m2',{action:'queue',queue:'reviews'});assert.equal(q.items[0].canDecideAppeal,true);
+ await call('m2',decision);
+ const result=await call('outsider',{action:'list',listingId:'car'});assert.equal(result.items.length,1);assert(!JSON.stringify(result).includes('Private appeal'));
+ const {privacyModerationHandlers}=require('../privacy-moderation');const p=privacyModerationHandlers(db,auth);
+ const exp=uid=>({auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000)}},data:{scope:uid==='buyer'?'sellerReviewsWritten':'sellerReviewsReceived'}});
+ assert.equal((await p.exportPersonalData(exp('buyer'))).items[0].data.appeal.reason,'Private appeal');
+ assert.equal((await p.exportPersonalData(exp('seller'))).items[0].data.appeal,null);
+ await ref.update({state:'hidden',revision:5,appeal:null,history:[{action:'review_withdrawn',actor:'buyer',at:1}]});
+ await assert.rejects(call('buyer',{...appeal,revision:5}),{code:'failed-precondition'});
+});

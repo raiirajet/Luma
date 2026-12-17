@@ -93,3 +93,9 @@ Geändert: functions/trust-review.js, functions/test/trust-review.test.js, AGENT
 Fachberichte Scan, Fraud und Seller Reviews aktualisiert. Keine Funktionsänderung in diesem Dokumentationscommit; Version 2.0.3/28, Original-Assets, 14 Sprachen und Sicherheitsregeln unverändert. Keine APK, Deploy, Migration, Live-Flags, kostenpflichtige KI oder Phase 4.
 
 - CI-Zwischenstand: Scan/Foto-Commit `b7ce4bf` Firebase 50069354312 erfolgreich, Android 50069354378, Web 50069354328, Prebuild 50069353282 laufend. Bewertungscommit `b9c4fdc` Android 50069578850, Web 50069578827, Firebase 50069578839, Prebuild 50069578031 laufend. Keine vollständige Abnahme; neue Dokumentations-QA ebenfalls erforderlich.
+
+### 17.12.2026 – Phase 3.8: serverseitiger Bewertungseinspruch
+
+- Ausgangscommit `563a450`: Firebase [50069772789](https://github.com/raiirajet/Luma/actions/runs/50069772789) grün; Scan/Foto Android 50069354378, Web 50069354328, Firebase 50069354312 grün; Bewertungsrückzug Web 50069578827 und Firebase 50069578839 grün, Android 50069578850 laufend beim Abruf; drei Prebuilds und zwei weitere QA laufend, keine queued. Keine vollständige historische Loganalyse.
+- Backend: einmaliger privater Käufer-Einspruch gegen moderativ ausgeblendete Kommunikationsbewertung, nicht gegen eigenen Rückzug. Aktuelle Revision, bestehende Rollen/Quoten/Flag und Transaktion. Entscheidung nur durch anderen Moderator, keine Partei oder Melder; Freigabe erst nach unabhängiger Prüfung und aktiven Konten. Ablehnung bleibt verborgen. Keine öffentliche Einspruchsbegründung. Eigener Export enthält Einspruch, Gegenpartei nicht. Bestehendes Review-Dokument und Löschpfad, keine neue Collection. Emulator-Regressionen ergänzt. UI-Integration noch offen auf diesem Commit, neue CI erforderlich. Keine echte Kaufverifikation, Rechts-/Aufbewahrungsabnahme und weitere Blocker offen. Keine APK, Versionserhöhung, Deploy, Migration, neue Branches, KI-Aktivierung oder Phase 4.
+

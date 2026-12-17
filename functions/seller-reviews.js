@@ -12,6 +12,9 @@ const stamp=()=>FieldValue.serverTimestamp();
 const validUid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const blocked=(r,d)=>r.get('active')===true||['approved','processing','completed'].includes(d.get('status'));
 const history=(row,action,actor,reason)=>[...(Array.isArray(row.history)?row.history:[]),{action,actor,at:Date.now(),...(reason?{reason}:{})}];
+const appealView=row=>row.appeal?{state:row.appeal.state,reason:row.appeal.reason,decisionReason:row.appeal.decisionReason??null}:null;
+const hideEvent=row=>[...(row.history??[])].reverse().find(x=>['review_hidden','reported_review_hidden','review_withdrawn'].includes(x.action));
+const canAppeal=row=>row?.state==='hidden'&&!row.appeal&&['review_hidden','reported_review_hidden'].includes(hideEvent(row)?.action)&&validUid(hideEvent(row)?.actor)&&![row.buyerUid,row.sellerUid].includes(hideEvent(row).actor);
 const safeHistory=row=>(row.history??[]).map(x=>({action:x.action,at:x.at,reason:x.reason??null}));
 const publicRow=(id,row)=>({id,kind:'communication',rating:row.rating,text:row.text,reply:row.replyState==='published'?row.reply:null,createdAt:row.createdAt??null});
 const ownRow=(id,row)=>({...publicRow(id,row),state:row.state,reply:row.reply??null,replyState:row.replyState??null,revision:row.revision,history:safeHistory(row)});
@@ -53,11 +56,11 @@ function sellerReviewHandlers(db,auth){
   }
   return true;
  }
- const shape={chat:['threadId'],submit:['threadId','rating','text'],reply:['reviewId','revision','text'],withdraw:['reviewId','revision'],list:['listingId','cursor'],report:['reviewId','reason'],queue:['queue','cursor'],moderate:['reviewId','revision','decision','reason'],resolve:['reportId','revision','decision','reason']};
+ const shape={chat:['threadId'],submit:['threadId','rating','text'],reply:['reviewId','revision','text'],withdraw:['reviewId','revision'],appeal:['reviewId','revision','reason'],decideAppeal:['reviewId','revision','decision','reason'],list:['listingId','cursor'],report:['reviewId','reason'],queue:['queue','cursor'],moderate:['reviewId','revision','decision','reason'],resolve:['reportId','revision','decision','reason']};
  async function action(request){
   const data=inputObject(request.data),op=data.action;
   if(!Object.hasOwn(shape,op)||Object.keys(data).some(k=>k!=='action'&&!shape[op].includes(k)))throw invalid();
-  const admin=['queue','moderate','resolve'].includes(op),write=['submit','reply','withdraw','report','moderate','resolve'].includes(op),uid=await identity(request,admin,write);
+  const admin=['queue','moderate','resolve','decideAppeal'].includes(op),write=['submit','reply','withdraw','appeal','report','moderate','resolve','decideAppeal'].includes(op),uid=await identity(request,admin,write);
   const cursor=data.cursor==null?null:inputId(data.cursor,'cursor');
   return db.runTransaction(async tx=>{
    await gate(tx,uid);
@@ -68,7 +71,7 @@ function sellerReviewHandlers(db,auth){
     if(row&&(row.buyerUid!==ctx.row.buyerUid||row.sellerUid!==ctx.row.sellerUid))throw denied();
     if(!await notDeleting(tx,ctx.row.buyerUid)||!await notDeleting(tx,ctx.row.sellerUid))throw denied();
     const eligible=uid===ctx.row.buyerUid&&!old.exists&&await interaction(tx,ctx);
-    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,canWithdraw:uid===ctx.row.buyerUid&&['pending','published'].includes(row?.state),review:row?participantRow(ref.id,row,uid):null});
+    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,canWithdraw:uid===ctx.row.buyerUid&&['pending','published'].includes(row?.state),canAppeal:uid===ctx.row.buyerUid&&canAppeal(row),appeal:uid===ctx.row.buyerUid&&row?appealView(row):null,review:row?participantRow(ref.id,row,uid):null});
     if(!eligible)throw conflict();
     if(!Number.isInteger(data.rating)||data.rating<1||data.rating>5)throw invalid();
     const text=inputText(data.text,500,'review');
@@ -89,7 +92,7 @@ function sellerReviewHandlers(db,auth){
     const docs=(await tx.get(query)).docs,items=[];
     for(const d of docs.slice(0,5)){
      const row=d.data();
-     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push(ownRow(d.id,row));}
+     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push({...ownRow(d.id,row),appeal:appealView(row),canDecideAppeal:row.appeal?.state==='pending'&&row.state==='hidden'&&hideEvent(row)?.actor!==uid});}
      else if(row.reporterUid!==uid&&row.buyerUid!==uid&&row.sellerUid!==uid){
       const review=await tx.get(reviews.doc(inputId(row.reviewId,'review')));if(review.exists&&review.get('buyerUid')===row.buyerUid&&review.get('sellerUid')===row.sellerUid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid)&&await notDeleting(tx,row.reporterUid))items.push({id:d.id,state:row.state,reason:row.reason,review:ownRow(review.id,review.data())});
      }
@@ -112,6 +115,13 @@ function sellerReviewHandlers(db,auth){
     return finish({reported:true});
    }
    if(!Number.isSafeInteger(data.revision)||data.revision!==row.revision)throw conflict();
+   if(op==='appeal'){
+    if(uid!==row.buyerUid)throw denied();
+    if(!canAppeal(row))throw conflict();
+    const reason=inputText(data.reason,500,'appeal reason');
+    tx.update(ref,{appeal:{state:'pending',reason},revision:row.revision+1,updatedAt:stamp(),history:history(row,'review_appealed',uid)});
+    return finish({state:'pending'});
+   }
    if(op==='withdraw'){
     if(uid!==row.buyerUid)throw denied();
     if(!['pending','published'].includes(row.state))throw conflict();
@@ -125,6 +135,15 @@ function sellerReviewHandlers(db,auth){
    }
    if(uid===row.buyerUid||uid===row.sellerUid)throw denied();
    const reason=inputText(data.reason,500,'decision reason'),decision=data.decision;
+   if(op==='decideAppeal'){
+    const prior=hideEvent(row);
+    if(row.state!=='hidden'||row.appeal?.state!=='pending'||!['review_hidden','reported_review_hidden'].includes(prior?.action)||!validUid(prior.actor))throw conflict();
+    if(prior.actor===uid||(await tx.get(reports.doc(stableId('seller-review-report-v1',reviewId,uid)))).exists)throw denied();
+    if(!['publish','hide'].includes(decision))throw invalid();
+    if(decision==='publish'&&(!await allowed(tx,row.buyerUid)||!await allowed(tx,row.sellerUid)))throw denied();
+    tx.update(ref,{state:decision==='publish'?'published':'hidden',appeal:{...row.appeal,state:decision==='publish'?'approved':'rejected',decisionReason:reason},revision:row.revision+1,updatedAt:stamp(),history:history(row,decision==='publish'?'review_appeal_approved':'review_appeal_rejected',uid)});
+    return finish({updated:true});
+   }
    if(op==='moderate'){
     let change,event;
     if(row.state==='pending'&&['publish','hide'].includes(decision)){change={state:decision==='publish'?'published':'hidden'};event='review_'+change.state;}
