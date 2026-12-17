@@ -1422,3 +1422,23 @@ html {scroll-behavior:auto;}
 /* Keep action symbols consistent in dialogs, market, footer and account. */
 :is(.primary-btn,.outline-btn,.link-btn,.footer-links button)>.ui-icon{vertical-align:middle;flex:none;object-fit:contain;}
 :is(.primary-btn,.outline-btn)>.limba-branded-icon{width:30px;height:30px;margin-inline-end:4px;}
+
+/* Settings: compact grouped navigation, one expanded panel, clear action rows. */
+#settingsView>h2{max-width:760px;margin:0 auto 18px;}
+.settings-layout.settings-accordion{max-width:760px;gap:10px;}
+.settings-accordion .settings-card{box-shadow:none;border-radius:18px;}
+.settings-category summary{min-height:64px;justify-content:flex-start;padding:14px 16px;gap:12px;}
+.settings-category summary::after{content:'⌄';margin-inline-start:auto;color:var(--muted);font-size:1.25rem;line-height:1;}
+.settings-category[open]>summary::after{content:'⌃';}
+.settings-category summary:focus-visible{outline:2px solid var(--accent-ink);outline-offset:-3px;}
+.settings-category summary>.settings-group-title{display:block;flex:1;line-height:1.45;}
+.settings-group-title>span{display:inline;}
+.settings-title-separator{color:var(--muted);}
+.settings-category-body{padding:16px;gap:12px;}
+.settings-category-body>*{min-width:0;max-width:100%;}
+.settings-subgroup{display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;margin-top:4px;min-width:0;}
+.settings-subgroup h3{font-size:0.95rem;margin:0;}
+#settingsView .settings-category-body button:not(.hidden):not([hidden]),#settingsView .settings-category-body a.outline-btn{justify-content:flex-start;text-align:start;width:100%;padding:10px 12px;min-height:48px;}
+#settingsView .settings-inline-label{margin:0;}
+#homePersonalizationRow:not(.hidden){display:flex;align-items:center;gap:10px;min-height:48px;line-height:1.45;font-size:inherit;}
+#homePersonalization{width:22px;height:22px;flex:none;}

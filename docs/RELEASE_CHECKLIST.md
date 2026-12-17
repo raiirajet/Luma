@@ -1,3 +1,7 @@
+### 17.12.2026 – Einstellungen: kompakte, gruppierte Navigation
+
+- Android, Web und PWA: acht statt 13 Einstellungsgruppen (rollenabhängige Kategorien weiterhin geschützt), standardmässig geschlossen, jeweils nur eine geöffnet. Design/Sprache/Währung, Privatsphäre/Sicherheit sowie App/Hilfe/Changelog zusammengeführt; bestehende 14-Sprachen-Schlüssel und 3D-Icons weiterverwendet. Startseiten-Aufforderung zur Personalisierung entfernt, freiwilliger Schalter in Privatsphäre und gespeicherte Einwilligungen unverändert. Browser-Regressionsprüfung angepasst. Ausgangsstand d8eccef: Android 50147656694 und Firebase 50147656764 erfolgreich, Web 50147656533 fehlgeschlagen (u.a. Foto- und Chat-Smokes); neue QA und Geräte-Sichtabnahme offen. Keine APK, Versionserhöhung oder Deploy.
+
 ### 17.12.2026 – Icon-QA: native Lambda-Rücksprunglabels
 
 - Android-QA 50147144040 auf 35b6753 scheiterte an vier impliziten return@btn-Labels nach Umstellung auf actionButton. Labels korrigiert, Schutzbedingungen unverändert; Firebase 50147143972 erfolgreich. Neue Android- und Web-QA erforderlich. Keine APK, Deploy oder Versionserhöhung.

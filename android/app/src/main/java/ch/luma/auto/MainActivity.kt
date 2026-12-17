@@ -178,7 +178,7 @@ class MainActivity : Activity() {
     private var profileDealerLoaded = false
     private var profileAdminUid: String? = null
     private var profileRoleGeneration = 0
-    private val expandedPreferences = mutableSetOf("prefAccount")
+    private val expandedPreferences = mutableSetOf<String>()
     private var settingsViewport: ScrollView? = null
     private var settingsScrollY = 0
     private val profileCounters = mutableMapOf<String,TextView>()
@@ -471,7 +471,7 @@ class MainActivity : Activity() {
                 val accountChanged = cloudUser?.uid != user?.uid
                 if (accountChanged) {
                     profileRoleGeneration++; profileAdminUid=null; profileDealerLoaded=false
-                    expandedPreferences.clear(); expandedPreferences.add("prefAccount");settingsScrollY=0
+                    expandedPreferences.clear();settingsScrollY=0
                     dashboardRecent.clear()
                     cloudSearches = emptyList()
                     searchAlerts = emptyList()
@@ -3590,26 +3590,35 @@ class MainActivity : Activity() {
     private fun renderSettings() {
         val main=container();toolbar(main,t("settings"),{goBack()})
         val content=col().apply { pad(this,16,16) }
-        content.addView(text(t("settings"),25f,ink,true));content.addView(space(12))
         val user=cloudUser
-        fun category(key:String,build:(LinearLayout)->Unit) {
+        val categoryViews=mutableMapOf<String,Pair<TextView,LinearLayout>>()
+        val categoryLabels=mutableMapOf<String,String>()
+        fun category(key:String,vararg related:String,build:(LinearLayout)->Unit) {
+            val label=(listOf(key)+related).joinToString(" · "){t(it)}
+            categoryLabels[key]=label
             val shell=col(paper).apply { background=premiumSurface(20);pad(this,12,6) }
             val inner=col().apply { pad(this,3,8) }
             build(inner)
             fun expanded()=key in expandedPreferences
-            val header=btn(t(key),false) {
-                if(expanded())expandedPreferences.remove(key) else expandedPreferences.add(key)
-                inner.visibility=if(expanded())View.VISIBLE else View.GONE
-                val control=shell.getChildAt(0) as TextView
-                control.text=t(key)+(if(expanded()) "  −" else "  +")
-                control.isSelected=expanded()
-                control.contentDescription=t(key)+(if(expanded()) " −" else " +")
+            val header=btn(label,false) {
+                val wasExpanded=expanded()
+                expandedPreferences.clear()
+                if(!wasExpanded)expandedPreferences.add(key)
+                categoryViews.forEach { (id, views) ->
+                    val (control,body)=views
+                    val active=id in expandedPreferences
+                    body.visibility=if(active)View.VISIBLE else View.GONE
+                    control.text=categoryLabels.getValue(id)+(if(active) "  −" else "  +")
+                    control.isSelected=active
+                    control.contentDescription=control.text
+                }
             }.apply {
-                text=t(key)+(if(expanded()) "  −" else "  +")
+                text=label+(if(expanded()) "  −" else "  +")
                 isSelected=expanded();minimumHeight=px(56)
                 gravity=Gravity.CENTER_VERTICAL or Gravity.START
             }
             actionIcon(header, key)
+            categoryViews[key]=header to inner
             shell.addView(header,lp(-1,-2));shell.addView(inner,lp(-1,-2))
             inner.visibility=if(expanded())View.VISIBLE else View.GONE
             content.addView(shell);content.addView(space(10))
@@ -3619,15 +3628,14 @@ class MainActivity : Activity() {
             if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
             panel.addView(actionButton(if(user==null)"accountLogin" else "manageAccount",false){showAccount()})
         }
-        category("prefDesign"){panel->
+        category("prefDesign","prefLanguage","prefCurrency"){panel->
             picker(panel,t("appearance"),listOf("system" to t("themeSystem"),"light" to t("themeLight"),"dark" to t("themeDark")),
                 prefs.getString("appearance","light").orEmpty()){preference->
                 if(preference!=prefs.getString("appearance","light")){
                     prefs.edit().putString("appearance",preference).apply();updateBarAppearance();renderSettings()
                 }
             }
-        }
-        category("prefLanguage"){panel->
+            panel.addView(space(12));panel.addView(text(t("prefLanguage"),16f,ink,true))
             val spinner=Spinner(this).apply {background=c(paper,12,border);contentDescription=t("language")}
             spinner.adapter=ArrayAdapter(fieldTheme(),android.R.layout.simple_spinner_dropdown_item,codes.map{messages.optJSONObject(it)?.optString("displayName")?:it})
             spinner.setSelection(codes.indexOf(locale).coerceAtLeast(0))
@@ -3639,15 +3647,13 @@ class MainActivity : Activity() {
                 }
             }
             panel.addView(spinner,lp(-1,52))
+            panel.addView(space(12));panel.addView(actionIcon(btn(t("prefCurrency")+" · "+priceCurrency,false){showCurrencyPicker()}, "prefCurrency"))
+            if(priceCurrency!="EUR")panel.addView(text(if(fxUpdated.isNotBlank())fxUpdated else t("loading"),12f,muted))
         }
         category("prefCountries"){panel->
             panel.addView(text(activeCountry.map(::countryName).joinToString(" · ").ifBlank{t("allCountries")},13f,muted))
             panel.addView(actionButton("filterCountry",false){showSearchCountries(fromSettings=true)})
             panel.addView(space(8));panel.addView(actionButton("yourSavedSearch",false){navigate("searches")})
-        }
-        category("prefCurrency"){panel->
-            panel.addView(actionIcon(btn(t("prefCurrency")+" · "+priceCurrency,false){showCurrencyPicker()}, "prefCurrency"))
-            if(priceCurrency!="EUR")panel.addView(text(if(fxUpdated.isNotBlank())fxUpdated else t("loading"),12f,muted))
         }
         category("prefNotifications"){panel->
             panel.addView(actionButton("messages",false){if(requireOnlineAccount()!=null)navigate("messages")})
@@ -3660,7 +3666,7 @@ class MainActivity : Activity() {
                 else -> showPushSettings(panel)
             }
         }
-        category("prefPrivacy"){panel->
+        category("prefPrivacy","prefSecurity"){panel->
             user?.uid?.let{uid->
                 panel.addView(CheckBox(this).apply {
                     text=t("homePersonalize");setTextColor(ink);isChecked=dashboardPersonal();minimumHeight=px(48)
@@ -3670,11 +3676,9 @@ class MainActivity : Activity() {
                 panel.addView(actionButton("privacyTitle",false){if(cloudUser?.uid==uid)showPrivacyAccount()})
             }
             panel.addView(actionButton("privacyInfo",false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
-        }
-        category("prefSecurity"){panel->
+            panel.addView(space(12));panel.addView(text(t("prefSecurity"),16f,ink,true))
             if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
             panel.addView(actionButton("profileDetails",false){showAccount()})
-            panel.addView(space(6));panel.addView(actionButton("privacyInfo",false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
         }
         if(user!=null)category("prefDealers"){panel->
             panel.addView(text(dealerStatusLabel(),14f,ink,true))
@@ -3687,13 +3691,13 @@ class MainActivity : Activity() {
         if(user!=null && profileAdminAllowed())category("prefAdministration"){panel->
             panel.addView(actionButton("adminConsole",false){if(profileAdminAllowed()&&cloudUser?.uid==user.uid)showNativeAdmin(user.uid)})
         }
-        category("prefHelp"){panel->panel.addView(actionButton("helpWebsite",false){openHttpUrl("https://limba-auto.web.app/")})}
-        category("prefApp"){panel->
+        category("prefApp","prefHelp","prefChangelog"){panel->
             panel.addView(text("Limba Auto · "+BuildConfig.VERSION_NAME+" · "+BuildConfig.VERSION_CODE,15f,ink,true))
             panel.addView(text("Vehicle data by VehiclesDB (vehiclesdb.com) · CC BY 4.0",12f,muted))
             panel.addView(btn("Sources & licenses",false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/docs/VEHICLESDB_ATTRIBUTION.md")})
+            panel.addView(space(12));panel.addView(actionButton("helpWebsite",false){openHttpUrl("https://limba-auto.web.app/")})
+            panel.addView(actionButton("prefChangelog",false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/CHANGELOG.md")})
         }
-        category("prefChangelog"){panel->panel.addView(actionButton("prefChangelog",false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/CHANGELOG.md")})}
         val viewport=body(main,content);settingsViewport=viewport
         val position=settingsScrollY
         viewport.post { if(settingsViewport===viewport)viewport.scrollTo(0,position) }
@@ -3808,7 +3812,7 @@ class MainActivity : Activity() {
                         notice.optDouble("price") == car.optDouble("price") && notice.optDouble("previousPrice") > car.optDouble("price")
                 }
             })
-        } else if (cloudUser != null) content.addView(btn(t("homeEnable"), false) { navigate("settings") })
+        }
         if(backend.driveEnabled&&cloudUser!=null){val ranked=rankDrive(real).filter{it.reasons.isNotEmpty()&&!it.seen}.take(6);if(ranked.isNotEmpty()){content.addView(text(t("driveSample"),12f,muted));val byId=real.associateBy{it.optString("id")};ranked.forEach{r->byId[r.car.id]?.let{car->content.addView(text(r.reasons.joinToString(" · "){t(it)},12f,muted));addVehicleCards(content,listOf(car))}}}}
         if (newest.isNotEmpty()) content.addView(text(t("homeAvailable"), 12f, muted))
         cars(t("homeNew"), newest)

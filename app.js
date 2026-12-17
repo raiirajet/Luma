@@ -2112,7 +2112,7 @@ function renderDashboard(){
  const info=marketUI.homeData();
  const data=dashboardListings(pool,{personal,recent:dashboardRecent,searches:state.searches,favorites:state.favorites,notices:info.notices});
  const section=(title,cars)=>cars.length?'<section class="dashboard-section"><h2>'+h(title)+'</h2><div class="dashboard-car-grid">'+cars.map(car=>carCard(car)).join('')+'</div></section>':'';
- const actions=personal?'<section class="dashboard-section dashboard-actions"><button type="button" class="outline-btn" id="dashboardNotices">'+icon('notifications')+' '+h(L('notifications'))+(info.unreadNotifications?' · '+number(info.unreadNotifications):'')+'</button><button type="button" class="outline-btn" id="dashboardChats">'+icon('messages')+' '+h(L('messages'))+(info.unreadChats?' · '+number(info.unreadChats):'')+'</button><button type="button" class="outline-btn" id="dashboardRadar">'+icon('radar')+' '+h(L('homeRadar'))+'</button></section>':realAccount?'<button type="button" class="outline-btn" id="dashboardEnable">'+icon('settings')+' '+h(L('homeEnable'))+'</button>':'';
+ const actions=personal?'<section class="dashboard-section dashboard-actions"><button type="button" class="outline-btn" id="dashboardNotices">'+icon('notifications')+' '+h(L('notifications'))+(info.unreadNotifications?' · '+number(info.unreadNotifications):'')+'</button><button type="button" class="outline-btn" id="dashboardChats">'+icon('messages')+' '+h(L('messages'))+(info.unreadChats?' · '+number(info.unreadChats):'')+'</button><button type="button" class="outline-btn" id="dashboardRadar">'+icon('radar')+' '+h(L('homeRadar'))+'</button></section>' :'';
  const saved=personal&&state.searches.length?'<section class="dashboard-section"><h2>'+h(T('savedSearches'))+'</h2><div class="dashboard-actions">'+state.searches.slice(0,5).map((s,i)=>'<button type="button" class="outline-btn" data-apply="'+i+'">'+h(s.name||T('yourSavedSearch'))+'</button>').join('')+'</div></section>':'';
  const categories=data.categories.length?'<section class="dashboard-section dashboard-actions">'+data.categories.map(v=>'<button type="button" class="outline-btn" data-home-category="'+h(v)+'">'+h(T(v))+'</button>').join('')+'</section>':'';
  const unavailable=!data.newest.length?'<div class="empty-panel"><p>'+h((marketplaceSearch.enabled?marketplaceSearch.pending:listingLoad==='loading')?L('loading'):(marketplaceSearch.enabled?marketplaceSearch.failed:listingLoad==='failed')?L('searchLoadError'):T('emptyCars'))+'</p><button type="button" class="outline-btn" id="dashboardBrowse">'+icon('search')+' '+h(L('searchNav'))+'</button></div>':'';
@@ -2159,7 +2159,6 @@ function wire(){
   else if(e.target.closest('#dashboardNotices'))marketUI.openInbox('notifications');
   else if(e.target.closest('#dashboardChats'))marketUI.openInbox();
   else if(e.target.closest('#dashboardRadar')){openSettingsCategory('settingsCatCountries','savedSearchesList');}
-  else if(e.target.closest('#dashboardEnable')){openSettingsCategory('settingsCatPrivacy','homePersonalization');}
   else {const category=e.target.closest('[data-home-category]');if(category){$('body').value=category.dataset.homeCategory;setFilter('body',category.dataset.homeCategory);showView('home',{searchTab:true});}}
  });
  window.visualViewport?.addEventListener('resize',syncKeyboardNavigation);

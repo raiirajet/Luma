@@ -210,6 +210,7 @@ with sync_playwright() as p:
         assert page.locator('#dashboardView .car-card').count()==3
         page.evaluate("""() => {persistAccount('homePersonal',false);dashboardRecent=[];renderDashboard();}""")
         assert page.locator('#dashboardName').inner_text()==''
+        assert page.locator('#dashboardEnable').count()==0
         assert page.locator('#dashboardView [data-apply]').count()==0
         assert page.locator('#dashboardView .car-card').count()==1
         page.evaluate("""() => {switchAccount(null);serverActive=[];renderDashboard();}""")
@@ -227,7 +228,7 @@ with sync_playwright() as p:
         assert page.locator('#profileAdmin').is_hidden()
         assert page.locator('#profileMineCount').is_hidden()
         page.locator('#accountView [data-view="settings"]').click()
-        assert page.locator('#settingsView details.settings-category').count()==13
+        assert page.locator('#settingsView details.settings-category').count()==8
         assert page.locator('#settingsCatAdmin').is_hidden()
         assert page.locator('#settingsCatDealers').is_hidden()
         if width in [390,1440]:
@@ -248,7 +249,9 @@ with sync_playwright() as p:
         assert page.locator('#settingsView').is_visible()
         page.locator('#cancelCountries').click()
         assert page.locator('#settingsCountries').get_attribute('aria-expanded')=='false'
-        page.locator('#settingsCatCurrency summary').click()
+        page.locator('#settingsCatDesign summary').click()
+        assert not page.locator('#settingsCatCountries').evaluate('(e)=>e.open')
+        assert page.locator('#settingsLanguage').is_visible()
         assert page.locator('#settingsCurrency').input_value()==page.locator('#displayCurrency').input_value()
         page.locator('#settingsCurrency').select_option('EUR')
         assert page.locator('#displayCurrency').input_value()=='EUR'
