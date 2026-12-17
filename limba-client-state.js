@@ -219,3 +219,26 @@ export function publicInventoryRows(rows){
 }
 export const LOCAL_RESULT_BATCH=48;
 export function localResultWindow(items,limit){return items.slice(0,Math.max(LOCAL_RESULT_BATCH,limit));}
+
+// Validate server-only aggregate format before exposing it to the UI.
+export function inventoryAggregateRows(rows){
+ const fields=['country','make','model','engineName','fuel','transmission','body','sellerType'];
+ const unique=new Map();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||! /^[a-f0-9]{64}$/.test(row.id)||!Number.isSafeInteger(row.count)||row.count<=0||!fields.every(k=>typeof row[k]==='string')||!row.make.trim()||!row.model.trim())continue;
+  unique.set(row.id,{...Object.fromEntries(fields.map(k=>[k,row[k]])),id:row.id,category:'vehicles',status:'active',inventoryCount:row.count});
+ }
+ return [...unique.values()];
+}
+export function inventoryFacetCounts(rows,field,make,model,normalizeMake,canonicalMake){
+ const counts=new Map();
+ for(const c of rows){
+  if(make&&normalizeMake(canonicalMake(c.make))!==normalizeMake(canonicalMake(make)))continue;
+  if(model&&normalizeMake(c.model)!==normalizeMake(model))continue;
+  const value=field==='make'?canonicalMake(c.make):c[field];
+  if(typeof value!=='string'||!value.trim())continue;
+  const n=Number.isSafeInteger(c.inventoryCount)&&c.inventoryCount>0?c.inventoryCount:1;
+  counts.set(value,(counts.get(value)||0)+n);
+ }
+ return counts;
+}
