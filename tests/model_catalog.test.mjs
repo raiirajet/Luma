@@ -62,3 +62,14 @@ const nativeBackend=readFileSync('android/app/src/main/java/ch/luma/auto/LimbaFi
 assert.ok(!nativeBackend.includes('.limit('));
 assert.match(nativeBackend,/!it\.metadata\.hasPendingWrites\(\)/);
 console.log('PASS: 701 active inventory entries, excluded inactive/private rows, no hard query cap, progressive cards');
+
+const {inventoryAggregateRows,inventoryFacetCounts}=await import('../limba-client-state.js');
+const baseFacet={country:'AL',make:'Audi',model:'A4',engineName:'2.0',fuel:'diesel',transmission:'automatic',body:'sedan',sellerType:'dealer'};
+const indexed=inventoryAggregateRows([{...baseFacet,id:'a'.repeat(64),count:230},{...baseFacet,country:'HR',id:'b'.repeat(64),count:450},{...baseFacet,model:'A5',id:'c'.repeat(64),count:22},{...baseFacet,id:'d'.repeat(64),count:0},{...baseFacet,id:'e'.repeat(64),count:1.5},{...baseFacet,id:'private',count:99}]);
+assert.equal(indexed.length,3);
+const norm=s=>s.toLowerCase().trim(),canonical=s=>s;
+assert.equal(inventoryFacetCounts(indexed,'make','','',norm,canonical).get('Audi'),702);
+assert.equal(inventoryFacetCounts(indexed,'model','Audi','',norm,canonical).get('A4'),680);
+assert.equal(inventoryFacetCounts(indexed.filter(row=>row.country==='HR'),'model','Audi','',norm,canonical).get('A4'),450);
+assert.equal(inventoryFacetCounts(indexed,'model','BMW','',norm,canonical).size,0);
+console.log('PASS: aggregate counts and country/make filtering');
