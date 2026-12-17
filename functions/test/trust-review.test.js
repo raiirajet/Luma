@@ -56,6 +56,18 @@ test('trust review lifecycle is isolated, audited, time-limited and two-person',
  assert.equal((await h.action(request('r1',decision))).status,'in_review');
  await assert.rejects(h.action(request('r1',decision)),{code:'permission-denied'});
  await h.action(request('r2',view));
+ // A first reviewer who loses role, account access or enters deletion cannot authorize the second vote.
+ delete roles.r1.limbaTrustReviewer;
+ await assert.rejects(h.action(request('r2',decision)),{code:'permission-denied'});
+ roles.r1.limbaTrustReviewer=true;
+ await db.doc('accountRestrictions/r1').set({active:true});
+ await assert.rejects(h.action(request('r2',decision)),{code:'permission-denied'});
+ await db.doc('accountRestrictions/r1').delete();
+ await db.doc('privacyDeletionRequests/r1').set({status:'approved'});
+ await assert.rejects(h.action(request('r2',decision)),{code:'permission-denied'});
+ await db.doc('privacyDeletionRequests/r1').delete();
+ assert.equal((await caseRef.get()).get('state'),'in_review');
+ assert.equal((await evidenceRef.get()).exists,true);
  await assert.rejects(h.action(request('r2',{...decision,decision:'rejected'})),{code:'failed-precondition'});
  const privacy=privacyModerationHandlers(db,auth);
  const exportBefore=(await privacy.exportPersonalData(request('owner',{scope:'account'}))).items[0].data.trustCases;
@@ -71,6 +83,9 @@ test('trust review lifecycle is isolated, audited, time-limited and two-person',
  assert.equal((await h.action(request('r1',revoke))).status,'in_review');
  assert.equal((await trustStatusHandler(db,auth)(request('owner',{}))).checks.identity,'in_review');
  await assert.rejects(h.action(request('r1',revoke)),{code:'permission-denied'});
+ delete roles.r1.limbaTrustReviewer;
+ await assert.rejects(h.action(request('r2',revoke)),{code:'permission-denied'});
+ roles.r1.limbaTrustReviewer=true;
  assert.equal((await h.action(request('r2',revoke))).status,'revoked');
  await h.action(request('owner',{...submit,kind:'company'}));
  const company=caseKey('owner','company'),companyRef=db.doc('trustCases/'+company),companyAttempt=(await companyRef.get()).get('attempt');

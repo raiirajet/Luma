@@ -88,6 +88,22 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
   const reason=op==='view'?null:inputText(data.reason,300,'reason');
   if(op==='decide'&&(!['confirmed','rejected'].includes(data.decision)||(data.decision==='confirmed'&&data.checksCompleted!==true))||op==='revoke'&&data.decision!=='revoked')throw invalid();
   const access=audit.doc(stableId('view',id,attempt,uid));
+  // The first approval is not transferable to a revoked, disabled or suspended reviewer.
+  // Bind the externally checked Auth identity to the transaction snapshot; never accept
+  // a concurrent first approval that was not checked by this invocation.
+  const approvalField=op==='revoke'?'revocation':'first';
+  let verifiedFirst=null;
+  if(op!=='view'){
+   const prior=(await ref(id).get()).data();
+   if(prior?.attempt===attempt&&prior.uid!==uid&&prior[approvalField]){
+    const firstUid=prior[approvalField].uid;
+    if(typeof firstUid!=='string'||!firstUid||firstUid===uid||firstUid===prior.uid)throw denied();
+    const firstRecord=await auth.getUser(inputId(firstUid,'reviewer'));
+    if(firstRecord.uid!==firstUid||firstRecord.disabled||firstRecord.emailVerified!==true||firstRecord.customClaims?.limbaTrustReviewer!==true)throw denied();
+    verifiedFirst=firstUid;
+   }
+   await identity(request,true);
+  }
   const result=await db.runTransaction(async tx=>{
    const now=clock(),[f,r,d,c,e,q,seen]=await tx.getAll(flag,restriction(uid),deletion(uid),ref(id),evidence(id),quota(db,uid,'trustReview'),access);
    gate(f,r,d);const row=c.data(),proof=e.data();
@@ -97,13 +113,19 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
    if(op==='revoke'){
     if(row.state!=='confirmed'||!(millis(row.expiresAt)>now))throw conflict();
    }else if(!hasEvidence(row,proof,now))throw conflict();
-   consumeQuota(tx,q,now,'trustReview',30,150);
    if(op==='view'){
+    consumeQuota(tx,q,now,'trustReview',30,150);
     tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,'view_requested',now));
     return null;
    }
    if(op==='decide'&&(!seen.exists||seen.get('actorUid')!==uid||seen.get('attempt')!==attempt||seen.get('caseId')!==id||seen.get('action')!=='view_authorized'||!(millis(seen.get('purgeAt'))>now)))throw denied();
-   const field=op==='revoke'?'revocation':'first',first=row[field],decision=data.decision;
+   const field=approvalField,first=row[field],decision=data.decision;
+   if((first?.uid??null)!==verifiedFirst)throw conflict();
+   if(first){
+    const [fr,fd]=await tx.getAll(restriction(verifiedFirst),deletion(verifiedFirst));
+    if(fr.get('active')===true||activeDeletion(fd.get('status')))throw denied();
+   }
+   consumeQuota(tx,q,now,'trustReview',30,150);
    if(!first){
     tx.update(ref(id),{[field]:{uid,decision,reason,checksCompleted:op==='decide'&&data.checksCompleted===true},...(op==='decide'?{state:'in_review'}:{}),updatedAt:stamp(now)});
     tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,op==='revoke'?'revocation_proposed':'decision_proposed',now,reason));
