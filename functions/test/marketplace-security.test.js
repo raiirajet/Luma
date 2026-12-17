@@ -67,6 +67,9 @@ test('server reservations, photos and report quotas are scoped and retry-safe', 
   await db.doc('accountRestrictions/seller').set({active:true});
   await assert.rejects(market.uploadListingPhoto(request('seller',data)), {code:'permission-denied'});
   await db.doc('accountRestrictions/seller').delete();
+  await db.doc('marketplaceRelease/v1_9').set({rulePhotoWritesEnabled:true},{merge:true});
+  await assert.rejects(market.uploadListingPhoto(request('seller',data)),{code:'failed-precondition'});assert.equal(files.size,0);
+  await db.doc('marketplaceRelease/v1_9').set({rulePhotoWritesEnabled:false},{merge:true});
   assert.deepEqual(await market.uploadListingPhoto(request('seller', data)), { images: null });
   assert.deepEqual(await market.uploadListingPhoto(request('seller', data)), { images: null });
   await assert.rejects(market.uploadListingPhoto(request('seller', { ...data, slot: 2 })), { code: 'invalid-argument' });

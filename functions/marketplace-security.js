@@ -103,7 +103,7 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     const requestedChunks=request.data?.chunkManifest;
     const resume=resumeKey!==undefined || manifest!==undefined || previousResumeKey!==undefined || requestedChunks!==undefined;
     const chunkManifest=requestedChunks===undefined?null:validateChunkManifest(requestedChunks,count);
-    if(chunkManifest&&!LISTING_ID.test(uid))throw new HttpsError('invalid-argument','Invalid account for chunk upload.');
+    if(!LISTING_ID.test(uid))throw new HttpsError('invalid-argument','Invalid account for chunk upload.');
     if(resume && (typeof resumeKey!=='string'||!/^[a-f0-9]{64}$/.test(resumeKey)||!Array.isArray(manifest)||manifest.length!==count||manifest.some(x=>typeof x!=='string'||!/^[a-f0-9]{64}$/.test(x)))) {
       throw new HttpsError('invalid-argument','Invalid upload manifest.');
     }
@@ -121,6 +121,7 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
       const chunksEnabled=Boolean(chunkManifest)&&release.get('listingUploadChunkEnabled')===true;
       function reuse(doc, ref) {
         const old=checkGrant(doc,uid);
+        requirePhotoMode(old,release);
         if(!resume||old.used||old.count!==count||JSON.stringify(old.manifest)!==JSON.stringify(manifest))throw new HttpsError('failed-precondition','Upload session changed.');
         const uploadedSlots=Object.keys(old.photos||{}).map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<count);
         const chunked=chunksEnabled&&Boolean(old.chunkManifest);
@@ -152,7 +153,7 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
   async function storePhoto(uid, listingId, slot, clean, ruleMode) {
     const path = `listings/${uid}/${listingId}/clean-${slot}.jpg`;
     const target = bucket.file(path);
-    const token = randomUUID();
+    const token = randomUUID(),cleanHash=sha256(clean);
     try {
       await target.save(clean, {
         resumable: false,
@@ -160,13 +161,14 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
         metadata: {
           contentType: 'image/jpeg',
           cacheControl: ruleMode ? 'private,no-store' : 'public,max-age=3600',
-          metadata: ruleMode ? { limbaRulePhoto: 'true' } : { firebaseStorageDownloadTokens: token },
+          metadata: ruleMode ? { limbaRulePhoto: 'true',limbaCleanSha256:cleanHash } : { firebaseStorageDownloadTokens: token,limbaCleanSha256:cleanHash },
         },
       });
     } catch (error) {
       if (Number(error.code) !== 412) throw error;
       const [metadata] = await target.getMetadata();
       const existing = metadata.metadata || {};
+      if(existing.limbaCleanSha256!==cleanHash||metadata.contentType!=='image/jpeg'||metadata.contentEncoding)throw new HttpsError('failed-precondition','Existing photo content cannot be verified. Restart upload.');
       if (ruleMode ? existing.limbaRulePhoto !== 'true' || !!existing.firebaseStorageDownloadTokens : existing.limbaRulePhoto === 'true' || typeof existing.firebaseStorageDownloadTokens !== 'string' || !existing.firebaseStorageDownloadTokens) throw new HttpsError('failed-precondition', 'Existing photo delivery mode conflicts. Restart upload.');
       return photoUrl(path, ruleMode ? null : existing.firebaseStorageDownloadTokens);
     }
@@ -179,14 +181,18 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
 
   function checkGrant(snapshot, uid) {
     const grant = snapshot.data();
-    if (grant?.uid !== uid || grant.expiresAt.toMillis() <= Date.now()) {
+    if (grant?.uid !== uid || typeof grant.expiresAt?.toMillis!=='function'||grant.expiresAt.toMillis() <= Date.now()||grant.cleanupFence===true) {
       throw new HttpsError('failed-precondition', 'The photo upload session has expired.');
     }
     return grant;
   }
 
   const releaseRef=db.doc('marketplaceRelease/v1_9');
+  function requirePhotoMode(grant,release){
+    if((grant.rulePhotoMode===true)!==(release.get('rulePhotoWritesEnabled')===true))throw new HttpsError('failed-precondition','Photo delivery mode changed. Restart upload.');
+  }
   function requireChunkAccess(grant,release,slot) {
+    requirePhotoMode(grant,release);
     if(release.get('listingUploadResumeEnabled')!==true||release.get('listingUploadChunkEnabled')!==true||!grant.chunkManifest||!grant.manifest)throw new HttpsError('failed-precondition','Chunk upload unavailable.');
     if(grant.used||slot>=grant.count)throw new HttpsError('failed-precondition','Upload session changed.');
     return grant.chunkManifest[slot];
@@ -259,14 +265,14 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     if(request.data?.action!==undefined)return uploadChunkAction(request);
     const uid = verifiedUid(request);
     const { listingId, slot, mimeType, base64 } = request.data ?? {};
-    if (typeof listingId !== 'string' || !LISTING_ID.test(listingId) ||
+    if (!LISTING_ID.test(uid)||typeof listingId !== 'string' || !LISTING_ID.test(listingId) ||
         !Number.isInteger(slot) || slot < 0 || slot > 5 ||
         !Object.values(MIME_TYPES).includes(mimeType) ||
         typeof base64 !== 'string' || base64.length > 4 * Math.ceil(MAX_BYTES / 3)) {
       throw new HttpsError('invalid-argument', 'Invalid photo.');
     }
     const bytes=Buffer.from(base64,'base64');
-    try{return await finalizePhoto(request,bytes,mimeType,false);}finally{bytes.fill(0);}
+    try{if(bytes.toString('base64')!==base64)throw new HttpsError('invalid-argument','Invalid photo encoding.');return await finalizePhoto(request,bytes,mimeType,false);}finally{bytes.fill(0);}
   }
   async function finalizePhoto(request,bytes,mimeType,fromChunks) {
     const uid=verifiedUid(request),{listingId,slot}=request.data;
@@ -274,9 +280,10 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     const digest=sha256(bytes);
     const now = Date.now();
     const reservation = await db.runTransaction(async transaction => {
-      const [snapshot, limit, restriction, deletion, release] = await transaction.getAll(ref, quota(db, uid, 'photo'), restrictionFor(uid), deletionFor(uid), ...(fromChunks?[releaseRef]:[]));
+      const [snapshot, limit, restriction, deletion, release] = await transaction.getAll(ref, quota(db, uid, 'photo'), restrictionFor(uid), deletionFor(uid), releaseRef);
       assertUploadWritable(restriction,deletion);
       const grant = checkGrant(snapshot, uid);
+      requirePhotoMode(grant,release);
       if(fromChunks)requireChunkAccess(grant,release,slot);
       if (slot >= grant.count) throw new HttpsError('invalid-argument', 'Invalid photo position.');
       if(grant.manifest && (mimeType!=='image/jpeg'||grant.manifest[slot]!==digest))throw new HttpsError('failed-precondition','Photo selection changed.');
@@ -289,11 +296,19 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
 
     const clean = await sanitize(bytes, mimeType);
     let url;
-    try{url = await storePhoto(uid, listingId, slot, clean, reservation.ruleMode);}finally{clean.fill(0);}
+    try{
+      const [fresh,r,d,f]=await db.getAll(ref,restrictionFor(uid),deletionFor(uid),releaseRef);
+      assertUploadWritable(r,d);const grant=checkGrant(fresh,uid);requirePhotoMode(grant,f);
+      if(fromChunks)requireChunkAccess(grant,f,slot);
+      if(grant.photos?.[slot])return {images:grant.images??null};
+      if(grant.used||(grant.rulePhotoMode===true)!==reservation.ruleMode)throw new HttpsError('failed-precondition','Upload changed.');
+      url = await storePhoto(uid, listingId, slot, clean, reservation.ruleMode);
+    }finally{clean.fill(0);}
     return db.runTransaction(async transaction => {
-      const [snapshot, restriction, deletion, release] = await transaction.getAll(ref, restrictionFor(uid), deletionFor(uid), ...(fromChunks?[releaseRef]:[]));
+      const [snapshot, restriction, deletion, release] = await transaction.getAll(ref, restrictionFor(uid), deletionFor(uid), releaseRef);
       assertUploadWritable(restriction,deletion);
       const grant = checkGrant(snapshot, uid);
+      requirePhotoMode(grant,release);
       if(fromChunks)requireChunkAccess(grant,release,slot);
       if (grant.photos?.[slot]) return { images: grant.images ?? null };
       if (grant.used) throw new HttpsError('failed-precondition', 'Upload already completed.');
@@ -371,16 +386,23 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
     const expired = await grants.where('cleanupAt', '<=', Timestamp.now()).orderBy('cleanupAt').limit(100).get();
     for (const snapshot of expired.docs) {
       try {
-        const { uid } = snapshot.data();
-        const listing = await listings.doc(snapshot.id).get();
+        const candidate=await db.runTransaction(async tx=>{
+          const [fresh,listing]=await tx.getAll(snapshot.ref,listings.doc(snapshot.id));
+          if(!fresh.exists||typeof fresh.get('cleanupAt')?.toMillis!=='function'||fresh.get('cleanupAt').toMillis()>Date.now())return null;
+          const uid=fresh.get('uid');if(typeof uid!=='string'||!LISTING_ID.test(uid)||!LISTING_ID.test(snapshot.id))throw Error('Invalid cleanup scope');
+          if(fresh.get('used')!==true&&fresh.get('expiresAt')?.toMillis?.()>Date.now())return null;
+          tx.update(fresh.ref,{cleanupFence:true});return {uid,listing,used:fresh.get('used')===true,chunked:!!fresh.get('chunkManifest')};
+        });
+        if(!candidate)continue;
+        const {uid,listing}=candidate;
         if (!listing.exists || listing.get('uid') !== uid) {
           await deleteObjects(`listings/${uid}/${snapshot.id}/`);
         }
         // Temporary chunk objects must also be removed for a successfully published listing.
-        if(snapshot.get('chunkManifest'))await deleteObjects(`listings/${uid}/${snapshot.id}/upload-chunks/`);
-        if (snapshot.get('used')) {
+        if(candidate.chunked)await deleteObjects(`listings/${uid}/${snapshot.id}/upload-chunks/`);
+        if (candidate.used) {
           // Keep the consumed ID reserved across deletion and mixed client versions.
-          await snapshot.ref.update({ cleanupAt: FieldValue.delete(), images: FieldValue.delete(), photos: FieldValue.delete(), chunks:FieldValue.delete(), chunkManifest:FieldValue.delete() });
+          await snapshot.ref.update({ cleanupAt: FieldValue.delete(), images: FieldValue.delete(), photos: FieldValue.delete(), chunks:FieldValue.delete(), chunkManifest:FieldValue.delete(),manifest:FieldValue.delete() });
         } else {
           await snapshot.ref.delete();
         }
@@ -395,9 +417,11 @@ function marketHandlers(db, bucket, {sanitize=sanitizePhoto}={}) {
   async function cleanupDeletedListing(event) {
     const uid = event.data?.get('uid');
     const id = event.params.listingId;
-    if (typeof uid !== 'string' || !LISTING_ID.test(id)) return;
-    if ((await listings.doc(id).get()).exists) return;
-    await deleteObjects(`listings/${uid}/${id}/`, Date.parse(event.time));
+    if (typeof uid !== 'string' || !LISTING_ID.test(uid)||!LISTING_ID.test(id)) return;
+    const cutoff=Date.parse(event.time);if(!Number.isFinite(cutoff))return;
+    const [current,grant]=await db.getAll(listings.doc(id),grants.doc(id));
+    if(current.exists||grant.exists&&grant.get('used')!==true)return;
+    await deleteObjects(`listings/${uid}/${id}/`,cutoff);
   }
 
   return { reserveListingUpload, uploadListingPhoto, submitListingReport, cleanupUploads, cleanupDeletedListing };
