@@ -21,11 +21,13 @@ test('communication reviews require two-sided interaction and independent modera
  const secondId=stableId('another','buyer','seller');await db.doc('chatThreads/'+secondId).set({listingId:'another',buyerUid:'buyer',sellerUid:'seller',participants:['buyer','seller']});
  await assert.rejects(call('buyer',{...submit,threadId:secondId}),{code:'failed-precondition'});
  assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
+ assert.equal((await call('seller',{action:'chat',threadId})).review,null);
  await assert.rejects(call('seller',{action:'moderate',reviewId:id,revision:1,decision:'publish',reason:'Reviewed'}),{code:'permission-denied'});
  await assert.rejects(call('mod',{action:'moderate',reviewId:id,revision:0,decision:'publish',reason:'Reviewed'}),{code:'failed-precondition'});
  await call('mod',{action:'moderate',reviewId:id,revision:1,decision:'publish',reason:'Reviewed'});
  const list=await call('outsider',{action:'list',listingId:'car'});assert.equal(list.items[0].kind,'communication');assert(!JSON.stringify(list).includes('buyerUid'));
  await call('seller',{action:'reply',reviewId:id,revision:2,text:'Thank you'});assert.equal((await call('outsider',{action:'list',listingId:'car'})).items[0].reply,null);
+ assert.equal((await call('buyer',{action:'chat',threadId})).review.reply,null);assert.equal((await call('seller',{action:'chat',threadId})).review.reply,'Thank you');
  await call('mod',{action:'moderate',reviewId:id,revision:3,decision:'publishReply',reason:'Reviewed'});
  assert.equal((await call('outsider',{action:'list',listingId:'car'})).items[0].reply,'Thank you');
  await db.doc('privacyDeletionRequests/buyer').set({status:'approved'});assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);await assert.rejects(call('seller',{action:'chat',threadId}),{code:'permission-denied'});await db.doc('privacyDeletionRequests/buyer').delete();

@@ -15,6 +15,12 @@ const history=(row,action,actor,reason)=>[...(Array.isArray(row.history)?row.his
 const safeHistory=row=>(row.history??[]).map(x=>({action:x.action,at:x.at,reason:x.reason??null}));
 const publicRow=(id,row)=>({id,kind:'communication',rating:row.rating,text:row.text,reply:row.replyState==='published'?row.reply:null,createdAt:row.createdAt??null});
 const ownRow=(id,row)=>({...publicRow(id,row),state:row.state,reply:row.reply??null,replyState:row.replyState??null,revision:row.revision,history:safeHistory(row)});
+// Counterparties never receive unmoderated or hidden text authored by the other party.
+function participantRow(id,row,uid){
+ if(uid===row.sellerUid){if(row.state!=='published')return null;return {...ownRow(id,row),history:[]};}
+ if(uid!==row.buyerUid)return null;
+ return {...ownRow(id,row),reply:row.state==='published'&&row.replyState==='published'?row.reply:null,replyState:row.replyState==='published'&&row.state==='published'?'published':null,history:safeHistory(row).filter(x=>!x.action.startsWith('reply_'))};
+}
 function sellerReviewHandlers(db,auth){
  const flag=db.doc('marketplaceRelease/v1_9'),reviews=db.collection('sellerReviews'),reports=db.collection('sellerReviewReports');
  const restriction=uid=>db.doc('accountRestrictions/'+uid),deletion=uid=>db.doc('privacyDeletionRequests/'+uid);
@@ -62,7 +68,7 @@ function sellerReviewHandlers(db,auth){
     if(row&&(row.buyerUid!==ctx.row.buyerUid||row.sellerUid!==ctx.row.sellerUid))throw denied();
     if(!await notDeleting(tx,ctx.row.buyerUid)||!await notDeleting(tx,ctx.row.sellerUid))throw denied();
     const eligible=uid===ctx.row.buyerUid&&!old.exists&&await interaction(tx,ctx);
-    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,review:row?ownRow(ref.id,row):null});
+    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,review:row?participantRow(ref.id,row,uid):null});
     if(!eligible)throw conflict();
     if(!Number.isInteger(data.rating)||data.rating<1||data.rating>5)throw invalid();
     const text=inputText(data.text,500,'review');

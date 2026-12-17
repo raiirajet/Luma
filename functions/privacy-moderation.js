@@ -109,7 +109,13 @@ function privacyModerationHandlers(db, auth) {
       return page(db.collection(collection).where(field, scope === 'threads' ? 'array-contains' : '==', uid), cursor,
         scope === 'threads' ? sanitizeThread : (scope.endsWith('Reports') ? row => ({listingId:row.listingId ?? null,threadId:row.threadId ?? null,reason:row.reason,createdAt:row.createdAt,reviewStatus:row.reviewStatus ?? null}) : undefined));
     }
-    if(['sellerReviewsWritten','sellerReviewsReceived'].includes(scope))return page(db.collection('sellerReviews').where(scope==='sellerReviewsWritten'?'buyerUid':'sellerUid','==',uid),cursor,row=>({kind:row.kind,rating:row.rating,text:row.text,state:row.state,reply:row.reply??null,replyState:row.replyState??null,createdAt:row.createdAt??null,history:(row.history??[]).map(x=>({action:x.action,at:x.at,reason:x.reason??null}))}));
+    if(['sellerReviewsWritten','sellerReviewsReceived'].includes(scope)){
+      const written=scope==='sellerReviewsWritten';
+      return page(db.collection('sellerReviews').where(written?'buyerUid':'sellerUid','==',uid),cursor,row=>{
+        const visible=row.state==='published';
+        return {kind:row.kind,rating:written||visible?row.rating:null,text:written||visible?row.text:null,state:row.state,reply:!written||visible&&row.replyState==='published'?row.reply??null:null,replyState:!written||visible&&row.replyState==='published'?row.replyState??null:null,createdAt:row.createdAt??null,history:(row.history??[]).filter(x=>written?!x.action.startsWith('reply_'):x.action.startsWith('reply_')).map(x=>({action:x.action,at:x.at,reason:x.reason??null}))};
+      });
+    }
     if(scope==='sellerReviewReports')return page(db.collection('sellerReviewReports').where('reporterUid','==',uid),cursor,row=>({reviewId:row.reviewId,reason:row.reason,state:row.state,decisionReason:row.decisionReason??null,createdAt:row.createdAt??null}));
     if(scope==='vehiclePassEntries')return page(db.collection('vehiclePassEntries').where('uid','==',uid),cursor,exportEntry);
     if(scope==='vehiclePassEvidence')return page(db.collection('vehiclePassEvidence').where('uid','==',uid),cursor,exportEvidence);
