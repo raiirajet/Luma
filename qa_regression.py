@@ -401,5 +401,50 @@ with sync_playwright() as p:
     page.locator('#settingsCatLanguage summary').click()
    assert page.locator('#settingsLanguage').is_visible()
   context.close()
+ # Large isolated fixture: only the preview origin receives synthetic listings.
+ fleet_context=browser.new_context(viewport={'width':1440,'height':970})
+ fleet_page=fleet_context.new_page()
+ fleet_page.set_default_timeout(10000)
+ fleet_page.route('https://upload.wikimedia.org/**',lambda route:route.abort())
+ fleet_page.add_init_script("""() => {
+   if(localStorage.getItem('qaFleetSeeded'))return;
+   localStorage.setItem('qaFleetSeeded','yes');
+   localStorage.setItem('luma_auto_previewSession',JSON.stringify({username:'qa-fleet'}));
+   const rows=Array.from({length:351},(_,i)=>({
+     id:'qa-fleet-'+i,uid:'preview-qa-fleet',isPreview:true,category:'vehicles',status:'active',
+     make:i===350?'Toyota':'Audi',model:i===350?'Corolla':'A4',title:i===350?'Toyota Corolla QA':'Audi A4 QA',
+     country:'HR',city:'Zagreb',price:10000,year:2020,mileage:40000,power:120,
+     fuel:i===350?'hybrid':'petrol',transmission:'automatic',body:'sedan',
+     engineName:i===350?'Hybrid QA':'2.0 QA',sellerType:'privateSeller',createdAt:i+1
+   }));
+   rows.push({...rows[0],id:'qa-sold',make:'BMW',model:'M5',status:'sold'});
+   localStorage.setItem('luma_auto_previewCars',JSON.stringify(rows));
+ }""")
+ fleet_page.goto(base,wait_until='domcontentloaded')
+ fleet_page.locator('#carGrid .car-card').first.wait_for()
+ assert fleet_page.locator('#carGrid .car-card').count()==48
+ assert fleet_page.locator('#makeOptions option[value="Toyota"]').count()==1
+ assert fleet_page.locator('#makeOptions option[value="BMW"]').count()==0
+ fleet_page.locator('#loadMoreSearch').click()
+ assert fleet_page.locator('#carGrid .car-card').count()==96
+ fleet_page.locator('#make').fill('Toyota')
+ assert fleet_page.locator('#modelOptions option[value="Corolla"]').count()==1
+ assert fleet_page.locator('#carGrid .car-card').count()==1
+ assert 'Toyota Corolla QA' in fleet_page.locator('#carGrid').inner_text()
+ fleet_page.locator('#model').fill('Corolla')
+ fleet_page.locator('#advancedToggle').click()
+ assert fleet_page.locator('#fuel option[value="hybrid"]').count()==1
+ assert fleet_page.locator('#fuel option[value="petrol"]').count()==0
+ fleet_page.locator('#clearAll').click()
+ fleet_page.evaluate("""() => {
+   const key='luma_auto_previewCars';
+   const rows=JSON.parse(localStorage.getItem(key));
+   localStorage.setItem(key,JSON.stringify(rows.filter(r=>r.id!=='qa-fleet-350')));
+ }""")
+ fleet_page.reload(wait_until='domcontentloaded')
+ fleet_page.locator('#carGrid .car-card').first.wait_for()
+ assert fleet_page.locator('#makeOptions option[value="Toyota"]').count()==0
+ print('PASS: 351 active preview listings, progressive cards, late model and removal')
+ fleet_context.close()
  browser.close()
 server.shutdown()
