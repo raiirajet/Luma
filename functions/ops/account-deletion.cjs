@@ -57,7 +57,10 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   // Completed receipts remain readable, but execute mode rechecks for late data.
   if (current.status==='completed'&&!execute) return {status:'completed',demo:true};
   const queryFor=({collection,field})=>db.collection(collection).where(field,'==',uid);
-  const threads=db.collection('chatThreads').where('participants','array-contains',uid);
+  const threadRoot=db.collection('chatThreads');
+  // Also catch partial/legacy threads with the UID only in an alias or preview.
+  const threadQueries=[['participants','array-contains'],['buyerUid','=='],['sellerUid','=='],['lastSenderUid','=='],['blockedBy','array-contains']]
+    .map(([field,op])=>threadRoot.where(field,op,uid));
   const ownMessages=db.collectionGroup ? db.collectionGroup('messages').where('senderUid','==',uid) : null;
   const roots=['users','dealerApplications','dealerRevocationProposals','dealerPackageAssignments','dealerProfiles','dealerMedia','androidPushAccounts','dealerAnalytics','marketplaceQuotas','accountAppeals'];
   const plan={demo:true,uid,status:current.status,roots,ownedQueries:scopedQueries(uid).map(x=>x.collection),sharedChatPolicy:'Remove own messages and participant reference, block future sends, retain counterparty messages.',storagePrefix:`listings/${uid}/`,inventoryPolicy:'Remove verified owned listing contributions in every known generation, using one resumable listing checkpoint.',retained:'Restricted deletion receipt, account tombstone, moderation records, backup copies, expiring hashed analytics/receipt metadata.'};
@@ -106,17 +109,27 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
       await removeListing(row.id);
     });
   });
-  // Never delete another participant's authored messages. A retained thread is closed.
-  await step('threads',()=>drain(threads,async row=>{
-    await drain(row.ref.collection('messages').where('senderUid','==',uid),message=>message.ref.delete());
+  // Never recursively delete a shared thread: even an empty legacy participant
+  // array may still contain another author's messages. Close a proven member's
+  // thread; only scrub the specific stale field for a nonparticipant.
+  async function scrubThread(row){
     const data=(await row.ref.get()).data();if(!data)return;
-    const participants=(data.participants||[]).filter(id=>id!==uid);
-    if(!participants.length){await db.recursiveDelete(row.ref);return;}
-    const patch={participants,blockedBy:['deleted-account'],lastMessage:'',lastSenderUid:'',updatedAt:serverTimestamp()};
-    if(data.buyerUid===uid)patch.buyerUid='deleted-account';
-    if(data.sellerUid===uid){patch.sellerUid='deleted-account';patch.listingTitle='Deleted listing';}
+    if(!Array.isArray(data.participants)||data.participants.some(x=>typeof x!=='string'))throw Error('Malformed thread participants; manual review required.');
+    const member=data.participants.includes(uid)||data.buyerUid===uid||data.sellerUid===uid;
+    const patch={updatedAt:serverTimestamp()};
+    await drain(row.ref.collection('messages').where('senderUid','==',uid),message=>message.ref.delete());
+    if(member){
+      patch.participants=data.participants.filter(id=>id!==uid);
+      patch.blockedBy=['deleted-account'];patch.lastMessage='';patch.lastSenderUid='';
+      if(data.buyerUid===uid)patch.buyerUid='deleted-account';
+      if(data.sellerUid===uid){patch.sellerUid='deleted-account';patch.listingTitle='Deleted listing';}
+    }else{
+      if(data.lastSenderUid===uid){patch.lastMessage='';patch.lastSenderUid='';}
+      if(Array.isArray(data.blockedBy)&&data.blockedBy.includes(uid))patch.blockedBy=data.blockedBy.filter(id=>id!==uid);
+    }
     await row.ref.update(patch);
-  }));
+  }
+  await step('threads',async()=>{for(const query of threadQueries)await drain(query,scrubThread);});
   await step('orphanMessages',()=>drain(ownMessages,async row=>{
     if(!/^chatThreads\/[A-Za-z0-9_-]{1,512}\/messages\/[^/]+$/.test(row.ref.path))throw Error('Unexpected message path; manual review required.');
     await row.ref.delete();
@@ -131,7 +144,7 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   const retry=new Set();
   if((await request.get()).data()?.pendingInventoryListingId!=null)retry.add('listings');
   for(const item of scopedQueries(uid))if((await queryFor(item).limit(1).get()).docs.length)retry.add(item.collection==='listings'?'listings':'ownedDocuments');
-  if((await threads.limit(1).get()).docs.length)retry.add('threads');
+  for(const query of threadQueries)if((await query.limit(1).get()).docs.length)retry.add('threads');
   if((await ownMessages.limit(1).get()).docs.length)retry.add('orphanMessages');
   for(const root of roots){const ref=db.doc(`${root}/${uid}`);if((await ref.get()).exists||(await ref.listCollections()).length)retry.add('ownedDocuments');}
   for(const action of ['startChat','sendMessage','readChat','reportChat','alertCount'])if((await db.doc(`limbaLimits/${stableId(action,uid)}`).get()).exists)retry.add('ownedDocuments');

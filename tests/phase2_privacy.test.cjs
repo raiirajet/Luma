@@ -171,7 +171,11 @@ test('disabled fraud hints do not load server-only analysis or return stored hin
 test('demo deletion rechecks owned residuals after Auth removal and safely resumes',async()=>{
  const {processDemoDeletion}=require('../functions/ops/account-deletion.cjs');
  const env={GCLOUD_PROJECT:'demo-limba',FIRESTORE_EMULATOR_HOST:'127.0.0.1:8082',FIREBASE_AUTH_EMULATOR_HOST:'127.0.0.1:9099',FIREBASE_STORAGE_EMULATOR_HOST:'127.0.0.1:9199'};
- const data=new Map([['privacyDeletionRequests/alice',{uid:'alice',status:'approved',reviewedBy:'p',approvedBy:'q'}]]);
+ const data=new Map([['privacyDeletionRequests/alice',{uid:'alice',status:'approved',reviewedBy:'p',approvedBy:'q'}],
+ ['chatThreads/legacy',{participants:[],buyerUid:'alice',sellerUid:'bob',lastSenderUid:'alice',lastMessage:'mine'}],
+ ['chatThreads/legacy/messages/own',{senderUid:'alice',text:'mine'}],
+ ['chatThreads/legacy/messages/other',{senderUid:'bob',text:'retain'}],
+ ['chatThreads/unrelated',{participants:['bob','carol'],buyerUid:'bob',sellerUid:'carol',blockedBy:['bob','alice'],lastSenderUid:'alice',lastMessage:'mine'}]]);
  const snap=path=>({id:path.split('/').at(-1),ref:doc(path),exists:data.has(path),data:()=>data.get(path)});
  function doc(path){return {path,get:async()=>snap(path),delete:async()=>data.delete(path),update:async patch=>data.set(path,{...data.get(path),...patch}),listCollections:async()=>[],collection:name=>query(path+'/'+name)};}
  function query(path,group=false,filters=[],cap=Infinity){return {where:(f,o,v)=>query(path,group,[...filters,[f,o,v]],cap),limit:n=>query(path,group,filters,n),get:async()=>({docs:[...data.keys()].filter(p=>(group?p.split('/').at(-2)===path:p.slice(0,p.lastIndexOf('/'))===path)&&filters.every(([f,o,v])=>o==='array-contains'?data.get(p)[f]?.includes(v):data.get(p)[f]===v)).slice(0,cap).map(snap)})};}
@@ -186,4 +190,7 @@ test('demo deletion rechecks owned residuals after Auth removal and safely resum
  assert.equal(request.status,'processing');assert(!request.completedSteps.includes('ownedDocuments'));assert(request.completedSteps.includes('deleteAuth'));
  assert.equal((await processDemoDeletion(args)).status,'completed');
  assert(!data.has('trustEvidence/late'));assert.equal(present,false);
+ assert(!data.has('chatThreads/legacy/messages/own'));assert.equal(data.get('chatThreads/legacy/messages/other').text,'retain');
+ assert.equal(data.get('chatThreads/legacy').buyerUid,'deleted-account');assert.deepEqual(data.get('chatThreads/legacy').blockedBy,['deleted-account']);
+ assert.deepEqual(data.get('chatThreads/unrelated').participants,['bob','carol']);assert.deepEqual(data.get('chatThreads/unrelated').blockedBy,['bob']);assert.equal(data.get('chatThreads/unrelated').lastSenderUid,'');
 });

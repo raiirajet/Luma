@@ -50,7 +50,7 @@ test('export rechecks thread membership and listing ownership after page read',a
 
 
 test('every export scope rechecks live identity after a successful read',async()=>{
- for(const scope of ['listings','favorites','photoUploads','vehiclePassEntries']){
+ for(const scope of ['listings','favorites','photoUploads','photoReplacementJobs','vehiclePassEntries']){
   let reads=0;
   const q={where:()=>q,orderBy:()=>q,limit:()=>q,get:async()=>({docs:[]})};
   const db={collection:()=>q};
@@ -58,4 +58,20 @@ test('every export scope rechecks live identity after a successful read',async()
   await assert.rejects(handler.exportPersonalData({auth:{uid:'owner',token:{auth_time:Math.floor(Date.now()/1000)}},data:{scope}}),{code:'permission-denied'});
   assert.equal(reads,2);
  }
+});
+
+
+test('replacement-job export is paginated, owner scoped and excludes internal object paths',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-replacement-export-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),handlers=privacyModerationHandlers(db,{getUser:async uid=>({uid,disabled:false})});
+ const expiry=Timestamp.fromMillis(1000),job={uid:'owner',listingId:'car',state:'pending',cleanupAt:expiry,path:'private-path',oldPath:'private-old-path',token:'secret-token'};
+ for(let i=0;i<6;i++)await db.doc('photoReplacementJobs/job'+i).set(job);
+ await db.doc('photoReplacementJobs/other').set({...job,uid:'other'});
+ await db.doc('photoReplacementJobs/malformed').set({...job,listingId:'../other',state:{secret:'secret-state'},cleanupAt:{secret:'secret-time'}});
+ const call=(uid,cursor)=>handlers.exportPersonalData({auth:{uid,token:{auth_time:Math.floor(Date.now()/1000)}},data:{scope:'photoReplacementJobs',cursor}});
+ const first=await call('owner',null),next=await call('owner',first.next),all=[...first.items,...next.items];assert.equal(all.length,7);assert.equal(next.next,null);
+ assert.deepEqual(all.find(x=>x.id==='job0').data,{listingId:'car',state:'pending',cleanupAt:expiry,binaryIncluded:false});
+ assert.deepEqual(all.find(x=>x.id==='malformed').data,{listingId:null,state:null,cleanupAt:null,binaryIncluded:false});
+ assert(!/private-path|private-old-path|secret-token|secret-state|secret-time/.test(JSON.stringify(all)));
+ assert.deepEqual((await call('other',null)).items.map(x=>x.id),['other']);
 });

@@ -44,6 +44,11 @@ function sanitizeUploadGrant(row) {
   }).filter(row=>row.total>0);
   return {photoCount:count,uploadedSlots,chunkProgress,used:row.used===true,expiresAt:row.expiresAt instanceof Timestamp?row.expiresAt:null,cleanupAt:row.cleanupAt instanceof Timestamp?row.cleanupAt:null,binaryIncluded:false};
 }
+function sanitizeReplacementJob(row) {
+  return {listingId:typeof row.listingId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(row.listingId)?row.listingId:null,
+    state:['pending','committed','expired'].includes(row.state)?row.state:null,
+    cleanupAt:row.cleanupAt instanceof Timestamp?row.cleanupAt:null,binaryIncluded:false};
+}
 function sanitizeThread(row) {
   // Shared message text and the counterparty's UID are not included in this export.
   return { listingId: row.listingId ?? null, listingTitle: row.listingTitle ?? null,
@@ -154,6 +159,9 @@ function privacyModerationHandlers(db, auth) {
     }
     if (scope === 'photoUploads') {
       return page(db.collection('listingUploads').where('uid','==',uid),cursor,sanitizeUploadGrant);
+    }
+    if (scope === 'photoReplacementJobs') {
+      return page(db.collection('photoReplacementJobs').where('uid','==',uid),cursor,sanitizeReplacementJob);
     }
     if (scope === 'listingHistory') {
       const listing = db.doc(`listings/${inputId(request.data?.listingId, 'listing')}`);

@@ -626,3 +626,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag 17.12.2026:** Versionierter PDF-Worker-/Node-Empfängervertrag mit Eingabehash, unabhängiger JPEG-Validierung und synthetischer CI-Integration; keine Produkt-PDF-Freigabe. Zusätzlicher Aktivitätshinweis-Emulatortest. QA ausstehend; siehe Masterplan. Keine APK/Deploy/Versionserhöhung.
+
+
+**P0-Nachtrag 17.12.2026:** Eigentümerbezogener Fotoaustausch-Jobexport für Android/Web/PWA und Demo-Lösch-/Restdatenprüfung historischer Chat-UID-Aliasse mit Erhalt fremder Nachrichten. Neue QA ausstehend, keine produktive Löschung. Siehe Masterplan. Version 2.0.3/28 unverändert.
