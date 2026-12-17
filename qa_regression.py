@@ -143,6 +143,7 @@ with sync_playwright() as p:
   # Search only offers the active preview inventory, not the sell catalogue.
   page.locator('[data-catalog-toggle="make"]').click()
   assert page.locator('#makeDropdown .catalog-option:not(.catalog-clear)').count()==1
+  assert page.locator('#makeDropdown [data-catalog-choice="Nissan"]').inner_text()=='Nissan (1)'
   page.locator('#makeDropdown [data-catalog-choice="Nissan"]').click()
   assert page.locator('#make').input_value()=='Nissan'
   page.locator('[data-catalog-toggle="model"]').click()
