@@ -1,4 +1,10 @@
 # Limba 3.0 – Experience – Arbeitsblock 1.3: Icon-System und Navigation
+
+### 17.12.2026 – Limba Premium-Icon-Politur (Phase 3.8, Designkorrektur)
+
+- 16 vorhandene skalierbare Experience-Icons erhalten eine gemeinsame neutral-perlweisse/silberne Tiefenplatte, dezente Kante, navyfarbene 1.8er-Strichstärke und plattformgleiche Vektorgeometrie. 11 Symbolgeometrien überarbeitet, insbesondere Admin (Schloss) vs. Trust (Haken), Radar, Vergleich und Fahrzeugpass. SVG-Verlaufs-IDs pro Instanz; Android Canvas mit LinearGradient. Keine neuen Routen, Statusaussagen oder Funktionen. Die 18 Original-PNGs, Logo, Navigation, 14 Sprachen, Version 2.0.3/Build 28 und Firebase bleiben unverändert. Keine APK, kein Deploy, keine Phase 4.
+- Geometrieparität und Wertebereich vor Commit statisch geprüft; Web-Regression für Verlaufs-ID-Eindeutigkeit, Farbparität und Admin/Trust-Unterscheidung ergänzt. Basis 77c68ee: Web-QA 49993814413, Android-QA 49993814518 und Firebase-QA 49993814425 erfolgreich; Codespaces-Prebuild 49993814331 zuletzt laufend. Neue CI und echte Light-/Dark-/Geräte-Sichtabnahme ausstehend. Keine vollständige Phasenabnahme.
+
 Stand 2026-12-15. Implementierungsstand 2fa98bfd950f17937a155c833a4e6338645b78a4; Basis d99fa9038680da59522aee48d3a6292545774f97. Version 2.0.3 / Build 28 unverändert, bis Phase 1 abgenommen ist.
 
 ## Umsetzung

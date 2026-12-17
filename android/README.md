@@ -1,5 +1,11 @@
 # Limba Android 2.0.3 (unveröffentlichter Entwicklungsstand, Build 28)
 
+### 17.12.2026 – Limba Premium-Icon-Politur (Phase 3.8, Designkorrektur)
+
+- 16 vorhandene skalierbare Experience-Icons erhalten eine gemeinsame neutral-perlweisse/silberne Tiefenplatte, dezente Kante, navyfarbene 1.8er-Strichstärke und plattformgleiche Vektorgeometrie. 11 Symbolgeometrien überarbeitet, insbesondere Admin (Schloss) vs. Trust (Haken), Radar, Vergleich und Fahrzeugpass. SVG-Verlaufs-IDs pro Instanz; Android Canvas mit LinearGradient. Keine neuen Routen, Statusaussagen oder Funktionen. Die 18 Original-PNGs, Logo, Navigation, 14 Sprachen, Version 2.0.3/Build 28 und Firebase bleiben unverändert. Keine APK, kein Deploy, keine Phase 4.
+- Geometrieparität und Wertebereich vor Commit statisch geprüft; Web-Regression für Verlaufs-ID-Eindeutigkeit, Farbparität und Admin/Trust-Unterscheidung ergänzt. Basis 77c68ee: Web-QA 49993814413, Android-QA 49993814518 und Firebase-QA 49993814425 erfolgreich; Codespaces-Prebuild 49993814331 zuletzt laufend. Neue CI und echte Light-/Dark-/Geräte-Sichtabnahme ausstehend. Keine vollständige Phasenabnahme.
+
+
 ### 2.9 – Explizite lokale Fotoentwürfe (Entwicklung)
 
 - `draftPhotoLocalEnabled` (fehlend/false): optionales Speichern/Wiederherstellen/Löschen von bis zu sechs neu kodierten JPEGs, lokal je Konto und Entwurf-ID, maximal sieben Tage nutzbar. Web/PWA IndexedDB (origin-sandbox, nicht als kryptografische Verschlüsselung zugesichert); Android app-private noBackupFilesDir/AtomicFile, temporäre private Vorschaukopien. Keine Original-Dateinamen, EXIF/GPS, Cloud-Uploads, Downloadtokens oder Bildbeschreibungen gespeichert. Keine automatische Speicherung; klare Warnung für gemeinsame Geräte. Auswahländerungen verwerfen gespeicherte Kopie. Veröffentlichung, Verwerfen, Kontowechsel und Löschantrag bereinigen lokale Kopien; Ablaufbereinigung bei App-/Browser-Nutzung, nicht garantiert während das Gerät offline ausgeschaltet ist. Wiederherstellung nur bei gleicher Entwurf-ID und leerer Auswahl. Geräte-/Browser-Export dieser lokalen Binärkopien separat offen, keine falsche Vollständigkeit des Cloud-Exports. 5 Texte x 14 Sprachen. Kein produktiver Schalter, keine APK, keine Versionserhöhung. Neue QA erforderlich.

@@ -76,6 +76,20 @@ for(const name of ['home','vehicle_cards','search','filter','favorites','add_car
 }
 assert.match(icon('home'),/assets\/limba\/icons\/home\.png/);
 assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
+
+ // Premium palette parity and collision-free repeated SVG rendering.
+ const first=icon('radar'),second=icon('radar');
+ const gradientId=markup=>markup.match(/<linearGradient id="([^"]+)"/)?.[1];
+ assert.ok(gradientId(first));
+ assert.ok(gradientId(second));
+ assert.notEqual(gradientId(first),gradientId(second));
+ assert.ok(first.includes('url(#'+gradientId(first)+')'));
+ for(const hex of ['8f9eb0','e1e8f0','a9b7c7','24364d']){
+  assert.ok(first.includes('#'+hex),hex);
+  assert.ok(nativeIcons.includes('0xff'+hex),hex);
+ }
+ assert.notDeepEqual(LIMBA_EXPERIENCE_ICONS.admin,LIMBA_EXPERIENCE_ICONS.trust);
+
 const nativeLocale=JSON.parse(read('android/app/src/main/assets/release-i18n.json'));
 for(const lang of Object.keys(nativeLocale)){
  assert.ok(nativeLocale[lang].homeNav?.trim());
