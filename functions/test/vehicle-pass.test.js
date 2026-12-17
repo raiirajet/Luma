@@ -16,8 +16,8 @@ test('vehicle pass validates calendar, mileage and private VIN; PDF is explicitl
 test('vehicle pass owner isolation, redaction, temporary grants, expiry and listing generation',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
  const project='demo-pass-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
  const db=getFirestore(app);let now=Date.now();
- let onAuthRead=null;
- const auth={getUser:async uid=>{if(onAuthRead)await onAuthRead(uid);return {uid,emailVerified:true,disabled:false};}};
+ let onAuthRead=null;const disabled=new Set();
+ const auth={getUser:async uid=>{if(onAuthRead)await onAuthRead(uid);return {uid,emailVerified:true,disabled:disabled.has(uid)};}};
  const h=vehiclePassHandlers(db,auth,{clock:()=>now});
  const req=(uid,data)=>({auth:{uid,token:{email_verified:true,auth_time:Math.floor(now/1000)}},data:{listingId:'car',...data}});
  const flags=db.doc('marketplaceRelease/v1_9'),listing=db.doc('listings/car');
@@ -40,9 +40,17 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  const proof=db.doc('vehiclePassEvidence/'+privateId),grantDoc=db.doc('vehiclePassGrants/'+privateId),originalProof=(await proof.get()).data();
  await proof.update({listingId:'foreign'});await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});await proof.set(originalProof);
  await proof.update({bytes:Buffer.from('%PDF-1.7')});await assert.rejects(h.action(req('owner',{action:'read',entryId:privateId})),{code:'permission-denied'});await proof.set(originalProof);
- const originalGrant=(await grantDoc.get()).data();await grantDoc.update({listingId:'foreign'});await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});await grantDoc.set(originalGrant);
+ const originalGrant=(await grantDoc.get()).data();await grantDoc.update({listingId:'foreign'});await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});
+ assert.equal((await h.action(req('owner',{action:'list'}))).entries.find(x=>x.id===privateId).recipientUid,null);
+ await grantDoc.set(originalGrant);
+ disabled.add('owner');
+ await assert.rejects(h.action(req('buyer',{action:'list'})),{code:'permission-denied'});
+ await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});
+ disabled.delete('owner');
  assert.equal((await h.action(req('buyer',{action:'list'}))).entries.length,2);
  assert.equal((await h.action(req('buyer',{action:'read',entryId:privateId}))).mime,'image/jpeg');
+ let ownerReads=0;onAuthRead=async uid=>{if(uid==='owner'&&++ownerReads===2)disabled.add('owner');};
+ try{await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});}finally{onAuthRead=null;disabled.delete('owner');}
  let buyerReads=0;onAuthRead=async uid=>{if(uid==='buyer'&&++buyerReads===2)await db.doc('vehiclePassGrants/'+privateId).delete();};
  try{await assert.rejects(h.action(req('buyer',{action:'read',entryId:privateId})),{code:'permission-denied'});}finally{onAuthRead=null;}
  await h.action(req('owner',share));
@@ -67,6 +75,13 @@ test('vehicle pass owner isolation, redaction, temporary grants, expiry and list
  now+=30*DAY;
  assert.equal((await h.action(req('buyer',{action:'list'}))).entries[0].status,'seller_claim');
  await assert.rejects(h.action(req('owner',{action:'read',entryId:id})),{code:'permission-denied'});
+ // Owner can remove expired entries before TTL, without enabling sharing or reading.
+ const expiredEntry=db.doc('vehiclePassEntries/'+privateId);
+ await expiredEntry.update({purgeAt:Timestamp.fromMillis(now-1)});
+ await assert.rejects(h.action(req('buyer',{action:'remove',entryId:privateId})),{code:'permission-denied'});
+ await h.action(req('owner',{action:'unshare',entryId:privateId}));
+ await h.action(req('owner',{action:'remove',entryId:privateId}));
+ assert.equal((await expiredEntry.get()).exists,false);assert.equal((await proof.get()).exists,false);
  await listing.set({...original,createdAt:Timestamp.fromMillis(now)});
  assert.equal((await h.action(req('owner',{action:'list'}))).entries.length,0);
  await h.deleted({params:{listingId:'car'},data:{data:()=>original}});
