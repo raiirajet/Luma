@@ -30,7 +30,8 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('Invalid account ID.');
   const request=db.doc(`privacyDeletionRequests/${uid}`);
   const current=(await request.get()).data();validateRequest(current,uid);
-  if (current.status==='completed') return {status:'completed',demo:true};
+  // Completed receipts remain readable, but execute mode rechecks for late data.
+  if (current.status==='completed'&&!execute) return {status:'completed',demo:true};
   const queryFor=({collection,field})=>db.collection(collection).where(field,'==',uid);
   const threads=db.collection('chatThreads').where('participants','array-contains',uid);
   const ownMessages=db.collectionGroup ? db.collectionGroup('messages').where('senderUid','==',uid) : null;
@@ -42,14 +43,14 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   // rejects marketplace writes; this does not substitute for production fencing.
   await db.runTransaction(async tx=>{
     const row=(await tx.get(request)).data();validateRequest(row,uid);
-    if(row.status==='completed') throw new Error('Already completed.');
+    if(row.status==='completed'&&current.status!=='completed') throw new Error('Concurrent completion.');
     tx.set(db.doc(`accountRestrictions/${uid}`),{active:true,deletion:true,updatedAt:serverTimestamp()},{merge:true});
     tx.update(request,{status:'processing',updatedAt:serverTimestamp()});
   });
   async function ignoreMissingAuth(work){try{await work();}catch(error){if(error.code!=='auth/user-not-found')throw error;}}
   // Persistent checkpoints, written only after a whole idempotent stage succeeds.
   // Still requires an isolated emulator and a single operator.
-  const completed=new Set(Array.isArray(current.completedSteps)?current.completedSteps:[]);
+  const completed=new Set(current.status==='completed'?[]:Array.isArray(current.completedSteps)?current.completedSteps:[]);
   async function step(name,work){if(completed.has(name))return;await work();completed.add(name);await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});}
   await step('disableAuth',async()=>{await ignoreMissingAuth(()=>auth.updateUser(uid,{disabled:true}));await ignoreMissingAuth(()=>auth.revokeRefreshTokens(uid));});
   async function drain(query, remove) {
@@ -94,6 +95,8 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   if(retry.size){for(const name of retry)completed.delete(name);await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});throw Error('Late owned data detected; rerun deletion before completing.');}
   // Auth is removed last; interrupted runs can be retried with the same request.
   await step('deleteAuth',()=>ignoreMissingAuth(()=>auth.deleteUser(uid)));
+  let authPresent=false;try{await auth.getUser(uid);authPresent=true;}catch(error){if(error.code!=='auth/user-not-found')throw error;}
+  if(authPresent){completed.delete('deleteAuth');await request.update({completedSteps:[...completed],updatedAt:serverTimestamp()});throw Error('Auth account remains; rerun deletion.');}
   await request.update({status:'completed',completedAt:serverTimestamp(),updatedAt:serverTimestamp(),demo:true});
   return {demo:true,status:'completed'};
 }

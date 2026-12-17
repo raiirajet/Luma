@@ -32,16 +32,18 @@ async function migrate({db,bucket,env=process.env,execute=false,maxPages=10,afte
       const plan=planListing(original,bucket.name,row.id);
       const objects=[];
       // Require all files and immutable-generation preconditions before rewriting references.
-      for(const entry of plan){const file=bucket.file(entry.path),[meta]=await file.getMetadata();if(!meta.generation||!meta.metageneration)throw Error('Missing object preconditions');objects.push({file,meta});}
+      for(const entry of plan){const file=bucket.file(entry.path),[meta]=await file.getMetadata();if(!/^\d+$/.test(String(meta.generation??''))||!/^\d+$/.test(String(meta.metageneration??''))||!['image/jpeg','image/png','image/webp'].includes(meta.contentType)||meta.contentEncoding||!Number.isSafeInteger(Number(meta.size))||Number(meta.size)<1||Number(meta.size)>5*1024*1024)throw Error('Invalid object metadata or preconditions');objects.push({file,meta});}
       const images=plan.map(x=>x.url),changed=images.some((v,i)=>v!==original.images[i]);counts.listings++;
       if(changed)counts.referencesRewritten++;
       if(execute&&changed)await db.runTransaction(async tx=>{
         const fresh=(await tx.get(row.ref)).data();if(!fresh||fresh.uid!==original.uid||fresh.image!==original.image||JSON.stringify(fresh.images)!==JSON.stringify(original.images))throw Error('Concurrent listing change; retry with clients stopped');
         tx.update(row.ref,{image:images[0],images});
       });
+      if(execute){const fresh=(await row.ref.get()).data();if(!fresh||fresh.uid!==original.uid||fresh.image!==images[0]||JSON.stringify(fresh.images)!==JSON.stringify(images))throw Error('Concurrent listing change; retry with clients stopped');}
       for(const {file,meta} of objects){
         if(meta.metadata?.limbaRulePhoto==='true'&&!meta.metadata?.firebaseStorageDownloadTokens&&meta.cacheControl==='private,no-store')continue;
         if(execute)await file.setMetadata({cacheControl:'private,no-store',metadata:{...meta.metadata,limbaRulePhoto:'true',firebaseStorageDownloadTokens:null}},{ifGenerationMatch:meta.generation,ifMetagenerationMatch:meta.metageneration});
+        if(execute){const [verified]=await file.getMetadata();if(String(verified.generation)!==String(meta.generation)||verified.metadata?.firebaseStorageDownloadTokens||verified.metadata?.limbaRulePhoto!=='true'||verified.cacheControl!=='private,no-store')throw Error('Token revocation not confirmed');}
         counts.objectsChanged++;
       }
     }

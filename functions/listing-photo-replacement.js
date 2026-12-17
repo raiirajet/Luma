@@ -134,8 +134,9 @@ function photoReplacementHandlers(db,bucket,{sanitize=sanitizePhoto}={}) {
         if(enforcement.get('requirePipeline')!==true)return null;
         const path=d.state==='committed'?d.oldPath:d.path;
         if(d.state==='committed' && path===null){tx.delete(job.ref);return null;}
-        if(!path||!path.startsWith(`listings/${d.uid}/${d.listingId}/`)||!FILE.test(path.split('/').at(-1)))throw new Error('Invalid cleanup path');
-        const referenced=(listing.get('images')||[]).some(x=>ownedPath(x,bucket.name,d.uid,d.listingId)===path);
+        if(typeof d.uid!=='string'||typeof d.listingId!=='string'||!/^[-A-Za-z0-9_]{1,128}$/.test(d.uid)||!/^[-A-Za-z0-9_]{1,128}$/.test(d.listingId)||!path||path!==`listings/${d.uid}/${d.listingId}/${path.split('/').at(-1)}`||!FILE.test(path.split('/').at(-1)))throw new Error('Invalid cleanup path');
+        const images=listing.get('images');
+        const referenced=[...(Array.isArray(images)?images:[]),listing.get('image')].some(x=>ownedPath(x,bucket.name,d.uid,d.listingId)===path);
         if(referenced){tx.delete(job.ref);return null;}
         if(d.state==='pending')tx.update(job.ref,{state:'expired'});
         return path;
