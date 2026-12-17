@@ -107,14 +107,16 @@ class LimbaFirebase(private val activity: Activity) {
     private fun featureDocument(snapshot: DocumentSnapshot): JSONObject =
         (toJsonValue(snapshot.data.orEmpty()) as JSONObject).put("id", snapshot.id)
 
-    fun watchPublic(onChanged: (List<JSONObject>) -> Unit, onError: (String) -> Unit) {
+    fun watchPublic(onChanged: (List<JSONObject>) -> Unit, onError: (String) -> Unit, onConfirmed: (List<JSONObject>) -> Unit = {}) {
         val service = db ?: return
         publicListener?.remove()
         publicListener = service.collection("listings").whereEqualTo("status","active")
-            .limit(300).addSnapshotListener { snapshot, error ->
+            .limit(300).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
                 if (closed) return@addSnapshotListener
-                if (error != null) { onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
-                onChanged(snapshot?.documents.orEmpty().filter { it.get("category") == "vehicles" }.mapNotNull { runCatching { asJson(it) }.getOrNull() })
+                if (error != null) { onConfirmed(emptyList()); onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
+                val docs = snapshot?.documents.orEmpty().filter { it.get("category") == "vehicles" }
+                onConfirmed(if (snapshot?.metadata?.isFromCache == false) docs.filter { !it.metadata.hasPendingWrites() }.mapNotNull { runCatching { asJson(it) }.getOrNull() } else emptyList())
+                onChanged(docs.mapNotNull { runCatching { asJson(it) }.getOrNull() })
             }
     }
 
