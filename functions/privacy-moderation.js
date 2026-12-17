@@ -142,7 +142,7 @@ function privacyModerationHandlers(db, auth) {
           const entry=(await tx.get(db.doc('vehiclePassEntries/'+doc.id))).data();
           const valid=entry?.uid===uid&&entry.id===doc.id&&evidenceValid(row,entry,time);
           const data=exportEvidence(row,time);
-          if(!valid){data.base64=null;data.mime=null;}
+          if(!valid){data.base64=null;data.mime=null;delete data.pages;delete data.pageCount;}
           items.push({id:doc.id,data});
         }
         return {items,next:rows.length>PAGE?rows[PAGE-1].id:null};

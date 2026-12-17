@@ -8,6 +8,8 @@ const {validateEvidence}=require('./trust-review');
 const {quota,consumeQuota}=require('./marketplace-security');
 const {TYPES,DAY,ms,passKey,grantValid,evidenceValid,summary}=require('./vehicle-pass-model');
 const {reviewStatus}=require('./vehicle-document-review-model');
+const {evidenceResponse,evidencePages}=require('./private-evidence-format');
+const {isPdf,prepareVehiclePdf}=require('./vehicle-pdf-intake');
 const stamp=Timestamp.fromMillis;
 const invalid=()=>new HttpsError('invalid-argument','Invalid vehicle pass request.');
 const denied=()=>new HttpsError('permission-denied','Vehicle pass unavailable.');
@@ -25,7 +27,7 @@ function fields(data,now){
  if(typeof data.public!=='boolean')throw invalid();
  return {kind:data.kind,date,mileage,notes,vin,public:data.public};
 }
-function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
+function vehiclePassHandlers(db,auth,{clock=Date.now,rasterizePdf=null}={}){
  const flag=db.doc('marketplaceRelease/v1_9');
  const listing=id=>db.doc('listings/'+id), entry=id=>db.doc('vehiclePassEntries/'+id), evidence=id=>db.doc('vehiclePassEvidence/'+id), grant=id=>db.doc('vehiclePassGrants/'+id);
  const restriction=uid=>db.doc('accountRestrictions/'+uid), del=uid=>db.doc('privacyDeletionRequests/'+uid), hold=id=>db.doc('listingModeration/'+id);
@@ -58,7 +60,8 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
   const cleanup=['remove','unshare'].includes(op);
   const initial=await db.getAll(...refs);const base=access(...initial,uid,id,['add','remove','share','unshare'].includes(op),cleanup);
   if(op==='list'){
-   allowed(data,['action','listingId']);
+   allowed(data,['action','listingId','acceptMultiPage']);
+   if(data.acceptMultiPage!=null&&data.acceptMultiPage!==true)throw invalid();
    if(!base.owner)await requireLiveOwner(base.row.uid);
    const result=await db.runTransaction(async tx=>{
     const a=await tx.getAll(...refs,quota(db,uid,'vehiclePassList')),ctx=access(...a.slice(0,5),uid,id);
@@ -72,7 +75,8 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
      const shared=grantValid(g.data(),row,uid,now)&&evidenceValid(e.data(),row,now);
      if(!ctx.owner&&row.public!==true&&!shared)continue;
      const item=summary(row,now);if(!evidenceValid(e.data(),row,now))item.status='seller_claim';
-     items.push({...item,canRead:(ctx.owner||shared)&&item.status==='document_filed',...(ctx.owner?{...(a[0].get('limbaVehicleDocumentReviewEnabled')===true?{documentReview:reviewStatus(row,e.data(),now)}:{}),notes:row.notes,vin:row.vin,public:row.public,recipientUid:typeof g.get('recipientUid')==='string'&&grantValid(g.data(),row,g.get('recipientUid'),now)&&evidenceValid(e.data(),row,now)?g.get('recipientUid'):null}: {})});
+     const pageAccess=e.get('formatVersion')!==2||(data.acceptMultiPage===true&&a[0].get('limbaVehiclePdfEnabled')===true);
+     items.push({...item,canRead:pageAccess&&(ctx.owner||shared)&&item.status==='document_filed',...(ctx.owner?{...(a[0].get('limbaVehicleDocumentReviewEnabled')===true?{documentReview:reviewStatus(row,e.data(),now)}:{}),notes:row.notes,vin:row.vin,public:row.public,recipientUid:typeof g.get('recipientUid')==='string'&&grantValid(g.data(),row,g.get('recipientUid'),now)&&evidenceValid(e.data(),row,now)?g.get('recipientUid'):null}: {})});
     }
     consumeQuota(tx,a[5],now,'vehiclePassList',60,300);
     return {owner:ctx.owner,entries:items.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
@@ -82,21 +86,33 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
    allowed(data,['action','listingId','kind','date','mileage','notes','vin','public','base64','consent']);
    const values=fields(data,clock()),entryId=randomUUID();
    if(data.base64!=null&&data.consent!==true)throw invalid();
-   const clean=data.base64==null?null:await validateEvidence(data.base64);
+   const pdf=isPdf(data.base64);let clean=null,packed=null;
+   if(pdf){
+    // Explicit server-side provider + flag required, even if client submits PDF.
+    if(typeof rasterizePdf!=='function'||initial[0].get('limbaVehiclePdfEnabled')!==true)throw new HttpsError('invalid-argument','PDF evidence is not enabled.',{reason:'pdf-review-unsupported'});
+    const qref=quota(db,uid,'vehiclePdfIntake');
+    await db.runTransaction(async tx=>{
+     const a=await tx.getAll(...refs,qref),ctx=access(...a.slice(0,5),uid,id,true);
+     if(ctx.key!==base.key||a[0].get('limbaVehiclePdfEnabled')!==true)throw conflict();
+     consumeQuota(tx,a[5],clock(),'vehiclePdfIntake',2,6);
+    });
+    packed=await prepareVehiclePdf(data.base64,rasterizePdf);
+   }else if(data.base64!=null)clean=await validateEvidence(data.base64);
    try{await identity(request);return await db.runTransaction(async tx=>{
     const a=await tx.getAll(...refs,quota(db,uid,'vehiclePassWrite')),ctx=access(...a.slice(0,5),uid,id,true),now=clock();
-    if(ctx.key!==base.key)throw conflict();
+    if(ctx.key!==base.key||pdf&&a[0].get('limbaVehiclePdfEnabled')!==true)throw conflict();
     const docs=(await tx.get(db.collection('vehiclePassEntries').where('passKey','==',ctx.key).limit(12))).docs;
     if(docs.length>=12)throw new HttpsError('resource-exhausted','Vehicle pass entry limit reached.');
     consumeQuota(tx,a[5],now,'vehiclePassWrite',12,40);
-    const row={id:entryId,uid,listingId:id,passKey:ctx.key,...values,createdAt:stamp(now),purgeAt:stamp(now+180*DAY),evidenceExpiresAt:clean?stamp(now+30*DAY):null};
+    const row={id:entryId,uid,listingId:id,passKey:ctx.key,...values,createdAt:stamp(now),purgeAt:stamp(now+180*DAY),evidenceExpiresAt:clean||packed?stamp(now+30*DAY):null};
     tx.create(entry(entryId),row);
-    if(clean)tx.create(evidence(entryId),{uid,listingId:id,entryId,passKey:ctx.key,bytes:clean,expiresAt:row.evidenceExpiresAt});
+    if(clean||packed)tx.create(evidence(entryId),{uid,listingId:id,entryId,passKey:ctx.key,...(packed||{bytes:clean}),expiresAt:row.evidenceExpiresAt});
     event(tx,entryId,row,uid,'added',now);return {ok:true,id:entryId};
-   });}finally{clean?.fill(0);}
+   });}finally{clean?.fill(0);for(const page of packed?.pages||[])page.fill(0);}
   }
   const entryId=inputId(data.entryId,'entry');
-  allowed(data,op==='share'?['action','listingId','entryId','recipientUid','consent']:['action','listingId','entryId']);
+  allowed(data,op==='share'?['action','listingId','entryId','recipientUid','consent']:op==='read'?['action','listingId','entryId','acceptMultiPage']:['action','listingId','entryId']);
+  if(op==='read'&&data.acceptMultiPage!=null&&data.acceptMultiPage!==true)throw invalid();
   let recipient;
   if(op==='share'){
    recipient=inputId(data.recipientUid,'recipient');
@@ -111,8 +127,9 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
    if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,id,now,cleanup)||row.uid!==ctx.row.uid)throw denied();
    const [or,od,...recipientState]=await tx.getAll(restriction(row.uid),del(row.uid),...(recipient?[restriction(recipient),del(recipient)]:[]));
    if(!cleanup&&(!canAct(or,od)||recipient&&!canAct(...recipientState)))throw denied();
-   if(op==='read'&&(!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now))))throw denied();
-   if(op==='share'&&(!evidenceValid(proof,row,now)||ctx.row.status!=='active'))throw conflict();
+   if(op==='read'&&(!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now))||
+      proof.formatVersion===2&&(a[0].get('limbaVehiclePdfEnabled')!==true||data.acceptMultiPage!==true)))throw denied();
+   if(op==='share'&&(!evidenceValid(proof,row,now)||ctx.row.status!=='active'||proof.formatVersion===2&&a[0].get('limbaVehiclePdfEnabled')!==true))throw conflict();
    if(!cleanup)consumeQuota(tx,a[8],now,'vehiclePassWrite',12,40);
    if(op==='remove'){tx.delete(entry(entryId));tx.delete(evidence(entryId));tx.delete(grant(entryId));}
    if(op==='unshare')tx.delete(grant(entryId));
@@ -128,7 +145,8 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
    const ctx=access(...latest.slice(0,5),uid,id),row=latest[5].data(),proof=latest[6].data(),g=latest[7].data(),now=clock();
    if(ctx.key!==base.key||!currentEntry(row,entryId,ctx.key,id,now)||row.uid!==ctx.row.uid||!evidenceValid(proof,row,now)||(!ctx.owner&&!grantValid(g,row,uid,now)))throw denied();
    const [or,od]=await tx.getAll(restriction(row.uid),del(row.uid));if(!canAct(or,od))throw denied();
-   return {mime:'image/jpeg',base64:proof.bytes.toString('base64')};
+   if(proof.formatVersion===2&&(latest[0].get('limbaVehiclePdfEnabled')!==true||data.acceptMultiPage!==true))throw denied();
+   const payload=evidenceResponse(proof,data.acceptMultiPage===true);if(!payload)throw denied();return payload;
   });
  }
  async function deleted(event){

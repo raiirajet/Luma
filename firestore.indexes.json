@@ -357,6 +357,16 @@
       "collectionGroup": "sellerReviewReports",
       "fieldPath": "decisionReason",
       "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassEvidence",
+      "fieldPath": "pages",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vehiclePassAudit",
+      "fieldPath": "digest",
+      "indexes": []
     }
   ]
 }

@@ -7,6 +7,7 @@ const {inputObject,inputId,inputText,stableId}=require('./model');
 const {quota,consumeQuota}=require('./marketplace-security');
 const {passKey,ms,DAY}=require('./vehicle-pass-model');
 const {reviewDigest,reviewStatus}=require('./vehicle-document-review-model');
+const {evidenceResponse}=require('./private-evidence-format');
 const stamp=Timestamp.fromMillis;
 const denied=()=>new HttpsError('permission-denied','Document review unavailable.');
 const conflict=()=>new HttpsError('failed-precondition','Document review changed or expired.');
@@ -58,7 +59,8 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
    await identity(req,true);gate(...await db.getAll(flag,restrict(uid),del(uid)));
    return {items,next:docs.length>10?docs[9].id:null};
   }
-  allow(data,op==='request'?['action','entryId','consent']:op==='decide'?['action','entryId','attempt','decision','reason','checksCompleted']:op==='revoke'?['action','entryId','attempt','reason']:op==='view'?['action','entryId','attempt']:['action','entryId']);
+  allow(data,op==='request'?['action','entryId','consent']:op==='decide'?['action','entryId','attempt','decision','reason','checksCompleted']:op==='revoke'?['action','entryId','attempt','reason']:op==='view'?['action','entryId','attempt','acceptMultiPage']:['action','entryId']);
+  if(op==='view'&&data.acceptMultiPage!=null&&data.acceptMultiPage!==true)throw invalid();
   const id=inputId(data.entryId,'entry'),ref=entries.doc(id),prior=(await ref.get()).data();
   if(!prior||!prior.uid||!prior.listingId||(reviewer?prior.uid===uid:prior.uid!==uid))throw denied();
   if(op==='request'&&data.consent!==true)throw invalid();
@@ -90,7 +92,7 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
    }
    const digest=validate(row,proof,l.data(),h,id,now),status=reviewStatus(row,proof,now);
    if(op==='status'){consumeQuota(tx,q,now,'vehicleDocumentReview',30,150);return {status,scope:'manual_document_review',expiresAt:rv?.expiresAt??null};}
-   if(!digest)throw conflict();
+   if(!digest||proof.formatVersion===2&&f.get('limbaVehiclePdfEnabled')!==true)throw conflict();
    if(op==='request'){
     if(['pending','in_review','reviewed'].includes(status))throw conflict();
     consumeQuota(tx,q,now,'vehicleDocumentReview',6,20);
@@ -112,7 +114,7 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
     return null;
    }
    const seen=extra[0];
-   if(!seen?.exists||seen.get('actorUid')!==uid||seen.get('uid')!==row.uid||seen.get('entryId')!==id||seen.get('attempt')!==attempt||seen.get('action')!=='document_review_viewed'||!(ms(seen.get('purgeAt'))>now))throw denied();
+   if(!seen?.exists||seen.get('actorUid')!==uid||seen.get('uid')!==row.uid||seen.get('entryId')!==id||seen.get('attempt')!==attempt||seen.get('action')!=='document_review_viewed'||seen.get('digest')!==digest||!(ms(seen.get('purgeAt'))>now))throw denied();
    if((rv.first?.uid??null)!==first)throw conflict();
    if(first&&(blocked(extra[1],extra[2])||first===uid||first===row.uid))throw denied();
    if(first&&(rv.first.decision!==data.decision||(data.decision==='reviewed'&&rv.first.checksCompleted!==true)))throw conflict();
@@ -133,8 +135,10 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
    const digest=validate(row,proof,l.data(),h,id,now),rv=row.documentReview;
    if(!digest||rv?.digest!==digest||rv.attempt!==attempt||!['pending','in_review'].includes(reviewStatus(row,proof,now)))throw conflict();
    const car=l.data(),safe=(v,n)=>typeof v==='string'?v.slice(0,n):'';
-   tx.set(receipt,event(row,uid,'document_review_viewed',now,attempt));
-   return {mime:'image/jpeg',base64:proof.bytes.toString('base64'),attempt,scope:'manual_document_review',
+   if(proof.formatVersion===2&&f.get('limbaVehiclePdfEnabled')!==true)throw conflict();
+   const payload=evidenceResponse(proof,data.acceptMultiPage===true);if(!payload)throw conflict();
+   tx.set(receipt,{...event(row,uid,'document_review_viewed',now,attempt),digest});
+   return {...payload,attempt,scope:'manual_document_review',
     context:{make:safe(car.make,80),model:safe(car.model,80),kind:safe(row.kind,30),date:safe(row.date,10),
       mileage:Number.isInteger(row.mileage)?row.mileage:null,vin:safe(row.vin,17),notes:safe(row.notes,500)}};
   });

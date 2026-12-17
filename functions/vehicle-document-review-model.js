@@ -3,10 +3,13 @@
 const {createHash}=require('node:crypto');
 const {evidenceValid,ms}=require('./vehicle-pass-model');
 const {stableId}=require('./model');
+const {evidencePages}=require('./private-evidence-format');
 const reviewDigest=(entry,proof,now)=>{
  if(!evidenceValid(proof,entry,now))return null;
- return stableId('pass-review-v1',entry.uid,entry.listingId,entry.passKey,entry.id,entry.kind,
-  entry.date,entry.mileage,entry.notes,entry.vin,ms(proof.expiresAt),createHash('sha256').update(proof.bytes).digest('hex'));
+ const pages=evidencePages(proof),hashes=pages.map(b=>createHash('sha256').update(b).digest('hex'));
+ // Preserve legacy single-JPEG digests; a v2 digest binds every page in order.
+ return stableId(proof.formatVersion===2?'pass-review-v2':'pass-review-v1',entry.uid,entry.listingId,entry.passKey,entry.id,entry.kind,
+  entry.date,entry.mileage,entry.notes,entry.vin,ms(proof.expiresAt),proof.formatVersion===2?hashes:hashes[0]);
 };
 function reviewStatus(entry,proof,now){
  const r=entry?.documentReview;
