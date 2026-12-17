@@ -760,3 +760,8 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag:** Fahrzeugdokumentprüfung in Android/Web/PWA vorbereitet, vier Texte in 14 Sprachen, serverseitige erneute Zugriffskontrolle und getrennte Prüfwarteschlange. Keine amtliche Echtheitsbestätigung, keine Live-Aktivierung; neue QA/Abnahme erforderlich. Version 2.0.3/28 unverändert.
+
+
+### P0 CI-Korrektur – 17.12.2026
+- 560eb86fb5da9ea66717becbfdfa505271ff3df7: Firebase 50137033200 success; Web 50137033063 (Job 154599226799) und Android 50137033120 (Job 154599227338) failure aufgrund des unveränderten Release-Guard-Vertrags: Manual backend allowlist drift: missing limbaVehicleDocumentReview. Bestehende manuelle Funktionsallowlist im Quellcode um den neuen standardmässig deaktivierten Callable ergänzt; Guard nicht gelockert, kein Workflow-Dispatch, kein produktiver Deploy, keine Flag-Aktivierung. Neue CI erforderlich.
+- Client-/Zugriffskontrollcommit 8df26ede7e9e13455e9f05c2dc8814f153c459c4: Android 50137775407, Web 50137775334, Firebase 50137775140, Prebuild 50137774463 beim Abruf laufend. 560eb86 Prebuild 50137032032 laufend. P0 nicht vollständig abgenommen; Mehrseitenmodell/PDF-Transport, Neuzuweisung, erweiterte Betrugserkennung und vollständige Datenschutzinventur bleiben offen. Version 2.0.3/28 unverändert; keine APK, neuen Branches, produktive Migration, kostenpflichtige KI oder Phase 4.
