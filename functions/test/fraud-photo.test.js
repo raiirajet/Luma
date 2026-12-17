@@ -29,3 +29,18 @@ test('matches a secondary photo with bounded unique canonical paths',async()=>{
  const reads=[];const bucket={name:'demo',file:(p)=>({getMetadata:async()=>[{size:3,generation:'123',contentType:'image/jpeg',metadata:{limbaRulePhoto:'true'}}],createReadStream:()=>{reads.push(p);return Readable.from([Buffer.from(p.endsWith('clean-1.jpg')?'abc':p.includes('/a/')?'aaa':'bbb')]);}})};
  assert.equal(await samePhotoBytes(bucket,subject,[other],async()=>true),true);assert(reads.some(p=>p.includes('/b/')&&p.endsWith('clean-1.jpg')));assert(reads.length<=6);
 });
+
+test('changed generation or metadata after reading invalidates digest',async()=>{
+ for(const change of ['generation','metageneration','token']){
+  let read=false;
+  const bucket={file:()=>({getMetadata:async()=>[{size:3,generation:read&&change==='generation'?'124':'123',metageneration:read&&change==='metageneration'?'2':'1',contentType:'image/jpeg',metadata:{limbaRulePhoto:'true',...(read&&change==='token'?{firebaseStorageDownloadTokens:'x'}:{})}}],createReadStream:()=>{read=true;return Readable.from([Buffer.from('abc')]);}})};
+  assert.equal(await digest(bucket,path),null);
+ }
+});
+test('source replacement while reading candidate cannot produce stale match',async()=>{
+ const {samePhotoBytes}=require('../fraud-photo');
+ const item=(uid,id)=>({id,row:{uid,images:['https://firebasestorage.googleapis.com/v0/b/demo/o/'+encodeURIComponent('listings/'+uid+'/'+id+'/clean-0.jpg')+'?alt=media']}});
+ let replaced=false;
+ const bucket={name:'demo',file:p=>({getMetadata:async()=>[{size:3,generation:replaced&&p.includes('/a/')?'124':'123',metageneration:'1',contentType:'image/jpeg',metadata:{limbaRulePhoto:'true'}}],createReadStream:()=>{if(p.includes('/b/'))replaced=true;return Readable.from([Buffer.from('abc')]);}})};
+ assert.equal(await samePhotoBytes(bucket,item('a','car'),[item('b','car2')],async()=>true),false);
+});

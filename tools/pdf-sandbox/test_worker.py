@@ -7,15 +7,15 @@ import unittest
 
 IMAGE = "limba-pdf-qa:local"
 
-def pdf(pages, javascript=False):
+def pdf(pages, javascript=False, catalog_extra=b"", page_extra=b""):
     catalog = b"<< /Type /Catalog /Pages 2 0 R"
     if javascript:
         catalog += b" /OpenAction << /S /JavaScript /JS (void 0) >>"
-    objects = [catalog + b" >>"]
+    objects = [catalog + catalog_extra + b" >>"]
     kids = b" ".join(f"{3 + i} 0 R".encode() for i in range(pages))
     objects.append(b"<< /Type /Pages /Count " + str(pages).encode() + b" /Kids [" + kids + b"] >>")
     for _ in range(pages):
-        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 600] /Resources << >> /Contents {3 + pages} 0 R >>".encode())
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 600] /Resources << >> /Contents {3 + pages} 0 R".encode() + page_extra + b" >>")
     content = b"0.2 0.4 0.6 rg 20 20 100 100 re f\n"
     objects.append(b"<< /Length " + str(len(content)).encode() + b" >>\nstream\n" + content + b"endstream")
     out = bytearray(b"%PDF-1.4\n")
@@ -100,6 +100,18 @@ class TestSandbox(unittest.TestCase):
         result = invoke(pdf(1, javascript=True))
         self.assertEqual(result.returncode, 1)
         self.assertEqual(json.loads(result.stdout), {"error": "pdf-rejected"})
+
+    def test_other_active_structures_rejected(self):
+        fixtures = (
+            pdf(1, catalog_extra=b" /Open#41ction << /S /JavaScript /JS (void 0) >>"),
+            pdf(1, page_extra=b" /Annots [<< /Type /Annot /Subtype /Link /Rect [0 0 20 20] /A << /S /URI /URI (https://example.invalid) >> >>]"),
+            pdf(1, catalog_extra=b" /Names << /EmbeddedFiles << /Names [(fixture) << /Type /Filespec /F (fixture.txt) >>] >> >>"),
+        )
+        for raw in fixtures:
+            with self.subTest(fixture=fixtures.index(raw)):
+                result = invoke(raw)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(json.loads(result.stdout), {"error": "pdf-rejected"})
 
     def test_invalid_or_over_limit(self):
         for raw in (b"not a pdf", b"%PDF-1.4\n%%EOF", pdf(4), pdf(1) + b"trailing", b"%PDF-" + b"x" * (2 * 1024 * 1024) + b"%%EOF"):

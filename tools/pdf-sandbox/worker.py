@@ -55,7 +55,8 @@ def validate_jpeg(jpg):
 FORBIDDEN_NAMES = frozenset({
     "/JS", "/JavaScript", "/OpenAction", "/AA", "/AcroForm", "/XFA",
     "/Launch", "/RichMedia", "/EmbeddedFiles", "/EmbeddedFile", "/Filespec",
-    "/GoToR", "/GoToE", "/SubmitForm", "/ImportData", "/Rendition", "/Movie", "/Sound"
+    "/GoToR", "/GoToE", "/SubmitForm", "/ImportData", "/Rendition", "/Movie", "/Sound",
+    "/Annots", "/URI", "/Action", "/Named", "/GoTo", "/Collection", "/3D", "/Encrypt"
 })
 
 def require_passive_structure(source):
@@ -63,6 +64,9 @@ def require_passive_structure(source):
                              str(source)], 4))
     if not isinstance(parsed, dict) or not isinstance(parsed.get("qpdf"), list) or len(parsed["qpdf"]) < 2:
         raise ValueError("structure")
+    pages = parsed.get("pages")
+    if not isinstance(pages, list) or not 1 <= len(pages) <= MAX_PAGES:
+        raise ValueError("structure page count")
     todo = [parsed]
     while todo:
         value = todo.pop()
@@ -74,6 +78,7 @@ def require_passive_structure(source):
             todo.extend(value)
         elif isinstance(value, str) and value in FORBIDDEN_NAMES:
             raise ValueError("active structure")
+    return len(pages)
 
 def raster(raw):
     if not raw.startswith(b"%PDF-") or len(raw) > MAX_INPUT or not raw.rstrip().endswith(b"%%EOF"):
@@ -82,7 +87,7 @@ def raster(raw):
         root = Path(tmp)
         source = root / "input.pdf"
         source.write_bytes(raw)
-        require_passive_structure(source)
+        structural_count = require_passive_structure(source)
         info = run(["/usr/bin/pdfinfo", str(source)], 4).decode("utf-8", "replace")
         pages = re.findall(r"^Pages:\s*(\d+)\s*$", info, re.M)
         encrypted = re.findall(r"^Encrypted:\s*(\S+)", info, re.M)
@@ -94,6 +99,8 @@ def raster(raw):
         if forms != ["none"] or javascript != ["no"]:
             raise ValueError("active content")
         count = int(pages[0])
+        if count != structural_count:
+            raise ValueError("parser disagreement")
         # Render one extra page (if present) to verify count; fixed output dimensions.
         run(["/usr/bin/pdftoppm", "-f", "1", "-l", str(MAX_PAGES + 1),
              "-scale-to", str(MAX_EDGE), "-jpeg", "-jpegopt", "quality=75",
@@ -103,7 +110,7 @@ def raster(raw):
             raise ValueError("page count")
         result = []
         for n, path in enumerate(outputs, 1):
-            if path.name != f"page-{n}.jpg" or not path.is_file() or path.stat().st_size > MAX_PAGE_BYTES:
+            if path.name != f"page-{n}.jpg" or path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_PAGE_BYTES:
                 raise ValueError("output")
             jpg = path.read_bytes()
             validate_jpeg(jpg)

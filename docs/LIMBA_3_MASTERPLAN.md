@@ -145,3 +145,8 @@ Bei jedem Arbeitsblock ID, Änderung, Commit, konkrete Testfälle/Run-IDs und of
 ## Änderungsjournal
 
 - 17.12.2026: initiales Register aus Schreiben.txt und vorhandenen Abnahmeberichten. Status ist konservative dokumentationsgestützte Inventur, keine erneute Zeile-für-Zeile-Prüfung des gesamten Quellcodes. 28 begonnene Arbeitsblöcke, 37 noch nicht freigegebene spätere Blöcke, 0 vollständig abgenommene Phasen. Kein produktiver Eingriff.
+
+### 17.12.2026 – Masterplan P0: PDF-Struktur und Bildgenerationsschutz
+
+- 3.2/3.3: isolierte QA-Sandbox weist zusätzlich Annotationen, URI-/Action-Strukturen und weitere konservativ gesperrte Namen ab. qpdf-Seitenanzahl muss mit pdfinfo und Raster-Ausgabe übereinstimmen; Symlink-Ausgaben abgelehnt. Drei neue synthetische Negativfälle (escaped Name, Link, eingebettete Datei). Keine echten Dokumente, keine Produktionsintegration; auch harmlose annotierte Dokumente können abgelehnt werden.
+- 3.5/3.7: exakter Fotoabgleich prüft Generation, Metageneration, Grösse und erlaubte Metadaten nach jedem Stream und für beide passenden Objekte vor Ausgabe erneut. Bei Änderung/Entfernung kein veralteter Treffer; zusätzliche Storage-Metadatenabfragen, keine atomare Cross-Service-Garantie, keine gemessenen Betriebskosten. Bestehende Zugriffsgrenzen und Streamlimits unverändert. Regressionen für Generation, Metageneration, Token und Ersatz während Vergleich. Keine neue Abhängigkeit, kein Live-Flag, keine Änderung an Übersetzungen/Assets/Firebase-Regeln. Neue QA erforderlich, keine lokale Docker/Gesamtsuite. P0 bleibt offen; keine APK, Versionserhöhung, Branches, Deploy, Migration, bezahlte KI oder Phase 4.

@@ -17,23 +17,41 @@ function photoPaths(bucket,listingId,row){
  return [...paths].slice(0,3);
 }
 function photoPath(bucket,listingId,row){return photoPaths(bucket,listingId,row)[0]??null;}
-async function digest(bucket,path){
- const [meta]=await bucket.file(path).getMetadata(),size=Number(meta.size),generation=String(meta.generation??'');
+function photoVersion(meta){
+ const size=Number(meta.size),generation=String(meta.generation??'');
  if(!Number.isSafeInteger(size)||size<1||size>MAX||!/^\d+$/.test(generation)||meta.contentType!=='image/jpeg'||meta.contentEncoding||meta.metadata?.limbaRulePhoto!=='true'||meta.metadata?.firebaseStorageDownloadTokens)return null;
- const hash=createHash('sha256'),stream=bucket.file(path,{generation}).createReadStream({decompress:false});let total=0;
- try{for await(const chunk of stream){try{total+=chunk.length;if(total>size||total>MAX)return null;hash.update(chunk);}finally{chunk.fill(0);}}return total===size?hash.digest('hex'):null;}finally{stream.destroy();}
+ return {size,generation,metageneration:String(meta.metageneration??'')};
 }
+async function currentVersion(bucket,path,expected){
+ const [meta]=await bucket.file(path).getMetadata(),current=photoVersion(meta);
+ return !!current&&current.size===expected.size&&current.generation===expected.generation&&current.metageneration===expected.metageneration;
+}
+async function readDigest(bucket,path){
+ const [meta]=await bucket.file(path).getMetadata(),version=photoVersion(meta);if(!version)return null;
+ const {size,generation}=version;
+ const hash=createHash('sha256'),stream=bucket.file(path,{generation}).createReadStream({decompress:false});let total=0;
+ try{for await(const chunk of stream){try{total+=chunk.length;if(total>size||total>MAX)return null;hash.update(chunk);}finally{chunk.fill(0);}}if(total!==size)return null;}finally{stream.destroy();}
+ if(!await currentVersion(bucket,path,version))return null;
+ return {key:hash.digest('hex'),path,version};
+}
+async function digest(bucket,path){return (await readDigest(bucket,path))?.key??null;}
 async function samePhotoBytes(bucket,subject,rows,recheck){
- const keys=new Set();
+ const keys=new Map();
  for(const path of photoPaths(bucket.name,subject.id,subject.row)){
   if(!await recheck(subject))return false;
-  try{const key=await digest(bucket,path);if(key)keys.add(key);}catch{}
+  try{const result=await readDigest(bucket,path);if(result)keys.set(result.key,[...(keys.get(result.key)??[]),result]);}catch{}
  }
  if(!keys.size)return false;
  for(const other of rows.filter(x=>x.row.uid!==subject.row.uid).slice(0,3)){
   for(const path of photoPaths(bucket.name,other.id,other.row)){
    if(!await recheck(other))break;
-   try{const key=await digest(bucket,path);if(key&&keys.has(key)&&await recheck(other)&&await recheck(subject))return true;}catch{}
+   try{
+    const match=await readDigest(bucket,path);
+    if(!match||!keys.has(match.key))continue;
+    for(const original of keys.get(match.key)){
+     if(await currentVersion(bucket,original.path,original.version)&&await currentVersion(bucket,match.path,match.version)&&await recheck(other)&&await recheck(subject))return true;
+    }
+   }catch{}
   }
  }
  return false;

@@ -114,3 +114,8 @@ Fachberichte Scan, Fraud und Seller Reviews aktualisiert. Keine Funktionsänderu
 
 ### 17.12.2026 – Verbindliches Restaufgabenregister
 [65 Arbeitsblöcke, Abnahmekriterien, Prioritäten und externe Blocker](https://github.com/raiirajet/Luma/blob/main/docs/LIMBA_3_MASTERPLAN.md) dokumentiert. Basis 7b186c9: Android 50071159000, Web 50071159063, Firebase 50071158935 erfolgreich. Phase 4–7 gesperrt; keine Vollabnahme behauptet. Keine Funktionsänderung in diesem Commit, neue QA erforderlich.
+
+### 17.12.2026 – Masterplan P0: PDF-Struktur und Bildgenerationsschutz
+
+- 3.2/3.3: isolierte QA-Sandbox weist zusätzlich Annotationen, URI-/Action-Strukturen und weitere konservativ gesperrte Namen ab. qpdf-Seitenanzahl muss mit pdfinfo und Raster-Ausgabe übereinstimmen; Symlink-Ausgaben abgelehnt. Drei neue synthetische Negativfälle (escaped Name, Link, eingebettete Datei). Keine echten Dokumente, keine Produktionsintegration; auch harmlose annotierte Dokumente können abgelehnt werden.
+- 3.5/3.7: exakter Fotoabgleich prüft Generation, Metageneration, Grösse und erlaubte Metadaten nach jedem Stream und für beide passenden Objekte vor Ausgabe erneut. Bei Änderung/Entfernung kein veralteter Treffer; zusätzliche Storage-Metadatenabfragen, keine atomare Cross-Service-Garantie, keine gemessenen Betriebskosten. Bestehende Zugriffsgrenzen und Streamlimits unverändert. Regressionen für Generation, Metageneration, Token und Ersatz während Vergleich. Keine neue Abhängigkeit, kein Live-Flag, keine Änderung an Übersetzungen/Assets/Firebase-Regeln. Neue QA erforderlich, keine lokale Docker/Gesamtsuite. P0 bleibt offen; keine APK, Versionserhöhung, Branches, Deploy, Migration, bezahlte KI oder Phase 4.
