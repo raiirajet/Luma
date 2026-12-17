@@ -510,7 +510,9 @@
     "riskSamePhoto": "Identische Fotoreferenz in anderem Inserat",
     "riskPayment": "Mögliche Zahlungsaufforderung",
     "riskLink": "Externer Link im gemeldeten Chat",
-    "riskSpam": "Wiederholte Nachricht im gemeldeten Chat"
+    "riskSpam": "Wiederholte Nachricht im gemeldeten Chat",
+    "riskSameBytes": "Identische gespeicherte Bildbytes bei anderem Konto",
+    "riskUploadBurst": "Viele neue Upload-Reservierungen innerhalb einer Stunde"
   },
   "en": {
     "messages": "Messages",
@@ -1023,7 +1025,9 @@
     "riskSamePhoto": "Identical photo reference in another listing",
     "riskPayment": "Possible payment request",
     "riskLink": "External link in reported chat",
-    "riskSpam": "Repeated message in reported chat"
+    "riskSpam": "Repeated message in reported chat",
+    "riskSameBytes": "Identical stored image bytes on another account",
+    "riskUploadBurst": "Many new upload reservations within one hour"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1536,7 +1540,9 @@
     "riskSamePhoto": "Referencë identike fotoje në njoftim tjetër",
     "riskPayment": "Kërkesë e mundshme pagese",
     "riskLink": "Lidhje e jashtme në bisedën e raportuar",
-    "riskSpam": "Mesazh i përsëritur në bisedën e raportuar"
+    "riskSpam": "Mesazh i përsëritur në bisedën e raportuar",
+    "riskSameBytes": "Bajte identike të imazhit në llogari tjetër",
+    "riskUploadBurst": "Shumë rezervime të reja ngarkimi brenda një ore"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -1994,7 +2000,9 @@
     "riskSamePhoto": "Başka ilanda aynı fotoğraf referansı",
     "riskPayment": "Olası ödeme talebi",
     "riskLink": "Bildirilen sohbette harici bağlantı",
-    "riskSpam": "Bildirilen sohbette tekrarlanan mesaj"
+    "riskSpam": "Bildirilen sohbette tekrarlanan mesaj",
+    "riskSameBytes": "Başka hesapta aynı kayıtlı görüntü baytları",
+    "riskUploadBurst": "Bir saat içinde çok sayıda yeni yükleme rezervasyonu"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2452,7 +2460,9 @@
     "riskSamePhoto": "Ίδια αναφορά φωτογραφίας σε άλλη αγγελία",
     "riskPayment": "Πιθανό αίτημα πληρωμής",
     "riskLink": "Εξωτερικός σύνδεσμος στην αναφερθείσα συνομιλία",
-    "riskSpam": "Επαναλαμβανόμενο μήνυμα στην αναφερθείσα συνομιλία"
+    "riskSpam": "Επαναλαμβανόμενο μήνυμα στην αναφερθείσα συνομιλία",
+    "riskSameBytes": "Ίδια αποθηκευμένα byte εικόνας σε άλλο λογαριασμό",
+    "riskUploadBurst": "Πολλές νέες κρατήσεις μεταφόρτωσης σε μία ώρα"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2910,7 +2920,9 @@
     "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
     "riskPayment": "Moguć zahtev za plaćanje",
     "riskLink": "Spoljna veza u prijavljenom razgovoru",
-    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
+    "riskSameBytes": "Identični sačuvani bajtovi slike na drugom nalogu",
+    "riskUploadBurst": "Mnogo novih rezervacija otpremanja u jednom satu"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -3368,7 +3380,9 @@
     "riskSamePhoto": "Иста референца фотографије у другом огласу",
     "riskPayment": "Могућ захтев за плаћање",
     "riskLink": "Спољна веза у пријављеном разговору",
-    "riskSpam": "Поновљена порука у пријављеном разговору"
+    "riskSpam": "Поновљена порука у пријављеном разговору",
+    "riskSameBytes": "Идентични сачувани бајтови слике на другом налогу",
+    "riskUploadBurst": "Много нових резервација отпремања у једном сату"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3826,7 +3840,9 @@
     "riskSamePhoto": "Enak sklic na fotografijo v drugem oglasu",
     "riskPayment": "Možna zahteva za plačilo",
     "riskLink": "Zunanja povezava v prijavljenem klepetu",
-    "riskSpam": "Ponovljeno sporočilo v prijavljenem klepetu"
+    "riskSpam": "Ponovljeno sporočilo v prijavljenem klepetu",
+    "riskSameBytes": "Enaki shranjeni bajti slike na drugem računu",
+    "riskUploadBurst": "Veliko novih rezervacij nalaganja v eni uri"
   },
   "hr": {
     "messages": "Poruke",
@@ -4284,7 +4300,9 @@
     "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
     "riskPayment": "Mogući zahtjev za plaćanje",
     "riskLink": "Vanjska poveznica u prijavljenom razgovoru",
-    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
+    "riskSameBytes": "Identični pohranjeni bajtovi slike na drugom računu",
+    "riskUploadBurst": "Mnogo novih rezervacija prijenosa u jednom satu"
   },
   "mk": {
     "messages": "Пораки",
@@ -4742,7 +4760,9 @@
     "riskSamePhoto": "Иста референца на фотографија во друг оглас",
     "riskPayment": "Можно барање за плаќање",
     "riskLink": "Надворешна врска во пријавениот разговор",
-    "riskSpam": "Повторена порака во пријавениот разговор"
+    "riskSpam": "Повторена порака во пријавениот разговор",
+    "riskSameBytes": "Идентични зачувани бајти на слика на друга сметка",
+    "riskUploadBurst": "Многу нови резервации за прикачување во еден час"
   },
   "bs": {
     "messages": "Poruke",
@@ -5200,7 +5220,9 @@
     "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
     "riskPayment": "Mogući zahtjev za plaćanje",
     "riskLink": "Vanjska veza u prijavljenom razgovoru",
-    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
+    "riskSameBytes": "Identični pohranjeni bajtovi slike na drugom računu",
+    "riskUploadBurst": "Mnogo novih rezervacija učitavanja u jednom satu"
   },
   "cnr": {
     "messages": "Poruke",
@@ -5658,7 +5680,9 @@
     "riskSamePhoto": "Ista referenca fotografije u drugom oglasu",
     "riskPayment": "Mogući zahtjev za plaćanje",
     "riskLink": "Spoljna veza u prijavljenom razgovoru",
-    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru"
+    "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
+    "riskSameBytes": "Identični sačuvani bajtovi slike na drugom nalogu",
+    "riskUploadBurst": "Mnogo novih rezervacija otpremanja u jednom satu"
   },
   "bg": {
     "messages": "Съобщения",
@@ -6116,7 +6140,9 @@
     "riskSamePhoto": "Еднаква препратка към снимка в друга обява",
     "riskPayment": "Възможно искане за плащане",
     "riskLink": "Външна връзка в докладвания чат",
-    "riskSpam": "Повторено съобщение в докладвания чат"
+    "riskSpam": "Повторено съобщение в докладвания чат",
+    "riskSameBytes": "Идентични запазени байтове на снимка в друг профил",
+    "riskUploadBurst": "Много нови резервации за качване в рамките на час"
   },
   "ro": {
     "messages": "Mesaje",
@@ -6574,6 +6600,8 @@
     "riskSamePhoto": "Referință foto identică în alt anunț",
     "riskPayment": "Posibilă solicitare de plată",
     "riskLink": "Link extern în conversația raportată",
-    "riskSpam": "Mesaj repetat în conversația raportată"
+    "riskSpam": "Mesaj repetat în conversația raportată",
+    "riskSameBytes": "Octeți identici ai imaginii stocate în alt cont",
+    "riskUploadBurst": "Multe rezervări noi de încărcare într-o oră"
   }
 }

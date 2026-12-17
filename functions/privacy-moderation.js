@@ -224,6 +224,7 @@ function privacyModerationHandlers(db, auth) {
     }catch{/* ordinary queue still works */}
     await admin(request,'limbaModerator');
     if(!await allowed())for(const item of result.items)delete item.data.riskHints;
+    else if((await flag.get()).get('limbaFraudPhotoEnabled')!==true)for(const item of result.items)if(item.data.riskHints)item.data.riskHints=item.data.riskHints.filter(x=>x!=='riskSameBytes');
     return result;
   }
   async function lookupAdminAccount(request) {

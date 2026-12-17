@@ -29,12 +29,27 @@ async function reportRisk(db,queue,report,actor,now=Date.now()){
  const rows=[];
  for(let i=0;i<candidates.length;i++){
   const [live,hold,restriction,del]=checks.slice(i*4,i*4+4);
-  if(live.updateTime?.isEqual(candidates[i].updateTime)&&!hold.exists&&restriction.get('active')!==true&&!deletion(del.get('status')))rows.push({id:live.id,row:live.data()});
+  if(live.updateTime?.isEqual(candidates[i].updateTime)&&!hold.exists&&restriction.get('active')!==true&&!deletion(del.get('status')))rows.push({id:live.id,row:live.data(),version:live.updateTime});
  }
  const generation=row.createdAt?.toMillis?.();
  const history=Number.isFinite(generation)?(await ref.collection('priceHistory').orderBy('changedAt','desc').limit(20).get()).docs.map(x=>x.data()).filter(x=>{const t=x.changedAt?.toMillis?.();return Number.isFinite(t)&&t>=generation&&t<=now;}):[];
  const [latest,hold,restriction,del]=await db.getAll(ref,db.doc('listingModeration/'+id),db.doc('accountRestrictions/'+row.uid),db.doc('privacyDeletionRequests/'+row.uid));
  if(!latest.updateTime?.isEqual(subject.updateTime)||hold.exists||restriction.get('active')===true||deletion(del.get('status')))return null;
- return listingSignals(row,rows.map(x=>x.row),estimateValue(id,row,rows,now,{truncated:true}),history);
+ const hints=listingSignals(row,rows.map(x=>x.row),estimateValue(id,row,rows,now,{truncated:true}),history);
+ // Existing quota counts new reservations, not published ads or automation.
+ const usage=(await db.doc('marketplaceQuotas/'+row.uid+'/marketplaceQuotaWindows/listingUpload').get()).get('hour');
+ if(Number.isSafeInteger(usage?.count)&&usage.count>=5&&Number.isFinite(usage.start)&&usage.start<=now&&now-usage.start<3600000)hints.push('riskUploadBurst');
+ const flag=db.doc('marketplaceRelease/v1_9');
+ if((await flag.get()).get('limbaFraudPhotoEnabled')===true){
+  try{
+   const {getStorage}=require('firebase-admin/storage'),{samePhotoBytes}=require('./fraud-photo');
+   const recheck=async item=>{
+    const [l,h,r,d,f]=await db.getAll(db.doc('listings/'+item.id),db.doc('listingModeration/'+item.id),db.doc('accountRestrictions/'+item.row.uid),db.doc('privacyDeletionRequests/'+item.row.uid),flag);
+    return l.updateTime?.isEqual(item.version)&&publicSearchListing(item.id,l.data())&&!h.exists&&r.get('active')!==true&&!deletion(d.get('status'))&&f.get('limbaFraudHintsEnabled')===true&&f.get('limbaFraudPhotoEnabled')===true;
+   };
+   if(await samePhotoBytes(getStorage().bucket(),{id,row,version:subject.updateTime},rows,recheck))hints.push('riskSameBytes');
+  }catch{}
+ }
+ return hints;
 }
 module.exports={reportRisk};
