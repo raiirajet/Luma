@@ -1,0 +1,63 @@
+"""Offline QA-only rasterizer. Do not expose to Firebase, HTTP or real documents."""
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+MAX_INPUT = 2 * 1024 * 1024
+MAX_PAGES = 3
+MAX_PAGE_BYTES = 400 * 1024
+MAX_EDGE = 1400
+
+def run(args, timeout):
+    # Never pass caller-controlled options or a shell. Never return parser logs.
+    return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, timeout=timeout, check=True,
+                          env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LC_ALL": "C"}).stdout
+
+def raster(raw):
+    if not raw.startswith(b"%PDF-") or len(raw) > MAX_INPUT or not raw.rstrip().endswith(b"%%EOF"):
+        raise ValueError("input")
+    with tempfile.TemporaryDirectory(dir="/tmp", prefix="limba-pdf-") as tmp:
+        root = Path(tmp)
+        source = root / "input.pdf"
+        source.write_bytes(raw)
+        info = run(["/usr/bin/pdfinfo", str(source)], 4).decode("utf-8", "replace")
+        pages = re.findall(r"^Pages:\s*(\d+)\s*$", info, re.M)
+        encrypted = re.findall(r"^Encrypted:\s*(\S+)", info, re.M)
+        if len(pages) != 1 or len(encrypted) != 1 or encrypted[0] != "no" or not 1 <= int(pages[0]) <= MAX_PAGES:
+            raise ValueError("metadata")
+        count = int(pages[0])
+        # Render one extra page (if present) to verify count; fixed output dimensions.
+        run(["/usr/bin/pdftoppm", "-f", "1", "-l", str(MAX_PAGES + 1),
+             "-scale-to", str(MAX_EDGE), "-jpeg", "-jpegopt", "quality=75",
+             str(source), str(root / "page")], 10)
+        outputs = sorted(root.glob("page-*.jpg"))
+        if len(outputs) != count:
+            raise ValueError("page count")
+        result = []
+        for n, path in enumerate(outputs, 1):
+            if path.name != f"page-{n}.jpg" or not path.is_file() or path.stat().st_size > MAX_PAGE_BYTES:
+                raise ValueError("output")
+            jpg = path.read_bytes()
+            if len(jpg) < 5 or not jpg.startswith(b"\xff\xd8\xff") or not jpg.endswith(b"\xff\xd9"):
+                raise ValueError("jpeg")
+            result.append(base64.b64encode(jpg).decode("ascii"))
+        return {"mime": "image/jpeg", "pages": result}
+
+def main():
+    try:
+        raw = sys.stdin.buffer.read(MAX_INPUT + 1)
+        print(json.dumps(raster(raw), separators=(",", ":")))
+    except Exception:
+        # No parser details, PDF bytes, paths or metadata in logs.
+        print('{"error":"pdf-rejected"}')
+        return 1
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

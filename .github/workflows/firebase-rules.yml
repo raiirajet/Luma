@@ -39,3 +39,16 @@ jobs:
           npm install --no-save firebase@12.6.0 @firebase/rules-unit-testing@5.0.0
       - name: Start emulators and verify access-control rules and Cloud Functions
         run: npx -y firebase-tools@15.37.0 emulators:exec --project demo-limba --only firestore,storage "bash scripts/test_firebase_emulators.sh"
+
+  pdf-sandbox:
+    # Synthetic offline security QA only; no deployment, cloud credentials or real documents.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build isolated PDF QA worker
+        run: docker build --pull -t limba-pdf-qa:local tools/pdf-sandbox
+      - name: Run synthetic PDF isolation and limit tests
+        run: python3 tools/pdf-sandbox/test_worker.py

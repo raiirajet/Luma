@@ -32,6 +32,7 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
  const restriction=uid=>db.doc('accountRestrictions/'+uid), deletion=uid=>db.doc('privacyDeletionRequests/'+uid);
  const ref=id=>db.doc('trustCases/'+id), evidence=id=>db.doc('trustEvidence/'+id);
  const audit=db.collection('trustReviewAudit');
+ function targetInvalid(r,d){return r.get('active')===true||activeDeletion(d.get('status'));}
  function gate(f,r,d){if(f.get('limbaTrustEnabled')!==true||f.get('limbaTrustReviewEnabled')!==true)throw conflict();if(r.get('active')===true||activeDeletion(d.get('status')))throw denied();}
  async function identity(request,reviewer=false){
   const uid=inputId(recentIdentity(request,clock),'account');
@@ -46,7 +47,7 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
  }
  async function action(request){
   const data=inputObject(request.data),op=data.action;
-  if(!['submit','withdraw','queue','view','decide','revoke'].includes(op))throw invalid();
+  if(!['submit','withdraw','queue','view','decide','revoke','reassign'].includes(op))throw invalid();
   const reviewer=!['submit','withdraw'].includes(op),uid=await identity(request,reviewer);
   const [f,r,d]=await db.getAll(flag,restriction(uid),deletion(uid));if(op!=='withdraw')gate(f,r,d);
   if(op==='submit'){
@@ -81,6 +82,44 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
    const docs=(await q.get()).docs;
    await identity(request,true);const [lf,lr,ld]=await db.getAll(flag,restriction(uid),deletion(uid));gate(lf,lr,ld);
    return {items:docs.slice(0,20).filter(x=>x.get('uid')!==uid&&['pending','in_review','confirmed'].includes(effectiveState(x.data(),clock()))).map(x=>({id:x.id,kind:x.get('kind'),attempt:x.get('attempt'),status:effectiveState(x.data(),clock()),canRevoke:x.get('state')==='confirmed'})),next:docs.length>20?docs[19].id:null};
+  }
+  if(op==='reassign'){
+   allowKeys(data,['action','caseId','attempt','reason']);
+   const id=inputId(data.caseId,'case'),attempt=inputId(data.attempt,'attempt'),reason=inputText(data.reason,300,'reason');
+   if(!/^[a-f0-9]{64}$/.test(id))throw invalid();
+   const prior=(await ref(id).get()).data();
+   if(!prior||prior.uid===uid||prior.attempt!==attempt||!KINDS.includes(prior.kind)||caseKey(prior.uid,prior.kind)!==id)throw denied();
+   const field=prior.state==='confirmed'?'revocation':'first',firstUid=prior[field]?.uid;
+   if(typeof firstUid!=='string'||!firstUid||firstUid===uid||firstUid===prior.uid)throw denied();
+   let lostRole=false;
+   try{
+    const record=await auth.getUser(inputId(firstUid,'reviewer'));
+    lostRole=record.uid!==firstUid||record.disabled===true||record.emailVerified!==true||record.customClaims?.limbaTrustReviewer!==true;
+   }catch(e){if(e?.code!=='auth/user-not-found')throw e;lostRole=true;}
+   await identity(request,true);
+   const nextAttempt=randomUUID();
+   return db.runTransaction(async tx=>{
+    const now=clock(),[f,r,d,c,e,q,tr,td,fr,fd]=await tx.getAll(flag,restriction(uid),deletion(uid),ref(id),evidence(id),quota(db,uid,'trustReview'),restriction(prior.uid),deletion(prior.uid),restriction(firstUid),deletion(firstUid));
+    gate(f,r,d);
+    const row=c.data(),proof=e.data();
+    if(!row||row.uid!==prior.uid||row.kind!==prior.kind||row.attempt!==attempt||row.state!==prior.state||row[field]?.uid!==firstUid||row[field]?.decision!==prior[field]?.decision||targetInvalid(tr,td))throw denied();
+    if(!lostRole&&fr.get('active')!==true&&!activeDeletion(fd.get('status')))throw conflict();
+    if(field==='revocation'){
+     if(row.state!=='confirmed'||row.revocation?.decision!=='revoked'||!(millis(row.expiresAt)>now))throw conflict();
+    }else if(row.state!=='in_review'||!hasEvidence(row,proof,now))throw conflict();
+    consumeQuota(tx,q,now,'trustReview',30,150);
+    // Rotate the attempt so every earlier evidence-access receipt and client action is stale.
+    // Revocation stays pending; replacing an invalid revocation vote must never restore a badge.
+    if(field==='revocation'){
+     tx.update(ref(id),{attempt:nextAttempt,revocation:{uid,decision:'revoked',reason,checksCompleted:false},updatedAt:stamp(now)});
+    }else{
+     tx.update(ref(id),{attempt:nextAttempt,state:'pending',first:FieldValue.delete(),updatedAt:stamp(now)});
+     tx.update(evidence(id),{attempt:nextAttempt});
+    }
+    tx.create(audit.doc(),auditRow(row.uid,uid,id,attempt,'reviewer_reassigned',now,reason));
+    tx.create(audit.doc(),auditRow(row.uid,uid,id,nextAttempt,field==='revocation'?'revocation_proposed':'review_reopened',now,reason));
+    return {status:field==='revocation'?'in_review':'pending',attempt:nextAttempt};
+   });
   }
   allowKeys(data,op==='view'?['action','caseId','attempt']:['action','caseId','attempt','decision','reason','checksCompleted']);
   const id=inputId(data.caseId,'case'),attempt=inputId(data.attempt,'attempt');
