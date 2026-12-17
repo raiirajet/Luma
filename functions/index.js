@@ -28,6 +28,7 @@ const { reorderListingPhotosHandler } = require('./listing-photo-order');
 const { trustStatusHandler } = require('./limba-trust');
 const { trustReviewHandlers } = require('./trust-review');
 const { vehiclePassHandlers } = require('./vehicle-pass');
+const {sellerReviewHandlers}=require('./seller-reviews');
 
 initializeApp();
 const db = getFirestore();
@@ -70,6 +71,7 @@ exports.processPriceAlerts = onSchedule({
 const securityRegion = 'europe-west6';
 const protectedOptions = { ...callableOptions, region: securityRegion };
 const aiOptions={...protectedOptions,maxInstances:2,concurrency:2,timeoutSeconds:35};
+exports.limbaSellerReview=onCall({...protectedOptions,maxInstances:3,concurrency:3,timeoutSeconds:30},sellerReviewHandlers(db,getAuth()).action);
 exports.getLimbaTrustStatus=onCall({...protectedOptions,maxInstances:3,timeoutSeconds:15},trustStatusHandler(db,getAuth()));
 const trustReview=trustReviewHandlers(db,getAuth());
 exports.limbaTrustReview=onCall({...protectedOptions,memory:'512MiB',maxInstances:2,concurrency:2,timeoutSeconds:60},trustReview.action);

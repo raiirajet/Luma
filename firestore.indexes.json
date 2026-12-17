@@ -314,6 +314,31 @@
       "collectionGroup": "accountAppeals",
       "fieldPath": "decisionReason",
       "indexes": []
+    },
+    {
+      "collectionGroup": "sellerReviews",
+      "fieldPath": "text",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sellerReviews",
+      "fieldPath": "reply",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sellerReviews",
+      "fieldPath": "history",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sellerReviewReports",
+      "fieldPath": "reason",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sellerReviewReports",
+      "fieldPath": "decisionReason",
+      "indexes": []
     }
   ]
 }
