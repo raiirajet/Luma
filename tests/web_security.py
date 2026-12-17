@@ -84,8 +84,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     assert advanced.is_hidden()
     page.locator("#resultFilter").tap()
     assert advanced.is_visible()
-    page.locator("#fuel").select_option("electric")
-    assert page.locator("#activeFilters [data-filter-remove=fuel]").is_visible()
+    # No public snapshot is available in this CSP test: never advertise invented options.
+    assert page.locator("#fuel option").count() == 1
+    assert page.locator("#makeOptions option").count() == 0
+    assert page.locator("#modelOptions option").count() == 0
+    page.locator("#priceFrom").fill("1000")
+    assert page.locator("#activeFilters [data-filter-remove=priceFrom]").is_visible()
     page.locator("#clearAll").tap()
     assert page.locator("#fuel").input_value() == ""
     assert page.locator("#activeFilters").is_hidden()
