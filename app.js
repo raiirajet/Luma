@@ -87,7 +87,7 @@ function searchInventory(){
 function inventoryValues(field, make='', model=''){
  return [...new Set(searchInventory().filter(c=>(!make||normalizeMake(resolveCarMake(c.make))===normalizeMake(resolveCarMake(make)))&&(!model||normalizeMake(c.model)===normalizeMake(model))).map(c=>field==='make'?resolveCarMake(c.make):c[field]).filter(v=>typeof v==='string'&&v.trim()))].sort((a,b)=>a.localeCompare(b));
 }
-function refreshSmartSuggestions(loaded){
+function refreshSmartSuggestions(){
  const history=readSmartHistory();
  const values=searchInventory().flatMap(c=>[resolveCarMake(c.make),c.model,[c.make,c.model].filter(Boolean).join(' ')]);
  const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=smartSuggestions(keyword.value,values).map(v=>`<option value="${h(v)}"></option>`).join('');
@@ -354,7 +354,7 @@ function renderInputs(){const f=state.filters;refreshInventoryOptions();
 function setFilter(field,val){state.filters[field]=val;if(field==='make'){state.filters.model='';$('model').value='';renderModelOptions()}searchChanged()}
 function filtered(){if(!validSearchInput())return [];if(marketplaceSearch.enabled)return marketplaceSearch.items;if(state.radius)return [];
  const f=state.filters;const term=f.keyword.trim();
- const pool=offlinePreview?state.listings:[...new Map([...serverActive,...serverOwned].map(car=>[car.id,car])).values()];
+ const pool=offlinePreview?state.listings:serverActive;
  let items=pool.filter(x=>{
  if(x.category!=='vehicles'||(x.status&&x.status!=='active'))return false;
  if(x.isPreview&&(!state.user?.isPreview||x.uid!==state.user.uid))return false;
@@ -548,7 +548,7 @@ function renderAll(){
  if($('detailLike')?.dataset.favoriteId)syncDetailFavorite($('detailLike').dataset.favoriteId);
  renderDashboard();
  const arr=filtered(), searching=marketplaceSearch.enabled;
- refreshInventoryOptions();refreshSmartSuggestions(arr);
+ refreshInventoryOptions();refreshSmartSuggestions();
  const invalid=!showFilterValidation();
  const radiusUnavailable=Boolean(state.radius&&!searching);
  const pending = !invalid&&(searching ? marketplaceSearch.pending : listingLoad === 'loading');
