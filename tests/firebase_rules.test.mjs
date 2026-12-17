@@ -589,6 +589,39 @@ try {
 
   await assertSucceeds(deleteDoc(listed));
   await assertFails(getDoc(priceEvent(dbA)));
+  const generation='qa-inventory', otherGeneration='qa-old';
+  const aggregateKey='a'.repeat(64);
+  const indexRoot=db=>doc(db,'inventoryIndexes',generation);
+  const indexRow=db=>doc(db,'inventoryIndexes',generation,'rows',aggregateKey);
+  const privateLedger=db=>doc(db,'inventoryIndexJobs',generation,'contributions','car1');
+  await env.withSecurityRulesDisabled(async context=>{
+    const db=context.firestore();
+    await setDoc(doc(db,'marketplaceRelease','v1_9'),{inventoryIndexBuildEnabled:true,inventoryIndexEnabled:false,inventoryIndexGeneration:generation,firestoreSearchEnabled:true},{merge:true});
+    await setDoc(indexRoot(db),{ready:false});
+    await setDoc(indexRow(db),{make:'Nissan',model:'GT-R',count:3});
+    await setDoc(privateLedger(db),{key:aggregateKey});
+    await setDoc(doc(db,'inventoryIndexes',otherGeneration),{ready:true});
+  });
+  await assertFails(getDoc(indexRoot(dbGuest)));
+  await assertFails(getDoc(indexRow(dbGuest)));
+  await env.withSecurityRulesDisabled(async context=>{
+    await updateDoc(doc(context.firestore(),'marketplaceRelease','v1_9'),{inventoryIndexEnabled:true});
+  });
+  await assertSucceeds(getDoc(indexRoot(dbGuest)));
+  await assertFails(getDoc(indexRow(dbGuest)));
+  await env.withSecurityRulesDisabled(async context=>{await updateDoc(indexRoot(context.firestore()),{ready:true});});
+  await assertSucceeds(getDoc(indexRow(dbGuest)));
+  await assertSucceeds(getDocs(collection(dbGuest,'inventoryIndexes',generation,'rows')));
+  await assertFails(getDoc(doc(dbGuest,'inventoryIndexes',otherGeneration)));
+  await assertFails(getDoc(privateLedger(dbA)));
+  await assertFails(setDoc(indexRow(dbA),{count:999}));
+  await assertFails(updateDoc(indexRoot(dbA),{ready:false}));
+  await assertFails(deleteDoc(indexRow(dbB)));
+  await env.withSecurityRulesDisabled(async context=>{
+    await updateDoc(doc(context.firestore(),'marketplaceRelease','v1_9'),{inventoryIndexEnabled:false});
+  });
+  await assertFails(getDoc(indexRow(dbGuest)));
+  console.log('PASS: inventory generation visibility, readiness, write and private-ledger protections');
   console.log('PASS: Limba listing, chat, alert, price history and Storage access rules');
 } finally {
   await env.cleanup();
