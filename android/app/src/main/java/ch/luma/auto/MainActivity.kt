@@ -4831,10 +4831,10 @@ class MainActivity : Activity() {
                 dialog.setMessage(kinds.joinToString("\n") { (key,label) ->
                     t(label) + ": " + t(states.getValue(checks.optString(key)))
                 } + "\n\n" + t("trustDisclaimer"))
-                if (result?.optBoolean("reviewEnabled") == true) {
+                if (result?.optBoolean("reviewEnabled") == true || result?.optBoolean("vehicleDocumentReviewer") == true) {
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
                         isEnabled = true
-                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); if(result.optBoolean("canReview")) { val options=arrayOf(t("trustManage"),t("trustQueue")); adminDialog=dialogBuilder().setTitle("Limba Trust").setItems(options){_,i->if(cloudUser?.uid==uid){if(i==0)showTrustManage(uid,checks) else showTrustQueue(uid)}}.setNegativeButton(t("cancel"),null).show() } else showTrustManage(uid, checks) } }
+                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); val actions=mutableListOf<Pair<String,()->Unit>>(); if(result.optBoolean("reviewEnabled"))actions.add(t("trustManage") to {showTrustManage(uid,checks)});if(result.optBoolean("canReview"))actions.add(t("trustQueue") to {showTrustQueue(uid)});if(result.optBoolean("vehicleDocumentReviewer"))actions.add(t("documentReviewTitle") to {showVehicleDocumentQueue(uid)});adminDialog=dialogBuilder().setTitle("Limba Trust").setItems(actions.map{it.first}.toTypedArray()){_,i->if(cloudUser?.uid==uid)actions[i].second()}.setNegativeButton(t("cancel"),null).show() } }
                     }
                 }
             }
@@ -4975,6 +4975,59 @@ class MainActivity : Activity() {
         }
     }
 
+    private val documentReviewLabels=mapOf("not_requested" to "trustNotChecked","pending" to "trustPending","in_review" to "trustReview","reviewed" to "documentReviewed","rejected" to "trustRejected","expired" to "trustExpired","withdrawn" to "trustRevoked","revoked" to "trustRevoked")
+
+    private fun showVehicleDocumentQueue(uid:String,cursor:String?=null){
+        val generation=++adminGeneration
+        val args=mutableMapOf<String,Any>("action" to "queue");cursor?.let{args["cursor"]=it}
+        backend.vehicleDocumentReviewAction(uid,args){result->
+            if(!adminCurrent(uid,generation))return@vehicleDocumentReviewAction
+            val payload=result.getOrNull()?:run{toast(t("featureUnavailable"));return@vehicleDocumentReviewAction}
+            val items=payload.optJSONArray("items")?:return@vehicleDocumentReviewAction
+            val rows=(0 until items.length()).mapNotNull{items.optJSONObject(it)}.filter{documentReviewLabels.containsKey(it.optString("status"))}
+            val names=rows.map{t(documentReviewLabels.getValue(it.optString("status")))+" · "+it.optString("entryId").take(8)}.toMutableList()
+            val next=payload.optString("next").takeIf{!payload.isNull("next")&&it.isNotBlank()}
+            if(next!=null)names.add(t("trustNext"))
+            if(names.isEmpty()){toast(t("adminEmpty"));return@vehicleDocumentReviewAction}
+            adminDialog=dialogBuilder().setTitle(t("documentReviewTitle")).setItems(names.toTypedArray()){_,i->
+                if(adminCurrent(uid,generation)){if(i==rows.size)showVehicleDocumentQueue(uid,next) else showVehicleDocumentCase(uid,rows[i],cursor)}
+            }.setNegativeButton(t("cancel"),null).show()
+        }
+    }
+
+    private fun showVehicleDocumentCase(uid:String,row:JSONObject,cursor:String?){
+        val generation=++adminGeneration
+        val base=mapOf<String,Any>("entryId" to row.optString("entryId"),"attempt" to row.optString("attempt"))
+        val revoke=row.optBoolean("canRevoke")
+        fun render(bitmap:android.graphics.Bitmap?,context:JSONObject?){
+            if(!adminCurrent(uid,generation)){bitmap?.recycle();return}
+            val panel=col();panel.addView(text(t("documentReviewNote"),13f,muted))
+            if(context!=null)panel.addView(text(listOf("make","model","date","mileage","vin","notes").map{context.optString(it).takeIf{v->v!="null"}.orEmpty()}.filter{it.isNotBlank()}.joinToString(" · "),14f,ink))
+            val image=ImageView(this).apply{adjustViewBounds=true;setImageBitmap(bitmap)}
+            if(bitmap!=null)panel.addView(image,lp(-1,px(240)))
+            val reason=editField(panel,t("trustReason"),"","");reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
+            val check=CheckBox(this).apply{text=t("trustAttest");setTextColor(ink)}
+            if(!revoke)panel.addView(check)
+            val dialog=dialogBuilder().setTitle(t("documentReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
+                .setPositiveButton(t(if(revoke)"trustRevoke" else "documentReviewed"),null).apply{if(!revoke)setNeutralButton(t("trustRejected"),null)}.create()
+            adminDialog=dialog;dialog.setOnDismissListener{image.setImageDrawable(null);bitmap?.recycle();if(adminDialog===dialog)adminDialog=null}
+            dialog.setOnShowListener{
+                dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                fun decide(decision:String){
+                    if(!adminCurrent(uid,generation)||reason.text.toString().isBlank()||decision=="reviewed"&&!check.isChecked)return
+                    val args=base+mapOf("action" to (if(revoke)"revoke" else "decide"),"reason" to reason.text.toString())+(if(revoke)emptyMap() else mapOf("decision" to decision,"checksCompleted" to check.isChecked))
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=false;dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.isEnabled=false
+                    backend.vehicleDocumentReviewAction(uid,args){result->if(adminCurrent(uid,generation)&&dialog.isShowing){dialog.dismiss();if(result.isSuccess)showVehicleDocumentQueue(uid,cursor) else toast(t("featureUnavailable"))}}
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{decide(if(revoke)"revoked" else "reviewed")}
+                if(!revoke)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener{decide("rejected")}
+            };dialog.show()
+        }
+        if(revoke)render(null,null) else backend.vehicleDocumentReviewAction(uid,base+("action" to "view")){result->
+            if(adminCurrent(uid,generation)){val value=result.getOrNull();val bitmap=value?.let{privateImage(it)};if(bitmap!=null)render(bitmap,value?.optJSONObject("context")) else toast(t("featureUnavailable"))}
+        }
+    }
+
     private fun showVehiclePassPlus(id:String) {
         val uid=cloudUser?.uid?:return
         val generation=++adminGeneration
@@ -5010,6 +5063,18 @@ class MainActivity : Activity() {
                     }
                 })
                 if(payload.optBoolean("owner")){
+                    val review=row.optString("documentReview")
+                    documentReviewLabels[review]?.let{label->
+                        panel.addView(text(t("documentReviewTitle")+": "+t(label)+" · "+t("documentReviewNote"),13f,muted))
+                        val pending=review in setOf("pending","in_review","reviewed")
+                        if(pending||row.optBoolean("canRead"))panel.addView(btn(t(if(pending)"trustWithdraw" else "trustSubmit"),false){
+                            dialogBuilder().setMessage(t(if(pending)"trustWithdraw" else "documentReviewConsent")).setNegativeButton(t("cancel"),null).setPositiveButton(android.R.string.ok){_,_->
+                                if(adminCurrent(uid,generation))backend.vehicleDocumentReviewAction(uid,mapOf<String,Any>("action" to (if(pending)"withdraw" else "request"),"entryId" to entry)+(if(pending)emptyMap() else mapOf("consent" to true))){r->
+                                    if(adminCurrent(uid,generation)){adminDialog?.dismiss();if(r.isSuccess)showVehiclePassPlus(id) else toast(t("featureUnavailable"))}
+                                }
+                            }.show()
+                        })
+                    }
                     if(row.optBoolean("canRead")){
                         panel.addView(btn(t("passShare"),false){
                             val form=col();val recipient=editField(form,t("passRecipient"),"","");recipient.filters=arrayOf(android.text.InputFilter.LengthFilter(128))

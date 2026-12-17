@@ -45,14 +45,15 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
   if(op==='queue'){
    allow(data,['action','cursor']);const qref=quota(db,uid,'vehicleDocumentReview');
    await db.runTransaction(async tx=>{const [f,r,d,q]=await tx.getAll(flag,restrict(uid),del(uid),qref);gate(f,r,d);consumeQuota(tx,q,clock(),'vehicleDocumentReview',30,150);});
-   let q=entries.where('documentReview.state','in',['pending','in_review']).orderBy(FieldPath.documentId()).limit(11);
+   let q=entries.where('documentReview.state','in',['pending','in_review','reviewed']).orderBy(FieldPath.documentId()).limit(11);
    if(data.cursor!=null)q=q.startAfter(inputId(data.cursor,'cursor'));
    const docs=(await q.get()).docs,items=[];
    for(const doc of docs.slice(0,10)){
     const row=doc.data(),rv=row.documentReview;
     if(row.uid===uid||row.id!==doc.id||!(ms(rv?.expiresAt)>clock()))continue;
     // Queue emits only opaque case identifiers, no document or subject identity.
-    items.push({entryId:doc.id,attempt:rv.attempt,status:rv.state});
+    if(typeof rv.attempt!=='string')continue;
+    items.push({entryId:doc.id,attempt:rv.attempt,status:rv.state,canRevoke:rv.state==='reviewed'});
    }
    await identity(req,true);gate(...await db.getAll(flag,restrict(uid),del(uid)));
    return {items,next:docs.length>10?docs[9].id:null};
@@ -77,7 +78,7 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
   const proofRef=db.doc('vehiclePassEvidence/'+id),listingRef=db.doc('listings/'+inputId(prior.listingId,'listing')),holdRef=db.doc('listingModeration/'+prior.listingId);
   const qref=quota(db,uid,'vehicleDocumentReview');
   const receipt=reviewer?audit.doc(stableId('vehicle-document-view',id,attempt,uid)):null;
-  return db.runTransaction(async tx=>{
+  const result=await db.runTransaction(async tx=>{
    const now=clock(),[f,r,d,e,p,l,h,or,od,q,...extra]=await tx.getAll(flag,restrict(uid),del(uid),ref,proofRef,listingRef,holdRef,restrict(prior.uid),del(prior.uid),qref,...(receipt?[receipt]:[]),...(first?[restrict(first),del(first)]:[]));
    if(op==='withdraw'){if(blocked(r,d))throw denied();}else gate(f,r,d);
    const row=e.data(),proof=p.data(),rv=row?.documentReview;
@@ -88,7 +89,7 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
     tx.create(audit.doc(),event(row,uid,'document_review_withdrawn',now,rv.attempt));return {status:'withdrawn'};
    }
    const digest=validate(row,proof,l.data(),h,id,now),status=reviewStatus(row,proof,now);
-   if(op==='status')return {status,scope:'manual_document_review',expiresAt:rv?.expiresAt??null};
+   if(op==='status'){consumeQuota(tx,q,now,'vehicleDocumentReview',30,150);return {status,scope:'manual_document_review',expiresAt:rv?.expiresAt??null};}
    if(!digest)throw conflict();
    if(op==='request'){
     if(['pending','in_review','reviewed'].includes(status))throw conflict();
@@ -107,8 +108,8 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
    if(!['pending','in_review'].includes(status))throw conflict();
    if(op==='view'){
     consumeQuota(tx,q,now,'vehicleDocumentReview',30,150);
-    tx.set(receipt,event(row,uid,'document_review_viewed',now,attempt));
-    return {mime:'image/jpeg',base64:proof.bytes.toString('base64'),attempt,scope:'manual_document_review'};
+    tx.create(audit.doc(),event(row,uid,'document_review_view_requested',now,attempt));
+    return null;
    }
    const seen=extra[0];
    if(!seen?.exists||seen.get('actorUid')!==uid||seen.get('uid')!==row.uid||seen.get('entryId')!==id||seen.get('attempt')!==attempt||seen.get('action')!=='document_review_viewed'||!(ms(seen.get('purgeAt'))>now))throw denied();
@@ -122,6 +123,20 @@ function vehicleDocumentReviewHandlers(db,auth,{clock=Date.now}={}){
    }
    tx.update(ref,{documentReview:{state:data.decision,attempt,digest,requestedAt:rv.requestedAt,updatedAt:stamp(now),expiresAt:data.decision==='reviewed'?rv.expiresAt:stamp(now),reason}});
    tx.create(audit.doc(),event(row,uid,'document_review_'+data.decision,now,attempt,reason));return {status:data.decision,scope:'manual_document_review'};
+  });
+  if(op!=='view')return result;
+  await live(inputId(prior.uid,'owner'));await identity(req,true);
+  return db.runTransaction(async tx=>{
+   const [f,r,d,e,p,l,h,or,od]=await tx.getAll(flag,restrict(uid),del(uid),ref,proofRef,listingRef,holdRef,restrict(prior.uid),del(prior.uid));
+   gate(f,r,d);const row=e.data(),proof=p.data(),now=clock();
+   if(!row||row.uid!==prior.uid||row.uid===uid||row.listingId!==prior.listingId||blocked(or,od))throw denied();
+   const digest=validate(row,proof,l.data(),h,id,now),rv=row.documentReview;
+   if(!digest||rv?.digest!==digest||rv.attempt!==attempt||!['pending','in_review'].includes(reviewStatus(row,proof,now)))throw conflict();
+   const car=l.data(),safe=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+   tx.set(receipt,event(row,uid,'document_review_viewed',now,attempt));
+   return {mime:'image/jpeg',base64:proof.bytes.toString('base64'),attempt,scope:'manual_document_review',
+    context:{make:safe(car.make,80),model:safe(car.model,80),kind:safe(row.kind,30),date:safe(row.date,10),
+      mileage:Number.isInteger(row.mileage)?row.mileage:null,vin:safe(row.vin,17),notes:safe(row.notes,500)}};
   });
  }
  return {action};

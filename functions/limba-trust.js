@@ -34,7 +34,7 @@ function trustStatusHandler(db,auth){
    if(f.get('limbaTrustEnabled')!==true||f.get('limbaTrustReviewEnabled')!==true||r.get('active')===true||['approved','processing','completed'].includes(d.get('status')))throw new HttpsError('permission-denied','Trust unavailable.');
    for(let i=0;i<KINDS.length;i++){const row=cases[i].data();if(row?.uid===uid&&row.kind===KINDS[i])checks[KINDS[i]]=effectiveState(row);}
   }
-  return {checks,reviewEnabled:reviewEnabled&&record.emailVerified===true,canReview:reviewEnabled&&record.emailVerified===true&&record.customClaims?.limbaTrustReviewer===true&&request.auth.token.limbaTrustReviewer===true};
+  return {checks,vehicleDocumentReviewer:latestFlag.get('limbaVehiclePassEnabled')===true&&latestFlag.get('limbaVehicleDocumentReviewEnabled')===true&&record.emailVerified===true&&request.auth.token.email_verified===true&&record.customClaims?.limbaTrustReviewer===true&&request.auth.token.limbaTrustReviewer===true,reviewEnabled:reviewEnabled&&record.emailVerified===true,canReview:reviewEnabled&&record.emailVerified===true&&record.customClaims?.limbaTrustReviewer===true&&request.auth.token.limbaTrustReviewer===true};
  };
 }
 module.exports={trustChecks,trustStatusHandler};

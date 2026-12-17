@@ -1032,6 +1032,17 @@ async function openVehiclePassPlus(car){
     section.querySelector('img')?.remove();const img=document.createElement('img');img.src='data:image/jpeg;base64,'+response.base64;img.alt=L(passLabels[pos]);img.style.maxWidth='100%';section.append(img);
    }));
    if(result.owner===true){
+    const reviewLabels={not_requested:'trustNotChecked',pending:'trustPending',in_review:'trustReview',reviewed:'documentReviewed',rejected:'trustRejected',expired:'trustExpired',withdrawn:'trustRevoked',revoked:'trustRevoked'};
+    if(Object.hasOwn(reviewLabels,item.documentReview)){
+      const note=document.createElement('p');note.textContent=L('documentReviewTitle')+': '+L(reviewLabels[item.documentReview])+' · '+L('documentReviewNote');section.append(note);
+      const pending=['pending','in_review','reviewed'].includes(item.documentReview);
+      if(pending||item.canRead===true)section.append(button(pending?'trustWithdraw':'trustSubmit',async()=>{
+       if(!window.confirm(L(pending?'trustWithdraw':'documentReviewConsent')))return;
+       if(!current())return;
+       await callSecureMarketplace('limbaVehicleDocumentReview',{action:pending?'withdraw':'request',entryId:item.id,...(pending?{}:{consent:true})});
+       if(current())await openVehiclePassPlus(car);
+      }));
+    }
     if(item.canRead===true){const [label,recipient]=input('passRecipient');recipient.maxLength=128;recipient.value=item.recipientUid||'';section.append(label,button('passShare',async()=>{if(!window.confirm(L('passShareConsent')))return;await call('share',{entryId:item.id,recipientUid:recipient.value.trim(),consent:true});await openVehiclePassPlus(car);}),button('passUnshare',async()=>{await call('unshare',{entryId:item.id});await openVehiclePassPlus(car);}));}
     section.append(button('passRemove',async()=>{if(!window.confirm(L('passRemove')))return;await call('remove',{entryId:item.id});await openVehiclePassPlus(car);}));
    }

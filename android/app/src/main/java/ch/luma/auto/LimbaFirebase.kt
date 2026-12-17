@@ -1145,6 +1145,8 @@ class LimbaFirebase(private val activity: Activity) {
 
     fun vehiclePassAction(uid: String, fields: Map<String, Any>, uri: Uri? = null, done: (Result<JSONObject>) -> Unit) = privateEvidenceCall(uid, "limbaVehiclePass", fields, uri, done)
 
+    fun vehicleDocumentReviewAction(uid: String, fields: Map<String, Any>, done: (Result<JSONObject>) -> Unit) = privateEvidenceCall(uid, "limbaVehicleDocumentReview", fields, null, done)
+
     private fun privateEvidenceCall(uid: String, endpoint: String, fields: Map<String, Any>, uri: Uri?, done: (Result<JSONObject>) -> Unit) {
         if (closed || auth?.currentUser?.uid != uid) return
         Thread {

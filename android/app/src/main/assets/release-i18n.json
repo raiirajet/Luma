@@ -537,7 +537,11 @@
     "sellerReviewWithdraw": "Bewertung zurückziehen",
     "riskListingBurst": "Mehrere ähnliche Inserate in kurzer Zeit",
     "riskCrossAccountDuplicate": "Möglicherweise doppeltes Inserat bei anderem Konto",
-    "riskListedDomain": "Linkdomain auf geprüfter Risikoliste"
+    "riskListedDomain": "Linkdomain auf geprüfter Risikoliste",
+    "documentReviewTitle": "Fahrzeugdokumentprüfung",
+    "documentReviewed": "Manuell geprüft",
+    "documentReviewNote": "Manuelle Dokumentprüfung, keine amtliche Echtheitsbestätigung.",
+    "documentReviewConsent": "Ich erlaube berechtigten Prüfern den Zugriff auf diesen Nachweis und die zugehörigen Fahrzeugdaten."
   },
   "en": {
     "messages": "Messages",
@@ -1077,7 +1081,11 @@
     "sellerReviewWithdraw": "Withdraw review",
     "riskListingBurst": "Several similar listings in a short time",
     "riskCrossAccountDuplicate": "Possible duplicate listing on another account",
-    "riskListedDomain": "Link domain on reviewed risk list"
+    "riskListedDomain": "Link domain on reviewed risk list",
+    "documentReviewTitle": "Vehicle document review",
+    "documentReviewed": "Manually reviewed",
+    "documentReviewNote": "Manual document review, not official proof of authenticity.",
+    "documentReviewConsent": "I allow authorized reviewers to access this evidence and the related vehicle data."
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1617,7 +1625,11 @@
     "sellerReviewWithdraw": "Tërhiq vlerësimin",
     "riskListingBurst": "Disa njoftime të ngjashme në një kohë të shkurtër",
     "riskCrossAccountDuplicate": "Njoftim ndoshta i dyfishtë në një llogari tjetër",
-    "riskListedDomain": "Domeni i lidhjes në listën e shqyrtuar të rrezikut"
+    "riskListedDomain": "Domeni i lidhjes në listën e shqyrtuar të rrezikut",
+    "documentReviewTitle": "Shqyrtimi i dokumenteve të automjetit",
+    "documentReviewed": "Shqyrtuar manualisht",
+    "documentReviewNote": "Shqyrtim manual, jo vërtetim zyrtar i autenticitetit.",
+    "documentReviewConsent": "Lejoj shqyrtuesit e autorizuar të kenë qasje në këtë dëshmi dhe të dhënat e automjetit."
   },
   "tr": {
     "messages": "Mesajlar",
@@ -2102,7 +2114,11 @@
     "sellerReviewWithdraw": "Değerlendirmeyi geri çek",
     "riskListingBurst": "Kısa sürede birden fazla benzer ilan",
     "riskCrossAccountDuplicate": "Başka hesapta olası mükerrer ilan",
-    "riskListedDomain": "Bağlantı alan adı incelenmiş risk listesinde"
+    "riskListedDomain": "Bağlantı alan adı incelenmiş risk listesinde",
+    "documentReviewTitle": "Araç belgesi incelemesi",
+    "documentReviewed": "Manuel olarak incelendi",
+    "documentReviewNote": "Manuel belge incelemesi, resmi özgünlük onayı değildir.",
+    "documentReviewConsent": "Yetkili inceleyicilerin bu belgeye ve ilgili araç verilerine erişmesine izin veriyorum."
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2587,7 +2603,11 @@
     "sellerReviewWithdraw": "Απόσυρση αξιολόγησης",
     "riskListingBurst": "Πολλές παρόμοιες αγγελίες σε σύντομο χρόνο",
     "riskCrossAccountDuplicate": "Πιθανή διπλή αγγελία σε άλλον λογαριασμό",
-    "riskListedDomain": "Τομέας συνδέσμου σε ελεγμένη λίστα κινδύνου"
+    "riskListedDomain": "Τομέας συνδέσμου σε ελεγμένη λίστα κινδύνου",
+    "documentReviewTitle": "Έλεγχος εγγράφων οχήματος",
+    "documentReviewed": "Ελέγχθηκε χειροκίνητα",
+    "documentReviewNote": "Χειροκίνητος έλεγχος, όχι επίσημη πιστοποίηση γνησιότητας.",
+    "documentReviewConsent": "Επιτρέπω στους εξουσιοδοτημένους ελεγκτές πρόσβαση στο αποδεικτικό και στα σχετικά στοιχεία οχήματος."
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -3072,7 +3092,11 @@
     "sellerReviewWithdraw": "Povuci ocenu",
     "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
     "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom nalogu",
-    "riskListedDomain": "Domen veze na pregledanoj listi rizika"
+    "riskListedDomain": "Domen veze na pregledanoj listi rizika",
+    "documentReviewTitle": "Pregled dokumenata vozila",
+    "documentReviewed": "Ručno pregledano",
+    "documentReviewNote": "Ručni pregled, nije zvanična potvrda autentičnosti.",
+    "documentReviewConsent": "Dozvoljavam ovlašćenim preglednicima pristup dokazu i povezanim podacima vozila."
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -3557,7 +3581,11 @@
     "sellerReviewWithdraw": "Повуци оцену",
     "riskListingBurst": "Више сличних огласа у кратком времену",
     "riskCrossAccountDuplicate": "Могући дупликат огласа на другом налогу",
-    "riskListedDomain": "Домен везе на прегледаној листи ризика"
+    "riskListedDomain": "Домен везе на прегледаној листи ризика",
+    "documentReviewTitle": "Преглед докумената возила",
+    "documentReviewed": "Ручно прегледано",
+    "documentReviewNote": "Ручни преглед, није званична потврда аутентичности.",
+    "documentReviewConsent": "Дозвољавам овлашћеним прегледницима приступ доказу и повезаним подацима возила."
   },
   "sl": {
     "messages": "Sporočila",
@@ -4042,7 +4070,11 @@
     "sellerReviewWithdraw": "Umik ocene",
     "riskListingBurst": "Več podobnih oglasov v kratkem času",
     "riskCrossAccountDuplicate": "Morebitni podvojeni oglas na drugem računu",
-    "riskListedDomain": "Domena povezave na pregledanem seznamu tveganj"
+    "riskListedDomain": "Domena povezave na pregledanem seznamu tveganj",
+    "documentReviewTitle": "Pregled dokumentov vozila",
+    "documentReviewed": "Ročno pregledano",
+    "documentReviewNote": "Ročni pregled, ne uradno potrdilo pristnosti.",
+    "documentReviewConsent": "Pooblaščenim pregledovalcem dovoljujem dostop do dokazila in povezanih podatkov vozila."
   },
   "hr": {
     "messages": "Poruke",
@@ -4527,7 +4559,11 @@
     "sellerReviewWithdraw": "Povuci ocjenu",
     "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
     "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom računu",
-    "riskListedDomain": "Domena poveznice na pregledanom popisu rizika"
+    "riskListedDomain": "Domena poveznice na pregledanom popisu rizika",
+    "documentReviewTitle": "Pregled dokumenata vozila",
+    "documentReviewed": "Ručno pregledano",
+    "documentReviewNote": "Ručni pregled, ne službena potvrda autentičnosti.",
+    "documentReviewConsent": "Dopuštam ovlaštenim pregledavateljima pristup dokazu i povezanim podacima vozila."
   },
   "mk": {
     "messages": "Пораки",
@@ -5012,7 +5048,11 @@
     "sellerReviewWithdraw": "Повлечи ја оценката",
     "riskListingBurst": "Повеќе слични огласи за кратко време",
     "riskCrossAccountDuplicate": "Можен дупликат на оглас на друга сметка",
-    "riskListedDomain": "Домен на врската на прегледана листа на ризици"
+    "riskListedDomain": "Домен на врската на прегледана листа на ризици",
+    "documentReviewTitle": "Преглед на документи на возилото",
+    "documentReviewed": "Рачно прегледано",
+    "documentReviewNote": "Рачен преглед, не официјална потврда за автентичност.",
+    "documentReviewConsent": "Дозволувам овластени проверувачи да пристапат до доказот и поврзаните податоци за возилото."
   },
   "bs": {
     "messages": "Poruke",
@@ -5497,7 +5537,11 @@
     "sellerReviewWithdraw": "Povuci ocjenu",
     "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
     "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom računu",
-    "riskListedDomain": "Domena linka na pregledanoj listi rizika"
+    "riskListedDomain": "Domena linka na pregledanoj listi rizika",
+    "documentReviewTitle": "Pregled dokumenata vozila",
+    "documentReviewed": "Ručno pregledano",
+    "documentReviewNote": "Ručni pregled, nije službena potvrda autentičnosti.",
+    "documentReviewConsent": "Dopuštam ovlaštenim preglednicima pristup dokazu i povezanim podacima vozila."
   },
   "cnr": {
     "messages": "Poruke",
@@ -5982,7 +6026,11 @@
     "sellerReviewWithdraw": "Povuci ocjenu",
     "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
     "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom nalogu",
-    "riskListedDomain": "Domen linka na pregledanoj listi rizika"
+    "riskListedDomain": "Domen linka na pregledanoj listi rizika",
+    "documentReviewTitle": "Pregled dokumenata vozila",
+    "documentReviewed": "Ručno pregledano",
+    "documentReviewNote": "Ručni pregled, nije zvanična potvrda autentičnosti.",
+    "documentReviewConsent": "Dozvoljavam ovlašćenim preglednicima pristup dokazu i povezanim podacima vozila."
   },
   "bg": {
     "messages": "Съобщения",
@@ -6467,7 +6515,11 @@
     "sellerReviewWithdraw": "Оттегли оценката",
     "riskListingBurst": "Няколко сходни обяви за кратко време",
     "riskCrossAccountDuplicate": "Възможна дублирана обява в друг акаунт",
-    "riskListedDomain": "Домейнът на връзката е в проверен списък с рискове"
+    "riskListedDomain": "Домейнът на връзката е в проверен списък с рискове",
+    "documentReviewTitle": "Преглед на документи на автомобила",
+    "documentReviewed": "Ръчно прегледано",
+    "documentReviewNote": "Ръчен преглед, не официално потвърждение за автентичност.",
+    "documentReviewConsent": "Разрешавам на упълномощени проверяващи достъп до доказателството и свързаните данни за автомобила."
   },
   "ro": {
     "messages": "Mesaje",
@@ -6952,6 +7004,10 @@
     "sellerReviewWithdraw": "Retrage evaluarea",
     "riskListingBurst": "Mai multe anunțuri similare într-un timp scurt",
     "riskCrossAccountDuplicate": "Posibil anunț duplicat pe alt cont",
-    "riskListedDomain": "Domeniul linkului pe lista de riscuri verificată"
+    "riskListedDomain": "Domeniul linkului pe lista de riscuri verificată",
+    "documentReviewTitle": "Verificarea documentelor vehiculului",
+    "documentReviewed": "Verificat manual",
+    "documentReviewNote": "Verificare manuală, nu confirmare oficială a autenticității.",
+    "documentReviewConsent": "Permit evaluatorilor autorizați accesul la dovadă și la datele vehiculului aferente."
   }
 }

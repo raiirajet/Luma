@@ -57,6 +57,52 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
         const list=document.createElement('ul');
         for(const kind of kinds){const item=document.createElement('li');item.textContent=L('trust'+kind[0].toUpperCase()+kind.slice(1))+': '+L(states[result.checks[kind]]);list.append(item);}
         const note=document.createElement('p');note.textContent=L('trustDisclaimer');trustPanel.append(list,note);
+        if(result.vehicleDocumentReviewer===true){
+          const panel=document.createElement('div'),start=document.createElement('button');start.type='button';start.className='outline-btn';start.textContent=L('documentReviewTitle');trustPanel.append(start,panel);
+          let epoch=0;
+          const button=(key,fn)=>{const b=document.createElement('button');b.type='button';b.className='outline-btn';b.textContent=L(key);b.onclick=async()=>{if(b.disabled||!current()||!panel.isConnected)return;b.disabled=true;try{await fn();}catch{if(current()&&panel.isConnected)say(L('featureUnavailable'));}finally{b.disabled=false;}};return b;};
+          async function load(cursor=null){
+            const gen=++epoch;panel.replaceChildren();const page=await guardedCall('limbaVehicleDocumentReview',{action:'queue',...(cursor?{cursor}:{})});
+            if(gen!==epoch||!panel.isConnected)return;
+            if(!Array.isArray(page.items))throw Error('Invalid queue');
+            for(const item of page.items){
+              if(typeof item.entryId!=='string'||typeof item.attempt!=='string')continue;
+              const labels={not_requested:'trustNotChecked',pending:'trustPending',in_review:'trustReview',reviewed:'documentReviewed',rejected:'trustRejected',expired:'trustExpired',withdrawn:'trustRevoked',revoked:'trustRevoked'};
+              if(!Object.hasOwn(labels,item.status))continue;
+              const section=document.createElement('section'),title=document.createElement('p');title.textContent=L(labels[item.status])+' · '+item.entryId.slice(0,8);section.append(title);
+              section.append(button(item.canRevoke===true?'trustRevoke':'trustView',async()=>{
+                const viewGen=++epoch;panel.replaceChildren();
+                const base={entryId:item.entryId,attempt:item.attempt};
+                const revoke=item.canRevoke===true;
+                if(!revoke){
+                  const doc=await guardedCall('limbaVehicleDocumentReview',{action:'view',...base});
+                  if(viewGen!==epoch||!panel.isConnected)return;
+                  if(doc.mime!=='image/jpeg'||typeof doc.base64!=='string'||doc.base64.length>550000||!/^[A-Za-z0-9+/=]+$/.test(doc.base64))throw Error('Invalid evidence');
+                  const c=doc.context||{},details=document.createElement('p');details.textContent=[c.make,c.model,c.date,c.mileage==null?'':c.mileage+' km',c.vin,c.notes].filter(Boolean).join(' · ');
+                  const img=document.createElement('img');img.src='data:image/jpeg;base64,'+doc.base64;img.alt=L('passEvidence');img.style.maxWidth='100%';panel.append(details,img);
+                }
+                const note=document.createElement('p');note.textContent=L('documentReviewNote');panel.append(note);
+                const reason=document.createElement('input');reason.maxLength=300;reason.placeholder=L('trustReason');reason.setAttribute('aria-label',L('trustReason'));panel.append(reason);
+                const check=document.createElement('input');check.type='checkbox';
+                if(!revoke){const label=document.createElement('label');label.append(check,document.createTextNode(L('trustAttest')));panel.append(label);}
+                let acting=false;
+                async function decide(decision){
+                  if(acting||!reason.value.trim()||viewGen!==epoch||!panel.isConnected||decision==='reviewed'&&!check.checked)return;
+                  acting=true;try{
+                    await guardedCall('limbaVehicleDocumentReview',{action:revoke?'revoke':'decide',...base,reason:reason.value,...(revoke?{}:{decision,checksCompleted:check.checked})});
+                    if(viewGen===epoch&&panel.isConnected)await load(cursor);
+                  }finally{acting=false;}
+                }
+                panel.append(button(revoke?'trustRevoke':'documentReviewed',()=>decide(revoke?'revoked':'reviewed')));
+                if(!revoke)panel.append(button('trustRejected',()=>decide('rejected')));
+                panel.append(button('trustQueue',()=>load(cursor)));
+              }));panel.append(section);
+            }
+            if(page.next)panel.append(button('trustNext',()=>load(page.next)));
+            if(!page.items.length&&!page.next)panel.textContent=L('adminEmpty');
+          }
+          start.onclick=async()=>{if(start.disabled)return;start.disabled=true;try{await load();}catch{if(current())say(L('featureUnavailable'));}finally{start.disabled=false;}};
+        }
         if(result.reviewEnabled===true){
           const makeButton=(key,fn)=>{const button=document.createElement('button');button.type='button';button.className='outline-btn';button.textContent=L(key);button.onclick=fn;return button;};
           const controls=document.createElement('div');controls.className='form-stack';

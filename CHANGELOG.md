@@ -730,3 +730,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag 17.12.2026:** Experimenteller serverseitiger fahrzeuggebundener Dokumentprüfpfad mit Eigentümer-Einwilligung, zwei unabhängigen Prüfern, Ablauf/Widerruf und redigiertem Export. Standardmässig aus, keine öffentliche Verifizierung oder Clientfreigabe. QA ausstehend; vorherige Export-QA 101/101. Details im Masterplan. Version 2.0.3/28 unverändert.
+
+
+**P0-Nachtrag:** Fahrzeugdokumentprüfung in Android/Web/PWA vorbereitet, vier Texte in 14 Sprachen, serverseitige erneute Zugriffskontrolle und getrennte Prüfwarteschlange. Keine amtliche Echtheitsbestätigung, keine Live-Aktivierung; neue QA/Abnahme erforderlich. Version 2.0.3/28 unverändert.

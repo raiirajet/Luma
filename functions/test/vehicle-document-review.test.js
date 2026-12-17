@@ -28,7 +28,7 @@ test('vehicle review binds consent, evidence and generation; two distinct live r
  await assert.rejects(review.action(req('owner',view)),{code:'permission-denied'});
  await assert.rejects(review.action(req('buyer',view)),{code:'permission-denied'});
  await assert.rejects(review.action(req('r1',decide)),{code:'permission-denied'});
- assert.equal((await review.action(req('r1',view))).mime,'image/jpeg');
+ const viewed=await review.action(req('r1',view));assert.equal(viewed.mime,'image/jpeg');assert.equal(viewed.context.vin,'WVWZZZ1JZXW000001');
  assert.equal((await review.action(req('r1',decide))).status,'in_review');
  await assert.rejects(review.action(req('r1',decide)),{code:'permission-denied'});
  await review.action(req('r2',view));roles.delete('r1');
@@ -36,6 +36,8 @@ test('vehicle review binds consent, evidence and generation; two distinct live r
  await assert.rejects(review.action(req('r2',{...decide,decision:'rejected'})),{code:'failed-precondition'});
  assert.equal((await review.action(req('r2',decide))).status,'reviewed');
  assert.equal((await review.action(req('owner',status))).status,'reviewed');
+ const ownPass=await pass.action(req('owner',{action:'list',listingId:'car'}));assert.equal(ownPass.entries[0].documentReview,'reviewed');
+ assert.equal((await review.action(req('r3',{action:'queue'}))).items[0].canRevoke,true);
  const publicPass=await pass.action(req('buyer',{action:'list',listingId:'car'}));
  assert.equal(publicPass.entries[0].status,'document_filed');assert(!JSON.stringify(publicPass).includes('reviewed'));
  const exp=await privacyModerationHandlers(db,auth).exportPersonalData(req('owner',{scope:'vehiclePassEntries'}));

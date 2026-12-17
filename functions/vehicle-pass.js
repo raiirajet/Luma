@@ -7,6 +7,7 @@ const {recentIdentity}=require('./privacy-moderation');
 const {validateEvidence}=require('./trust-review');
 const {quota,consumeQuota}=require('./marketplace-security');
 const {TYPES,DAY,ms,passKey,grantValid,evidenceValid,summary}=require('./vehicle-pass-model');
+const {reviewStatus}=require('./vehicle-document-review-model');
 const stamp=Timestamp.fromMillis;
 const invalid=()=>new HttpsError('invalid-argument','Invalid vehicle pass request.');
 const denied=()=>new HttpsError('permission-denied','Vehicle pass unavailable.');
@@ -71,7 +72,7 @@ function vehiclePassHandlers(db,auth,{clock=Date.now}={}){
      const shared=grantValid(g.data(),row,uid,now)&&evidenceValid(e.data(),row,now);
      if(!ctx.owner&&row.public!==true&&!shared)continue;
      const item=summary(row,now);if(!evidenceValid(e.data(),row,now))item.status='seller_claim';
-     items.push({...item,canRead:(ctx.owner||shared)&&item.status==='document_filed',...(ctx.owner?{notes:row.notes,vin:row.vin,public:row.public,recipientUid:typeof g.get('recipientUid')==='string'&&grantValid(g.data(),row,g.get('recipientUid'),now)&&evidenceValid(e.data(),row,now)?g.get('recipientUid'):null}: {})});
+     items.push({...item,canRead:(ctx.owner||shared)&&item.status==='document_filed',...(ctx.owner?{...(a[0].get('limbaVehicleDocumentReviewEnabled')===true?{documentReview:reviewStatus(row,e.data(),now)}:{}),notes:row.notes,vin:row.vin,public:row.public,recipientUid:typeof g.get('recipientUid')==='string'&&grantValid(g.data(),row,g.get('recipientUid'),now)&&evidenceValid(e.data(),row,now)?g.get('recipientUid'):null}: {})});
     }
     consumeQuota(tx,a[5],now,'vehiclePassList',60,300);
     return {owner:ctx.owner,entries:items.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
