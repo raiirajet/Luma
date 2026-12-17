@@ -44,3 +44,21 @@ test('source replacement while reading candidate cannot produce stale match',asy
  const bucket={name:'demo',file:p=>({getMetadata:async()=>[{size:3,generation:replaced&&p.includes('/a/')?'124':'123',metageneration:'1',contentType:'image/jpeg',metadata:{limbaRulePhoto:'true'}}],createReadStream:()=>{if(p.includes('/b/'))replaced=true;return Readable.from([Buffer.from('abc')]);}})};
  assert.equal(await samePhotoBytes(bucket,item('a','car'),[item('b','car2')],async()=>true),false);
 });
+
+test('visual similarity tolerates JPEG re-encoding and rotation but not flat or different images',async()=>{
+ const sharp=require('sharp'),{visualSignature,visuallySimilar,photoMatch}=require('../fraud-photo');
+ const w=128,h=96,raw=Buffer.alloc(w*h*3);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=x<40?35:y<30?210:120;raw.fill(v,(y*w+x)*3,(y*w+x)*3+3);}
+ const a=await sharp(raw,{raw:{width:w,height:h,channels:3}}).jpeg({quality:95}).toBuffer();
+ const b=await sharp(a).rotate(90).jpeg({quality:75}).toBuffer();
+ const flat=await sharp({create:{width:w,height:h,channels:3,background:'#777777'}}).jpeg().toBuffer();
+ const different=await sharp(raw,{raw:{width:w,height:h,channels:3}}).flop().jpeg().toBuffer();
+ const sa=await visualSignature(a);assert(sa);assert(visuallySimilar(sa,await visualSignature(b)));
+ assert.equal(await visualSignature(flat),null);assert.equal(visuallySimilar(sa,await visualSignature(different)),false);
+ const item=(uid,id)=>({id,row:{uid,images:['https://firebasestorage.googleapis.com/v0/b/demo/o/'+encodeURIComponent('listings/'+uid+'/'+id+'/clean-0.jpg')+'?alt=media']}});
+ const bucket={name:'demo',file:p=>{const bytes=p.includes('/a/')?a:b;return {getMetadata:async()=>[{size:bytes.length,generation:'123',metageneration:'1',contentType:'image/jpeg',metadata:{limbaRulePhoto:'true'}}],createReadStream:()=>Readable.from([Buffer.from(bytes)])};}};
+ const subject=item('a','car'),other=item('b','car2');
+ assert.equal(await photoMatch(bucket,subject,[other],async()=>true,false),null);
+ assert.equal(await photoMatch(bucket,subject,[other],async()=>true,true),'similar');
+ let checks=0;assert.equal(await photoMatch(bucket,subject,[other],async()=>++checks<4,true),null);
+});

@@ -42,14 +42,16 @@ async function reportRisk(db,queue,report,actor,now=Date.now()){
  const usage=(await db.doc('marketplaceQuotas/'+row.uid+'/marketplaceQuotaWindows/listingUpload').get()).get('hour');
  if(Number.isSafeInteger(usage?.count)&&usage.count>=5&&Number.isFinite(usage.start)&&usage.start<=now&&now-usage.start<3600000)hints.push('riskUploadBurst');
  const flag=db.doc('marketplaceRelease/v1_9');
- if((await flag.get()).get('limbaFraudPhotoEnabled')===true){
+ const flags=await flag.get(),visual=flags.get('limbaFraudVisualEnabled')===true;
+ if(flags.get('limbaFraudPhotoEnabled')===true){
   try{
-   const {getStorage}=require('firebase-admin/storage'),{samePhotoBytes}=require('./fraud-photo');
+   const {getStorage}=require('firebase-admin/storage'),{photoMatch}=require('./fraud-photo');
    const recheck=async item=>{
     const [l,h,r,d,f]=await db.getAll(db.doc('listings/'+item.id),db.doc('listingModeration/'+item.id),db.doc('accountRestrictions/'+item.row.uid),db.doc('privacyDeletionRequests/'+item.row.uid),flag);
-    return l.updateTime?.isEqual(item.version)&&publicSearchListing(item.id,l.data())&&!h.exists&&r.get('active')!==true&&!deletion(d.get('status'))&&f.get('limbaFraudHintsEnabled')===true&&f.get('limbaFraudPhotoEnabled')===true;
+    return l.updateTime?.isEqual(item.version)&&publicSearchListing(item.id,l.data())&&!h.exists&&r.get('active')!==true&&!deletion(d.get('status'))&&f.get('limbaFraudHintsEnabled')===true&&f.get('limbaFraudPhotoEnabled')===true&&(!visual||f.get('limbaFraudVisualEnabled')===true);
    };
-   if(await samePhotoBytes(getStorage().bucket(),{id,row,version:subject.updateTime},rows,recheck))hints.push('riskSameBytes');
+   const match=await photoMatch(getStorage().bucket(),{id,row,version:subject.updateTime},rows,recheck,visual);
+   if(match==='exact')hints.push('riskSameBytes');else if(match==='similar')hints.push('riskVisualPhoto');
   }catch{}
  }
  return hints;

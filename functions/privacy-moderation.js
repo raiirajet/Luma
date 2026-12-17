@@ -245,7 +245,10 @@ function privacyModerationHandlers(db, auth) {
     }catch{/* ordinary queue still works */}
     await admin(request,'limbaModerator');
     if(!await allowed())for(const item of result.items)delete item.data.riskHints;
-    else if((await flag.get()).get('limbaFraudPhotoEnabled')!==true)for(const item of result.items)if(item.data.riskHints)item.data.riskHints=item.data.riskHints.filter(x=>x!=='riskSameBytes');
+    else {
+      const current=await flag.get(),photo=current.get('limbaFraudPhotoEnabled')===true,visual=photo&&current.get('limbaFraudVisualEnabled')===true;
+      for(const item of result.items)if(item.data.riskHints)item.data.riskHints=item.data.riskHints.filter(x=>(photo||x!=='riskSameBytes')&&(visual||x!=='riskVisualPhoto'));
+    }
     return result;
   }
   async function lookupAdminAccount(request) {

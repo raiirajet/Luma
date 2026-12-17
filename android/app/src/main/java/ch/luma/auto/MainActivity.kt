@@ -5152,7 +5152,7 @@ class MainActivity : Activity() {
                 content.addView(text(id, 14f, ink, true)); content.addView(text(summary, 13f, muted))
                 val risk = row.optJSONArray("riskHints")
                 if (risk != null) {
-                    val allowed = setOf("riskLowPrice", "riskPriceChange", "riskDuplicateListing", "riskSamePhoto", "riskPayment", "riskLink", "riskSpam", "riskSameBytes", "riskUploadBurst")
+                    val allowed = setOf("riskLowPrice", "riskPriceChange", "riskDuplicateListing", "riskSamePhoto", "riskPayment", "riskLink", "riskSpam", "riskSameBytes", "riskVisualPhoto", "riskUploadBurst")
                     val hints = (0 until risk.length()).map { risk.optString(it) }.filter { it in allowed }
                     if (hints.isNotEmpty()) content.addView(text(t("riskNotice") + ": " + hints.joinToString(" · ") { t(it) }, 13f, muted))
                 }
