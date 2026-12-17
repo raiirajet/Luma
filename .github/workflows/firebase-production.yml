@@ -101,7 +101,7 @@ jobs:
           printf 'ENFORCE_MARKETPLACE_APP_CHECK=%s\n' "$ENFORCE_MARKETPLACE_APP_CHECK" > functions/.env.limba-auto
           npm ci --prefix functions --engine-strict
           function_names=(startListingChat sendListingMessage markListingChatRead setListingChatBlocked reportListingChat setSavedSearchAlert setVehiclePriceAlert getLimbaValue limbaAiAssist getLimbaTrustStatus limbaTrustReview cleanupTrustEvidence limbaVehiclePass cleanupDeletedVehiclePass limbaSellerReview
-            trackListingChanges processListingSearchAlerts processPriceAlerts reserveListingUpload uploadListingPhoto submitListingReport
+            trackListingChanges syncInventoryIndex reconcileInventoryIndex processListingSearchAlerts processPriceAlerts reserveListingUpload uploadListingPhoto submitListingReport
             cleanupListingUploads cleanupDeletedListingPhotos lookupListingPlaces renderListingShare searchListingsFirestore reorderListingPhotos
             setAndroidPushRegistration deleteAndroidPushRegistration deliverChatMessagePush deliverSearchMatchPush
             recordDealerListingView recordDealerInquiry getDealerStatistics
