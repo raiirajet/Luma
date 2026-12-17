@@ -1,3 +1,7 @@
+### 17.12.2026 – Icon-Abdeckung Konto und Einstellungen (Android/Web/PWA)
+
+- Sichtbare Lücken im Konto-Dashboard und in Einstellungsrubriken geschlossen: vorhandene ungetönte Original-3D- und Premium-PNGs über stabile Aktionsschlüssel bzw. direktes HTML zugeordnet; dynamischer Kontobutton aktualisiert nur sein Textlabel. Native semantisch passende Aktionen auch ausserhalb des Dashboards ergänzt. Keine neuen Rastergrafiken; vorhandene Originalgrafiken, alle 14 Sprachen, Rollen, Daten und Feature-Flags unverändert. Vektor-Katalog für AI im Web erhalten. Statische Zuordnungsregression ergänzt; neue QA und vollständige Geräte-/Unterseiten-Sichtprüfung offen. Basis ef3172a: Android 50139444158, Web 50139443897, Firebase 50139443879 erfolgreich. Keine APK, kein Deploy, keine Versionserhöhung, keine Phase 4.
+
 # Limba 3.0 – Experience – Arbeitsblock 1.3: Icon-System und Navigation
 
 ### 17.12.2026 – Branded Icons: Marktplatz, statische PWA und APK-Paketprüfung (3.8)

@@ -681,6 +681,53 @@ class MainActivity : Activity() {
     private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = LimbaDesign.ControlRadius) =
         android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410),
             premiumAction(fill, stroke, radius), c(Color.WHITE, radius))
+    // Icons are keyed by stable action identifiers, never translated display text.
+    private fun actionIconResource(key: String): Int? = when (key) {
+        "myAds" -> R.drawable.limba_vehicle_cards
+        "favoritesNav" -> R.drawable.limba_premium_garage
+        "yourSavedSearch" -> R.drawable.limba_premium_radar
+        "messages" -> R.drawable.limba_messages
+        "notifications" -> R.drawable.limba_notifications
+        "settings" -> R.drawable.limba_settings
+        "privacyTitle" -> R.drawable.limba_security
+        "privacyInfo" -> R.drawable.limba_lock
+        "accountLogin" -> R.drawable.limba_profile
+        "manageAccount" -> R.drawable.limba_profile
+        "profileDetails" -> R.drawable.limba_profile
+        "dealerPublicProfile" -> R.drawable.limba_car
+        "dealerStatistics" -> R.drawable.limba_premium_performance
+        "dealerMediaTitle" -> R.drawable.limba_camera
+        "adminConsole" -> R.drawable.limba_lock
+        "prefAccount" -> R.drawable.limba_profile
+        "prefDesign" -> R.drawable.limba_settings
+        "prefLanguage" -> R.drawable.limba_location
+        "prefCountries" -> R.drawable.limba_map
+        "prefCurrency" -> R.drawable.limba_premium_value
+        "prefNotifications" -> R.drawable.limba_notifications
+        "prefPrivacy" -> R.drawable.limba_security
+        "prefSecurity" -> R.drawable.limba_lock
+        "prefDealers" -> R.drawable.limba_car
+        "prefAdministration" -> R.drawable.limba_lock
+        "prefHelp" -> R.drawable.limba_info
+        "prefApp" -> R.drawable.limba_info
+        "prefChangelog" -> R.drawable.limba_vehicle_cards
+        "filterCountry" -> R.drawable.limba_map
+        "driveSettings" -> R.drawable.limba_premium_drive
+        "helpWebsite" -> R.drawable.limba_info
+        "verifiedRequired" -> R.drawable.limba_security
+        "safeTrading" -> R.drawable.limba_security
+        else -> null
+    }
+    private fun actionIcon(view: TextView, key: String): TextView = view.apply {
+        actionIconResource(key)?.let { resource ->
+            val image = getDrawable(resource)?.mutate()
+            image?.setBounds(0, 0, px(32), px(32))
+            setCompoundDrawablesRelative(image, null, null, null)
+            compoundDrawablePadding = px(8)
+        }
+    }
+    private fun actionButton(key: String, filled: Boolean = true, action: () -> Unit): TextView =
+        actionIcon(btn(t(key), filled, action), key)
     private fun brandedButton(view: TextView, glyph: String): TextView = view.apply {
         LimbaExperienceIcons.brandedResource(glyph)?.let { resource ->
             val image = getDrawable(resource)?.mutate()
@@ -2927,7 +2974,7 @@ class MainActivity : Activity() {
         body(main, content)
         navigation(main)
         if (cloudUser == null || previewUser.isNotBlank()) {
-            list.addView(btn(t("accountLogin")) { showAccount() })
+            list.addView(actionButton("accountLogin") { showAccount() })
             return
         }
         list.addView(text(t("loading"), 14f, muted))
@@ -3023,7 +3070,7 @@ class MainActivity : Activity() {
         body(main, content)
         navigation(main)
         if (cloudUser == null || previewUser.isNotBlank()) {
-            list.addView(btn(t("accountLogin")) { showAccount() })
+            list.addView(actionButton("accountLogin") { showAccount() })
             return
         }
         list.addView(text(t("loading"), 14f, muted))
@@ -3477,6 +3524,7 @@ class MainActivity : Activity() {
                 isSelected=expanded();minimumHeight=px(56)
                 gravity=Gravity.CENTER_VERTICAL or Gravity.START
             }
+            actionIcon(header, key)
             shell.addView(header,lp(-1,-2));shell.addView(inner,lp(-1,-2))
             inner.visibility=if(expanded())View.VISIBLE else View.GONE
             content.addView(shell);content.addView(space(10))
@@ -3484,7 +3532,7 @@ class MainActivity : Activity() {
         category("prefAccount"){panel->
             panel.addView(text(user?.displayName?.takeIf{it.isNotBlank()}?:user?.email?:t("profileGuest"),16f,ink,true))
             if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
-            panel.addView(btn(t(if(user==null)"accountLogin" else "manageAccount"),false){showAccount()})
+            panel.addView(actionButton(if(user==null)"accountLogin" else "manageAccount",false){showAccount()})
         }
         category("prefDesign"){panel->
             picker(panel,t("appearance"),listOf("system" to t("themeSystem"),"light" to t("themeLight"),"dark" to t("themeDark")),
@@ -3509,21 +3557,21 @@ class MainActivity : Activity() {
         }
         category("prefCountries"){panel->
             panel.addView(text(activeCountry.map(::countryName).joinToString(" · ").ifBlank{t("allCountries")},13f,muted))
-            panel.addView(btn(t("filterCountry"),false){showSearchCountries(fromSettings=true)})
-            panel.addView(space(8));panel.addView(btn(t("yourSavedSearch"),false){navigate("searches")})
+            panel.addView(actionButton("filterCountry",false){showSearchCountries(fromSettings=true)})
+            panel.addView(space(8));panel.addView(actionButton("yourSavedSearch",false){navigate("searches")})
         }
         category("prefCurrency"){panel->
-            panel.addView(btn(t("prefCurrency")+" · "+priceCurrency,false){showCurrencyPicker()})
+            panel.addView(actionIcon(btn(t("prefCurrency")+" · "+priceCurrency,false){showCurrencyPicker()}, "prefCurrency"))
             if(priceCurrency!="EUR")panel.addView(text(if(fxUpdated.isNotBlank())fxUpdated else t("loading"),12f,muted))
         }
         category("prefNotifications"){panel->
-            panel.addView(btn(t("messages"),false){if(requireOnlineAccount()!=null)navigate("messages")})
-            panel.addView(space(6));panel.addView(btn(t("notifications"),false){if(requireOnlineAccount()!=null)navigate("notifications")})
-            panel.addView(space(6));panel.addView(btn(t("yourSavedSearch"),false){navigate("searches")})
+            panel.addView(actionButton("messages",false){if(requireOnlineAccount()!=null)navigate("messages")})
+            panel.addView(space(6));panel.addView(actionButton("notifications",false){if(requireOnlineAccount()!=null)navigate("notifications")})
+            panel.addView(space(6));panel.addView(actionButton("yourSavedSearch",false){navigate("searches")})
             panel.addView(space(10));panel.addView(text(t("pushSettings"),16f,ink,true))
             when {
-                user==null -> panel.addView(btn(t("accountLogin"),false){showAccount()})
-                !user.isEmailVerified -> panel.addView(btn(t("verifiedRequired"),false){showAccount()})
+                user==null -> panel.addView(actionButton("accountLogin",false){showAccount()})
+                !user.isEmailVerified -> panel.addView(actionButton("verifiedRequired",false){showAccount()})
                 else -> showPushSettings(panel)
             }
         }
@@ -3533,34 +3581,34 @@ class MainActivity : Activity() {
                     text=t("homePersonalize");setTextColor(ink);isChecked=dashboardPersonal();minimumHeight=px(48)
                     setOnCheckedChangeListener{_,checked->if(cloudUser?.uid==uid){prefs.edit().putBoolean("homePersonal:$uid",checked).apply();if(!checked)dashboardRecent.clear()}}
                 })
-                if(backend.driveEnabled)panel.addView(btn(t("driveSettings"),false){showDriveSettings()})
-                panel.addView(btn(t("privacyTitle"),false){if(cloudUser?.uid==uid)showPrivacyAccount()})
+                if(backend.driveEnabled)panel.addView(actionButton("driveSettings",false){showDriveSettings()})
+                panel.addView(actionButton("privacyTitle",false){if(cloudUser?.uid==uid)showPrivacyAccount()})
             }
-            panel.addView(btn(t("privacyInfo"),false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
+            panel.addView(actionButton("privacyInfo",false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
         }
         category("prefSecurity"){panel->
             if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
-            panel.addView(btn(t("profileDetails"),false){showAccount()})
-            panel.addView(space(6));panel.addView(btn(t("privacyInfo"),false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
+            panel.addView(actionButton("profileDetails",false){showAccount()})
+            panel.addView(space(6));panel.addView(actionButton("privacyInfo",false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
         }
         if(user!=null)category("prefDealers"){panel->
             panel.addView(text(dealerStatusLabel(),14f,ink,true))
             if(dealerApplication?.optString("status")=="approved"){
-                panel.addView(btn(t("dealerPublicProfile"),false){editDealerProfile()})
-                panel.addView(space(6));panel.addView(btn(t("dealerStatistics"),false){showDealerStatistics()})
-                panel.addView(space(6));panel.addView(btn(t("dealerMediaTitle"),false){showDealerMediaEditor()})
-            }else panel.addView(btn(t("manageAccount"),false){showAccount()})
+                panel.addView(actionButton("dealerPublicProfile",false){editDealerProfile()})
+                panel.addView(space(6));panel.addView(actionButton("dealerStatistics",false){showDealerStatistics()})
+                panel.addView(space(6));panel.addView(actionButton("dealerMediaTitle",false){showDealerMediaEditor()})
+            }else panel.addView(actionButton("manageAccount",false){showAccount()})
         }
         if(user!=null && profileAdminAllowed())category("prefAdministration"){panel->
-            panel.addView(btn(t("adminConsole"),false){if(profileAdminAllowed()&&cloudUser?.uid==user.uid)showNativeAdmin(user.uid)})
+            panel.addView(actionButton("adminConsole",false){if(profileAdminAllowed()&&cloudUser?.uid==user.uid)showNativeAdmin(user.uid)})
         }
-        category("prefHelp"){panel->panel.addView(btn(t("helpWebsite"),false){openHttpUrl("https://limba-auto.web.app/")})}
+        category("prefHelp"){panel->panel.addView(actionButton("helpWebsite",false){openHttpUrl("https://limba-auto.web.app/")})}
         category("prefApp"){panel->
             panel.addView(text("Limba Auto · "+BuildConfig.VERSION_NAME+" · "+BuildConfig.VERSION_CODE,15f,ink,true))
             panel.addView(text("Vehicle data by VehiclesDB (vehiclesdb.com) · CC BY 4.0",12f,muted))
             panel.addView(btn("Sources & licenses",false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/docs/VEHICLESDB_ATTRIBUTION.md")})
         }
-        category("prefChangelog"){panel->panel.addView(btn(t("prefChangelog"),false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/CHANGELOG.md")})}
+        category("prefChangelog"){panel->panel.addView(actionButton("prefChangelog",false){openHttpUrl("https://github.com/raiirajet/Luma/blob/main/CHANGELOG.md")})}
         val viewport=body(main,content);settingsViewport=viewport
         val position=settingsScrollY
         viewport.post { if(settingsViewport===viewport)viewport.scrollTo(0,position) }
@@ -3820,7 +3868,7 @@ class MainActivity : Activity() {
             details.addView(text(dealerStatusLabel(),13f,muted))
         }else if(local)details.addView(text(t("previewNotSynced"),13f,muted))
         identity.addView(details,LinearLayout.LayoutParams(0,-2,1f));hero.addView(identity)
-        hero.addView(space(10));hero.addView(btn(t(if(user==null&&!local)"accountLogin" else "manageAccount")){showAccount()})
+        hero.addView(space(10));hero.addView(actionButton(if(user==null&&!local)"accountLogin" else "manageAccount"){showAccount()})
         content.addView(hero);content.addView(space(12))
         if(user!=null||local)content.addView(text(t("profileLoaded"),12f,muted))
         val items=listOf<Pair<String,()->Unit>>(
@@ -3834,29 +3882,26 @@ class MainActivity : Activity() {
             group.forEachIndexed{i,(key,action)->
                 if(i>0)line.addView(spaceHorizontal(8))
                 val tile=btn(t(key),false,action).apply{minimumHeight=px(68)}
-                when(key) {
-                    "favoritesNav" -> brandedButton(tile, "garage")
-                    "yourSavedSearch" -> brandedButton(tile, "radar")
-                }
+                actionIcon(tile, key)
                 if(key!="settings")profileCounters[key]=tile
                 line.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
             }
             content.addView(line);content.addView(space(8))
         }
         refreshProfileCounters()
-        if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()})
+        if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(actionIcon(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()}, "prefHelp"))
         content.addView(brandedButton(btn("Limba Drive",false){navigate("swipe")}, "drive"))
         content.addView(space(6));content.addView(brandedButton(btn(t("performance"),false){navigate("performance")}, "performance"))
         if(user!=null){
-            content.addView(space(10));content.addView(btn(t("privacyTitle"),false){showPrivacyAccount()})
+            content.addView(space(10));content.addView(actionButton("privacyTitle",false){showPrivacyAccount()})
             if(dealerApplication?.optString("status")=="approved"){
                 content.addView(space(10));content.addView(text(t("prefDealers"),18f,ink,true))
-                content.addView(btn(t("dealerPublicProfile"),false){editDealerProfile()})
-                content.addView(space(6));content.addView(btn(t("dealerStatistics"),false){showDealerStatistics()})
-                content.addView(space(6));content.addView(btn(t("dealerMediaTitle"),false){showDealerMediaEditor()})
+                content.addView(actionButton("dealerPublicProfile",false){editDealerProfile()})
+                content.addView(space(6));content.addView(actionButton("dealerStatistics",false){showDealerStatistics()})
+                content.addView(space(6));content.addView(actionButton("dealerMediaTitle",false){showDealerMediaEditor()})
             }
             if(profileAdminAllowed()){
-                content.addView(space(10));content.addView(btn(t("adminConsole"),false){if(profileAdminAllowed())showNativeAdmin(user.uid)})
+                content.addView(space(10));content.addView(actionButton("adminConsole",false){if(profileAdminAllowed())showNativeAdmin(user.uid)})
             }
         }
         body(main,content);navigation(main)
@@ -4081,7 +4126,7 @@ class MainActivity : Activity() {
         overlay.addView(buttons)
         if(backend.driveEnabled){
             val rec=current?.optString("id")?.let{driveRows[it]};if(rec!=null)overlay.addView(text((if(rec.seen)t("driveSeen")+" · " else "")+(if(rec.reasons.isEmpty())t("driveReasonNeutral")else rec.reasons.joinToString(" · "){t(it)}),12f,muted))
-            val controls=row();controls.addView(btn(t("driveUndo"),false){undoDrive()}.apply{isEnabled=driveUndo.isNotEmpty()},LinearLayout.LayoutParams(0,-2,1f));if(cloudUser!=null)controls.addView(btn(t("driveSettings"),false){showDriveSettings()},LinearLayout.LayoutParams(0,-2,1f));overlay.addView(controls)
+            val controls=row();controls.addView(btn(t("driveUndo"),false){undoDrive()}.apply{isEnabled=driveUndo.isNotEmpty()},LinearLayout.LayoutParams(0,-2,1f));if(cloudUser!=null)controls.addView(actionButton("driveSettings",false){showDriveSettings()},LinearLayout.LayoutParams(0,-2,1f));overlay.addView(controls)
         }
         if (current != null && live && current.optString("status") == "active" && backend.ready)
             overlay.addView(btn(t("compare"), false) { quickCompare(current) }.apply { isSelected = current.optString("id") in quickCompareIds; if (isSelected) background = c(selectedSurface, 16, orange) })

@@ -1413,3 +1413,8 @@ html {scroll-behavior:auto;}
 .site-header .header-drive .limba-branded-icon {width:36px;height:36px;}
 .account-menu .limba-branded-icon {width:30px;height:30px;}
 .profile-tile .limba-branded-icon {width:34px;height:34px;}
+
+/* Account and settings action icons: same assets, stable layout and readable labels. */
+#accountView .account-actions button:not(.hidden):not([hidden]),#accountSignIn,.settings-category-body button:not(.hidden):not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+#accountView .account-actions button>.ui-icon,#accountSignIn>.ui-icon,.settings-category summary>.ui-icon,.settings-category-body button>.ui-icon{width:32px;height:32px;object-fit:contain;flex:none;}
+.settings-category summary>span{flex:1;min-width:0;}

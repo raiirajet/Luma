@@ -112,3 +112,15 @@ for(const lang of Object.keys(nativeLocale)){
  assert.equal(releaseText(lang,'homeNav'),nativeLocale[lang].homeNav);
 }
 console.log('PASS original icon inventory, 16 vector concepts, shared geometry and 14 navigation translations');
+
+// Account and settings must retain actual image elements and localized labels.
+const accountSection=entryHTML.slice(entryHTML.indexOf('id="accountView"'),entryHTML.indexOf('id="settingsView"'));
+for(const [id,asset] of [["navInbox","icons/messages"],["profileNotifications","icons/notifications"],["mobileSavedSearches","premium/radar"],["profilePrivacy","icons/security"],["profileAdmin","icons/lock"],["accountSignIn","icons/profile"]]){
+ const button=accountSection.match(new RegExp('<button[^>]*id="'+id+'"[^>]*>[\\s\\S]*?<\\/button>'))?.[0];
+ assert.ok(button?.includes('assets/limba/'+asset+'.png'),id);
+}
+for(const key of ["myAds","favoritesNav","yourSavedSearch","messages","notifications","settings","privacyTitle","privacyInfo","accountLogin","manageAccount","profileDetails","dealerPublicProfile","dealerStatistics","dealerMediaTitle","adminConsole","prefAccount","prefDesign","prefLanguage","prefCountries","prefCurrency","prefNotifications","prefPrivacy","prefSecurity","prefDealers","prefAdministration","prefHelp","prefApp","prefChangelog","filterCountry","driveSettings","helpWebsite","verifiedRequired","safeTrading"]) assert.ok(homeSource.includes('"'+key+'" -> R.drawable.limba_'),key);
+assert.ok(homeSource.includes('actionIcon(tile, key)'));
+assert.ok(homeSource.includes('actionIcon(header, key)'));
+for(const cat of ["Account","Design","Language","Countries","Currency","Notifications","Privacy","Security","Dealers","Admin","Help","App","Changelog"]) assert.match(entryHTML,new RegExp('id="settingsCat'+cat+'"[^>]*><summary><img '));
+assert.ok(read('app.js').toString().includes("$('accountSignInText').textContent"));
