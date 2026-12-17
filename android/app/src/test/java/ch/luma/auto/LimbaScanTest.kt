@@ -11,6 +11,10 @@ class LimbaScanTest {
         assertTrue(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(y,63-x)},600,800)))
         assertTrue(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(63-x,63-y)},800,600)))
         assertFalse(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(y,63-x)},800,600)))
+        assertTrue(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(x,y)+15},800,600)))
+        assertFalse(LimbaScan.similar(original,LimbaScan.pixels(grid{x,y->pattern(x,y)+25},800,600)))
+        val color=IntArray(64*64){i->val v=pattern(i%64,i/64);0xff000000.toInt() or ((v+15) shl 16) or (v shl 8) or v}
+        assertFalse(LimbaScan.similar(original,LimbaScan.pixels(color,800,600)))
     }
     @Test fun flagsAndDuplicates(){
         val dark=LimbaScan.pixels(grid{_,_->20},640,480)

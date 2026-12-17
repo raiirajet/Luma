@@ -37,15 +37,20 @@ internal object LimbaScan {
     }
     fun similar(a:Sample,b:Sample):Boolean {
         if(a.digest!=null&&a.digest==b.digest)return true
-        if(a.contrast<12||b.contrast<12||a.colors.indices.any{abs(a.colors[it]-b.colors[it])>8})return false
+        if(a.contrast<12||b.contrast<12)return false
+        val shifts=DoubleArray(3){a.colors[it]-b.colors[it]}
+        val offset=.299*shifts[0]+.587*shifts[1]+.114*shifts[2]
+        val direct=shifts.all{abs(it)<=8}
+        val exposure=abs(offset)<=18&&shifts.all{abs(it-offset)<=4}
+        if(!direct&&!exposure)return false
         for(turn in 0..3){
             if(abs(ln(if(turn%2==1)a.aspect*b.aspect else a.aspect/b.aspect))>.08)continue
-            var delta=0.0
+            var delta=0.0;var adjusted=0.0
             for(y in 0 until size)for(x in 0 until size){
                 val j=when(turn){0->y*size+x;1->x*size+63-y;2->(63-y)*size+63-x;else->(63-x)*size+y}
-                delta+=abs(a.gray[y*size+x]-b.gray[j])
+                val diff=a.gray[y*size+x]-b.gray[j];delta+=abs(diff);adjusted+=abs(diff-offset)
             }
-            if(delta/count<=5)return true
+            if(direct&&delta/count<=5||exposure&&adjusted/count<=4)return true
         }
         return false
     }

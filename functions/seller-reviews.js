@@ -92,7 +92,7 @@ function sellerReviewHandlers(db,auth){
     const docs=(await tx.get(query)).docs,items=[];
     for(const d of docs.slice(0,5)){
      const row=d.data();
-     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push({...ownRow(d.id,row),appeal:appealView(row),canDecideAppeal:row.appeal?.state==='pending'&&row.state==='hidden'&&hideEvent(row)?.actor!==uid});}
+     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push({...ownRow(d.id,row),appeal:appealView(row),canDecideAppeal:row.appeal?.state==='pending'&&row.state==='hidden'&&hideEvent(row)?.actor!==uid&&!(await tx.get(reports.doc(stableId('seller-review-report-v1',d.id,uid)))).exists});}
      else if(row.reporterUid!==uid&&row.buyerUid!==uid&&row.sellerUid!==uid){
       const review=await tx.get(reviews.doc(inputId(row.reviewId,'review')));if(review.exists&&review.get('buyerUid')===row.buyerUid&&review.get('sellerUid')===row.sellerUid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid)&&await notDeleting(tx,row.reporterUid))items.push({id:d.id,state:row.state,reason:row.reason,review:ownRow(review.id,review.data())});
      }

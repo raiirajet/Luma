@@ -49,3 +49,9 @@
 Lokaler Vergleich zusätzlich bei 90/180/270 Grad und entsprechendem Seitenverhältnis; gleiche konservative Farb-, Kontrast- und Pixeldifferenzschwellen. JS/JUnit-Test mit asymmetrischen Bildern. Kein Modell, keine Uploads, keine Schadens-/Perspektivenklassifikation oder Sicherheitsgarantie. Repräsentative Kalibrierung und Geräteabnahme offen.
 
 - CI-Zwischenstand: Scan/Foto-Commit `b7ce4bf` Firebase 50069354312 erfolgreich, Android 50069354378, Web 50069354328, Prebuild 50069353282 laufend. Bewertungscommit `b9c4fdc` Android 50069578850, Web 50069578827, Firebase 50069578839, Prebuild 50069578031 laufend. Keine vollständige Abnahme; neue Dokumentations-QA ebenfalls erforderlich.
+
+### 17.12.2026 – Phase 3.8: Einspruchs-Unabhängigkeit und lokale Belichtungstoleranz
+
+- Moderator-Melder wird auch in der Einspruchswarteschlange als nicht entscheidungsberechtigt ausgewiesen. Zusätzliche Tests für Befangenheit, Ablehnung, kein erneuter Einspruch und freiwilligen Rückzug. Keine neue Datenstruktur oder produktive Flagänderung.
+- Limba Scan (Android/Web/PWA) vergleicht zusätzlich begrenzte annähernd neutrale Belichtungsverschiebungen: maximal 18 Helligkeitseinheiten, Kanalabweichung zum Offset maximal 4, bereinigte mittlere Pixeldifferenz maximal 4; vorherige unveränderte direkte Vergleichsgrenzen bleiben. Synthetische Positiv-/Negativtests für +15/+25 und selektiven Farbkanal. Keine KI, kein Upload, keine automatische Betrugs-/Schadensdiagnose; repräsentative Kalibrierung, serverseitiger perceptual hash und Geräteabnahme offen. Neue CI erforderlich. Alle 14 Sprachen, Assets, Firebase-Regeln unverändert. Keine APK, Versionserhöhung, Deploy, Migration, neue Branches, kostenpflichtige KI oder Phase 4.
+

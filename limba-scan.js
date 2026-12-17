@@ -19,15 +19,21 @@ export function scanPixels(rgba,width,height){
 }
 export function scanSimilar(a,b){
  if(a.digest&&a.digest===b.digest)return true;
- if(a.contrast<12||b.contrast<12||a.colors.some((v,i)=>Math.abs(v-b.colors[i])>8))return false;
+ if(a.contrast<12||b.contrast<12)return false;
+ const shifts=a.colors.map((v,i)=>v-b.colors[i]);
+ const offset=.299*shifts[0]+.587*shifts[1]+.114*shifts[2];
+ const direct=shifts.every(v=>Math.abs(v)<=8);
+ // Only modest, approximately neutral exposure shifts; not arbitrary color changes.
+ const exposure=Math.abs(offset)<=18&&shifts.every(v=>Math.abs(v-offset)<=4);
+ if(!direct&&!exposure)return false;
  for(let turn=0;turn<4;turn++){
   if(Math.abs(Math.log(turn%2?a.aspect*b.aspect:a.aspect/b.aspect))>.08)continue;
-  let delta=0;
+  let delta=0,adjusted=0;
   for(let y=0;y<64;y++)for(let x=0;x<64;x++){
    const j=turn===0?y*64+x:turn===1?x*64+63-y:turn===2?(63-y)*64+63-x:(63-x)*64+y;
-   delta+=Math.abs(a.gray[y*64+x]-b.gray[j]);
+   const diff=a.gray[y*64+x]-b.gray[j];delta+=Math.abs(diff);adjusted+=Math.abs(diff-offset);
   }
-  if(delta/scanCount<=5)return true;
+  if(direct&&delta/scanCount<=5||exposure&&adjusted/scanCount<=4)return true;
  }
  return false;
 }

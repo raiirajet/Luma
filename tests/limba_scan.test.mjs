@@ -22,3 +22,7 @@ const original=scanPixels(pixels(asymmetric),800,600);
 assert(scanSimilar(original,scanPixels(pixels((x,y)=>asymmetric(y,63-x)),600,800)));
 assert(scanSimilar(original,scanPixels(pixels((x,y)=>asymmetric(63-x,63-y)),800,600)));
 assert(!scanSimilar(original,scanPixels(pixels((x,y)=>asymmetric(y,63-x)),800,600)));
+
+assert(scanSimilar(original,scanPixels(pixels((x,y)=>asymmetric(x,y)+15),800,600)));
+assert(!scanSimilar(original,scanPixels(pixels((x,y)=>asymmetric(x,y)+25),800,600)));
+assert(!scanSimilar(original,scanPixels(pixels((x,y,ch)=>asymmetric(x,y)+(ch===0?15:0)),800,600)));

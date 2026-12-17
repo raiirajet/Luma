@@ -1,3 +1,8 @@
+### 17.12.2026 – Phase 3.8: Einspruchs-Unabhängigkeit und lokale Belichtungstoleranz
+
+- Moderator-Melder wird auch in der Einspruchswarteschlange als nicht entscheidungsberechtigt ausgewiesen. Zusätzliche Tests für Befangenheit, Ablehnung, kein erneuter Einspruch und freiwilligen Rückzug. Keine neue Datenstruktur oder produktive Flagänderung.
+- Limba Scan (Android/Web/PWA) vergleicht zusätzlich begrenzte annähernd neutrale Belichtungsverschiebungen: maximal 18 Helligkeitseinheiten, Kanalabweichung zum Offset maximal 4, bereinigte mittlere Pixeldifferenz maximal 4; vorherige unveränderte direkte Vergleichsgrenzen bleiben. Synthetische Positiv-/Negativtests für +15/+25 und selektiven Farbkanal. Keine KI, kein Upload, keine automatische Betrugs-/Schadensdiagnose; repräsentative Kalibrierung, serverseitiger perceptual hash und Geräteabnahme offen. Neue CI erforderlich. Alle 14 Sprachen, Assets, Firebase-Regeln unverändert. Keine APK, Versionserhöhung, Deploy, Migration, neue Branches, kostenpflichtige KI oder Phase 4.
+
 ### 17.12.2026 – Phase 3.8: Bewertungseinspruch Android/Web/PWA
 
 - Basis 563a450: Android 50069772676, Web 50069772554, Firebase 50069772789 erfolgreich; Bewertungsrückzug b9c4fdc ebenfalls alle drei QA grün. Prebuilds teilweise laufend. Backend 033a360: neue QA beim Abruf noch offen.

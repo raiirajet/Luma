@@ -78,6 +78,11 @@ test('moderated hidden review supports one private independent appeal, not volun
  const decision={action:'decideAppeal',reviewId:id,revision:3,decision:'publish',reason:'Independent review'};
  await assert.rejects(call('m1',decision),{code:'permission-denied'});
  await assert.rejects(call('m2',{...decision,revision:2}),{code:'failed-precondition'});
+ const report=db.doc('sellerReviewReports/'+stableId('seller-review-report-v1',id,'m2'));
+ await report.set({reviewId:id,buyerUid:'buyer',sellerUid:'seller',reporterUid:'m2',state:'pending'});
+ assert.equal((await call('m2',{action:'queue',queue:'reviews'})).items[0].canDecideAppeal,false);
+ await assert.rejects(call('m2',decision),{code:'permission-denied'});
+ await report.delete();
  const q=await call('m2',{action:'queue',queue:'reviews'});assert.equal(q.items[0].canDecideAppeal,true);
  await call('m2',decision);
  const result=await call('outsider',{action:'list',listingId:'car'});assert.equal(result.items.length,1);assert(!JSON.stringify(result).includes('Private appeal'));
@@ -85,6 +90,12 @@ test('moderated hidden review supports one private independent appeal, not volun
  const exp=uid=>({auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000)}},data:{scope:uid==='buyer'?'sellerReviewsWritten':'sellerReviewsReceived'}});
  assert.equal((await p.exportPersonalData(exp('buyer'))).items[0].data.appeal.reason,'Private appeal');
  assert.equal((await p.exportPersonalData(exp('seller'))).items[0].data.appeal,null);
- await ref.update({state:'hidden',revision:5,appeal:null,history:[{action:'review_withdrawn',actor:'buyer',at:1}]});
- await assert.rejects(call('buyer',{...appeal,revision:5}),{code:'failed-precondition'});
+ // Separate synthetic rejected case state: no public review or renewed appeal.
+ await ref.update({state:'hidden',revision:5,appeal:{state:'pending',reason:'Second fixture'},history:[{action:'review_hidden',actor:'m1',at:1},{action:'review_appealed',actor:'buyer',at:2}]});
+ await call('m2',{...decision,revision:5,decision:'hide'});
+ assert.equal((await call('buyer',{action:'chat',threadId})).appeal.state,'rejected');
+ assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
+ await assert.rejects(call('buyer',{...appeal,revision:6}),{code:'failed-precondition'});
+ await ref.update({state:'hidden',revision:7,appeal:null,history:[{action:'review_withdrawn',actor:'buyer',at:1}]});
+ await assert.rejects(call('buyer',{...appeal,revision:7}),{code:'failed-precondition'});
 });
