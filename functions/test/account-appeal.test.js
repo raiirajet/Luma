@@ -16,6 +16,7 @@ test('restricted user may appeal once; independent reviewers and deletion protec
  await assert.rejects(h.limbaAccountAppeal(req('mod1',{...reject,generation:'1:0'})),{code:'failed-precondition'});
  await assert.rejects(h.limbaAccountAppeal(req('other',reject)),{code:'permission-denied'});await assert.rejects(h.limbaAccountAppeal(req('original',reject)),{code:'permission-denied'});
  assert.equal((await h.limbaAccountAppeal(req('mod1',reject))).pendingApproval,true);await assert.rejects(h.limbaAccountAppeal(req('mod1',reject)),{code:'permission-denied'});
+ roles.mod1={};await assert.rejects(h.limbaAccountAppeal(req('mod2',reject)),{code:'permission-denied'});roles.mod1={limbaModerator:true};
  await h.limbaAccountAppeal(req('mod2',reject));assert.equal((await restriction.get()).get('active'),true);
  const own=await h.exportPersonalData(req('owner',{scope:'account'}));assert.equal(own.items[0].data.accountAppeal.status,'rejected');assert(!JSON.stringify(own).includes('firstActor'));
  await restriction.update({updatedAt:Timestamp.fromMillis(Date.now()+1000)});await h.limbaAccountAppeal(req('owner',submit));
