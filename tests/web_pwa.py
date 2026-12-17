@@ -34,7 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dis
     page.reload(wait_until='domcontentloaded')
     wait_until(page, "() => Boolean(navigator.serviceWorker.controller)")
     # Real staged PWA: decode all local PNGs, including hidden feature assets.
-    keys=['showroom','drive','garage','performance','borderless','radar','value','scan','trust']
+    keys=["showroom","drive","garage","performance","borderless","radar","value","scan","trust","dealer","admin","vehicle_pass","comparison","connect","mycar","ai_assistant","language","export","delete","edit","share","check","undo"]
     assert page.evaluate("""async (keys)=> (await Promise.all(keys.map(async key=>{
         const img=new Image();img.src='assets/limba/premium/'+key+'.png';await img.decode();
         return img.naturalWidth===192&&img.naturalHeight===192;

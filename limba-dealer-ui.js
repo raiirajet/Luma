@@ -1,3 +1,4 @@
+import {icon} from './icons.js';
 export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
   carCard, openListing, countryLabel, COUNTRIES, number, callSecureMarketplace, onProfileChange }) {
   let application;
@@ -102,10 +103,10 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     const apply = application === null || status === 'rejected';
     panel.innerHTML = `<p role="status"><strong>${h(L('accountType'))}</strong> · ${h(label)}</p>
       <div class="detail-actions">
-      ${apply ? `<button type="button" id="dealerApply" class="outline-btn">${h(L('dealerApply'))}</button>` : ''}
-      ${status === 'approved' ? `<button type="button" id="dealerEditProfile" class="outline-btn">${h(L('dealerEditProfile'))}</button>
-        <button type="button" id="dealerShowStatistics" class="outline-btn">${h(L('dealerStatistics'))}</button>` : ''}
-      ${canReview ? `<button type="button" id="dealerReview" class="primary-btn">${h(L('dealerReview'))}</button>` : ''}
+      ${apply ? `<button type="button" id="dealerApply" class="outline-btn">${icon('dealer')}${h(L('dealerApply'))}</button>` : ''}
+      ${status === 'approved' ? `<button type="button" id="dealerEditProfile" class="outline-btn">${icon('edit')}${h(L('dealerEditProfile'))}</button>
+        <button type="button" id="dealerShowStatistics" class="outline-btn">${icon('performance')}${h(L('dealerStatistics'))}</button>` : ''}
+      ${canReview ? `<button type="button" id="dealerReview" class="primary-btn">${icon('admin')}${h(L('dealerReview'))}</button>` : ''}
       </div>`;
     el('dealerApply')?.addEventListener('click', openApplication);
     el('dealerReview')?.addEventListener('click', showReview);
@@ -136,7 +137,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     try{
       const data=(await m.getDocFromServer(m.doc(db,'dealerMedia',uid))).data()||{};
       if(!anchor.isConnected||state.user?.uid!==uid)return;
-      anchor.innerHTML=mediaSlots.map(slot=>`<fieldset><legend>${h(mediaLabel(slot))}</legend>${mediaImage(data,slot)}<label>${h(mediaLabel(slot))}<input type="file" accept="image/jpeg,image/png,image/webp" data-media-file="${slot}"></label><button type="button" class="outline-btn" data-media-save="${slot}">${h(L('saveChanges'))}</button><button type="button" class="outline-btn" data-media-remove="${slot}">${h(L('removeCompanyPhoto'))}</button></fieldset>`).join('')+'<p role="status"></p>';
+      anchor.innerHTML=mediaSlots.map(slot=>`<fieldset><legend>${h(mediaLabel(slot))}</legend>${mediaImage(data,slot)}<label>${h(mediaLabel(slot))}<input type="file" accept="image/jpeg,image/png,image/webp" data-media-file="${slot}"></label><button type="button" class="outline-btn" data-media-save="${slot}">${icon('check')}${h(L('saveChanges'))}</button><button type="button" class="outline-btn" data-media-remove="${slot}">${icon('delete')}${h(L('removeCompanyPhoto'))}</button></fieldset>`).join('')+'<p role="status"></p>';
       anchor.onclick=async event=>{const b=event.target.closest('[data-media-save],[data-media-remove]');if(!b||state.user?.uid!==uid)return;const slot=b.dataset.mediaSave||b.dataset.mediaRemove,remove=!!b.dataset.mediaRemove,file=anchor.querySelector(`[data-media-file="${slot}"]`).files[0],note=anchor.querySelector('[role=status]');if(!remove&&(!file||file.size>=5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){note.textContent=T('fileError');return;}anchor.querySelectorAll('button').forEach(x=>x.disabled=true);try{let payload={slot,remove};if(!remove){const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});payload={...payload,mimeType:file.type,base64};}if(!anchor.isConnected||state.user?.uid!==uid)return;await callSecureMarketplace('setDealerMedia',payload);await mountMediaEditor(uid,anchor);}catch{note.textContent=L('dealerProfileSaveError');}finally{anchor.querySelectorAll('button').forEach(x=>x.disabled=false);}};
     }catch{if(anchor.isConnected)anchor.textContent=L('dealerProfileUnavailable');}
   }
@@ -159,7 +160,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
          <label>${h(T('location'))}<input name="city" maxlength="90" required autocomplete="address-level2" value="${h(profile.city)}"></label>
          <label>${h(L('dealerWebsite'))}<input type="url" name="website" maxlength="300" placeholder="https://" value="${h(profile.website)}"></label>
          <label class="checkbox-label"><input type="checkbox" name="published" ${profile.published ? 'checked' : ''}> ${h(L('dealerPublishProfile'))}</label>
-         <button type="submit" class="primary-btn">${h(L('saveChanges'))}</button>
+         <button type="submit" class="primary-btn">${icon('check')}${h(L('saveChanges'))}</button>
          <button type="button" class="outline-btn" id="dealerSettingsBack">${h(L('accountNav'))}</button>
          <p class="helper" role="status"></p>
         </form><div id="dealerMediaEditor"></div>`);
@@ -251,7 +252,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       <p class="dealer-badge">${h(L('dealerApprovedPublic'))}</p><p>${h(profile.city)}, ${h(countryLabel(profile.country))}</p>
       <div class="detail-actions">
        ${website ? `<a class="outline-btn" href="${h(website)}" target="_blank" rel="noopener noreferrer">${h(L('dealerWebsite'))}</a>` : ''}
-       <button type="button" class="outline-btn" id="dealerShare">${h(T('shareCar'))}</button>
+       <button type="button" class="outline-btn" id="dealerShare">${icon('share')}${h(T('shareCar'))}</button>
       </div>
       <div id="dealerPublicMedia" class="detail-actions"></div><h3>${h(L('dealerStock'))}</h3><div id="dealerStockGrid" class="car-grid dealer-stock-grid"></div>
       <p id="dealerStockStatus" role="status"></p><button type="button" id="dealerStockMore" class="outline-btn hidden">${h(L('loadMore'))}</button>`);
@@ -307,7 +308,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     void m.getDocFromServer(profileRef(listing.uid)).then(snapshot => {
       const profile = snapshot.data();
       if (!current() || !profile?.published || (listing.uid===uid&&application?.status!=='approved')) return;
-      panel.innerHTML = `<div class="detail-dealer-card"><div id="detailDealerLogo"></div><div><strong>${h(profile.companyName)}</strong><p class="dealer-badge">${h(L('dealerApprovedPublic'))}</p><p>${h([profile.city,profile.country?countryLabel(profile.country):''].filter(Boolean).join(', '))}</p></div><button class="outline-btn" type="button">${h(L('dealerStock'))}</button></div>`;
+      panel.innerHTML = `<div class="detail-dealer-card"><div id="detailDealerLogo"></div><div><strong>${h(profile.companyName)}</strong><p class="dealer-badge">${h(L('dealerApprovedPublic'))}</p><p>${h([profile.city,profile.country?countryLabel(profile.country):''].filter(Boolean).join(', '))}</p></div><button class="outline-btn" type="button">${icon('mycar')}${h(L('dealerStock'))}</button></div>`;
       panel.querySelector('button').addEventListener('click', () => void openPublic(listing.uid, listing.id));
       const logo=panel.querySelector('#detailDealerLogo');
       if(state.dealerMediaEnabled)void m.getDocFromServer(m.doc(db,'dealerMedia',listing.uid)).then(s=>{
@@ -323,7 +324,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       <form id="dealerForm" class="form-stack">
         <label>${h(L('dealerCompany'))}<input id="dealerCompany" required minlength="2" maxlength="120"
           autocomplete="organization" value="${h(application?.companyName ?? '')}"></label>
-        <button class="primary-btn" type="submit">${h(L('dealerSend'))}</button>
+        <button class="primary-btn" type="submit">${icon('connect')}${h(L('dealerSend'))}</button>
         <p class="helper" role="status"></p>
       </form>`);
     const form = el('dealerForm');
@@ -368,8 +369,8 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
           const section = document.createElement('section');
           section.className = 'dealer-queue-item';
           section.innerHTML = `<strong>${h(companyName)}</strong><p>${h(email)}</p><div class="detail-actions">
-            <button type="button" class="primary-btn" data-dealer-decision="approved">${h(L('dealerApprove'))}</button>
-            <button type="button" class="outline-btn" data-dealer-decision="rejected">${h(L('dealerReject'))}</button></div>`;
+            <button type="button" class="primary-btn" data-dealer-decision="approved">${icon('check')}${h(L('dealerApprove'))}</button>
+            <button type="button" class="outline-btn" data-dealer-decision="rejected">${icon('undo')}${h(L('dealerReject'))}</button></div>`;
           if (row.id === uid) { section.querySelector('.detail-actions').textContent = L('dealerNoOwnReview'); return section; }
           section.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
             section.querySelectorAll('button').forEach(action => action.disabled = true);

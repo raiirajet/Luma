@@ -115,7 +115,7 @@ jobs:
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           if [ "$BUILD_MODE" != debug ]; then apk=android/app/build/outputs/apk/release/app-release.apk; fi
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump resources "$apk" > "$RUNNER_TEMP/limba-apk-resources.txt"
-          for icon in showroom drive garage performance borderless radar value scan trust; do
+          for icon in showroom drive garage performance borderless radar value scan trust dealer admin vehicle_pass comparison connect mycar ai_assistant language export delete edit share check undo; do
             grep -F "drawable/limba_premium_$icon" "$RUNNER_TEMP/limba-apk-resources.txt"
           done
 

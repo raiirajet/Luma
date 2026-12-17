@@ -1,3 +1,4 @@
+import {icon} from './icons.js';
 const marketPhotoKinds = ['exterior', 'interior', 'odometer', 'damage', 'other'];
 const marketPhotoLabels = {
  exterior: 'photoExterior', interior: 'photoInterior', odometer: 'photoOdometer',
@@ -285,7 +286,7 @@ export function createLimbaMarketplace(api) {
   const details=Object.entries(target.filters).filter(([,v])=>String(v).trim()).map(([k,v])=>((api.radarFilterTitle?.(k)||k)+': '+v));
   if(target.countries.length)details.push(target.countries.join(', '));
   if(target.radius)details.push(target.radius.placeId+' · '+target.radius.km+' km');
-  modal(`<h2 id="modalTitle">${h(L('radarEdit'))}</h2><p>${h(L('radarEditPrompt'))}</p><label>${h(L('radarEditName'))}<input id="radarEditName" maxlength="120" value="${h(target.name)}"></label><p>${h(details.join(' · ')||L('filterGroupVehicle'))}</p><button type="button" class="primary-btn" id="radarEditSave">${h(L('saveChanges'))}</button><p id="radarEditStatus" role="status"></p>`);
+  modal(`<h2 id="modalTitle">${h(L('radarEdit'))}</h2><p>${h(L('radarEditPrompt'))}</p><label>${h(L('radarEditName'))}<input id="radarEditName" maxlength="120" value="${h(target.name)}"></label><p>${h(details.join(' · ')||L('filterGroupVehicle'))}</p><button type="button" class="primary-btn" id="radarEditSave">${icon('check')}${h(L('saveChanges'))}</button><p id="radarEditStatus" role="status"></p>`);
   const button=el('radarEditSave');
   button.onclick=async()=>{if(generation!==accountGeneration||owner!==state.user?.uid)return;
    const name=el('radarEditName').value.trim();if(!name)return;button.disabled=true;
@@ -300,8 +301,8 @@ export function createLimbaMarketplace(api) {
   if (!canUseAccount()) { toast(L('featureUnavailable')); return; }
   modal(`<h2 id="modalTitle">${h(L(tab))}</h2>
    <div class="market-tabs">
-    <button type="button" class="${tab === 'messages' ? 'primary-btn' : 'outline-btn'}" id="marketChatTab">${h(L('messages'))}</button>
-    <button type="button" class="${tab === 'notifications' ? 'primary-btn' : 'outline-btn'}" id="marketNotificationsTab">${h(L('notifications'))}</button>
+    <button type="button" class="${tab === 'messages' ? 'primary-btn' : 'outline-btn'}" id="marketChatTab">${icon('messages')}${h(L('messages'))}</button>
+    <button type="button" class="${tab === 'notifications' ? 'primary-btn' : 'outline-btn'}" id="marketNotificationsTab">${icon('notifications')}${h(L('notifications'))}</button>
    </div>
    ${tab === 'notifications' ? `<label class="market-listing-section"><input type="checkbox" id="priceAlertPreference" disabled> ${h(L('priceDrop'))} · ${h(L('notifications'))} <small id="priceAlertAvailability" role="status"></small></label>` : ''}
    <div class="market-list" id="${tab === 'messages' ? 'marketThreads' : 'marketNotifications'}" aria-live="polite"><p>${h(L('loading'))}</p></div>`);
@@ -367,8 +368,8 @@ export function createLimbaMarketplace(api) {
     <strong>${h(item.listingTitle)}</strong><span>${h(item.kind === 'priceDrop' ? `${L('priceDrop')}: ${price(item.previousPrice)} → ${price(item.price)}` : item.kind==='availableAgain'?L('priceAvailableAgain'):item.searchName)}</span>
     <small>${h(dateText(item.createdAt))}</small></button>`).join('')).join('') : `<p>${h(L('notificationsEmpty'))}</p>`;
   const cursor=historicalNotifications?historicalNotifications.cursor:latestNotificationCursor;
-  if(historicalNotifications)target.insertAdjacentHTML('beforeend',`<button type="button" class="outline-btn" data-notice-latest>${h(L('notifications'))}</button>`);
-  if(cursor)target.insertAdjacentHTML('beforeend',`<button type="button" class="outline-btn" data-notice-older ${historyBusy?'disabled':''}>${h(L('chatOlder'))}</button>`);
+  if(historicalNotifications)target.insertAdjacentHTML('beforeend',`<button type="button" class="outline-btn" data-notice-latest>${icon('notifications')}${h(L('notifications'))}</button>`);
+  if(cursor)target.insertAdjacentHTML('beforeend',`<button type="button" class="outline-btn" data-notice-older ${historyBusy?'disabled':''}>${icon('messages')}${h(L('chatOlder'))}</button>`);
   target.onclick = async event => {
    const owner=state.user?.uid,generation=accountGeneration,epoch=historyEpoch;
    const current=()=>!!owner&&owner===state.user?.uid&&generation===accountGeneration&&epoch===historyEpoch&&target.isConnected&&el('marketNotifications')===target;
@@ -425,7 +426,7 @@ export function createLimbaMarketplace(api) {
   const verified = state.user.emailVerified;
   modal(`<button type="button" class="detail-back outline-btn" id="marketChatBack">${h(L(listingId ? 'backToAd' : 'chatBack'))}</button>
    <h2 id="modalTitle">${h(L('messages'))}</h2>
-   <button type="button" class="outline-btn hidden" id="marketOlder">${h(L('chatOlder'))}</button>
+   <button type="button" class="outline-btn hidden" id="marketOlder">${icon('notifications')}${h(L('chatOlder'))}</button>
    <div id="marketMessageList" class="market-messages" role="log" aria-label="${h(L('messages'))}"><p>${h(L('loading'))}</p></div>
    <p id="marketChatStatus" role="status"></p>
    <form id="marketChatForm" class="market-compose">
@@ -433,18 +434,18 @@ export function createLimbaMarketplace(api) {
      `<button type="button" class="outline-btn" data-quick="${key}">${h(L(key))}</button>`).join('')}</div>
     <label for="marketMessage">${h(L('chatMessage'))}</label>
     <textarea id="marketMessage" maxlength="2000" required rows="2" disabled></textarea>
-    <button type="submit" class="primary-btn" disabled>${h(L('chatSend'))}</button>
+    <button type="submit" class="primary-btn" disabled>${icon('connect')}${h(L('chatSend'))}</button>
    </form>
    <div class="market-chat-actions">
-    <button type="button" class="outline-btn" id="marketChatBlock" disabled>${h(L('chatBlock'))}</button>
-    <button type="button" class="outline-btn" id="marketChatReport" disabled>${h(L('chatReport'))}</button>
-    <button type="button" class="outline-btn" id="sellerReviewChat" disabled>${h(L('sellerReviewTitle'))}</button>
+    <button type="button" class="outline-btn" id="marketChatBlock" disabled>${icon('lock')}${h(L('chatBlock'))}</button>
+    <button type="button" class="outline-btn" id="marketChatReport" disabled>${icon('security')}${h(L('chatReport'))}</button>
+    <button type="button" class="outline-btn" id="sellerReviewChat" disabled>${icon('trust')}${h(L('sellerReviewTitle'))}</button>
    </div>
    <div id="sellerReviewChatPanel"></div>
    <form id="marketReportForm" class="market-report-form hidden">
     <label for="marketReportReason">${h(L('chatReportReason'))}</label>
     <textarea id="marketReportReason" required maxlength="160" rows="2"></textarea>
-    <button type="submit" class="outline-btn">${h(L('chatReport'))}</button>
+    <button type="submit" class="outline-btn">${icon('security')}${h(L('chatReport'))}</button>
    </form>`);
   const target = el('marketMessageList');
   const form = el('marketChatForm');
@@ -684,7 +685,7 @@ export function createLimbaMarketplace(api) {
    if(!favorite.exists()){target.textContent=L('priceSaveFirst');return;}
    const config=favorite.data()?.priceAlert, available=flag.data()?.priceAlertsEnabled===true&&flag.data()?.priceAlertsV2Enabled===true;
    if(!available&&!config){target.textContent=L('featureUnavailable');return;}
-   target.innerHTML=`<form class="vehicle-price-form"><h4>${h(L('priceAlertVehicle'))}</h4><p>${h(L('priceMasterConsent'))} · ${h(L(pref.data()?.enabled===true?'searchAlertOn':'searchAlertOff'))}</p><label><input type="checkbox" name="enabled" ${config?.enabled?'checked':''}> ${h(L('priceDrop'))}</label><label>${h(L('priceTarget'))}<input name="targetPrice" type="number" min="1" max="999999999" step="1" value="${Number.isSafeInteger(config?.targetPrice)?config.targetPrice:''}"></label><label>${h(L('pricePercent'))}<input name="minPercent" type="number" min="1" max="100" step="1" value="${Number.isSafeInteger(config?.minPercent)?config.minPercent:''}"></label><label><input type="checkbox" name="availableAgain" ${config?.availableAgain?'checked':''}> ${h(L('priceAvailableAgain'))}</label><button class="outline-btn" type="submit">${h(L('priceSaveAlert'))}</button><small role="status"></small></form>`;
+   target.innerHTML=`<form class="vehicle-price-form"><h4>${h(L('priceAlertVehicle'))}</h4><p>${h(L('priceMasterConsent'))} · ${h(L(pref.data()?.enabled===true?'searchAlertOn':'searchAlertOff'))}</p><label><input type="checkbox" name="enabled" ${config?.enabled?'checked':''}> ${h(L('priceDrop'))}</label><label>${h(L('priceTarget'))}<input name="targetPrice" type="number" min="1" max="999999999" step="1" value="${Number.isSafeInteger(config?.targetPrice)?config.targetPrice:''}"></label><label>${h(L('pricePercent'))}<input name="minPercent" type="number" min="1" max="100" step="1" value="${Number.isSafeInteger(config?.minPercent)?config.minPercent:''}"></label><label><input type="checkbox" name="availableAgain" ${config?.availableAgain?'checked':''}> ${h(L('priceAvailableAgain'))}</label><button class="outline-btn" type="submit">${icon('radar')}${h(L('priceSaveAlert'))}</button><small role="status"></small></form>`;
    const form=target.querySelector('form'),fields=form.elements,status=form.querySelector('[role=status]');
    form.onsubmit=async event=>{
     event.preventDefault();if(!current()||!form.reportValidity())return;
@@ -706,7 +707,7 @@ export function createLimbaMarketplace(api) {
    try{
     const release=await m.getDocFromServer(documentRef('marketplaceRelease','v1_9'));
     if(!current()||release.data()?.limbaValueEnabled!==true)return;
-    target.innerHTML=`<h3>Limba Value</h3><p>${h(L('valueDisclaimer'))}</p><button type="button" class="outline-btn">${h(L('valueCheck'))}</button><div role="status" aria-live="polite"></div>`;
+    target.innerHTML=`<h3>Limba Value</h3><p>${h(L('valueDisclaimer'))}</p><button type="button" class="outline-btn">${icon('value')}${h(L('valueCheck'))}</button><div role="status" aria-live="polite"></div>`;
     const button=target.querySelector('button'),result=target.querySelector('[role=status]');
     button.onclick=async()=>{
      if(!current())return;

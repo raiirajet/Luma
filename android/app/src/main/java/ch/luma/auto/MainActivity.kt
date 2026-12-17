@@ -683,7 +683,7 @@ class MainActivity : Activity() {
             premiumAction(fill, stroke, radius), c(Color.WHITE, radius))
     // Icons are keyed by stable action identifiers, never translated display text.
     private fun actionIconResource(key: String): Int? = when (key) {
-        "myAds" -> R.drawable.limba_vehicle_cards
+        "myAds" -> R.drawable.limba_premium_mycar
         "favoritesNav" -> R.drawable.limba_premium_garage
         "yourSavedSearch" -> R.drawable.limba_premium_radar
         "messages" -> R.drawable.limba_messages
@@ -694,20 +694,20 @@ class MainActivity : Activity() {
         "accountLogin" -> R.drawable.limba_profile
         "manageAccount" -> R.drawable.limba_profile
         "profileDetails" -> R.drawable.limba_profile
-        "dealerPublicProfile" -> R.drawable.limba_car
+        "dealerPublicProfile" -> R.drawable.limba_premium_dealer
         "dealerStatistics" -> R.drawable.limba_premium_performance
         "dealerMediaTitle" -> R.drawable.limba_camera
-        "adminConsole" -> R.drawable.limba_lock
+        "adminConsole" -> R.drawable.limba_premium_admin
         "prefAccount" -> R.drawable.limba_profile
         "prefDesign" -> R.drawable.limba_settings
-        "prefLanguage" -> R.drawable.limba_location
+        "prefLanguage" -> R.drawable.limba_premium_language
         "prefCountries" -> R.drawable.limba_map
         "prefCurrency" -> R.drawable.limba_premium_value
         "prefNotifications" -> R.drawable.limba_notifications
         "prefPrivacy" -> R.drawable.limba_security
         "prefSecurity" -> R.drawable.limba_lock
-        "prefDealers" -> R.drawable.limba_car
-        "prefAdministration" -> R.drawable.limba_lock
+        "prefDealers" -> R.drawable.limba_premium_dealer
+        "prefAdministration" -> R.drawable.limba_premium_admin
         "prefHelp" -> R.drawable.limba_info
         "prefApp" -> R.drawable.limba_info
         "prefChangelog" -> R.drawable.limba_vehicle_cards
@@ -716,6 +716,77 @@ class MainActivity : Activity() {
         "helpWebsite" -> R.drawable.limba_info
         "verifiedRequired" -> R.drawable.limba_security
         "safeTrading" -> R.drawable.limba_security
+        "searchNav" -> R.drawable.limba_search
+        "retrySearch" -> R.drawable.limba_search
+        "showResults" -> R.drawable.limba_search
+        "resetFilters" -> R.drawable.limba_filter
+        "clearSearchHistory" -> R.drawable.limba_premium_delete
+        "saveSearch" -> R.drawable.limba_premium_radar
+        "sortListings" -> R.drawable.limba_filter
+        "allCountries" -> R.drawable.limba_map
+        "loadMoreResults" -> R.drawable.limba_vehicle_cards
+        "openShowroom" -> R.drawable.limba_premium_showroom
+        "compare" -> R.drawable.limba_premium_comparison
+        "compareSave" -> R.drawable.limba_premium_check
+        "compareLoad" -> R.drawable.limba_premium_comparison
+        "compareDeleteSaved" -> R.drawable.limba_premium_delete
+        "clearCompare" -> R.drawable.limba_premium_delete
+        "valueCheck" -> R.drawable.limba_premium_value
+        "radarFrequency" -> R.drawable.limba_premium_radar
+        "radarEdit" -> R.drawable.limba_premium_edit
+        "priceSaveAlert" -> R.drawable.limba_premium_radar
+        "pushSettings" -> R.drawable.limba_notifications
+        "vehicleDetails" -> R.drawable.limba_vehicle_cards
+        "notificationRead" -> R.drawable.limba_premium_check
+        "chatOlder" -> R.drawable.limba_messages
+        "chatBlock" -> R.drawable.limba_lock
+        "chatReport" -> R.drawable.limba_security
+        "sellerReviewTitle" -> R.drawable.limba_premium_trust
+        "sellerReviewWithdraw" -> R.drawable.limba_premium_undo
+        "homeRadar" -> R.drawable.limba_premium_radar
+        "homeEnable" -> R.drawable.limba_settings
+        "aiReview" -> R.drawable.limba_premium_ai_assistant
+        "driveReset" -> R.drawable.limba_premium_undo
+        "driveUndo" -> R.drawable.limba_premium_undo
+        "backToMarket" -> R.drawable.limba_back
+        "backToCar" -> R.drawable.limba_back
+        "backToListing" -> R.drawable.limba_back
+        "swipeStart" -> R.drawable.limba_premium_drive
+        "priceHistory" -> R.drawable.limba_premium_value
+        "priceAlertVehicle" -> R.drawable.limba_premium_radar
+        "askSeller" -> R.drawable.limba_messages
+        "sellerMessage" -> R.drawable.limba_messages
+        "borderless" -> R.drawable.limba_premium_borderless
+        "borderCalculate" -> R.drawable.limba_premium_borderless
+        "reportCar" -> R.drawable.limba_security
+        "dealerProfile" -> R.drawable.limba_premium_dealer
+        "dealerCustomStatistics" -> R.drawable.limba_premium_performance
+        "dealerWebsite" -> R.drawable.limba_location
+        "trustView" -> R.drawable.limba_premium_trust
+        "passShare" -> R.drawable.limba_premium_share
+        "passUnshare" -> R.drawable.limba_lock
+        "passRemove" -> R.drawable.limba_premium_delete
+        "passAdd" -> R.drawable.limba_premium_vehicle_pass
+        "shareCar" -> R.drawable.limba_premium_share
+        "saveFavourites" -> R.drawable.limba_favorites
+        "replacePhoto" -> R.drawable.limba_camera
+        "photoCrop" -> R.drawable.limba_premium_edit
+        "choosePhoto" -> R.drawable.limba_camera
+        "photoRotate" -> R.drawable.limba_premium_undo
+        "draftPhotoKeep" -> R.drawable.limba_premium_check
+        "draftPhotoRestore" -> R.drawable.limba_premium_undo
+        "draftPhotoDelete" -> R.drawable.limba_premium_delete
+        "addListingPhoto" -> R.drawable.limba_camera
+        "listingPhotos" -> R.drawable.limba_camera
+        "removeCompanyPhoto" -> R.drawable.limba_premium_delete
+        "removeAd" -> R.drawable.limba_premium_delete
+        "editAd" -> R.drawable.limba_premium_edit
+        "selectLocation" -> R.drawable.limba_map
+        "engineReferenceTitle" -> R.drawable.limba_car
+        "delete" -> R.drawable.limba_premium_delete
+        "appealSubmit" -> R.drawable.limba_premium_check
+        "pushSystemSettings" -> R.drawable.limba_settings
+        "batteryOpen" -> R.drawable.limba_info
         else -> null
     }
     private fun actionIcon(view: TextView, key: String): TextView = view.apply {
@@ -783,7 +854,21 @@ class MainActivity : Activity() {
         R.drawable.limba_premium_radar,
         R.drawable.limba_premium_value,
         R.drawable.limba_premium_scan,
-        R.drawable.limba_premium_trust
+        R.drawable.limba_premium_trust,
+        R.drawable.limba_premium_dealer,
+        R.drawable.limba_premium_admin,
+        R.drawable.limba_premium_vehicle_pass,
+        R.drawable.limba_premium_comparison,
+        R.drawable.limba_premium_connect,
+        R.drawable.limba_premium_mycar,
+        R.drawable.limba_premium_ai_assistant,
+        R.drawable.limba_premium_language,
+        R.drawable.limba_premium_export,
+        R.drawable.limba_premium_delete,
+        R.drawable.limba_premium_edit,
+        R.drawable.limba_premium_share,
+        R.drawable.limba_premium_check,
+        R.drawable.limba_premium_undo
     ) }
     private fun drawableIcon(res: Int, color: Int = ink, size: Int = 24): ImageView = ImageView(this).apply {
         setImageResource(res)
@@ -1348,7 +1433,7 @@ class MainActivity : Activity() {
         } }
         val result = text("", 15f, ink, true)
         panel.addView(result)
-        panel.addView(btn(t("borderCalculate")) {
+        panel.addView(actionButton("borderCalculate") {
             val values = fields.map { field -> field.text.toString().trim().replace(',', '.').let { if (it.isEmpty()) 0.0 else it.toDoubleOrNull() ?: Double.NaN } }
             val estimate = LimbaBorderless.estimate(price, values[0], values[1], values[2], values[3])
             result.text = if (estimate == null) t("borderInvalid") else listOf(
@@ -1411,7 +1496,7 @@ class MainActivity : Activity() {
         if (includeBattery) showDetailBattery(panel,car)
         if (car != null && cloudUser?.isEmailVerified == true && !car.optBoolean("isDemo") && !car.optBoolean("isPreview") && car.optString("id").isNotBlank()) {
             panel.addView(btn("Limba Vehicle Pass+", false) { showVehiclePassPlus(car.optString("id")) })
-            panel.addView(btn(t("sellerReviewTitle"),false){showSellerReviews(car.optString("id"))})
+            panel.addView(actionButton("sellerReviewTitle",false){showSellerReviews(car.optString("id"))})
         }
         parent.addView(panel,lp(-1,-2))
     }
@@ -1484,7 +1569,7 @@ class MainActivity : Activity() {
             showroomId = car.optString("id")
             showcase.addView(text("LIMBA SHOWROOM", 15f, ink, true))
             showcase.addView(previewCard(car))
-            showcase.addView(btn(t("openShowroom")) { openCard(car) })
+            showcase.addView(actionButton("openShowroom") { openCard(car) })
             if (candidates.size > 1) showcase.addView(btn("${t("showroomNext")} · ${candidates.indexOf(car)+1}/${candidates.size}", false) {
                 showroomId = candidates[(candidates.indexOf(car)+1)%candidates.size].optString("id")
                 updateShowcase()
@@ -1532,7 +1617,7 @@ class MainActivity : Activity() {
         }
         keywordLabel.labelFor = keywordField.id
         form.addView(keywordField, lp(-1,-2))
-        if (recentSmartSearches().isNotEmpty()) form.addView(btn(t("clearSearchHistory"),false) {
+        if (recentSmartSearches().isNotEmpty()) form.addView(actionButton("clearSearchHistory",false) {
             prefs.edit().remove(smartHistoryKey()).apply(); captureFields(); applySearch()
         })
         captureFields = {
@@ -1796,7 +1881,7 @@ class MainActivity : Activity() {
         val query = editField(panel, t("location"), initial, t("location"))
         val list = col()
         lateinit var dialog: AlertDialog
-        val submit = btn(t("searchNav")) {
+        val submit = actionButton("searchNav") {
             val term = query.text.toString().trim()
             if (term.length < 2) { query.error = t("locationSearchHint"); return@btn }
             list.removeAllViews()
@@ -2516,7 +2601,7 @@ class MainActivity : Activity() {
             val energy = editField(card,t("compareEnergyCost"),"","",true)
             val other = editField(card,t("compareOtherCost"),"","",true)
             val annual = text("",14f,ink,true)
-            card.addView(btn(t("borderCalculate"),false) {
+            card.addView(actionButton("borderCalculate",false) {
                 val amounts = listOf(energy,other).map { it.text.toString().trim().replace(',','.').toDoubleOrNull() }
                 val total = comparisonAnnualCost(amounts[0],amounts[1])
                 annual.text = if (total != null) NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(total) else t("borderInvalid")
@@ -2530,7 +2615,7 @@ class MainActivity : Activity() {
                         editField(card,t(field),"","",true).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
                     }
                     val cost = text("",14f,ink,true)
-                    card.addView(btn(t("borderCalculate"),false) {
+                    card.addView(actionButton("borderCalculate",false) {
                         val values = fields.map { it.text.toString().trim().replace(',','.').toDoubleOrNull() }
                         val total = comparisonConsumptionCost(consumption,values[0],values[1],values[2])
                         cost.text = if(total == null) t("borderInvalid") else NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }.format(total)
@@ -2544,7 +2629,7 @@ class MainActivity : Activity() {
                 editField(card,t(key),"","",true).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
             }
             val importResult = text("",14f,ink,true)
-            card.addView(btn(t("borderCalculate"),false) {
+            card.addView(actionButton("borderCalculate",false) {
                 val values = importFields.map { it.text.toString().trim().replace(',','.').toDoubleOrNull() ?: Double.NaN }
                 val estimate = LimbaBorderless.estimate(car.optDouble("price"),values[0],values[1],values[2],values[3])
                 val format = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale)).apply { currency = java.util.Currency.getInstance("EUR") }
@@ -2555,14 +2640,14 @@ class MainActivity : Activity() {
         }
         if (owner != null && pair.all { it.optString("status") == "active" && !it.optString("id").startsWith("demo-") }) {
             panel.addView(text(t("compareLocal"),12f,muted))
-            panel.addView(btn(t("compareSave"),false) {
+            panel.addView(actionButton("compareSave",false) {
                 if (cloudUser?.uid == owner) {
                     val ok = prefs.edit().putString("comparison:$owner",JSONArray(pair.map { it.optString("id") }).toString()).commit()
                     toast(t(if (ok) "compareSaved" else "featureUnavailable"))
                 }
             })
         }
-        panel.addView(btn(t("clearCompare"),false) { compareVehicleIds.clear(); quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); if (screen == "details") syncDetailActions() else render() })
+        panel.addView(actionButton("clearCompare",false) { compareVehicleIds.clear(); quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); if (screen == "details") syncDetailActions() else render() })
         comparisonDialog?.dismiss()
         val dialog = dialogBuilder().setTitle(t("compare")+" ("+pair.size+"/4)").setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"),null).show()
         comparisonDialog = dialog
@@ -2572,7 +2657,7 @@ class MainActivity : Activity() {
                 target.addView(text(t("valueDisclaimer"),12f,muted))
                 val result = col()
                 lateinit var button: TextView
-                button = btn(t("valueCheck"),false) {
+                button = actionButton("valueCheck",false) {
                     if (dialog.isShowing && cloudUser?.uid == owner) {
                         if (cloudUser?.isEmailVerified != true) { toast(t("valueSignIn")) }
                         else {
@@ -2605,7 +2690,7 @@ class MainActivity : Activity() {
             val item=col(paper).apply{pad(this,14,10);background=c(paper,14,border)}
             item.addView(label(t("listingUnavailable")+" · "+id.takeLast(8)))
             lateinit var remove:TextView
-            remove=btn(t("delete"),false){if(cloudUser?.uid==owner&&owner!=null){remove.isEnabled=false;backend.toggleFavorite(id,false){error->if(cloudUser?.uid==owner&&screen=="favorites"){remove.isEnabled=true;if(error!=null)toast(t("featureUnavailable"))}}}}
+            remove=actionButton("delete",false){if(cloudUser?.uid==owner&&owner!=null){remove.isEnabled=false;backend.toggleFavorite(id,false){error->if(cloudUser?.uid==owner&&screen=="favorites"){remove.isEnabled=true;if(error!=null)toast(t("featureUnavailable"))}}}}
             item.addView(remove);content.addView(item)
         }
         for(car in cars){
@@ -2629,11 +2714,11 @@ class MainActivity : Activity() {
         if(cars.isNotEmpty() || compareVehicleIds.isNotEmpty()){
             content.addView(btn(t("compare"),true){if(backend.ready)openFreshComparison(compareVehicleIds.toList())else showGarageComparison(cars)})
             content.addView(space(7))
-            content.addView(btn(t("clearCompare"),false){compareVehicleIds.clear();renderFavorites()})
+            content.addView(actionButton("clearCompare",false){compareVehicleIds.clear();renderFavorites()})
         }
         if (cloudUser != null) {
-            content.addView(btn(t("compareLoad"),false) { val ids = savedComparisonIds(); if (ids.size < 2) toast(t("compareEmptySaved")) else openFreshComparison(ids) })
-            content.addView(btn(t("compareDeleteSaved"),false) { cloudUser?.uid?.let { uid -> prefs.edit().remove("comparison:$uid").apply(); toast(t("compareDeleteSaved")) } })
+            content.addView(actionButton("compareLoad",false) { val ids = savedComparisonIds(); if (ids.size < 2) toast(t("compareEmptySaved")) else openFreshComparison(ids) })
+            content.addView(actionButton("compareDeleteSaved",false) { cloudUser?.uid?.let { uid -> prefs.edit().remove("comparison:$uid").apply(); toast(t("compareDeleteSaved")) } })
         }
         body(main,content);navigation(main)
     }
@@ -2668,7 +2753,7 @@ class MainActivity : Activity() {
             val savedInCloud=production&&cloudSearches.any{backend.sameSavedSearch(it,item)}
             val savedLocally=(0 until local.length()).mapNotNull(local::optJSONObject).any{backend.sameSavedSearch(canonicalSearch(it),item)}
             if(savedLocally&&!savedInCloud)cell.addView(label(t("filterLocalOnly")))
-            if(savedInCloud||savedLocally)cell.addView(btn(t("delete"),false){
+            if(savedInCloud||savedLocally)cell.addView(actionButton("delete",false){
                 val key=savedSearchStorageKey();val uid=cloudUser?.uid
                 fun removeLocal(){
                     if(key!=savedSearchStorageKey()||uid!=cloudUser?.uid)return
@@ -2765,7 +2850,7 @@ class MainActivity : Activity() {
                         }
                     }
                     cell.addView(frequency)
-                    if(backend.radarEditingEnabled)cell.addView(btn(t("radarEdit"),false){
+                    if(backend.radarEditingEnabled)cell.addView(actionButton("radarEdit",false){
                         val owner=cloudUser?.uid
                         if(owner!=null&&requireOnlineAccount(verified=true)!=null){
                             val target=canonicalSearch(currentSearch()).put("name",item.optString("name"))
@@ -3190,7 +3275,7 @@ class MainActivity : Activity() {
         controls.addView(block, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(spaceHorizontal(8))
         controls.addView(report, LinearLayout.LayoutParams(0, -2, 1f))
-        val reviewButton=btn(t("sellerReviewTitle"),false){showReviewChat(threadId)}
+        val reviewButton=actionButton("sellerReviewTitle",false){showReviewChat(threadId)}
         content.addView(reviewButton)
         fun syncControls() {
             val blockedBy = jsonStrings(thread?.optJSONArray("blockedBy"))
@@ -3377,7 +3462,7 @@ class MainActivity : Activity() {
                 if(!appeal.isNull("decisionReason"))panel.addView(text(appeal.optString("decisionReason"),14f,ink))
             }
             if(result.optBoolean("canAppealReply")&&review!=null){
-                panel.addView(btn(t("appealSubmit"),false){
+                panel.addView(actionButton("appealSubmit",false){
                     if(adminCurrent(uid,generation)&&dialog.isShowing){
                         dialog.dismiss()
                         nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to "appealReply","reviewId" to review.optString("id"),"revision" to review.optInt("revision")),true){showReviewChat(threadId)}
@@ -3385,7 +3470,7 @@ class MainActivity : Activity() {
                 })
             }
             if(result.optBoolean("canAppeal")&&review!=null){
-                panel.addView(btn(t("appealSubmit"),false){
+                panel.addView(actionButton("appealSubmit",false){
                     if(adminCurrent(uid,generation)&&dialog.isShowing){
                         dialog.dismiss()
                         nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to "appeal","reviewId" to review.optString("id"),"revision" to review.optInt("revision")),true){showReviewChat(threadId)}
@@ -3393,7 +3478,7 @@ class MainActivity : Activity() {
                 })
             }
             if(result.optBoolean("canWithdraw")&&review!=null){
-                panel.addView(btn(t("sellerReviewWithdraw"),false){
+                panel.addView(actionButton("sellerReviewWithdraw",false){
                     if(adminCurrent(uid,generation)&&dialog.isShowing){
                         dialogBuilder().setTitle(t("sellerReviewWithdraw")).setNegativeButton(t("cancel"),null)
                             .setPositiveButton(t("sellerReviewWithdraw")){_,_->
@@ -3432,7 +3517,7 @@ class MainActivity : Activity() {
                 val row=items.optJSONObject(i)?:continue
                 panel.addView(text(row.optInt("rating").toString()+"/5 · "+row.optString("text"),14f,ink))
                 if(!row.isNull("reply"))panel.addView(text(t("sellerReviewReply")+": "+row.optString("reply"),13f,muted))
-                panel.addView(btn(t("chatReport"),false){if(adminCurrent(uid,generation)){dialog.dismiss();nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to "report","reviewId" to row.optString("id")),true){showSellerReviews(listingId,cursor)}}})
+                panel.addView(actionButton("chatReport",false){if(adminCurrent(uid,generation)){dialog.dismiss();nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to "report","reviewId" to row.optString("id")),true){showSellerReviews(listingId,cursor)}}})
             }
             if(!result.isNull("next"))panel.addView(btn(t("adminMore"),false){if(adminCurrent(uid,generation)){dialog.dismiss();showSellerReviews(listingId,result.optString("next"))}})
             adminDialog=dialog;dialog.show()
@@ -3641,7 +3726,7 @@ class MainActivity : Activity() {
         })
         hero.addView(query)
         hero.addView(space(8))
-        hero.addView(btn(t("searchNav")) {
+        hero.addView(actionButton("searchNav") {
             keyword = query.text.toString().trim().take(100)
             dashboardQueryDraft = null
             searchScrollY = 0; persistSearchState(); resetSearchPage(); navigate("home")
@@ -3767,7 +3852,7 @@ class MainActivity : Activity() {
         val result=col();lateinit var dialog:AlertDialog
         lateinit var submit:TextView
         fun current()=dialog.isShowing&&!isDestroyed&&cloudUser?.uid==owner&&backend.aiEnabled
-        submit=btn(t("aiReview")){
+        submit=actionButton("aiReview"){
             if(current()){
                 val selected=modes[mode.selectedItemPosition].first
                 val lang=languages[language.selectedItemPosition]
@@ -3889,7 +3974,7 @@ class MainActivity : Activity() {
             content.addView(line);content.addView(space(8))
         }
         refreshProfileCounters()
-        if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(actionIcon(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()}, "prefHelp"))
+        if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(brandedButton(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()}, "ai_assistant"))
         content.addView(brandedButton(btn("Limba Drive",false){navigate("swipe")}, "drive"))
         content.addView(space(6));content.addView(brandedButton(btn(t("performance"),false){navigate("performance")}, "performance"))
         if(user!=null){
@@ -3964,7 +4049,7 @@ class MainActivity : Activity() {
             if(!writeDrivePrefs(uid,next)){toast(t("featureUnavailable"));updating=true;val old=readDrivePrefs(uid);checks[0].isChecked=old.favorites;checks[1].isChecked=old.searches;checks[2].isChecked=old.swipes;updating=false}
             resetDriveSession();render()
         }}}
-        content.addView(btn(t("driveReset"),false){if(cloudUser?.uid==uid&&backend.driveEnabled){
+        content.addView(actionButton("driveReset",false){if(cloudUser?.uid==uid&&backend.driveEnabled){
             if(writeDrivePrefs(uid,DrivePrefs())){updating=true;checks.forEach{it.isChecked=false};updating=false;resetDriveSession();render();toast(t("driveResetDone"))}else toast(t("featureUnavailable"))
         }})
         driveSettingsDialog?.dismiss();val dialog=dialogBuilder().setTitle(t("driveSettings")).setView(ScrollView(this).apply{addView(content)}).setPositiveButton(android.R.string.ok,null).show();driveSettingsDialog=dialog;dialog.setOnDismissListener{if(driveSettingsDialog===dialog)driveSettingsDialog=null}
@@ -4126,7 +4211,7 @@ class MainActivity : Activity() {
         overlay.addView(buttons)
         if(backend.driveEnabled){
             val rec=current?.optString("id")?.let{driveRows[it]};if(rec!=null)overlay.addView(text((if(rec.seen)t("driveSeen")+" · " else "")+(if(rec.reasons.isEmpty())t("driveReasonNeutral")else rec.reasons.joinToString(" · "){t(it)}),12f,muted))
-            val controls=row();controls.addView(btn(t("driveUndo"),false){undoDrive()}.apply{isEnabled=driveUndo.isNotEmpty()},LinearLayout.LayoutParams(0,-2,1f));if(cloudUser!=null)controls.addView(actionButton("driveSettings",false){showDriveSettings()},LinearLayout.LayoutParams(0,-2,1f));overlay.addView(controls)
+            val controls=row();controls.addView(actionButton("driveUndo",false){undoDrive()}.apply{isEnabled=driveUndo.isNotEmpty()},LinearLayout.LayoutParams(0,-2,1f));if(cloudUser!=null)controls.addView(actionButton("driveSettings",false){showDriveSettings()},LinearLayout.LayoutParams(0,-2,1f));overlay.addView(controls)
         }
         if (current != null && live && current.optString("status") == "active" && backend.ready)
             overlay.addView(btn(t("compare"), false) { quickCompare(current) }.apply { isSelected = current.optString("id") in quickCompareIds; if (isSelected) background = c(selectedSurface, 16, orange) })
@@ -4175,7 +4260,7 @@ class MainActivity : Activity() {
         tutorial.addView(space(4))
         tutorial.addView(btn(t("swipeStart"),true){closeGuide()})
         tutorial.addView(space(6))
-        tutorial.addView(btn(t("backToCar"),false){closeGuide()})
+        tutorial.addView(actionButton("backToCar",false){closeGuide()})
         val pos=fp(-1,-2,Gravity.CENTER).apply {setMargins(px(14),px(8),px(14),px(8))}
         mask.addView(tutorial,pos)
         mask.setOnClickListener { closeGuide() }
@@ -4272,14 +4357,14 @@ class MainActivity : Activity() {
             t("conditionShort") to value("conditionNote")))
         showVehiclePassport(history,car,selectPhoto,includeBattery=false)
         if(live && backend.ready) {
-            history.addView(btn(t("priceHistory"),false){showPriceHistory(car)})
+            history.addView(actionButton("priceHistory",false){showPriceHistory(car)})
             if(!car.optBoolean("isDemo")&&!car.optBoolean("isPreview")&&!car.optString("id").startsWith("demo-")){
                 val owner=cloudUser?.uid
                 backend.readLimbaValueAvailability{available->
                     if(available&&cloudUser?.uid==owner&&history.isAttachedToWindow)history.addView(brandedButton(btn("Limba Value",false){showLimbaValue(car)}, "value"))
                 }
             }
-            if(cloudUser?.isEmailVerified==true && car.optString("uid")!=cloudUser?.uid) history.addView(btn(t("priceAlertVehicle"),false){showVehiclePriceAlert(car)})
+            if(cloudUser?.isEmailVerified==true && car.optString("uid")!=cloudUser?.uid) history.addView(actionButton("priceAlertVehicle",false){showVehiclePriceAlert(car)})
         }
         val description = section(t("vehicleDescription"))
         description.addView(text(value("description").ifBlank { t("noInfo") },14f,ink))
@@ -4317,16 +4402,16 @@ class MainActivity : Activity() {
                 }
             }
         }
-        if(publicLive) sellerPanel.addView(btn(t("shareCar"),false){shareListing(id)})
+        if(publicLive) sellerPanel.addView(actionButton("shareCar",false){shareListing(id)})
         val email=value("contactEmail")
-        if(publicLive && !owner && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) sellerPanel.addView(btn(t("askSeller"),false) {
+        if(publicLive && !owner && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) sellerPanel.addView(actionButton("askSeller",false) {
             runCatching { startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+Uri.encode(email)))) }.onFailure{toast(t("featureUnavailable"))}
         })
         val borderless = section(t("borderless"))
         val customs = value("customsStatus").takeIf { country==value("customsCountry") }
         borderless.addView(text(t(when(customs){"cleared"->"customsCleared";"importRequired"->"customsRequired";else->"customsUnknown"}),13f,muted))
-        if(numeric("price",1.0)!=null) borderless.addView(btn(t("borderless"),false){showBorderless(car)})
-        if(capabilities.report) sellerPanel.addView(btn(t("reportCar"),false) {
+        if(numeric("price",1.0)!=null) borderless.addView(actionButton("borderless",false){showBorderless(car)})
+        if(capabilities.report) sellerPanel.addView(actionButton("reportCar",false) {
             if(cloudUser==null) showAccount()
             else if(cloudUser?.isEmailVerified!=true) toast(t("verifiedRequired"))
             else dialogBuilder().setTitle(t("reportCar")).setItems(arrayOf(t("reportFraud"),t("reportDuplicate"),t("reportInappropriate"),t("reportOther"))) { _,choice ->
@@ -4345,14 +4430,14 @@ class MainActivity : Activity() {
         }
         addSection(specs);addSection(history);addSection(description);addSection(sellerPanel);addSection(borderless)
         content.addView(space(12))
-        content.addView(btn(t("backToListing"),false){activePreviewCar=null;goBack()})
+        content.addView(actionButton("backToListing",false){activePreviewCar=null;goBack()})
         scroll=body(main,content)
         val actions=col(paper).apply { background=premiumSurface(20);pad(this,12,8) }
         if(live&&cloudUser?.isEmailVerified==true&&backend.aiEnabled)actions.addView(btn("Limba AI",false){showLimbaAi(id)})
-        if(capabilities.message) actions.addView(btn(t("sellerMessage")){startSellerChat(car)})
+        if(capabilities.message) actions.addView(actionButton("sellerMessage"){startSellerChat(car)})
         val actionRow=row()
         if(capabilities.save) {
-            detailFavoriteControl=btn(t("saveFavourites"),false) {
+            detailFavoriteControl=actionButton("saveFavourites",false) {
                 if (live) {
                     val uid = cloudUser?.uid
                     if(uid==null)showAccount()
@@ -4370,7 +4455,7 @@ class MainActivity : Activity() {
         }
         if(capabilities.compare) {
             if(actionRow.childCount>0)actionRow.addView(spaceHorizontal(8))
-            detailCompareControl=btn(t("compare"),false){quickCompare(car)}
+            detailCompareControl=actionButton("compare",false){quickCompare(car)}
             actionRow.addView(detailCompareControl,LinearLayout.LayoutParams(0,-2,1f))
         }
         if(actionRow.childCount>0) {actions.addView(space(6));actions.addView(actionRow)}
@@ -4429,9 +4514,9 @@ class MainActivity : Activity() {
         info.addView(btn(if(backFromDetail=="swipe")t("backToSwipe")else t("backToListing"),true){goBack()})
         content.addView(info);body(main,content)
         val actions=row(paper).apply { background=premiumSurface(20);pad(this,12,8) }
-        actions.addView(btn(t("saveFavourites"),false){setFavorite(!starred);renderDetails()}.apply{isSelected=starred},LinearLayout.LayoutParams(0,-2,1f))
+        actions.addView(actionButton("saveFavourites",false){setFavorite(!starred);renderDetails()}.apply{isSelected=starred},LinearLayout.LayoutParams(0,-2,1f))
         actions.addView(spaceHorizontal(8))
-        actions.addView(btn(t("shareCar"),false){shareWebsite()},LinearLayout.LayoutParams(0,-2,1f))
+        actions.addView(actionButton("shareCar",false){shareWebsite()},LinearLayout.LayoutParams(0,-2,1f))
         main.addView(actions,lp(-1,-2))
     }
     private fun shareWebsite() {
@@ -5136,7 +5221,7 @@ class MainActivity : Activity() {
                 val entry=row.optString("id")
                 panel.addView(text(listOf(t(passLabels[pos]),row.optString("date"),if(row.isNull("mileage"))"" else row.optString("mileage")+" km",t(if(row.optString("status")=="document_filed")"passFiled" else "passSeller")).filter{it.isNotBlank()}.joinToString(" · "),14f,ink))
                 if(payload.optBoolean("owner"))panel.addView(text(listOf(row.optString("notes"),row.optString("vin"),t(if(row.optBoolean("public"))"passPublic" else "passPrivate")).filter{it.isNotBlank()}.joinToString(" · "),13f,muted))
-                if(row.optBoolean("canRead"))panel.addView(btn(t("trustView"),false){
+                if(row.optBoolean("canRead"))panel.addView(actionButton("trustView",false){
                     backend.vehiclePassAction(uid,mapOf("action" to "read","listingId" to id,"entryId" to entry,"acceptMultiPage" to true)){r->
                         if(adminCurrent(uid,generation)&&adminDialog?.isShowing==true){
                             val bitmaps=r.getOrNull()?.let{privateDocumentPages(it)}
@@ -5166,15 +5251,15 @@ class MainActivity : Activity() {
                         })
                     }
                     if(row.optBoolean("canRead")){
-                        panel.addView(btn(t("passShare"),false){
+                        panel.addView(actionButton("passShare",false){
                             val form=col();val recipient=editField(form,t("passRecipient"),"","");recipient.filters=arrayOf(android.text.InputFilter.LengthFilter(128))
                             form.addView(text(t("passShareConsent"),12f,muted))
                             adminDialog?.dismiss()
                             adminDialog=dialogBuilder().setTitle(t("passShare")).setView(form).setPositiveButton(t("passShare")){_,_->if(adminCurrent(uid,generation))act("share",entry,mapOf("recipientUid" to recipient.text.toString().trim(),"consent" to true))}.setNegativeButton(t("cancel"),null).show()
                         })
-                        panel.addView(btn(t("passUnshare"),false){act("unshare",entry)})
+                        panel.addView(actionButton("passUnshare",false){act("unshare",entry)})
                     }
-                    panel.addView(btn(t("passRemove"),false){dialogBuilder().setMessage(t("passRemove")).setPositiveButton(android.R.string.ok){_,_->if(adminCurrent(uid,generation))act("remove",entry)}.setNegativeButton(t("cancel"),null).show()})
+                    panel.addView(actionButton("passRemove",false){dialogBuilder().setMessage(t("passRemove")).setPositiveButton(android.R.string.ok){_,_->if(adminCurrent(uid,generation))act("remove",entry)}.setNegativeButton(t("cancel"),null).show()})
                 }
             }
             if(payload.optBoolean("owner"))panel.addView(btn(t("passAdd"),true){adminDialog?.dismiss();showPassAdd(uid,id)})
@@ -5748,7 +5833,7 @@ class MainActivity : Activity() {
         val power=editField(technicalStage,t("power")+" *",initial?.optString("power")?:"","PS",true)
         val engineName=editField(technicalStage,t("engineName"),initial?.optString("engineName")?:"",t("engineInfo"))
         val engineCapacity=editField(technicalStage,t("engineCapacity"),initial?.optString("engineCapacity")?.takeUnless{it=="null"}?:"","cm³",true)
-        technicalStage.addView(btn(t("engineReferenceTitle"),false){
+        technicalStage.addView(actionButton("engineReferenceTitle",false){
             val key=canonicalBrand(makeField.text.toString()).trim().lowercase(java.util.Locale.ROOT)+"|"+modelField.text.toString().trim().lowercase(java.util.Locale.ROOT)
             val y=year.text.toString().trim().toIntOrNull()
             val variants=brands.optJSONObject("engineReference")?.optJSONArray(key)
@@ -6072,7 +6157,7 @@ class MainActivity : Activity() {
             if(draft!=null&&backend.draftPhotoLocalEnabled){
                 val storageStatus=text("",13f,muted).apply{accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
                 fun current(generation:Long,id:String)=!isDestroyed&&backend.auth?.currentUser?.uid==draft.uid&&photoDraftOwner==draft.uid&&photoDraftGeneration==generation&&draft.id==id&&backend.draftPhotoLocalEnabled
-                val keep=btn(t("draftPhotoKeep"),false){
+                val keep=actionButton("draftPhotoKeep",false){
                     val id=draft.id;val generation=photoDraftGeneration;val selection=pickedImages.toList()
                     if(selection.isEmpty()||!current(generation,id))return@btn
                     storageStatus.text=t("loading")
@@ -6086,7 +6171,7 @@ class MainActivity : Activity() {
                         runOnUiThread{if(current(generation,id)&&storageStatus.isAttachedToWindow)storageStatus.text=t(if(success)"draftSaved" else "featureUnavailable")}
                     }.start()
                 }
-                val load=btn(t("draftPhotoRestore"),false){
+                val load=actionButton("draftPhotoRestore",false){
                     val id=draft.id;val generation=photoDraftGeneration
                     if(pickedImages.isNotEmpty()||!current(generation,id))return@btn
                     storageStatus.text=t("loading")
@@ -6110,7 +6195,7 @@ class MainActivity : Activity() {
                     }.start()
                 }
                 photosStage.addView(keep);photosStage.addView(load)
-                photosStage.addView(btn(t("draftPhotoDelete"),false){photoDraftGeneration++;draftPhotoStore.clear(draft.uid);storageStatus.text=t("draftDiscarded")})
+                photosStage.addView(actionButton("draftPhotoDelete",false){photoDraftGeneration++;draftPhotoStore.clear(draft.uid);storageStatus.text=t("draftDiscarded")})
                 photosStage.addView(storageStatus)
             }
             pickedImagesLabel=text("0 / 6",12f,muted)
@@ -6559,7 +6644,7 @@ class MainActivity : Activity() {
                         }.apply{visibility=View.GONE}
                         transforms.add(transform);actions.add(transform);panel.addView(transform)
                     }
-                    val freeCrop=btn(t("photoCrop"),false){
+                    val freeCrop=actionButton("photoCrop",false){
                         val path=backend.rulePhotoPath(url.substringBefore("&token="))
                         if(path==null||!path.startsWith("listings/$uid/$id/")||!mediaAccountValid(uid,generation)||mediaBusy){status.text=t("photoProcessingFailed");return@btn}
                         mediaBusy=true;actions.forEach{it.isEnabled=false};status.text=t("loading")
@@ -6745,7 +6830,7 @@ class MainActivity : Activity() {
             if(previewUser.isBlank()) {
                 content.addView(text(t("statusLabel")+": "+t("status"+car.optString("status","active").replaceFirstChar{it.uppercase()}),
                     13f,muted))
-                content.addView(btn(t("editAd"),false) {showCarForm(car)})
+                content.addView(actionButton("editAd",false) {showCarForm(car)})
                 if (listingPhotos(car).isNotEmpty()) content.addView(btn(t("listingPhotos"), false) { showListingMediaEditor(car.optString("id")) })
                 if (listingPhotos(car).size > 1) content.addView(btn(permissionText("Fotos sortieren", "Reorder photos"), false) { showPhotoOrder(car) })
                 listOf("active","paused","sold").forEach { status ->
@@ -6753,8 +6838,8 @@ class MainActivity : Activity() {
                         backend.status(car,status){error->if(error!=null)toast(error)}
                     })
                 }
-            }else content.addView(btn(t("editAd"),false){showCarForm(car)})
-            content.addView(btn(t("removeAd"),false) {
+            }else content.addView(actionButton("editAd",false){showCarForm(car)})
+            content.addView(actionButton("removeAd",false) {
                 dialogBuilder().setTitle(t("removeAd")).setMessage(t("removeConfirm"))
                     .setPositiveButton(t("removeAd")){_,_->
                         if(previewUser.isNotBlank()){

@@ -14,11 +14,11 @@ function experienceGlyph(name, label) {
  return '<svg class="ui-icon experience-glyph '+label+'" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="28"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e1e8f0"/></linearGradient></defs><rect x="3" y="5" width="26" height="25" rx="8" fill="#8f9eb0" stroke="none"/><rect x="3" y="2" width="26" height="26" rx="8" fill="url(#'+id+')" stroke="#a9b7c7" stroke-width=".8"/><path d="M8 5.5H20" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/>'+paths+'</svg>';
 }
 // Owner-approved branded PNGs; original icon assets and all vector fallback geometry remain intact.
-export const LIMBA_BRANDED_ICONS = Object.freeze(["showroom","drive","garage","performance","borderless","radar","value","scan","trust"]);
-export function icon(name, cls = '') {
+export const LIMBA_BRANDED_ICONS = Object.freeze(["showroom","drive","garage","performance","borderless","radar","value","scan","trust","dealer","admin","vehicle_pass","comparison","connect","mycar","ai_assistant","language","export","delete","edit","share","check","undo"]);
+export function icon(name, cls = '', useRaster = true) {
  const safe = String(name).replace(/[^a-z0-9_]/g, '');
  const label = String(cls).replace(/[^a-zA-Z0-9_ -]/g, '');
- if (LIMBA_BRANDED_ICONS.includes(safe)) return `<img class="ui-icon experience-glyph limba-branded-icon ${label}" src="assets/limba/premium/${safe}.png" alt="" aria-hidden="true" draggable="false" width="192" height="192">`;
+ if (useRaster && LIMBA_BRANDED_ICONS.includes(safe)) return `<img class="ui-icon experience-glyph limba-branded-icon ${label}" src="assets/limba/premium/${safe}.png" alt="" aria-hidden="true" draggable="false" width="192" height="192">`;
  if (Object.hasOwn(LIMBA_EXPERIENCE_ICONS,safe)) return experienceGlyph(safe,label);
  const raster = Object.hasOwn(LIMBA_ICONS,safe) ? LIMBA_ICONS[safe] : null;
  if (raster) return `<img class="ui-icon limba-3d-icon ${label}" src="assets/limba/icons/${raster}.png" alt="" aria-hidden="true" draggable="false">`;

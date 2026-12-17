@@ -86,7 +86,7 @@ assert.match(icon('home'),/assets\/limba\/icons\/home\.png/);
 assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
 
  // Premium palette parity and collision-free repeated SVG rendering.
- const first=icon('admin'),second=icon('admin');
+ const first=icon('admin','',false),second=icon('admin','',false);
  const gradientId=markup=>markup.match(/<linearGradient id="([^"]+)"/)?.[1];
  assert.ok(gradientId(first));
  assert.ok(gradientId(second));
@@ -98,7 +98,7 @@ assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
  }
  assert.notDeepEqual(LIMBA_EXPERIENCE_ICONS.admin,LIMBA_EXPERIENCE_ICONS.trust);
 
-assert.deepEqual(LIMBA_BRANDED_ICONS,["showroom","drive","garage","performance","borderless","radar","value","scan","trust"]);
+assert.deepEqual(LIMBA_BRANDED_ICONS,["showroom","drive","garage","performance","borderless","radar","value","scan","trust","dealer","admin","vehicle_pass","comparison","connect","mycar","ai_assistant","language","export","delete","edit","share","check","undo"]);
 const homeSource=read('android/app/src/main/java/ch/luma/auto/MainActivity.kt').toString();
 const marketSource=homeSource.slice(homeSource.indexOf('private fun renderHome()'),homeSource.indexOf('private fun renderHome()')+4500);
 for (const name of ['showroom','drive','garage','performance']) assert.ok(marketSource.includes('R.drawable.limba_premium_'+name),name);
@@ -115,7 +115,7 @@ console.log('PASS original icon inventory, 16 vector concepts, shared geometry a
 
 // Account and settings must retain actual image elements and localized labels.
 const accountSection=entryHTML.slice(entryHTML.indexOf('id="accountView"'),entryHTML.indexOf('id="settingsView"'));
-for(const [id,asset] of [["navInbox","icons/messages"],["profileNotifications","icons/notifications"],["mobileSavedSearches","premium/radar"],["profilePrivacy","icons/security"],["profileAdmin","icons/lock"],["accountSignIn","icons/profile"]]){
+for(const [id,asset] of [["navInbox","icons/messages"],["profileNotifications","icons/notifications"],["mobileSavedSearches","premium/radar"],["profilePrivacy","icons/security"],["profileAdmin","premium/admin"],["accountSignIn","icons/profile"]]){
  const button=accountSection.match(new RegExp('<button[^>]*id="'+id+'"[^>]*>[\\s\\S]*?<\\/button>'))?.[0];
  assert.ok(button?.includes('assets/limba/'+asset+'.png'),id);
 }
@@ -124,3 +124,10 @@ assert.ok(homeSource.includes('actionIcon(tile, key)'));
 assert.ok(homeSource.includes('actionIcon(header, key)'));
 for(const cat of ["Account","Design","Language","Countries","Currency","Notifications","Privacy","Security","Dealers","Admin","Help","App","Changelog"]) assert.match(entryHTML,new RegExp('id="settingsCat'+cat+'"[^>]*><summary><img '));
 assert.ok(read('app.js').toString().includes("$('accountSignInText').textContent"));
+
+for(const name of ["dealer","admin","vehicle_pass","comparison","connect","mycar","ai_assistant","language","export","delete","edit","share","check","undo"]){
+ const web=read('assets/limba/premium/'+name+'.png'), native=read('android/app/src/main/res/drawable-nodpi/limba_premium_'+name+'.png');
+ assert.equal(web.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(web.readUInt32BE(16),192);assert.equal(web.readUInt32BE(20),192);assert.deepEqual(web,native,name);
+ assert.ok(icon(name).includes('assets/limba/premium/'+name+'.png'),name);
+ assert.ok(nativeIcons.includes('"'+name+'" to R.drawable.limba_premium_'+name),name);
+}

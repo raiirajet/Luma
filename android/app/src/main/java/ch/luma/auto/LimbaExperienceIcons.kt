@@ -39,7 +39,21 @@ internal object LimbaExperienceIcons {
         "radar" to R.drawable.limba_premium_radar,
         "value" to R.drawable.limba_premium_value,
         "scan" to R.drawable.limba_premium_scan,
-        "trust" to R.drawable.limba_premium_trust
+        "trust" to R.drawable.limba_premium_trust,
+        "dealer" to R.drawable.limba_premium_dealer,
+        "admin" to R.drawable.limba_premium_admin,
+        "vehicle_pass" to R.drawable.limba_premium_vehicle_pass,
+        "comparison" to R.drawable.limba_premium_comparison,
+        "connect" to R.drawable.limba_premium_connect,
+        "mycar" to R.drawable.limba_premium_mycar,
+        "ai_assistant" to R.drawable.limba_premium_ai_assistant,
+        "language" to R.drawable.limba_premium_language,
+        "export" to R.drawable.limba_premium_export,
+        "delete" to R.drawable.limba_premium_delete,
+        "edit" to R.drawable.limba_premium_edit,
+        "share" to R.drawable.limba_premium_share,
+        "check" to R.drawable.limba_premium_check,
+        "undo" to R.drawable.limba_premium_undo
     )
     fun brandedResource(name: String): Int? = branded[name]
     fun drawable(name: String): Drawable? {
