@@ -50,6 +50,31 @@ def validate_jpeg(jpg):
     with Image.open(BytesIO(jpg), formats=["JPEG"]) as image:
         image.load()
 
+# qpdf parses PDF object dictionaries (including compressed object streams).
+# Reject reported active structures, not merely the literal bytes in the source.
+FORBIDDEN_NAMES = frozenset({
+    "/JS", "/JavaScript", "/OpenAction", "/AA", "/AcroForm", "/XFA",
+    "/Launch", "/RichMedia", "/EmbeddedFiles", "/EmbeddedFile", "/Filespec",
+    "/GoToR", "/GoToE", "/SubmitForm", "/ImportData", "/Rendition", "/Movie", "/Sound"
+})
+
+def require_passive_structure(source):
+    parsed = json.loads(run(["/usr/bin/qpdf", "--json", "--json-stream-data=none",
+                             str(source)], 4))
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("qpdf"), list) or len(parsed["qpdf"]) < 2:
+        raise ValueError("structure")
+    todo = [parsed]
+    while todo:
+        value = todo.pop()
+        if isinstance(value, dict):
+            if any(key in FORBIDDEN_NAMES for key in value):
+                raise ValueError("active structure")
+            todo.extend(value.values())
+        elif isinstance(value, list):
+            todo.extend(value)
+        elif isinstance(value, str) and value in FORBIDDEN_NAMES:
+            raise ValueError("active structure")
+
 def raster(raw):
     if not raw.startswith(b"%PDF-") or len(raw) > MAX_INPUT or not raw.rstrip().endswith(b"%%EOF"):
         raise ValueError("input")
@@ -57,6 +82,7 @@ def raster(raw):
         root = Path(tmp)
         source = root / "input.pdf"
         source.write_bytes(raw)
+        require_passive_structure(source)
         info = run(["/usr/bin/pdfinfo", str(source)], 4).decode("utf-8", "replace")
         pages = re.findall(r"^Pages:\s*(\d+)\s*$", info, re.M)
         encrypted = re.findall(r"^Encrypted:\s*(\S+)", info, re.M)
