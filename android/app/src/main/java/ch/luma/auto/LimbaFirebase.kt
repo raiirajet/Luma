@@ -39,6 +39,10 @@ class LimbaFirebase(private val activity: Activity) {
     private val functions: FirebaseFunctions?
     private val secureFunctions: FirebaseFunctions?
     private var publicListener: ListenerRegistration? = null
+    private var inventoryReleaseListener: ListenerRegistration? = null
+    private var inventoryMetaListener: ListenerRegistration? = null
+    private var inventoryRowsListener: ListenerRegistration? = null
+    private var inventoryWatchEpoch = 0
     private var ownListener: ListenerRegistration? = null
     private var favoritesListener: ListenerRegistration? = null
     private var closed = false
@@ -107,25 +111,86 @@ class LimbaFirebase(private val activity: Activity) {
     private fun featureDocument(snapshot: DocumentSnapshot): JSONObject =
         (toJsonValue(snapshot.data.orEmpty()) as JSONObject).put("id", snapshot.id)
 
-    fun watchPublic(onChanged: (List<JSONObject>) -> Unit, onError: (String) -> Unit, onConfirmed: (List<JSONObject>) -> Unit = {}) {
+    fun watchPublic(onChanged: (List<JSONObject>) -> Unit, onError: (String) -> Unit, onConfirmed: (List<JSONObject>) -> Unit = {}, useIndex: Boolean = false) {
         val service = db ?: return
-        publicListener?.remove()
-        publicListener = service.collection("listings").whereEqualTo("status","active")
-            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
-                if (closed) return@addSnapshotListener
-                if (error != null) { onConfirmed(emptyList()); onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
-                // Use one full live public query; do not merge old server-result pages into facets.
-                val docs = snapshot?.documents.orEmpty().filter {
-                    it.get("category") == "vehicles" && it.get("status") == "active" &&
-                        !it.id.startsWith("demo-") && it.get("isDemo") != true && it.get("isPreview") != true &&
-                        !(it.get("make") as? String).isNullOrBlank() && !(it.get("model") as? String).isNullOrBlank()
+        val epoch = ++inventoryWatchEpoch
+        publicListener?.remove(); inventoryReleaseListener?.remove(); inventoryMetaListener?.remove(); inventoryRowsListener?.remove()
+        publicListener = null; inventoryReleaseListener = null; inventoryMetaListener = null; inventoryRowsListener = null
+        var generation: String? = null
+        var initialized = false
+        var revision = 0
+        var legacyRevision = 0
+        var rowsRevision = 0
+        val facetKeys = listOf("country","make","model","engineName","fuel","transmission","body","sellerType")
+        fun valid() = !closed && inventoryWatchEpoch == epoch
+        fun stopLegacy() { legacyRevision++; publicListener?.remove(); publicListener = null }
+        fun stopRows() { rowsRevision++; inventoryRowsListener?.remove(); inventoryRowsListener = null }
+        fun startLegacy() {
+            if (!valid() || publicListener != null) return
+            val token = ++legacyRevision
+            publicListener = service.collection("listings").whereEqualTo("status","active")
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
+                    if (!valid() || token != legacyRevision) return@addSnapshotListener
+                    if (error != null) { onConfirmed(emptyList()); onError(error.localizedMessage ?: "Firestore read failed"); return@addSnapshotListener }
+                    val docs = snapshot?.documents.orEmpty().filter {
+                        it.get("category") == "vehicles" && it.get("status") == "active" &&
+                            !it.id.startsWith("demo-") && it.get("isDemo") != true && it.get("isPreview") != true &&
+                            !(it.get("make") as? String).isNullOrBlank() && !(it.get("model") as? String).isNullOrBlank()
+                    }
+                    val confirmed = snapshot != null && !snapshot.metadata.isFromCache
+                    onConfirmed(if (confirmed) docs.filter { !it.metadata.hasPendingWrites() }.map { doc ->
+                        JSONObject().put("id",doc.id).put("category","vehicles").put("status","active").also { row ->
+                            facetKeys.forEach { key -> row.put(key,doc.get(key) as? String ?: "") }
+                        }
+                    } else emptyList())
+                    onChanged(docs.mapNotNull { runCatching { asJson(it) }.getOrNull() })
                 }
-                val confirmed = snapshot != null && !snapshot.metadata.isFromCache
-                val facetKeys = listOf("category","status","make","model","country","engineName","fuel","transmission","body","sellerType")
-                onConfirmed(if (confirmed) docs.filter { !it.metadata.hasPendingWrites() }.map { doc ->
-                    JSONObject().put("id",doc.id).also { row -> facetKeys.forEach { key -> row.put(key,doc.get(key) as? String ?: "") } }
-                } else emptyList())
-                onChanged(docs.mapNotNull { runCatching { asJson(it) }.getOrNull() })
+        }
+        fun switchGeneration(next: String?) {
+            if (!valid() || (initialized && generation == next)) return
+            initialized = true; generation = next
+            val token = ++revision
+            stopLegacy(); stopRows(); inventoryMetaListener?.remove(); inventoryMetaListener = null
+            onConfirmed(emptyList())
+            if (next == null) { startLegacy(); return }
+            val index = service.collection("inventoryIndexes").document(next)
+            fun fallback() {
+                if (!valid() || token != revision) return
+                stopRows(); onConfirmed(emptyList()); startLegacy()
+            }
+            inventoryMetaListener = index.addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) metaListener@{ meta, error ->
+                if (!valid() || token != revision) return@metaListener
+                if (error != null) { fallback(); return@metaListener }
+                if (meta?.metadata?.isFromCache != false) { if (publicListener == null) onConfirmed(emptyList()); return@metaListener }
+                if (meta.getBoolean("ready") != true) { fallback(); return@metaListener }
+                if (inventoryRowsListener != null) return@metaListener
+                stopLegacy(); onConfirmed(emptyList())
+                val rowToken = ++rowsRevision
+                inventoryRowsListener = index.collection("rows").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) rowsListener@{ snap, failure ->
+                    if (!valid() || token != revision || rowToken != rowsRevision) return@rowsListener
+                    if (failure != null) { fallback(); return@rowsListener }
+                    if (snap?.metadata?.isFromCache != false) { onConfirmed(emptyList()); return@rowsListener }
+                    val rows = snap.documents.filter { !it.metadata.hasPendingWrites() }.mapNotNull { doc ->
+                        val count = doc.get("count") as? Long ?: return@mapNotNull null
+                        if (count <= 0 || count > 9007199254740991L || !doc.id.matches(Regex("[a-f0-9]{64}")) ||
+                            !facetKeys.all { doc.get(it) is String } || (doc.get("make") as String).isBlank() || (doc.get("model") as String).isBlank()) return@mapNotNull null
+                        JSONObject().put("id",doc.id).put("category","vehicles").put("status","active").put("inventoryCount",count).also { row ->
+                            facetKeys.forEach { key -> row.put(key,doc.get(key)) }
+                        }
+                    }
+                    onConfirmed(rows)
+                }
+            }
+        }
+        if (!useIndex) { switchGeneration(null); return }
+        inventoryReleaseListener = service.collection("marketplaceRelease").document("v1_9")
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) releaseListener@{ snap, error ->
+                if (!valid()) return@releaseListener
+                if (error != null) { switchGeneration(null); return@releaseListener }
+                if (snap?.metadata?.isFromCache != false) return@releaseListener
+                val gen = (snap.get("inventoryIndexGeneration") as? String)?.takeIf { it.matches(Regex("[a-zA-Z0-9_-]{1,64}")) }
+                switchGeneration(if (snap.getBoolean("inventoryIndexBuildEnabled") == true && snap.getBoolean("inventoryIndexEnabled") == true &&
+                    (snap.getBoolean("searchEnabled") == true || snap.getBoolean("firestoreSearchEnabled") == true)) gen else null)
             }
     }
 
@@ -1449,6 +1514,8 @@ class LimbaFirebase(private val activity: Activity) {
 
     fun close() {
         closed = true
+        inventoryWatchEpoch++; inventoryReleaseListener?.remove(); inventoryMetaListener?.remove(); inventoryRowsListener?.remove()
+        inventoryReleaseListener = null; inventoryMetaListener = null; inventoryRowsListener = null
         publicListener?.remove(); ownListener?.remove(); favoritesListener?.remove()
         authListener?.let { listener -> auth?.removeAuthStateListener(listener) }
         publicListener = null; ownListener = null; favoritesListener = null; authListener = null
