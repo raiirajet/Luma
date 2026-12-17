@@ -117,8 +117,8 @@ class LimbaFirebase(private val activity: Activity) {
                 // Use one full live public query; do not merge old server-result pages into facets.
                 val docs = snapshot?.documents.orEmpty().filter {
                     it.get("category") == "vehicles" && it.get("status") == "active" &&
-                        !it.id.startsWith("demo-") && it.getBoolean("isDemo") != true && it.getBoolean("isPreview") != true &&
-                        !it.getString("make").isNullOrBlank() && !it.getString("model").isNullOrBlank()
+                        !it.id.startsWith("demo-") && it.get("isDemo") != true && it.get("isPreview") != true &&
+                        !(it.get("make") as? String).isNullOrBlank() && !(it.get("model") as? String).isNullOrBlank()
                 }
                 val confirmed = snapshot != null && !snapshot.metadata.isFromCache
                 val facetKeys = listOf("category","status","make","model","country","engineName","fuel","transmission","body","sellerType")
