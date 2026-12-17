@@ -205,7 +205,7 @@ function privacyModerationHandlers(db, auth) {
       await admin(request,'limbaModerator');
       const flag=db.doc('marketplaceRelease/v1_9');
       if((await flag.get()).get('limbaAppealEnabled')!==true)throw new HttpsError('failed-precondition','Appeals unavailable.');
-      const result=await page(db.collection('accountAppeals'),cursor,row=>appealPublic(row));
+      const result=await page(db.collection('accountAppeals'),cursor,row=>{const safe=appealPublic(row);return safe?{...safe,generation:row.generation}:null;});
       const actor=await admin(request,'limbaModerator');
       result.items=result.items.filter(x=>x.id!==actor&&x.data);
       if((await flag.get()).get('limbaAppealEnabled')!==true)throw new HttpsError('failed-precondition','Appeals unavailable.');
@@ -448,10 +448,13 @@ function privacyModerationHandlers(db, auth) {
   // A restricted but authenticated account can appeal without passing accountGuard.
   async function limbaAccountAppeal(request){
     const data=request.data??{},action=data.action;
-    if(!['status','submit','reject'].includes(action)||Object.keys(data).some(k=>!(action==='status'?['action']:action==='submit'?['action','reason']:['action','uid','reason']).includes(k)))throw new HttpsError('invalid-argument','Invalid appeal.');
-    const actor=action==='reject'?await admin(request,'limbaModerator'):(await identity(request)).uid;
-    const uid=action==='reject'?inputId(data.uid,'account'):inputId(actor,'account');
-    if(action==='reject'&&actor===uid)throw new HttpsError('permission-denied','Independent review required.');
+    if(!['status','submit','reject','accept'].includes(action)||Object.keys(data).some(k=>!(action==='status'?['action']:action==='submit'?['action','reason']:['action','uid','reason','generation']).includes(k)))throw new HttpsError('invalid-argument','Invalid appeal.');
+    const reviewing=['reject','accept'].includes(action);
+    const actor=reviewing?await admin(request,'limbaModerator'):(await identity(request)).uid;
+    const uid=reviewing?inputId(data.uid,'account'):inputId(actor,'account');
+    if(reviewing&&(typeof data.generation!=='string'||!/^\d+:\d+$/.test(data.generation)))throw new HttpsError('invalid-argument','Invalid appeal generation.');
+    if(action==='accept')return restrictAccount({...request,data:{uid,active:false,reason:data.reason}},data.generation);
+    if(reviewing&&actor===uid)throw new HttpsError('permission-denied','Independent review required.');
     const reason=action==='status'?null:inputText(data.reason,500,'reason'),ref=db.doc('accountAppeals/'+uid);
     return db.runTransaction(async tx=>{
       const [flag,restriction,del,old]=await tx.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid),db.doc('privacyDeletionRequests/'+uid),ref);
@@ -465,18 +468,19 @@ function privacyModerationHandlers(db, auth) {
         tx.set(ref,{uid,generation,status:'pending',reason,createdAt:now(),updatedAt:now(),purgeAt:Timestamp.fromMillis(Date.now()+90*86400000)});
         return {status:'pending'};
       }
-      if(!appealOpen(row)||row.generation!==generation)throw new HttpsError('failed-precondition','Appeal changed.');
+      if(!appealOpen(row)||row.generation!==generation||data.generation!==generation)throw new HttpsError('failed-precondition','Appeal changed.');
       const reviewers=restriction.get('reviewers');
       if(!Array.isArray(reviewers)||reviewers.includes(actor)||row.firstActor===actor)throw new HttpsError('permission-denied','Independent review required.');
       if(row.status==='pending'){
         tx.update(ref,{status:'in_review',firstActor:actor,firstReason:reason,updatedAt:now()});return {pendingApproval:true,status:'in_review'};
       }
       if(typeof row.firstActor!=='string'||!row.firstActor||row.firstActor===uid||reviewers.includes(row.firstActor))throw new HttpsError('failed-precondition','Independent review required.');
+      const first=await auth.getUser(row.firstActor);if(first.disabled||!first.emailVerified||first.customClaims?.limbaModerator!==true||(await tx.get(db.doc('accountRestrictions/'+row.firstActor))).get('active')===true)throw new HttpsError('permission-denied','First moderator no longer authorized.');
       tx.update(ref,{status:'rejected',decisionReason:reason,secondActor:actor,updatedAt:now()});
       return {status:'rejected'};
     });
   }
-  async function restrictAccount(request) {
+  async function restrictAccount(request, requiredAppeal=null) {
     const actor = await admin(request, 'limbaModerator');
     const uid = inputId(request.data?.uid, 'account');
     const active = request.data?.active;
@@ -496,8 +500,15 @@ function privacyModerationHandlers(db, auth) {
       if (active === current) throw new HttpsError('failed-precondition', 'No change required.');
       const proposal = row.get('proposal');
       const matching = proposal?.active === active && proposal?.expiresAt > Date.now();
-      const appeal=matching&&!active?await tx.get(db.doc('accountAppeals/'+uid)):null;
+      const appeal=(requiredAppeal||matching&&!active)?await tx.get(db.doc('accountAppeals/'+uid)):null;
+      if(requiredAppeal){
+        const [flag,del]=await Promise.all([tx.get(db.doc('marketplaceRelease/v1_9')),tx.get(db.doc('privacyDeletionRequests/'+uid))]);
+        const reviewers=row.get('reviewers');
+        if(flag.get('limbaAppealEnabled')!==true||['approved','processing','completed'].includes(del.get('status'))||!appealOpen(appeal?.data())||appeal.get('generation')!==requiredAppeal||appealGeneration(row.data())!==requiredAppeal)throw new HttpsError('failed-precondition','Appeal changed.');
+        if(!Array.isArray(reviewers)||reviewers.includes(actor)||matching&&reviewers.includes(proposal.actor))throw new HttpsError('permission-denied','Independent review required.');
+      }
       if (matching && proposal.actor === actor) throw new HttpsError('permission-denied', 'Second moderator required.');
+      if(matching&&requiredAppeal){const first=await auth.getUser(proposal.actor);if(first.disabled||!first.emailVerified||first.customClaims?.limbaModerator!==true||(await tx.get(db.doc('accountRestrictions/'+proposal.actor))).get('active')===true)throw new HttpsError('permission-denied','First moderator no longer authorized.');}
       if (!matching) {
         tx.set(ref, { active: current, proposal: { active, actor, reason, expiresAt: Date.now() + 86400000 } }, { merge: true });
       } else {

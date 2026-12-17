@@ -4912,8 +4912,8 @@ class MainActivity : Activity() {
                         else -> Unit
                     }
                     "accountAppeals" -> if(status in setOf("pending","in_review")&&id!=uid){
-                        action("appealReject","limbaAccountAppeal",mapOf("action" to "reject","uid" to id))
-                        action("adminLift","restrictAccount",mapOf("active" to false,"uid" to id))
+                        action("appealReject","limbaAccountAppeal",mapOf("action" to "reject","uid" to id,"generation" to row.optString("generation")))
+                        action("adminLift","limbaAccountAppeal",mapOf("action" to "accept","uid" to id,"generation" to row.optString("generation")))
                     }
                     "listingReports", "chatReports" -> if (review.isBlank()) {
                         if (queue == "listingReports") action("adminHold", "reviewReport", mapOf("queue" to queue, "id" to id, "action" to "hold"))

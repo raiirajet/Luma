@@ -11,10 +11,17 @@ test('restricted user may appeal once; independent reviewers and deletion protec
  assert.equal((await h.limbaAccountAppeal(req('owner',{action:'status'}))).canSubmit,true);
  const submit={action:'submit',reason:'Please review my case'};await h.limbaAccountAppeal(req('owner',submit));await assert.rejects(h.limbaAccountAppeal(req('owner',submit)),{code:'failed-precondition'});
  assert.equal((await h.limbaAccountAppeal(req('other',{action:'status'}))).appeal,null);
- const reject={action:'reject',uid:'owner',reason:'Reviewed evidence'};
+ const generation=(await db.doc('accountAppeals/owner').get()).get('generation');
+ const reject={action:'reject',uid:'owner',generation,reason:'Reviewed evidence'};
+ await assert.rejects(h.limbaAccountAppeal(req('mod1',{...reject,generation:'1:0'})),{code:'failed-precondition'});
  await assert.rejects(h.limbaAccountAppeal(req('other',reject)),{code:'permission-denied'});await assert.rejects(h.limbaAccountAppeal(req('original',reject)),{code:'permission-denied'});
  assert.equal((await h.limbaAccountAppeal(req('mod1',reject))).pendingApproval,true);await assert.rejects(h.limbaAccountAppeal(req('mod1',reject)),{code:'permission-denied'});
  await h.limbaAccountAppeal(req('mod2',reject));assert.equal((await restriction.get()).get('active'),true);
  const own=await h.exportPersonalData(req('owner',{scope:'account'}));assert.equal(own.items[0].data.accountAppeal.status,'rejected');assert(!JSON.stringify(own).includes('firstActor'));
+ await restriction.update({updatedAt:Timestamp.fromMillis(Date.now()+1000)});await h.limbaAccountAppeal(req('owner',submit));
+ const fresh=(await db.doc('accountAppeals/owner').get()).get('generation');const accept={action:'accept',uid:'owner',generation:fresh,reason:'Review supports lifting'};
+ await assert.rejects(h.limbaAccountAppeal(req('original',accept)),{code:'permission-denied'});
+ assert.equal((await h.limbaAccountAppeal(req('mod1',accept))).pendingApproval,true);await assert.rejects(h.limbaAccountAppeal(req('mod1',accept)),{code:'permission-denied'});
+ await h.limbaAccountAppeal(req('mod2',accept));assert.equal((await restriction.get()).get('active'),false);assert.equal((await db.doc('accountAppeals/owner').get()).get('status'),'lifted');
  await restriction.update({deletion:true});await assert.rejects(h.limbaAccountAppeal(req('owner',{action:'status'})),{code:'failed-precondition'});
 });
