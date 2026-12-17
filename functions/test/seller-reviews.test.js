@@ -99,3 +99,43 @@ test('moderated hidden review supports one private independent appeal, not volun
  await ref.update({state:'hidden',revision:7,appeal:null,history:[{action:'review_withdrawn',actor:'buyer',at:1}]});
  await assert.rejects(call('buyer',{...appeal,revision:7}),{code:'failed-precondition'});
 });
+
+test('seller reply appeal is private, revision bound, independent and cannot revive withdrawn reviews',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-reply-appeal-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));const db=getFirestore(app);
+ const roles={m1:{limbaModerator:true},m2:{limbaModerator:true}},auth={getUser:async uid=>({uid,emailVerified:true,disabled:false,customClaims:roles[uid]??{}})};
+ const h=sellerReviewHandlers(db,auth),call=(uid,data)=>h.action({auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),...roles[uid]}},data});
+ const threadId=stableId('car','buyer','seller'),id=stableId('seller-review-v1','buyer','seller'),ref=db.doc('sellerReviews/'+id);
+ await db.doc('marketplaceRelease/v1_9').set({limbaSellerReviewsEnabled:true});
+ await db.doc('listings/car').set({category:'vehicles',status:'active',uid:'seller',make:'VW',model:'Golf'});
+ await db.doc('chatThreads/'+threadId).set({listingId:'car',buyerUid:'buyer',sellerUid:'seller',participants:['buyer','seller']});
+ await ref.set({buyerUid:'buyer',sellerUid:'seller',threadId,kind:'communication',rating:4,text:'Example',state:'published',reply:'Private answer',replyState:'pending',revision:1,history:[]});
+ await call('m1',{action:'moderate',reviewId:id,revision:1,decision:'hideReply',reason:'Moderated'});
+ const appeal={action:'appealReply',reviewId:id,revision:2,reason:'Private reply appeal'};
+ assert.equal((await call('seller',{action:'chat',threadId})).canAppealReply,true);
+ assert.equal((await call('buyer',{action:'chat',threadId})).canAppealReply,false);
+ await assert.rejects(call('buyer',appeal),{code:'permission-denied'});
+ await call('seller',appeal);
+ assert.equal((await call('buyer',{action:'chat',threadId})).replyAppeal,null);
+ assert.equal((await call('seller',{action:'chat',threadId})).replyAppeal.state,'pending');
+ assert.equal((await call('outsider',{action:'list',listingId:'car'})).items[0].reply,null);
+ await assert.rejects(call('seller',{...appeal,revision:3}),{code:'failed-precondition'});
+ const decision={action:'decideReplyAppeal',reviewId:id,revision:3,decision:'publishReply',reason:'Independent review'};
+ await assert.rejects(call('m1',decision),{code:'permission-denied'});
+ await assert.rejects(call('m2',{...decision,revision:2}),{code:'failed-precondition'});
+ const report=db.doc('sellerReviewReports/'+stableId('seller-review-report-v1',id,'m2'));
+ await report.set({reviewId:id,buyerUid:'buyer',sellerUid:'seller',reporterUid:'m2',state:'pending'});
+ assert.equal((await call('m2',{action:'queue',queue:'reviews'})).items[0].canDecideReplyAppeal,false);
+ await assert.rejects(call('m2',decision),{code:'permission-denied'});await report.delete();
+ assert.equal((await call('m2',{action:'queue',queue:'reviews'})).items[0].canDecideReplyAppeal,true);
+ const {privacyModerationHandlers}=require('../privacy-moderation');const p=privacyModerationHandlers(db,auth);
+ const exp=uid=>({auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000)}},data:{scope:uid==='buyer'?'sellerReviewsWritten':'sellerReviewsReceived'}});
+ assert.equal((await p.exportPersonalData(exp('seller'))).items[0].data.replyAppeal.reason,'Private reply appeal');
+ assert.equal((await p.exportPersonalData(exp('buyer'))).items[0].data.replyAppeal,null);
+ await call('m2',decision);
+ const result=await call('outsider',{action:'list',listingId:'car'});assert.equal(result.items[0].reply,'Private answer');assert(!JSON.stringify(result).includes('Private reply appeal'));
+ // A separate synthetic pending case must not publish if the buyer withdraws.
+ await ref.update({replyState:'hidden',replyAppeal:{state:'pending',reason:'Second fixture'},revision:5});
+ await call('buyer',{action:'withdraw',reviewId:id,revision:5});
+ await assert.rejects(call('m2',{...decision,revision:6}),{code:'failed-precondition'});
+ assert.equal((await call('outsider',{action:'list',listingId:'car'})).items.length,0);
+});

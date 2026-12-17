@@ -15,6 +15,8 @@ const history=(row,action,actor,reason)=>[...(Array.isArray(row.history)?row.his
 const appealView=row=>row.appeal?{state:row.appeal.state,reason:row.appeal.reason,decisionReason:row.appeal.decisionReason??null}:null;
 const hideEvent=row=>[...(row.history??[])].reverse().find(x=>['review_hidden','reported_review_hidden','review_withdrawn'].includes(x.action));
 const canAppeal=row=>row?.state==='hidden'&&!row.appeal&&['review_hidden','reported_review_hidden'].includes(hideEvent(row)?.action)&&validUid(hideEvent(row)?.actor)&&![row.buyerUid,row.sellerUid].includes(hideEvent(row).actor);
+const replyHideEvent=row=>[...(row.history??[])].reverse().find(x=>x.action==='reply_hidden');
+const canAppealReply=row=>row?.state==='published'&&row.replyState==='hidden'&&!row.replyAppeal&&validUid(replyHideEvent(row)?.actor)&&![row.buyerUid,row.sellerUid].includes(replyHideEvent(row).actor);
 const safeHistory=row=>(row.history??[]).map(x=>({action:x.action,at:x.at,reason:x.reason??null}));
 const publicRow=(id,row)=>({id,kind:'communication',rating:row.rating,text:row.text,reply:row.replyState==='published'?row.reply:null,createdAt:row.createdAt??null});
 const ownRow=(id,row)=>({...publicRow(id,row),state:row.state,reply:row.reply??null,replyState:row.replyState??null,revision:row.revision,history:safeHistory(row)});
@@ -56,11 +58,11 @@ function sellerReviewHandlers(db,auth){
   }
   return true;
  }
- const shape={chat:['threadId'],submit:['threadId','rating','text'],reply:['reviewId','revision','text'],withdraw:['reviewId','revision'],appeal:['reviewId','revision','reason'],decideAppeal:['reviewId','revision','decision','reason'],list:['listingId','cursor'],report:['reviewId','reason'],queue:['queue','cursor'],moderate:['reviewId','revision','decision','reason'],resolve:['reportId','revision','decision','reason']};
+ const shape={chat:['threadId'],submit:['threadId','rating','text'],reply:['reviewId','revision','text'],withdraw:['reviewId','revision'],appeal:['reviewId','revision','reason'],decideAppeal:['reviewId','revision','decision','reason'],appealReply:['reviewId','revision','reason'],decideReplyAppeal:['reviewId','revision','decision','reason'],list:['listingId','cursor'],report:['reviewId','reason'],queue:['queue','cursor'],moderate:['reviewId','revision','decision','reason'],resolve:['reportId','revision','decision','reason']};
  async function action(request){
   const data=inputObject(request.data),op=data.action;
   if(!Object.hasOwn(shape,op)||Object.keys(data).some(k=>k!=='action'&&!shape[op].includes(k)))throw invalid();
-  const admin=['queue','moderate','resolve','decideAppeal'].includes(op),write=['submit','reply','withdraw','appeal','report','moderate','resolve','decideAppeal'].includes(op),uid=await identity(request,admin,write);
+  const admin=['queue','moderate','resolve','decideAppeal','decideReplyAppeal'].includes(op),write=['submit','reply','withdraw','appeal','appealReply','report','moderate','resolve','decideAppeal','decideReplyAppeal'].includes(op),uid=await identity(request,admin,write);
   const cursor=data.cursor==null?null:inputId(data.cursor,'cursor');
   return db.runTransaction(async tx=>{
    await gate(tx,uid);
@@ -71,7 +73,7 @@ function sellerReviewHandlers(db,auth){
     if(row&&(row.buyerUid!==ctx.row.buyerUid||row.sellerUid!==ctx.row.sellerUid))throw denied();
     if(!await notDeleting(tx,ctx.row.buyerUid)||!await notDeleting(tx,ctx.row.sellerUid))throw denied();
     const eligible=uid===ctx.row.buyerUid&&!old.exists&&await interaction(tx,ctx);
-    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,canWithdraw:uid===ctx.row.buyerUid&&['pending','published'].includes(row?.state),canAppeal:uid===ctx.row.buyerUid&&canAppeal(row),appeal:uid===ctx.row.buyerUid&&row?appealView(row):null,review:row?participantRow(ref.id,row,uid):null});
+    if(op==='chat')return finish({canSubmit:eligible,canReply:uid===ctx.row.sellerUid&&row?.state==='published'&&!row.replyState,canWithdraw:uid===ctx.row.buyerUid&&['pending','published'].includes(row?.state),canAppeal:uid===ctx.row.buyerUid&&canAppeal(row),appeal:uid===ctx.row.buyerUid&&row?appealView(row):null,canAppealReply:uid===ctx.row.sellerUid&&canAppealReply(row),replyAppeal:uid===ctx.row.sellerUid&&row?.replyAppeal?appealView({appeal:row.replyAppeal}):null,review:row?participantRow(ref.id,row,uid):null});
     if(!eligible)throw conflict();
     if(!Number.isInteger(data.rating)||data.rating<1||data.rating>5)throw invalid();
     const text=inputText(data.text,500,'review');
@@ -92,7 +94,7 @@ function sellerReviewHandlers(db,auth){
     const docs=(await tx.get(query)).docs,items=[];
     for(const d of docs.slice(0,5)){
      const row=d.data();
-     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push({...ownRow(d.id,row),appeal:appealView(row),canDecideAppeal:row.appeal?.state==='pending'&&row.state==='hidden'&&hideEvent(row)?.actor!==uid&&!(await tx.get(reports.doc(stableId('seller-review-report-v1',d.id,uid)))).exists});}
+     if(data.queue==='reviews'){if(row.buyerUid!==uid&&row.sellerUid!==uid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid))items.push({...ownRow(d.id,row),appeal:appealView(row),replyAppeal:row.replyAppeal?appealView({appeal:row.replyAppeal}):null,canDecideReplyAppeal:row.replyAppeal?.state==='pending'&&row.state==='published'&&row.replyState==='hidden'&&validUid(replyHideEvent(row)?.actor)&&replyHideEvent(row).actor!==uid&&!(await tx.get(reports.doc(stableId('seller-review-report-v1',d.id,uid)))).exists,canDecideAppeal:row.appeal?.state==='pending'&&row.state==='hidden'&&hideEvent(row)?.actor!==uid&&!(await tx.get(reports.doc(stableId('seller-review-report-v1',d.id,uid)))).exists});}
      else if(row.reporterUid!==uid&&row.buyerUid!==uid&&row.sellerUid!==uid){
       const review=await tx.get(reviews.doc(inputId(row.reviewId,'review')));if(review.exists&&review.get('buyerUid')===row.buyerUid&&review.get('sellerUid')===row.sellerUid&&await notDeleting(tx,row.buyerUid)&&await notDeleting(tx,row.sellerUid)&&await notDeleting(tx,row.reporterUid))items.push({id:d.id,state:row.state,reason:row.reason,review:ownRow(review.id,review.data())});
      }
@@ -122,6 +124,13 @@ function sellerReviewHandlers(db,auth){
     tx.update(ref,{appeal:{state:'pending',reason},revision:row.revision+1,updatedAt:stamp(),history:history(row,'review_appealed',uid)});
     return finish({state:'pending'});
    }
+   if(op==='appealReply'){
+    if(uid!==row.sellerUid)throw denied();
+    if(!canAppealReply(row))throw conflict();
+    const reason=inputText(data.reason,500,'appeal reason');
+    tx.update(ref,{replyAppeal:{state:'pending',reason},revision:row.revision+1,updatedAt:stamp(),history:history(row,'reply_appealed',uid)});
+    return finish({state:'pending'});
+   }
    if(op==='withdraw'){
     if(uid!==row.buyerUid)throw denied();
     if(!['pending','published'].includes(row.state))throw conflict();
@@ -142,6 +151,15 @@ function sellerReviewHandlers(db,auth){
     if(!['publish','hide'].includes(decision))throw invalid();
     if(decision==='publish'&&(!await allowed(tx,row.buyerUid)||!await allowed(tx,row.sellerUid)))throw denied();
     tx.update(ref,{state:decision==='publish'?'published':'hidden',appeal:{...row.appeal,state:decision==='publish'?'approved':'rejected',decisionReason:reason},revision:row.revision+1,updatedAt:stamp(),history:history(row,decision==='publish'?'review_appeal_approved':'review_appeal_rejected',uid)});
+    return finish({updated:true});
+   }
+   if(op==='decideReplyAppeal'){
+    const prior=replyHideEvent(row);
+    if(row.state!=='published'||row.replyState!=='hidden'||row.replyAppeal?.state!=='pending'||!validUid(prior?.actor)||[row.buyerUid,row.sellerUid].includes(prior.actor))throw conflict();
+    if(prior.actor===uid||(await tx.get(reports.doc(stableId('seller-review-report-v1',reviewId,uid)))).exists)throw denied();
+    if(!['publishReply','hideReply'].includes(decision))throw invalid();
+    if(decision==='publishReply'&&(!await allowed(tx,row.buyerUid)||!await allowed(tx,row.sellerUid)))throw denied();
+    tx.update(ref,{replyState:decision==='publishReply'?'published':'hidden',replyAppeal:{...row.replyAppeal,state:decision==='publishReply'?'approved':'rejected',decisionReason:reason},revision:row.revision+1,updatedAt:stamp(),history:history(row,decision==='publishReply'?'reply_appeal_approved':'reply_appeal_rejected',uid)});
     return finish({updated:true});
    }
    if(op==='moderate'){
