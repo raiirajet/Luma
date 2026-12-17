@@ -80,12 +80,19 @@ loadSearchState(state.user?.uid);
 function searchHistoryKey(){return (state.user?.uid?'user:'+state.user.uid+':':'')+'smartSearchHistory';}
 function readSmartHistory(){const stored=restore(searchHistoryKey(),[]);return Array.isArray(stored)?stored.filter(v=>typeof v==='string'&&v.trim()).slice(0,12):[];}
 function rememberSmartSearch(){const term=state.filters.keyword.trim().slice(0,120);if(term)persist(searchHistoryKey(),[term,...readSmartHistory().filter(v=>v!==term)].slice(0,12));}
+function searchInventory(){
+ const source=offlinePreview?state.listings:[...serverActive,...(marketplaceSearch.enabled?marketplaceSearch.items:[])];
+ return source.filter(c=>c.category==='vehicles'&&c.status==='active'&&(!c.isPreview||offlinePreview&&state.user?.isPreview&&c.uid===state.user.uid)&&(!state.countries.length||state.countries.includes(c.country)));
+}
+function inventoryValues(field, make='', model=''){
+ return [...new Set(searchInventory().filter(c=>(!make||normalizeMake(resolveCarMake(c.make))===normalizeMake(resolveCarMake(make)))&&(!model||normalizeMake(c.model)===normalizeMake(model))).map(c=>field==='make'?resolveCarMake(c.make):c[field]).filter(v=>typeof v==='string'&&v.trim()))].sort((a,b)=>a.localeCompare(b));
+}
 function refreshSmartSuggestions(loaded){
  const history=readSmartHistory();
- const values=[...history,...CAR_MAKES,...loaded.map(c=>[c.make,c.model].filter(Boolean).join(' '))];
- const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=(keyword.value.trim()?smartSuggestions(keyword.value,values):[...new Set([...history,...smartSuggestions('',values)])].slice(0,12)).map(v=>`<option value="${h(v)}"></option>`).join('');
+ const values=searchInventory().flatMap(c=>[resolveCarMake(c.make),c.model,[c.make,c.model].filter(Boolean).join(' ')]);
+ const keyword=$('keyword');if(keyword)$('keywordSuggestions').innerHTML=(keyword.value.trim()?smartSuggestions(keyword.value,values):smartSuggestions('',values)).map(v=>`<option value="${h(v)}"></option>`).join('');
  $('clearSearchHistory').hidden=!history.length;
- const engine=$('engineTerm');if(engine)$('engineSuggestions').innerHTML=smartSuggestions(engine.value,['TDI','TSI','TFSI','dCi','HDi','V6','V8','V12','eHybrid',...loaded.map(c=>c.engineName)]).map(v=>`<option value="${h(v)}"></option>`).join('');
+ const engine=$('engineTerm');if(engine)$('engineSuggestions').innerHTML=smartSuggestions(engine.value,inventoryValues('engineName',state.filters.make,state.filters.model)).map(v=>`<option value="${h(v)}"></option>`).join('');
 }
 function searchChanged(){
  resetDriveSession();
@@ -276,9 +283,10 @@ let catalogChooser=null;
 function setupCatalogChooser(ids=['make','model']){const controller=new AbortController();
  const closers={};
  function listFor(id){
-  if(id===ids[0])return CAR_MAKES;
-  if(!$(ids[0]).value.trim())return [];
-  return modelSuggestions($(ids[0]).value,state.listings);
+  const selling=ids[0]==='sellMake';
+  if(id===ids[0])return selling?CAR_MAKES:inventoryValues('make');
+  if(selling)return $(ids[0]).value.trim()?modelSuggestions($(ids[0]).value,state.listings):[];
+  return inventoryValues('model',$(ids[0]).value);
  }
  function close(id){$(id+'Dropdown').classList.add('hidden');$(id).setAttribute('aria-expanded','false');$(id).removeAttribute('aria-activedescendant');closers[id].active=-1;}
  function paint(id,all=false){
@@ -286,7 +294,7 @@ function setupCatalogChooser(ids=['make','model']){const controller=new AbortCon
   const raw=listFor(id),items=term?(ids[0]==='make'?smartSuggestions(term,raw,60):raw.filter(s=>normalizeMake(s).includes(term))):raw;
   const current=closers[id];current.items=items;current.active=-1;
   let html=`<p class="catalog-count">${items.length} ${S('catalogCount')}</p>`;
-  if(!raw.length&&id===ids[1])html+=`<p class="catalog-hint">${h(S('chooseMake'))}</p>`;
+  if(!raw.length&&id===ids[1]&&!$(ids[0]).value.trim()&&ids[0]==='sellMake')html+=`<p class="catalog-hint">${h(S('chooseMake'))}</p>`;
   else if(!items.length)html+=`<p class="catalog-hint">${h(S('catalogEmpty'))}</p>`;
   else html+=`<button type="button" class="catalog-option catalog-clear" data-catalog-option="${id}" data-catalog-choice="">${h(id===ids[0]?T('allMakes'):T('allModels'))}</button>`+items.map((name,i)=>`<button type="button" class="catalog-option" id="${id}Item${i}" role="option" data-catalog-option="${id}" data-catalog-choice="${h(name)}">${h(name)}</button>`).join('');
   box.innerHTML=html;
@@ -325,8 +333,22 @@ function setupCatalogChooser(ids=['make','model']){const controller=new AbortCon
  document.addEventListener('click',e=>{const opt=e.target.closest('[data-catalog-option]');if(opt&&ids.includes(opt.dataset.catalogOption))choose(opt.dataset.catalogOption,opt.dataset.catalogChoice)},{signal:controller.signal});
  return {close,refresh:id=>{if($(id)?.getAttribute('aria-expanded')==='true')paint(id)},destroy:()=>controller.abort()};
 }
-function renderModelOptions(){const f=state.filters;const models=f.make?modelSuggestions(f.make,state.listings):[...new Set(state.listings.map(x=>x.model).filter(Boolean))].sort();$('modelOptions').innerHTML=models.map(v=>`<option value="${h(v)}"></option>`).join('');catalogChooser?.refresh('model')}
-function renderInputs(){const f=state.filters;$('makeOptions').innerHTML=CAR_MAKES.map(v=>`<option value="${h(v)}"></option>`).join('');renderModelOptions();['fuel','transmission','body','sellerType'].forEach(field=>{const values={fuel:['petrol','diesel','hybrid','electric'],transmission:['manual','automatic'],body:['suv','sedan','wagon','hatchback','coupe'],sellerType:['privateSeller','dealer']}[field];const first={fuel:'allFuel',transmission:'allTransmission',body:'allBody',sellerType:'allSeller'}[field];$(field).innerHTML=opts(values,first,f[field])});
+function renderModelOptions(){const models=inventoryValues('model',state.filters.make);$('modelOptions').innerHTML=models.map(v=>`<option value="${h(v)}"></option>`).join('');catalogChooser?.refresh('model')}
+function refreshInventoryOptions(){
+ const f=state.filters;
+ $('makeOptions').innerHTML=inventoryValues('make').map(v=>`<option value="${h(v)}"></option>`).join('');
+ catalogChooser?.refresh('make');renderModelOptions();
+ for(const field of ['fuel','transmission','body','sellerType']){
+  const allowed={fuel:['petrol','diesel','hybrid','electric'],transmission:['manual','automatic'],body:['suv','sedan','wagon','hatchback','coupe'],sellerType:['privateSeller','dealer']}[field];
+  const available=inventoryValues(field,f.make,f.model),values=allowed.filter(v=>available.includes(v));
+  const first={fuel:'allFuel',transmission:'allTransmission',body:'allBody',sellerType:'allSeller'}[field];
+  // Retain a saved/current unavailable filter until the user explicitly clears it.
+  const markup=opts(values,first,f[field])+(f[field]&&!values.includes(f[field])?`<option hidden selected value="${h(f[field])}">${h(T(f[field]))}</option>`:'');
+  if($(field).innerHTML!==markup)$(field).innerHTML=markup;
+  $(field).value=f[field];
+ }
+}
+function renderInputs(){const f=state.filters;refreshInventoryOptions();
  const yearOptions=Array.from({length:new Date().getFullYear()-1949},(_,i)=>new Date().getFullYear()+1-i);['yearFrom','yearTo'].forEach(field=>{$(field).innerHTML=`<option value="">${h(T('allYear'))}</option>`+yearOptions.map(y=>`<option value="${y}">${y}</option>`).join('')});$('mileageTo').placeholder=S('maxKm');$('mileageFrom').placeholder=S('minKm');$('powerFrom').placeholder=S('minHp');$('powerTo').placeholder=S('maxHp');$('engineTerm').placeholder=S('engineInfo');$('sort').innerHTML=[['latest','newest'],['priceLow','priceLow'],['priceHigh','priceHigh']].map(([v,l])=>`<option value="${v}">${h(T(l))}</option>`).join('');for(const id of Object.keys(f))if($(id))$(id).value=f[id];$('sort').value=state.sort||'latest'}
 function setFilter(field,val){state.filters[field]=val;if(field==='make'){state.filters.model='';$('model').value='';renderModelOptions()}searchChanged()}
 function filtered(){if(!validSearchInput())return [];if(marketplaceSearch.enabled)return marketplaceSearch.items;if(state.radius)return [];
@@ -525,7 +547,7 @@ function renderAll(){
  if($('detailLike')?.dataset.favoriteId)syncDetailFavorite($('detailLike').dataset.favoriteId);
  renderDashboard();
  const arr=filtered(), searching=marketplaceSearch.enabled;
- refreshSmartSuggestions(arr);
+ refreshInventoryOptions();refreshSmartSuggestions(arr);
  const invalid=!showFilterValidation();
  const radiusUnavailable=Boolean(state.radius&&!searching);
  const pending = !invalid&&(searching ? marketplaceSearch.pending : listingLoad === 'loading');
@@ -1861,21 +1883,18 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
   const changed = listingSearchEndpoint !== (endpoint || null);
   listingSearchEndpoint = endpoint || null;
   if(endpoint){
-   stopLegacySearch?.();stopLegacySearch=null;serverActive=[];
    if (marketplaceSearch.enabled && changed) marketplaceSearch.refresh({immediate:true,force:true});
    else marketplaceSearch.setEnabled(true);
-   return;
-  }
-  marketplaceSearch.setEnabled(false);
+  } else marketplaceSearch.setEnabled(false);
   if(stopLegacySearch)return;
   const query=db.query(collection,db.where('status','==','active'),db.limit(300));
   stopLegacySearch=db.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
    legacyAtLimit=snapshot.size>=300;
    serverActive=snapshot.docs.map(doc=>({id:doc.id,...doc.data(),createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.make&&x.model);
-   if(snapshot.metadata.fromCache&&!serverActive.length)return;
+   if(snapshot.metadata.fromCache){serverActive=[];if(marketplaceSearch.enabled)mergeListings();return;}
    clearTimeout(legacyDeadline);listingLoad='ready';
    mergeListings();
-  },error=>{console.error('cars fetch',error);listingLoad='failed';renderAll()});
+  },error=>{console.error('cars fetch',error);serverActive=[];listingLoad='failed';mergeListings()});
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
