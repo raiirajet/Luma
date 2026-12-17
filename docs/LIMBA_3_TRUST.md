@@ -125,3 +125,10 @@ Private status overview, not a public certification. Phase 3 has been explicitly
 
 
 - Ergänzung zur Prüfer-Neuzuweisung 3.8: Browser-Mock-Regression für Desktop/Mobil mit fehlender Begründung, bestätigter Neuzuweisung ohne Entscheid-/Nachweisabruf, aktualisierter Fallgeneration und ausgeblendeter Aktion nach Wiedereröffnung. 14 Web-/Native-Textwerte auf Identität geprüft. Kein Live-Test; neue CI erforderlich.
+
+
+### 17.12.2026 – P0 / 3.2, 3.3: PDF-Empfängergrenze (synthetische Integration)
+
+- Isolierter Python-Worker liefert versioniertes Ergebnis und SHA-256 der Eingabebytes. Neuer interner Node-Empfänger prüft begrenztes JSON, exakte Felder, Eingabehash, 1–3 kanonische Base64-JPEGs, Einzelgrenzen 400 KiB/1400px, unabhängiges sharp-Decoding und frische JPEG-Kodierung ohne übernommene Metadaten. Fehler oder unvollständige Seite verwirft alle Ergebnisse; temporäre Bytepuffer werden soweit möglich überschrieben. Keine Herkunftsauthentifizierung allein durch Hash, kein Malware-/Echtheitsnachweis.
+- PDF-CI führt mit synthetischen Ein-/Dreiseiten-PDFs den tatsächlichen Docker-Worker und Node-Empfänger nacheinander aus; falscher Eingabehash muss abgelehnt werden. Zusätzliche Unit-Tests für manipulierte Antwort, falsches Format, Limits, ungültiges JPEG und Metadaten. Keine Parser-/Containeranbindung in Cloud Functions, keine Netzwerk-/IAM-/Mandantentrennung oder echte Dokumente, bestehende Callable-PDF-Ablehnung unverändert. Produkttransport, sicherer Runtime- und Supply-Chain-Nachweis, Mehrseiten-Datenmodell, Freigaben/Retention und UI-Abnahme offen. Keine produktive Aktivierung.
+- Ergänzender Emulator-Test für aktivierte/deaktivierte Aktivitätshinweise mit Sperr- und Löschgrenzen. Vorheriger Betrugsschutzcommit cd8052af2f1aee2e81b42765edb0b8614cfebdcf: Android 50092630469, Web 50092630482, Firebase 50092630506, Prebuild 50092625202 beim Abruf laufend; neue QA erforderlich. P0 bleibt offen, unabhängige amtliche Fahrzeugprüfung, vollständige Export-/Restdatenabdeckung und echte Reputationsquelle separat. Keine APK, Versionserhöhung, neue Branches, produktiver Deploy/Migration, kostenpflichtige KI, P1/P2 oder Phase 4.

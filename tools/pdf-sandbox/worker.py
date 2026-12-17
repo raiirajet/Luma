@@ -1,5 +1,6 @@
 """Offline QA-only rasterizer. Do not expose to Firebase, HTTP or real documents."""
 import base64
+import hashlib
 import json
 from io import BytesIO
 from pathlib import Path
@@ -115,7 +116,7 @@ def raster(raw):
             jpg = path.read_bytes()
             validate_jpeg(jpg)
             result.append(base64.b64encode(jpg).decode("ascii"))
-        return {"mime": "image/jpeg", "pages": result}
+        return {"version": 1, "inputSha256": hashlib.sha256(raw).hexdigest(), "mime": "image/jpeg", "pages": result}
 
 def main():
     try:

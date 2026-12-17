@@ -721,3 +721,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag 17.12.2026:** Synthetischer Restore und Export-Session-QA auf cc949b7/39a6714 bestanden (Firebase 50090814230/50091048712; je 96 Tests, keine Skips). Neue opt-in Aktivitäts-, kontenübergreifende Dubletten- und lokale Linkreputationshinweise mit 14-sprachiger UI, ohne automatische Sanktionen/Netzwerk. Neue QA und echte Quellen-/Kalibrierungs-/Datenschutzabnahme ausstehend. Version 2.0.3/28, kein Deploy, keine APK. Siehe Masterplan.
+
+
+**P0-Nachtrag 17.12.2026:** Versionierter PDF-Worker-/Node-Empfängervertrag mit Eingabehash, unabhängiger JPEG-Validierung und synthetischer CI-Integration; keine Produkt-PDF-Freigabe. Zusätzlicher Aktivitätshinweis-Emulatortest. QA ausstehend; siehe Masterplan. Keine APK/Deploy/Versionserhöhung.

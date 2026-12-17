@@ -31,3 +31,22 @@ test('moderator fraud hints are opt-in, bounded to the reported counterparty and
  await flag.update({limbaFraudHintsEnabled:false});assert.equal((await h.listAdminCases(req('mod'))).items[0].data.riskHints,undefined);
  await db.doc('accountRestrictions/mod').set({active:true});await assert.rejects(h.listAdminCases(req('mod')),{code:'permission-denied'});
 });
+
+
+test('activity hints use only current eligible listing sample and obey optional flag',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-fraud-activity-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));
+ const db=getFirestore(app),auth={getUser:async uid=>({uid,emailVerified:true,disabled:false,customClaims:{limbaModerator:true}})};
+ const h=privacyModerationHandlers(db,auth),req={auth:{uid:'moderator',token:{auth_time:Math.floor(Date.now()/1000),email_verified:true,limbaModerator:true}},data:{queue:'listingReports'}};
+ const flag=db.doc('marketplaceRelease/v1_9'),now=Date.now();
+ const car={category:'vehicles',status:'active',uid:'seller',make:'VW',model:'Golf',country:'AL',fuel:'petrol',transmission:'manual',body:'hatchback',condition:'used',year:2020,mileage:50000,power:100,price:5000,description:'A sufficiently long and matching vehicle description',createdAt:Timestamp.fromMillis(now-1000)};
+ for(const [id,row] of [['subject',car],['same-one',car],['same-two',car],['other-car',{...car,uid:'other'}]])await db.doc('listings/'+id).set(row);
+ await db.doc('reports/report').set({listingId:'subject',reporterUid:'buyer',reason:'synthetic',createdAt:Timestamp.fromMillis(now)});
+ await flag.set({limbaFraudHintsEnabled:true});
+ const read=async()=> (await h.listAdminCases(req)).items[0].data.riskHints||[];
+ assert(!(await read()).includes('riskListingBurst'));
+ await flag.update({limbaFraudActivityEnabled:true});
+ let hints=await read();assert(hints.includes('riskListingBurst'));assert(hints.includes('riskCrossAccountDuplicate'));
+ await db.doc('privacyDeletionRequests/other').set({status:'approved'});await db.doc('listingModeration/same-two').set({state:'hold'});
+ hints=await read();assert(!hints.includes('riskListingBurst'));assert(!hints.includes('riskCrossAccountDuplicate'));
+ assert.equal((await db.doc('accountRestrictions/seller').get()).exists,false);
+});

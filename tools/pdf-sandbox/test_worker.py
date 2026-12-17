@@ -1,5 +1,7 @@
 """Only synthetic data; container isolation is mandatory for this QA."""
 import base64
+import hashlib
+from pathlib import Path
 import json
 import os
 import subprocess
@@ -79,11 +81,24 @@ print('validated')
 class TestSandbox(unittest.TestCase):
     def test_one_and_three_pages(self):
         for count in (1, 3):
-            result = invoke(pdf(count))
+            raw = pdf(count)
+            result = invoke(raw)
             self.assertEqual(result.returncode, 0)
             self.assertLess(len(result.stdout), 1700000)
             data = json.loads(result.stdout)
+            self.assertEqual(data["version"], 1)
+            self.assertEqual(data["inputSha256"], hashlib.sha256(raw).hexdigest())
             self.assertEqual(data["mime"], "image/jpeg")
+            # Independently decode and re-encode real worker output in the Node runtime.
+            verifier = Path(__file__).with_name("verify_response.cjs")
+            checked = subprocess.run(["node", str(verifier), hashlib.sha256(raw).hexdigest()],
+                                     input=result.stdout, capture_output=True, timeout=10, check=False)
+            self.assertEqual(checked.returncode, 0, checked.stderr.decode("utf-8", "replace"))
+            self.assertEqual(checked.stdout.strip(), str(count).encode())
+            # A result for a different source must fail closed.
+            wrong = subprocess.run(["node", str(verifier), "0" * 64],
+                                   input=result.stdout, capture_output=True, timeout=10, check=False)
+            self.assertNotEqual(wrong.returncode, 0)
             self.assertEqual(len(data["pages"]), count)
             for encoded in data["pages"]:
                 jpg = base64.b64decode(encoded, validate=True)

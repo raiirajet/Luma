@@ -10,6 +10,7 @@ on:
       - 'functions/**'
       - '.github/workflows/firebase-rules.yml'
       - 'tests/firebase_rules.test.mjs'
+      - 'tools/pdf-sandbox/**'
   push:
     branches: [main]
   workflow_call:
@@ -48,6 +49,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install locked Node evidence-verification dependencies
+        run: npm ci --prefix functions --engine-strict
       - name: Build isolated PDF QA worker
         run: docker build --pull -t limba-pdf-qa:local tools/pdf-sandbox
       - name: Run synthetic PDF isolation and limit tests
