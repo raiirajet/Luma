@@ -14,13 +14,15 @@ with sync_playwright() as p:
         page.set_content('<main id="modal"></main><button id="privacyOpen"></button>')
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.add_script_tag(content=module+'''
-        const state={locale:'de',user:{uid:'alice'}}; const calls=[];
+        const state={locale:'de',user:{uid:'alice'}}; const calls=[]; let reviewer=false;let reassigned=false;
         const el=id=>document.getElementById(id);const modal=html=>el('modal').innerHTML=html;
         let comparison=['v1','v2'];let drive={favorites:true,searches:false,swipes:true,history:[{id:'v1',kind:'skip',at:1700000000000}]};let localPhoto={draftId:'draft-test',savedAt:1700000000000,expiresAt:1700604800000,photos:[new Blob([new Uint8Array([255,216,255,217])],{type:'image/jpeg'})]};const ui=createPrivacyUI({state,el,modal,toast:()=>{},openAuth:()=>{},L:key=>key,localPhotoSnapshot:async uid=>uid==='alice'?localPhoto:null,clearLocalPhotos:async()=>{localPhoto=null;},localComparison:()=>comparison,clearLocalComparison:()=>{comparison=[];return true},localDrive:()=>drive,clearLocalDrive:()=>{drive={};},call:async(name,data)=>{
           calls.push([name,data]);
           if(name==='getDeletionStatus')return {status:'none'};
           if(name==='getPrivacyRoles')return {moderator:false,privacyAdmin:false};
-          if(name==='getLimbaTrustStatus')return {checks:{email:'confirmed',phone:'not_checked',identity:'not_checked',company:'not_checked',dealer:'not_checked',ownership:'not_checked',documents:'not_checked'},reviewEnabled:true,canReview:false};
+          if(name==='getLimbaTrustStatus')return {checks:{email:'confirmed',phone:'not_checked',identity:'not_checked',company:'not_checked',dealer:'not_checked',ownership:'not_checked',documents:'not_checked'},reviewEnabled:true,canReview:reviewer};
+          if(name==='limbaTrustReview'&&data.action==='queue')return {items:[{id:'case-fixture',attempt:reassigned?'new-attempt':'old-attempt',kind:'identity',status:reassigned?'pending':'in_review',canRevoke:false,reassignCandidate:!reassigned}],next:null};
+          if(name==='limbaTrustReview'&&data.action==='reassign'){if(data.attempt!=='old-attempt'||data.reason!=='Synthetic reason'||Object.hasOwn(data,'decision')||Object.hasOwn(data,'checksCompleted'))throw Error('Bad reassign payload');reassigned=true;return {status:'pending',attempt:'new-attempt'};}
           if(name==='requestAccountDeletion')return {status:'pending'};
           if(name==='exportPersonalData')return {items:data.scope==='account'?[{id:'alice',data:{email:'alice@example.test'}}]:data.scope==='photoUploads'?[{id:'grant',data:{photoCount:2,uploadedSlots:[0],chunkProgress:[{slot:1,total:3,acknowledged:1}],binaryIncluded:false}}]:[],next:null};
           throw Error('Unexpected call');
@@ -31,6 +33,20 @@ with sync_playwright() as p:
         page.locator('#trustOpen').click();page.locator('#trustStatus').get_by_text('trustIdentity: trustNotChecked').wait_for()
         assert page.locator('#trustStatus input[type=file]').count()==2
         assert page.locator('#trustStatus').get_by_text('trustQueue').count()==0
+        page.evaluate('reviewer=true')
+        page.locator('#trustOpen').click()
+        page.locator('#trustStatus').get_by_role('button',name='trustQueue',exact=True).click()
+        reassign=page.locator('#trustStatus').get_by_role('button',name='trustReassign',exact=True)
+        reassign.wait_for()
+        reassign.click()
+        assert not page.evaluate("calls.some(([n,d])=>n==='limbaTrustReview'&&d.action==='reassign')")
+        page.locator('#trustStatus input[aria-label=trustReason]').fill('Synthetic reason')
+        page.once('dialog',lambda dialog:dialog.accept())
+        reassign.click()
+        page.locator('#trustStatus').get_by_text('trustIdentity: trustPending').wait_for()
+        assert reassign.count()==0
+        assert page.evaluate("calls.filter(([n,d])=>n==='limbaTrustReview'&&d.action==='reassign').length===1")
+        assert not page.evaluate("calls.some(([n,d])=>n==='limbaTrustReview'&&d.action==='view')")
         with page.expect_download() as download:
             page.locator('#privacyExport').click()
         payload=json.loads(Path(download.value.path()).read_text());assert payload['data']['account'][0]['id']=='alice';assert payload['data']['localComparisonIds']==['v1','v2'];assert payload['data']['localDrivePreferences']['history'][0]['id']=='v1'
