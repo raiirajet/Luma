@@ -166,7 +166,8 @@ class MainActivity : Activity() {
     private val previewCars = mutableListOf<JSONObject>()
     private val cloudCars = mutableListOf<JSONObject>()
     private var confirmedSearchInventory: List<JSONObject> = emptyList()
-    private var confirmedSearchInventoryComplete = false
+    private val localResultBatch = 48
+    private var localResultLimit = localResultBatch
     private var refreshSearchInventory: (() -> Unit)? = null
     private val ownCars = mutableListOf<JSONObject>()
     private var cloudStars = mutableSetOf<String>()
@@ -606,9 +607,8 @@ class MainActivity : Activity() {
                     if (listingSearchEnabled) {
                         if (screen == "home") refreshSearchInventory?.invoke()
                     } else { listingsLoaded = true; legacySearchFailure=true; toast(error); render() }
-                }, { confirmed, complete ->
+                }, { confirmed ->
                     confirmedSearchInventory = confirmed
-                    confirmedSearchInventoryComplete = complete
                     if (screen == "home") refreshSearchInventory?.invoke()
                 })
             }
@@ -1031,7 +1031,13 @@ class MainActivity : Activity() {
 
     // Public inventory only; never include private drafts, favorites or the full sell catalogue.
     private fun searchInventoryValues(field: String, selectedMake: String = "", selectedModel: String = ""): List<String> {
-        val source = if (listingSearchEnabled && !confirmedSearchInventoryComplete) (searchResults + confirmedSearchInventory).associateBy { it.optString("id") }.values.toList() else confirmedSearchInventory
+        val source = if (BuildConfig.DEBUG && !backend.ready) {
+            val ownPreview = previewCars.filter { previewUser.isNotBlank() && it.optString("uid") == previewUser }
+            val demo = JSONObject().put("category","vehicles").put("status","active").put("make","Nissan")
+                .put("model","GT-R").put("country","HR").put("engineName","3.8 V6 Bi-Turbo VR38DETT")
+                .put("fuel","petrol").put("transmission","automatic").put("body","coupe").put("sellerType","privateSeller")
+            ownPreview + demo
+        } else confirmedSearchInventory
         return source.filter { car ->
             car.optString("category") == "vehicles" && car.optString("status") == "active" &&
                 (activeCountry.isEmpty() || car.optString("country") in activeCountry) &&
@@ -1349,17 +1355,17 @@ class MainActivity : Activity() {
         val content=col(mist).apply{setPadding(px(17),px(22),px(17),px(22))}
         content.addView(text("LIMBA PERFORMANCE",24f,orange,true))
         content.addView(space(6));content.addView(text(t("performanceDesc"),13f,muted));content.addView(text(t("performanceClaimNote"),12f,muted));content.addView(space(16))
-        var found=false
-        for(car in visibleCloudCars()+previewCars.filter{matchesPreview(it)}){
-            if (!car.optBoolean("performance") && car.optString("modelExtension").isBlank() &&
-                car.optString("modificationNotes").isBlank()) continue
-            content.addView(previewCard(car));content.addView(space(12));found=true
+        val performance = (visibleCloudCars()+previewCars.filter{matchesPreview(it)}).filter {
+            it.optBoolean("performance") || it.optString("modelExtension").isNotBlank() || it.optString("modificationNotes").isNotBlank()
         }
+        val visible = if (listingSearchEnabled) performance else performance.take(localResultLimit)
+        for (car in visible) { content.addView(previewCard(car));content.addView(space(12)) }
         when {
             searchLoading -> content.addView(text(t("loading"), 14f, muted))
             searchFailure -> content.addView(btn(t("retrySearch"), false) { resetSearchPage(); refreshServerSearch(true) })
             searchCursor != null -> content.addView(btn(t("loadMoreResults"), false) { refreshServerSearch(true, searchCursor) })
-            !found -> emptyState(content,t("noPerformance"))
+            !listingSearchEnabled && performance.size > localResultLimit -> content.addView(btn(t("loadMoreResults"), false) { localResultLimit += localResultBatch; renderPerformance() })
+            performance.isEmpty() -> emptyState(content,t("noPerformance"))
         }
         body(main,content);navigation(main)
     }
@@ -1507,14 +1513,14 @@ class MainActivity : Activity() {
             results.addView(controls)
             results.addView(space(5))
             val radiusUnavailable=!listingSearchEnabled&&searchPlace!=null
-            val incomplete=radiusUnavailable||searchLoading||searchFailure||!listingsLoaded||legacySearchFailure||searchCursor!=null||(!listingSearchEnabled&&cloudCars.size>=300)
+            val incomplete=radiusUnavailable||searchLoading||searchFailure||!listingsLoaded||legacySearchFailure||searchCursor!=null
             val invalid=!validSearchFilterRanges(searchFilters())
             if (!invalid&&(total>0||!incomplete)) results.addView(text("$total ${t(if(incomplete) "loadedResults" else "searchResultCount")}",12f,orange,true).apply { accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE })
             if(invalid) results.addView(text(t("filterInvalid"),14f,muted))
             results.addView(text("${t("activeFilters")} (${activeSearchFilterCount()})",13f,muted,true))
-            if (!listingSearchEnabled && cloudCars.size >= 300) results.addView(text(permissionText("Begrenzte Altsuche – weitere Fahrzeuge können vorhanden sein.", "Limited legacy search – more vehicles may exist."), 12f, muted))
-            val sellerSegments = row()
-            for ((value, label) in listOf("" to "allSeller", "privateSeller" to "privateSeller", "dealer" to "dealer")) {
+             val sellerSegments = row()
+            val sellerChoices = searchInventoryValues("sellerType",make,model)
+            for ((value, label) in listOf("" to "allSeller", "privateSeller" to "privateSeller", "dealer" to "dealer").filter { it.first.isBlank() || it.first == sellerFilter || it.first in sellerChoices }) {
                 if (sellerSegments.childCount > 0) sellerSegments.addView(spaceHorizontal(5))
                 sellerSegments.addView(btn(t(label), sellerFilter == value) {
                     captureFields(); sellerFilter = value; applySearch()
@@ -1532,7 +1538,8 @@ class MainActivity : Activity() {
                 loadingCards(results)
                 return
             }
-            addVehicleCards(results, available + preview)
+            val cards = available + preview
+            addVehicleCards(results, if (listingSearchEnabled) cards else cards.take(localResultLimit))
             if (demo) { results.addView(carCard()); results.addView(space(12)) }
             when {
                 searchLoading -> results.addView(text(t("loading"), 14f, muted))
@@ -1540,7 +1547,7 @@ class MainActivity : Activity() {
                 legacySearchFailure -> results.addView(text(t("searchLoadError"),14f,muted))
                 radiusUnavailable -> results.addView(text(t("featureUnavailable"),14f,muted))
                 invalid -> Unit
-                !listingSearchEnabled && cloudCars.size>=300 -> Unit
+                !listingSearchEnabled && cards.size > localResultLimit -> results.addView(btn(t("loadMoreResults"), false) { localResultLimit += localResultBatch; refreshResults() })
                 searchCursor != null -> results.addView(btn(t("loadMoreResults"), false) { refreshServerSearch(true, searchCursor) })
                 total == 0 -> {
                     emptyState(results, t("emptyCars"))
@@ -1582,7 +1589,7 @@ class MainActivity : Activity() {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         handler.removeCallbacks(applyLocal)
-                        captureFields(); persistSearchState()
+                        captureFields(); persistSearchState(); localResultLimit = localResultBatch
                         if (listingSearchEnabled) { resetSearchPage(); searchLoading = true; refreshResults() }
                         handler.postDelayed(applyLocal, 300)
                     }
@@ -1813,6 +1820,7 @@ class MainActivity : Activity() {
     }
 
     private fun applySearch() {
+        localResultLimit = localResultBatch
         searchScrollY = 0
         persistSearchState()
         renderHome()
