@@ -7,8 +7,11 @@ import unittest
 
 IMAGE = "limba-pdf-qa:local"
 
-def pdf(pages):
-    objects = [b"<< /Type /Catalog /Pages 2 0 R >>"]
+def pdf(pages, javascript=False):
+    catalog = b"<< /Type /Catalog /Pages 2 0 R"
+    if javascript:
+        catalog += b" /OpenAction << /S /JavaScript /JS (void 0) >>"
+    objects = [catalog + b" >>"]
     kids = b" ".join(f"{3 + i} 0 R".encode() for i in range(pages))
     objects.append(b"<< /Type /Pages /Count " + str(pages).encode() + b" /Kids [" + kids + b"] >>")
     for _ in range(pages):
@@ -92,6 +95,11 @@ class TestSandbox(unittest.TestCase):
         result = invoke(b"", validator_tests=True)
         self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
         self.assertEqual(result.stdout.strip(), b"validated")
+
+    def test_active_pdf_rejected(self):
+        result = invoke(pdf(1, javascript=True))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), {"error": "pdf-rejected"})
 
     def test_invalid_or_over_limit(self):
         for raw in (b"not a pdf", b"%PDF-1.4\n%%EOF", pdf(4), pdf(1) + b"trailing", b"%PDF-" + b"x" * (2 * 1024 * 1024) + b"%%EOF"):

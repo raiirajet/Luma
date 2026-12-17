@@ -9,3 +9,5 @@ The test runner uses a fresh container with no network, no host mounts, non-root
 
 ### Independent output validation (QA only)
 Pillow is installed from Ubuntu packages as a separate JPEG decoder. The worker verifies JPEG signature/size, format, mode and dimensions (1–1400 per edge) before full decoding. Synthetic tests cover invalid signatures with JPEG markers, truncated files, overlong edges and oversized bytes, using the same container restrictions. This is not an independent security boundary; both decoders are inside the sandbox. Package/image digest pinning, scanning, active/encrypted PDF corpus and production isolation remain open. No live integration.
+
+Parser hardening (QA only): discard stderr, cap child file writes at 2 MiB, reject stdout above 64 KiB, disable core dumps, require pdfinfo Form=none and JavaScript=no. Synthetic JavaScript catalog fixture must fail. These are defensive checks, not an exhaustive active-content detector or production sandbox. No real documents.

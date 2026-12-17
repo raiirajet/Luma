@@ -4,6 +4,7 @@ import json
 from io import BytesIO
 from pathlib import Path
 import re
+import resource
 import subprocess
 import sys
 import tempfile
@@ -15,11 +16,26 @@ MAX_PAGES = 3
 MAX_PAGE_BYTES = 400 * 1024
 MAX_EDGE = 1400
 
+MAX_PARSER_OUTPUT = 64 * 1024
+MAX_CHILD_FILE = 2 * 1024 * 1024
+
+def child_limits():
+    # Linux, single-threaded QA worker. Limit each file written by a parser.
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_CHILD_FILE, MAX_CHILD_FILE))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
 def run(args, timeout):
-    # Never pass caller-controlled options or a shell. Never return parser logs.
-    return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, timeout=timeout, check=True,
-                          env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LC_ALL": "C"}).stdout
+    # No shell, caller-controlled options or returned diagnostics.
+    # Keep parser stdout off the heap until its size is checked; discard stderr.
+    with tempfile.TemporaryFile(dir="/tmp") as output:
+        subprocess.run(args, stdin=subprocess.DEVNULL, stdout=output,
+                       stderr=subprocess.DEVNULL, timeout=timeout, check=True,
+                       preexec_fn=child_limits,
+                       env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LC_ALL": "C"})
+        if output.tell() > MAX_PARSER_OUTPUT:
+            raise ValueError("parser output")
+        output.seek(0)
+        return output.read(MAX_PARSER_OUTPUT + 1)
 
 def validate_jpeg(jpg):
     # Decode independently from Poppler's renderer, inside the same QA sandbox.
@@ -46,6 +62,11 @@ def raster(raw):
         encrypted = re.findall(r"^Encrypted:\s*(\S+)", info, re.M)
         if len(pages) != 1 or len(encrypted) != 1 or encrypted[0] != "no" or not 1 <= int(pages[0]) <= MAX_PAGES:
             raise ValueError("metadata")
+        # Restrictive QA policy, not a complete active-content detector.
+        forms = re.findall(r"^Form:\s*(\S+)\s*$", info, re.M)
+        javascript = re.findall(r"^JavaScript:\s*(\S+)\s*$", info, re.M)
+        if forms != ["none"] or javascript != ["no"]:
+            raise ValueError("active content")
         count = int(pages[0])
         # Render one extra page (if present) to verify count; fixed output dimensions.
         run(["/usr/bin/pdftoppm", "-f", "1", "-l", str(MAX_PAGES + 1),
