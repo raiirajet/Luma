@@ -406,7 +406,7 @@ with sync_playwright() as p:
  fleet_page=fleet_context.new_page()
  fleet_page.set_default_timeout(10000)
  fleet_page.route('https://upload.wikimedia.org/**',lambda route:route.abort())
- fleet_page.add_init_script("""() => {
+ fleet_page.add_init_script("""(() => {
    if(localStorage.getItem('qaFleetSeeded'))return;
    localStorage.setItem('qaFleetSeeded','yes');
    localStorage.setItem('luma_auto_previewSession',JSON.stringify({username:'qa-fleet'}));
@@ -419,7 +419,7 @@ with sync_playwright() as p:
    }));
    rows.push({...rows[0],id:'qa-sold',make:'BMW',model:'M5',status:'sold'});
    localStorage.setItem('luma_auto_previewCars',JSON.stringify(rows));
- }""")
+ })();""")
  fleet_page.goto(base,wait_until='domcontentloaded')
  fleet_page.locator('#carGrid .car-card').first.wait_for()
  assert fleet_page.locator('#carGrid .car-card').count()==48
