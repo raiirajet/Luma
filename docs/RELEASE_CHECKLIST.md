@@ -848,3 +848,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachweis 17.12.2026:** cd8052a und 6f70aa2 Android/Web/Firebase erfolgreich (98/98 bzw. 100/100 Functions-Tests); b4afcbd neue QA und fünf Codespaces-Prebuilds beim Abruf laufend. Details im Masterplan. Kein Gesamtabschluss, keine Phase 4.
+
+
+**P0-Nachtrag 17.12.2026:** Experimenteller serverseitiger fahrzeuggebundener Dokumentprüfpfad mit Eigentümer-Einwilligung, zwei unabhängigen Prüfern, Ablauf/Widerruf und redigiertem Export. Standardmässig aus, keine öffentliche Verifizierung oder Clientfreigabe. QA ausstehend; vorherige Export-QA 101/101. Details im Masterplan. Version 2.0.3/28 unverändert.

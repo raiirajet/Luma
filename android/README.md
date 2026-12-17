@@ -629,3 +629,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag 17.12.2026:** Eigentümerbezogener Fotoaustausch-Jobexport für Android/Web/PWA und Demo-Lösch-/Restdatenprüfung historischer Chat-UID-Aliasse mit Erhalt fremder Nachrichten. Neue QA ausstehend, keine produktive Löschung. Siehe Masterplan. Version 2.0.3/28 unverändert.
+
+
+**P0-Nachtrag 17.12.2026:** Experimenteller serverseitiger fahrzeuggebundener Dokumentprüfpfad mit Eigentümer-Einwilligung, zwei unabhängigen Prüfern, Ablauf/Widerruf und redigiertem Export. Standardmässig aus, keine öffentliche Verifizierung oder Clientfreigabe. QA ausstehend; vorherige Export-QA 101/101. Details im Masterplan. Version 2.0.3/28 unverändert.

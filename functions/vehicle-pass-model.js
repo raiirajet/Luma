@@ -16,7 +16,7 @@ function evidenceValid(e,entry,now){
 function summary(entry,now){
  return {id:entry.id,kind:entry.kind,date:entry.date,mileage:entry.mileage,status:ms(entry.evidenceExpiresAt)>now?'document_filed':'seller_claim'};
 }
-function exportEntry(row){return {listingId:row.listingId,kind:row.kind,date:row.date,mileage:row.mileage,notes:row.notes,vin:row.vin,public:row.public===true,createdAt:row.createdAt??null,purgeAt:row.purgeAt??null,evidenceExpiresAt:row.evidenceExpiresAt??null};}
+function exportEntry(row){return {listingId:row.listingId,kind:row.kind,date:row.date,mileage:row.mileage,notes:row.notes,vin:row.vin,public:row.public===true,createdAt:row.createdAt??null,purgeAt:row.purgeAt??null,evidenceExpiresAt:row.evidenceExpiresAt??null,documentReview:require('./vehicle-document-review-model').exportReview(row)};}
 function exportEvidence(row,now=Date.now()){
  const valid=ms(row.expiresAt)>now&&boundedJpeg(row.bytes);
  return {listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null,mime:valid?'image/jpeg':null,base64:valid?row.bytes.toString('base64'):null};

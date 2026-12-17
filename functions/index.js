@@ -28,6 +28,7 @@ const { reorderListingPhotosHandler } = require('./listing-photo-order');
 const { trustStatusHandler } = require('./limba-trust');
 const { trustReviewHandlers } = require('./trust-review');
 const { vehiclePassHandlers } = require('./vehicle-pass');
+const {vehicleDocumentReviewHandlers}=require('./vehicle-document-review');
 const {sellerReviewHandlers}=require('./seller-reviews');
 
 initializeApp();
@@ -80,6 +81,7 @@ const trustReview=trustReviewHandlers(db,getAuth());
 exports.limbaTrustReview=onCall({...protectedOptions,memory:'512MiB',maxInstances:2,concurrency:2,timeoutSeconds:60},trustReview.action);
 exports.cleanupTrustEvidence=onSchedule({region:securityRegion,schedule:'every 60 minutes',maxInstances:1,concurrency:1,timeoutSeconds:120},trustReview.cleanup);
 const vehiclePass=vehiclePassHandlers(db,getAuth());
+exports.limbaVehicleDocumentReview=onCall({...protectedOptions,memory:'512MiB',maxInstances:2,concurrency:2,timeoutSeconds:60},vehicleDocumentReviewHandlers(db,getAuth()).action);
 exports.limbaVehiclePass=onCall({...protectedOptions,memory:'512MiB',maxInstances:2,concurrency:2,timeoutSeconds:60},vehiclePass.action);
 exports.cleanupDeletedVehiclePass=onDocumentDeleted({region:securityRegion,document:'listings/{listingId}',retry:true,maxInstances:2},vehiclePass.deleted);
 exports.limbaAiAssist=onCall(aiOptions,guarded(limbaAiHandler(db)));
