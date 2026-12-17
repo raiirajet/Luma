@@ -3319,6 +3319,19 @@ class MainActivity : Activity() {
                 builder.setPositiveButton(t(if(submit)"sellerReviewSubmit" else "sellerReviewReply"),null)
             }else if(review==null)panel.addView(text(t("adminEmpty"),14f,muted))
             val dialog=builder.create();adminDialog=dialog
+            result.optJSONObject("appeal")?.let{appeal->
+                val status=when(appeal.optString("state")){"pending"->"appealPending";"approved"->"sellerReviewPublished";"rejected"->"appealRejected";else->null}
+                if(status!=null)panel.addView(text(t(status),14f,muted))
+                if(!appeal.isNull("decisionReason"))panel.addView(text(appeal.optString("decisionReason"),14f,ink))
+            }
+            if(result.optBoolean("canAppeal")&&review!=null){
+                panel.addView(btn(t("appealSubmit"),false){
+                    if(adminCurrent(uid,generation)&&dialog.isShowing){
+                        dialog.dismiss()
+                        nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to "appeal","reviewId" to review.optString("id"),"revision" to review.optInt("revision")),true){showReviewChat(threadId)}
+                    }
+                })
+            }
             if(result.optBoolean("canWithdraw")&&review!=null){
                 panel.addView(btn(t("sellerReviewWithdraw"),false){
                     if(adminCurrent(uid,generation)&&dialog.isShowing){
@@ -3380,8 +3393,11 @@ class MainActivity : Activity() {
                 panel.addView(text(row.optString("text"),14f,ink))
                 if(!row.isNull("reply"))panel.addView(text(t("sellerReviewReply")+": "+row.optString("reply"),14f,ink))
                 if(queue=="reports")panel.addView(text(item.optString("reason"),14f,muted))
-                val options=when{queue=="reports"&&item.optString("state")=="pending"->listOf("adminDismiss" to "dismiss","sellerReviewHide" to "hide");queue=="reviews"&&row.optString("state")=="pending"->listOf("sellerReviewPublish" to "publish","sellerReviewHide" to "hide");queue=="reviews"&&row.optString("state")=="published"&&row.optString("replyState")=="pending"->listOf("sellerReviewPublish" to "publishReply","sellerReviewHide" to "hideReply");else->emptyList()}
-                for((key,decision) in options)panel.addView(btn(t(key),false){if(adminCurrent(uid,generation)){dialog.dismiss();nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to if(queue=="reports")"resolve" else "moderate",(if(queue=="reports")"reportId" else "reviewId") to item.optString("id"),"revision" to row.optInt("revision"),"decision" to decision),true){showReviewQueue(uid,queue,cursor)}}})
+                if(queue=="reviews"&&row.optJSONObject("appeal")?.optString("state")=="pending"){
+                    panel.addView(text(t("appealPending")+" · "+row.optJSONObject("appeal")?.optString("reason").orEmpty(),14f,muted))
+                }
+                val options=when{queue=="reviews"&&row.optBoolean("canDecideAppeal")->listOf("sellerReviewPublish" to "publish","sellerReviewHide" to "hide");queue=="reports"&&item.optString("state")=="pending"->listOf("adminDismiss" to "dismiss","sellerReviewHide" to "hide");queue=="reviews"&&row.optString("state")=="pending"->listOf("sellerReviewPublish" to "publish","sellerReviewHide" to "hide");queue=="reviews"&&row.optString("state")=="published"&&row.optString("replyState")=="pending"->listOf("sellerReviewPublish" to "publishReply","sellerReviewHide" to "hideReply");else->emptyList()}
+                for((key,decision) in options)panel.addView(btn(t(key),false){if(adminCurrent(uid,generation)){dialog.dismiss();nativeAdminAction(uid,"limbaSellerReview",mapOf("action" to if(queue=="reports")"resolve" else if(row.optBoolean("canDecideAppeal"))"decideAppeal" else "moderate",(if(queue=="reports")"reportId" else "reviewId") to item.optString("id"),"revision" to row.optInt("revision"),"decision" to decision),true){showReviewQueue(uid,queue,cursor)}}})
             }
             if(!result.isNull("next"))panel.addView(btn(t("adminMore"),false){if(adminCurrent(uid,generation)){dialog.dismiss();showReviewQueue(uid,queue,result.optString("next"))}})
             adminDialog=dialog;dialog.show()

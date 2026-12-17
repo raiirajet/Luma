@@ -626,6 +626,16 @@ export function createLimbaMarketplace(api) {
   try{
    const res=await reviewCall({action:'chat',threadId});if(!current())return;panel.replaceChildren();reviewLine(panel,L('sellerReviewCommunication'));
    if(res.review){const row=res.review;reviewLine(panel,row.rating+'/5 · '+reviewState(row.state));reviewLine(panel,row.text);if(row.reply){reviewLine(panel,L('sellerReviewReply')+': '+row.reply+' · '+reviewState(row.replyState));}}
+   if(res.appeal&&['pending','approved','rejected'].includes(res.appeal.state)){
+    reviewLine(panel,L(res.appeal.state==='pending'?'appealPending':res.appeal.state==='approved'?'sellerReviewPublished':'appealRejected'));
+    if(res.appeal.decisionReason)reviewLine(panel,res.appeal.decisionReason);
+   }
+   if(res.canAppeal===true&&res.review)reviewButton(panel,'appealSubmit',async()=>{
+    if(!current())return;const reason=window.prompt(L('adminDecisionReason'));
+    if(!reason?.trim()||reason.length>500||!current())return;
+    await reviewCall({action:'appeal',reviewId:res.review.id,revision:res.review.revision,reason});
+    if(current())await showReviewChat(threadId,panel);
+   });
    if(res.canWithdraw===true&&res.review)reviewButton(panel,'sellerReviewWithdraw',async()=>{
     if(!current()||!window.confirm(L('sellerReviewWithdraw')))return;
     await reviewCall({action:'withdraw',reviewId:res.review.id,revision:res.review.revision});

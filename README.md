@@ -1,3 +1,8 @@
+### 17.12.2026 – Phase 3.8: Bewertungseinspruch Android/Web/PWA
+
+- Basis 563a450: Android 50069772676, Web 50069772554, Firebase 50069772789 erfolgreich; Bewertungsrückzug b9c4fdc ebenfalls alle drei QA grün. Prebuilds teilweise laufend. Backend 033a360: neue QA beim Abruf noch offen.
+- Einreichung mit privater Pflichtbegründung im Chat, Status und Entscheidbegründung nur für Verfasser, unabhängige Entscheidung in vorhandener Bewertungswarteschlange; Android/Web/PWA. Wiederverwendete bereits lokalisierte generische Einspruchs-/Moderationslabels (14 Sprachen), keine neuen Übersetzungsschlüssel. Kein öffentliches Einspruchsargument, keine Einsprüche gegen freiwilligen Rückzug, kein neuer Datenpfad. Nur Käuferbewertung, nicht Verkäuferantwort oder Inserat-/Kontosperre; einmalig, keine erneute Einreichung. Keine UI-/Geräteabnahme dieses Commits, neue CI erforderlich. Bestehende Flag-/Quoten-/Rollenprüfung und Löschkaskade erhalten. Rechts-/Retention-/Produktionsprüfung weiterhin offen. Keine APK, Deploy, Versionserhöhung, Migration, neue Branches, kostenpflichtige KI oder Phase 4.
+
 ### 17.12.2026 – Phase 3.8: serverseitiger Bewertungseinspruch
 
 - Ausgangscommit `563a450`: Firebase [50069772789](https://github.com/raiirajet/Luma/actions/runs/50069772789) grün; Scan/Foto Android 50069354378, Web 50069354328, Firebase 50069354312 grün; Bewertungsrückzug Web 50069578827 und Firebase 50069578839 grün, Android 50069578850 laufend beim Abruf; drei Prebuilds und zwei weitere QA laufend, keine queued. Keine vollständige historische Loganalyse.
