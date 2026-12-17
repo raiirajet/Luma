@@ -165,6 +165,7 @@ class MainActivity : Activity() {
     private var previewUser = ""
     private val previewCars = mutableListOf<JSONObject>()
     private val cloudCars = mutableListOf<JSONObject>()
+    private var refreshSearchInventory: (() -> Unit)? = null
     private val ownCars = mutableListOf<JSONObject>()
     private var cloudStars = mutableSetOf<String>()
     private var cloudUser: com.google.firebase.auth.FirebaseUser? = null
@@ -588,12 +589,22 @@ class MainActivity : Activity() {
                 if (enabled) {
                     refreshServerSearch()
                     render()
-                } else backend.watchPublic({ cars ->
-                    listingsLoaded = true
-                    legacySearchFailure=false
+                }
+                backend.watchPublic({ cars ->
                     cloudCars.clear();cloudCars.addAll(cars)
-                    if (screen in listOf("home", "discover", "favorites", "performance", "swipe")) render()
-                }, { error -> listingsLoaded = true; legacySearchFailure=true; toast(error); render() })
+                    if (listingSearchEnabled) {
+                        if (screen == "home") refreshSearchInventory?.invoke()
+                    } else {
+                        listingsLoaded = true
+                        legacySearchFailure=false
+                        if (screen in listOf("home", "discover", "favorites", "performance", "swipe")) render()
+                    }
+                }, { error ->
+                    cloudCars.clear()
+                    if (listingSearchEnabled) {
+                        if (screen == "home") refreshSearchInventory?.invoke()
+                    } else { listingsLoaded = true; legacySearchFailure=true; toast(error); render() }
+                })
             }
         }
         render()
@@ -1012,6 +1023,22 @@ class MainActivity : Activity() {
         listOf(car.optString("make"),car.optString("model"),car.optString("modelExtension"))
             .filter { it.isNotBlank() }.joinToString(" ")
 
+    // Public inventory only; never include private drafts, favorites or the full sell catalogue.
+    private fun searchInventoryValues(field: String, selectedMake: String = "", selectedModel: String = ""): List<String> {
+        val source = if (listingSearchEnabled) cloudCars + searchResults else cloudCars.toList()
+        return source.filter { car ->
+            car.optString("category") == "vehicles" && car.optString("status") == "active" &&
+                (activeCountry.isEmpty() || car.optString("country") in activeCountry) &&
+                (selectedMake.isBlank() || canonicalBrand(selectedMake).equals(canonicalBrand(car.optString("make")), true)) &&
+                (selectedModel.isBlank() || normalizeCatalogName(selectedModel) == normalizeCatalogName(car.optString("model")))
+        }.map { car -> if (field == "make") canonicalBrand(car.optString(field)) else car.optString(field) }
+            .filter { it.isNotBlank() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+    }
+    private fun availableSearchChoices(field: String, values: List<Pair<String,String>>): List<Pair<String,String>> {
+        val available = searchInventoryValues(field, make, model).toSet()
+        return values.filter { it.first.isBlank() || it.first in available }
+    }
+
     private fun smartCatalogAdapter(values:List<String>):ArrayAdapter<String> {
         val source=values.toList()
         return object:ArrayAdapter<String>(fieldTheme(),android.R.layout.simple_dropdown_item_1line,source.toMutableList()){
@@ -1389,21 +1416,13 @@ class MainActivity : Activity() {
         val form = col(paper).apply { background = premiumSurface(); elevation = px(LimbaDesign.premiumElevation(darkMode)).toFloat(); setPadding(px(16), px(15), px(16), px(16)) }
         form.addView(text(t("carsNav"), 18f, ink, true))
         form.addView(space(7))
-        val makes = brands.optJSONArray("makes")
-        val makeItems = mutableListOf<String>()
-        if (makes != null) for (i in 0 until makes.length()) makeItems.add(makes.optString(i))
-        val makeField = autoComplete(make, t("allMakes"), makeItems,smart=true) { make = it }
-        val modelArr = brands.optJSONObject("models")?.optJSONArray(canonicalBrand(make))
-        val models = mutableListOf<String>()
-        if (modelArr != null) for (i in 0 until modelArr.length()) models.add(modelArr.optString(i))
-        val modelField = autoComplete(model, t("allModels"), models,smart=true) { model = it }
+        val makeField = autoComplete(make, t("allMakes"), searchInventoryValues("make"),smart=true) { make = it }
+        val modelField = autoComplete(model, t("allModels"), searchInventoryValues("model",make),smart=true) { model = it }
         compactSearchPair(form, t("make"), makeField, t("model"), modelField)
         makeField.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val arr = brands.optJSONObject("models")?.optJSONArray(canonicalBrand(s.toString()))
-                val choices = mutableListOf<String>()
-                if (arr != null) for (i in 0 until arr.length()) choices.add(arr.optString(i))
+                val choices = searchInventoryValues("model",s.toString().trim())
                 // Only reset the selected model after an actual make change.
                 if (s.toString().trim() != make && modelField.text.isNotBlank()) modelField.setText("")
                 modelField.setAdapter(smartCatalogAdapter(choices))
@@ -1419,8 +1438,17 @@ class MainActivity : Activity() {
         compactSearchPair(form, t("priceTo"), priceField, t("filterCountry"), countryField)
         val keywordLabel = label(t("searchTerms"))
         form.addView(keywordLabel)
-        val suggestions = (recentSmartSearches() + cloudCars.map { vehicleDisplayName(it) }).filter { it.isNotBlank() }.distinct().take(150)
-        val keywordField = autoComplete(keyword, t("keywordExample"), suggestions,smart=true) { }.apply { id = View.generateViewId() }
+        fun inventoryKeywords() = (searchInventoryValues("make") + searchInventoryValues("model") +
+            searchInventoryValues("engineName")).distinct().take(150)
+        val keywordField = autoComplete(keyword, t("keywordExample"), inventoryKeywords(),smart=true) { }.apply { id = View.generateViewId() }
+        var inventorySignature = Triple(searchInventoryValues("make"), searchInventoryValues("model",make), inventoryKeywords())
+        refreshSearchInventory = {
+            val next = Triple(searchInventoryValues("make"), searchInventoryValues("model",makeField.text.toString().trim()), inventoryKeywords())
+            if (next.first != inventorySignature.first) makeField.setAdapter(smartCatalogAdapter(next.first))
+            if (next.second != inventorySignature.second) modelField.setAdapter(smartCatalogAdapter(next.second))
+            if (next.third != inventorySignature.third) keywordField.setAdapter(smartCatalogAdapter(next.third))
+            inventorySignature = next
+        }
         keywordLabel.labelFor = keywordField.id
         form.addView(keywordField, lp(-1,-2))
         if (recentSmartSearches().isNotEmpty()) form.addView(btn(t("clearSearchHistory"),false) {
@@ -1460,6 +1488,7 @@ class MainActivity : Activity() {
         content.addView(showcase, lp(-1, -2).apply { setMargins(px(16), 0, px(16), px(8)) })
         val results = col().apply { setPadding(px(17), px(17), px(17), px(20)) }
         fun refreshResults() {
+            refreshSearchInventory?.invoke()
             updateShowcase()
             results.removeAllViews()
             val available = visibleCloudCars()
@@ -2118,10 +2147,10 @@ class MainActivity : Activity() {
         }
         val vehicleGroup=group("filterGroupVehicle");val priceGroup=group("filterGroupPrice");val engineGroup=group("filterGroupEngine")
         var fuelDraft=fuel;var transDraft=transmission;var bodyDraft=body;var sellerDraft=sellerFilter
-        picker(engineGroup,t("fuel"),listOf("" to t("allFuel"),"petrol" to t("petrol"),"diesel" to t("diesel"),"hybrid" to t("hybrid"),"electric" to t("electric")),fuelDraft){fuelDraft=it}
-        picker(engineGroup,t("transmission"),listOf("" to t("allTransmission"),"automatic" to t("automatic"),"manual" to t("manual")),transDraft){transDraft=it}
-        picker(vehicleGroup,t("body"),listOf("" to t("allBody"),"suv" to t("suv"),"sedan" to t("sedan"),"wagon" to t("wagon"),"hatchback" to t("hatchback"),"coupe" to t("coupe")),bodyDraft){bodyDraft=it}
-        picker(priceGroup,t("sellerType"),listOf("" to t("allSeller"),"privateSeller" to t("privateSeller"),"dealer" to t("dealer")),sellerDraft){sellerDraft=it}
+        picker(engineGroup,t("fuel"),availableSearchChoices("fuel",listOf("" to t("allFuel"),"petrol" to t("petrol"),"diesel" to t("diesel"),"hybrid" to t("hybrid"),"electric" to t("electric"))),fuelDraft){fuelDraft=it}
+        picker(engineGroup,t("transmission"),availableSearchChoices("transmission",listOf("" to t("allTransmission"),"automatic" to t("automatic"),"manual" to t("manual"))),transDraft){transDraft=it}
+        picker(vehicleGroup,t("body"),availableSearchChoices("body",listOf("" to t("allBody"),"suv" to t("suv"),"sedan" to t("sedan"),"wagon" to t("wagon"),"hatchback" to t("hatchback"),"coupe" to t("coupe"))),bodyDraft){bodyDraft=it}
+        picker(priceGroup,t("sellerType"),availableSearchChoices("sellerType",listOf("" to t("allSeller"),"privateSeller" to t("privateSeller"),"dealer" to t("dealer"))),sellerDraft){sellerDraft=it}
         val mileageStart=editField(vehicleGroup,t("mileageFrom"),minMileage,t("minKm"),true)
         val mileageEnd=editField(vehicleGroup,t("mileageTo"),maxMileage,"km",true)
         val yearStart=editField(vehicleGroup,t("yearFrom"),yearFrom,"2013",true)
@@ -2130,7 +2159,7 @@ class MainActivity : Activity() {
         val hpStart=editField(engineGroup,t("powerFrom"),minPower,t("minHp"),true)
         val hpEnd=editField(engineGroup,t("powerTo"),maxPower,t("maxHp"),true)
         val motorLabel=label(t("engineTerm"));engineGroup.addView(motorLabel)
-        val motor=autoComplete(engineQuery,t("engineInfo"),(listOf("TDI","TSI","TFSI","dCi","HDi","V6","V8","V12","eHybrid")+cloudCars.map { it.optString("engineName") }).filter { it.isNotBlank() }.distinct().take(150),smart=true){}.apply { id=View.generateViewId() }
+        val motor=autoComplete(engineQuery,t("engineInfo"),searchInventoryValues("engineName",make,model).take(150),smart=true){}.apply { id=View.generateViewId() }
         motorLabel.labelFor=motor.id;engineGroup.addView(motor,lp(-1,-2))
         val capacityStart=editField(engineGroup,t("capacityFrom"),minCapacity,"cm³",true)
         val capacityEnd=editField(engineGroup,t("capacityTo"),maxCapacity,"cm³",true)
