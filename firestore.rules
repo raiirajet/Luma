@@ -516,6 +516,27 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    // Only public aggregate rows; no listing IDs, account IDs or ledger access.
+    function inventoryIndexPublished(generation) {
+      let release = get(/databases/$(database)/documents/marketplaceRelease/v1_9).data;
+      return release.get('inventoryIndexBuildEnabled', false) == true
+        && release.get('inventoryIndexEnabled', false) == true
+        && release.get('inventoryIndexGeneration', '') == generation
+        && (release.get('searchEnabled', false) == true || release.get('firestoreSearchEnabled', false) == true);
+    }
+    match /inventoryIndexes/{generation} {
+      allow get: if inventoryIndexPublished(generation);
+      allow write, list: if false;
+      match /rows/{key} {
+        allow read: if inventoryIndexPublished(generation)
+          && get(/databases/$(database)/documents/inventoryIndexes/$(generation)).data.ready == true;
+        allow write: if false;
+      }
+    }
+    match /inventoryIndexJobs/{generation}/{document=**} {
+      allow read, write: if false;
+    }
+
     // Server-owned, bounded JPEG thumbnails; no bearer download tokens.
     match /dealerMedia/{uid} {
       allow get: if isOwner(uid) || (hasDealerApproval(uid)
