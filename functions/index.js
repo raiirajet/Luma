@@ -69,6 +69,9 @@ exports.processPriceAlerts = onSchedule({
 }, processPriceAlertsHandler(db));
 
 const securityRegion = 'europe-west6';
+const { inventoryTrigger, reconcileInventory } = require('./inventory-index');
+exports.syncInventoryIndex = onDocumentWritten({region:securityRegion,document:'listings/{listingId}',retry:true,maxInstances:5,concurrency:4},inventoryTrigger(db));
+exports.reconcileInventoryIndex = onSchedule({region:securityRegion,schedule:'every 5 minutes',maxInstances:1,concurrency:1,timeoutSeconds:240},async()=>{await reconcileInventory(db);});
 const protectedOptions = { ...callableOptions, region: securityRegion };
 const aiOptions={...protectedOptions,maxInstances:2,concurrency:2,timeoutSeconds:35};
 exports.limbaSellerReview=onCall({...protectedOptions,maxInstances:3,concurrency:3,timeoutSeconds:30},sellerReviewHandlers(db,getAuth()).action);
