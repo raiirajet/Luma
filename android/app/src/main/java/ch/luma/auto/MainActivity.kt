@@ -1044,12 +1044,16 @@ class MainActivity : Activity() {
                 (selectedMake.isBlank() || canonicalBrand(selectedMake).equals(canonicalBrand(car.optString("make")), true)) &&
                 (selectedModel.isBlank() || normalizeCatalogName(selectedModel) == normalizeCatalogName(car.optString("model")))
         }
-        val counts = mutableMapOf<String,Long>()
+        val counts = mutableMapOf<String,Pair<String,Long>>()
         for (car in matches) {
             val value = if (field == "make") canonicalBrand(car.optString(field)) else car.optString(field)
-            if (value.isNotBlank()) counts[value] = (counts[value] ?: 0L) + car.optLong("inventoryCount",1L).coerceAtLeast(1L)
+            if (value.isBlank()) continue
+            val key = if (field == "make" || field == "model") normalizeCatalogName(value) else value
+            val old = counts[key]
+            val label = if (old != null && old.first < value) old.first else value
+            counts[key] = label to ((old?.second ?: 0L) + car.optLong("inventoryCount",1L).coerceAtLeast(1L))
         }
-        return counts.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        return counts.values.sortedWith(compareBy<Pair<String,Long>> { it.first.lowercase(Locale.ROOT) }.thenBy { it.first }).toMap()
     }
     private fun searchInventoryValues(field: String, selectedMake: String = "", selectedModel: String = ""): List<String> =
         searchInventoryCounts(field,selectedMake,selectedModel).keys.toList()
