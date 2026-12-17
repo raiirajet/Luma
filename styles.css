@@ -1397,3 +1397,11 @@ html {scroll-behavior:auto;}
 @media(forced-colors:active) {
  .catalog-option:focus-visible {outline-color:Highlight;}
 }
+
+/* Owner-approved Limba logo-inspired 3D symbols; never tint or recolor these assets. */
+.limba-branded-icon {object-fit:contain;flex:none;filter:none;}
+.dashboard-tiles button .limba-branded-icon {width:64px;height:64px;max-width:100%;}
+.dashboard-tiles button {min-height:110px;}
+/* Keep hit regions stationary on hover: a moving primary button in a dialog can
+   oscillate at the pointer edge during photo-editor reflow. */
+.primary-btn:hover,.primary-btn:active {transform:none;}

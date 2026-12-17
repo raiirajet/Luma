@@ -1,5 +1,12 @@
 # Limba Auto · Autoverkaufsportal für Südosteuropa
 
+### 17.12.2026 – Limba Logo-inspirierte Premium-Startseitenicons (3.8)
+
+- Neun ausdrücklich freigegebene 3D-Grafiken (Showroom, Drive, Garage, Performance, Borderless, Radar, Value, Scan, Trust), optimiert als transparente 192x192-PNGs; identische Bytes in Web/PWA und Android drawable-nodpi, keine Tönung. Original-Logo und 18 Bestands-PNGs unverändert, sieben weitere Vektorglyphen unverändert; bestehende Sichtbarkeit, Aktionen, Übersetzungen und Feature-Flags bleiben erhalten. 64px/dp Dashboard-Symbole; Radar/Value/Scan auch an vorhandenen nativen Aktionsbuttons. Trust-Bild im nativen Katalog verfügbar, keine neue Startseitenfunktion freigeschaltet.
+- Prüftest für PNG-Signatur, Dimensionen, bytegleiche Plattform-Assets und Ressourcenabbildung; lokale Git-Blob-SHAs stimmen mit hochgeladenen Bild-Bytes überein. Basis 90224b8 Android-QA 49996393265, Firebase-QA 49996393111 und Codespaces 49996394132 erfolgreich; Web-QA 49996393167 weiterhin instabil nach Fotoausschnitt. Hover-Translation der Primärbuttons entfernt, zusätzlicher Hover-Test; Bestätigung der Korrektur durch neue CI offen.
+- Version 2.0.3/28 unverändert. Keine produktive Veröffentlichung oder Phase 4; APK ausdrücklich angefragt, noch nicht erstellt. Neue QA und Geräte-Sichtprüfung offen.
+
+
 ### 17.12.2026 – Premium-Designabnahme: Dialogstabilität, Legacy und Offline-PWA (3.8)
 
 - Basis bdd0dc9: Android-QA 49995746948 und Firebase-QA 49995747145 erfolgreich. Web-QA 49995746891: Design-Smoke bestanden, MVP-Regression nach Foto-Freiausschnitt bei Weiter-Button mit Playwright "element is not stable" fehlgeschlagen. Korrektur: implizite Scrollanimation und Scroll-Anchoring im Dialog deaktiviert, Platz für Foto-Status reserviert; der echte Klicktest bleibt bestehen. Ursache nicht abschliessend reproduziert; neue CI muss die Korrektur bestätigen.

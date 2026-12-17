@@ -149,6 +149,8 @@ try:
    form.locator('[name="photoNote0"]').fill('Scratch on the rear bumper.')
    # Photo relayout must not start a smooth implicit scroll while the user advances.
    assert next_step.evaluate("(e)=>getComputedStyle(e.closest('.modal-panel')).scrollBehavior")=='auto'
+   next_step.hover()
+   assert next_step.evaluate("(e)=>getComputedStyle(e).transform")=='none'
    next_step.click()
    form.locator('[name="price"]').fill('14800')
    next_step.click()

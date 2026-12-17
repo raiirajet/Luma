@@ -1,5 +1,12 @@
 # Limba 3.0 – Experience – Arbeitsblock 1.3: Icon-System und Navigation
 
+### 17.12.2026 – Limba Logo-inspirierte Premium-Startseitenicons (3.8)
+
+- Neun ausdrücklich freigegebene 3D-Grafiken (Showroom, Drive, Garage, Performance, Borderless, Radar, Value, Scan, Trust), optimiert als transparente 192x192-PNGs; identische Bytes in Web/PWA und Android drawable-nodpi, keine Tönung. Original-Logo und 18 Bestands-PNGs unverändert, sieben weitere Vektorglyphen unverändert; bestehende Sichtbarkeit, Aktionen, Übersetzungen und Feature-Flags bleiben erhalten. 64px/dp Dashboard-Symbole; Radar/Value/Scan auch an vorhandenen nativen Aktionsbuttons. Trust-Bild im nativen Katalog verfügbar, keine neue Startseitenfunktion freigeschaltet.
+- Prüftest für PNG-Signatur, Dimensionen, bytegleiche Plattform-Assets und Ressourcenabbildung; lokale Git-Blob-SHAs stimmen mit hochgeladenen Bild-Bytes überein. Basis 90224b8 Android-QA 49996393265, Firebase-QA 49996393111 und Codespaces 49996394132 erfolgreich; Web-QA 49996393167 weiterhin instabil nach Fotoausschnitt. Hover-Translation der Primärbuttons entfernt, zusätzlicher Hover-Test; Bestätigung der Korrektur durch neue CI offen.
+- Version 2.0.3/28 unverändert. Keine produktive Veröffentlichung oder Phase 4; APK ausdrücklich angefragt, noch nicht erstellt. Neue QA und Geräte-Sichtprüfung offen.
+
+
 ### 17.12.2026 – Limba Premium-Icon-Politur (Phase 3.8, Designkorrektur)
 
 - 16 vorhandene skalierbare Experience-Icons erhalten eine gemeinsame neutral-perlweisse/silberne Tiefenplatte, dezente Kante, navyfarbene 1.8er-Strichstärke und plattformgleiche Vektorgeometrie. 11 Symbolgeometrien überarbeitet, insbesondere Admin (Schloss) vs. Trust (Haken), Radar, Vergleich und Fahrzeugpass. SVG-Verlaufs-IDs pro Instanz; Android Canvas mit LinearGradient. Keine neuen Routen, Statusaussagen oder Funktionen. Die 18 Original-PNGs, Logo, Navigation, 14 Sprachen, Version 2.0.3/Build 28 und Firebase bleiben unverändert. Keine APK, kein Deploy, keine Phase 4.

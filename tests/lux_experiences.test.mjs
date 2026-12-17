@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {icon,LIMBA_EXPERIENCE_ICONS} from '../icons.js';
+import {icon,LIMBA_EXPERIENCE_ICONS,LIMBA_BRANDED_ICONS} from '../icons.js';
 import {releaseText} from '../release-i18n.js';
 import {LUX,lux} from '../limba-lux.js';
 import {createLimbaMarketplace} from '../limba-market-ui.js';
@@ -66,7 +66,15 @@ for(const [name,paths] of Object.entries(LIMBA_EXPERIENCE_ICONS)){
  const nativePaths=[...row.matchAll(/intArrayOf\(([^)]+)\)/g)].map(m=>m[1].split(',').map(Number));
  assert.deepEqual(nativePaths,paths,name);
  assert.ok(paths.every(line=>line.length>=4&&line.length%2===0&&line.every(n=>Number.isInteger(n)&&n>=0&&n<=32)),name);
- assert.match(icon(name),/<svg class="ui-icon experience-glyph /);
+ if (LIMBA_BRANDED_ICONS.includes(name)) {
+  assert.match(icon(name),/<img class="ui-icon experience-glyph limba-branded-icon /);
+  const web=read('assets/limba/premium/'+name+'.png');
+  const native=read('android/app/src/main/res/drawable-nodpi/limba_premium_'+name+'.png');
+  assert.equal(web.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(web.readUInt32BE(16),192);assert.equal(web.readUInt32BE(20),192);
+  assert.deepEqual(web,native,name);
+  assert.ok(nativeIcons.includes('"'+name+'" to R.drawable.limba_premium_'+name));
+ } else assert.match(icon(name),/<svg class="ui-icon experience-glyph /);
  assert.match(icon(name),/aria-hidden="true"/);
 }
 for(const name of ['home','vehicle_cards','search','filter','favorites','add_car','messages','notifications','profile','car','location','settings','info','back','camera','security','lock','map']){
@@ -78,7 +86,7 @@ assert.match(icon('home'),/assets\/limba\/icons\/home\.png/);
 assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
 
  // Premium palette parity and collision-free repeated SVG rendering.
- const first=icon('radar'),second=icon('radar');
+ const first=icon('admin'),second=icon('admin');
  const gradientId=markup=>markup.match(/<linearGradient id="([^"]+)"/)?.[1];
  assert.ok(gradientId(first));
  assert.ok(gradientId(second));
@@ -90,6 +98,7 @@ assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
  }
  assert.notDeepEqual(LIMBA_EXPERIENCE_ICONS.admin,LIMBA_EXPERIENCE_ICONS.trust);
 
+assert.deepEqual(LIMBA_BRANDED_ICONS,["showroom","drive","garage","performance","borderless","radar","value","scan","trust"]);
 const nativeLocale=JSON.parse(read('android/app/src/main/assets/release-i18n.json'));
 for(const lang of Object.keys(nativeLocale)){
  assert.ok(nativeLocale[lang].homeNav?.trim());

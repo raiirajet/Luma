@@ -664,6 +664,14 @@ class MainActivity : Activity() {
     private fun actionBackground(fill: Int, stroke: Int? = null, radius: Int = LimbaDesign.ControlRadius) =
         android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410),
             premiumAction(fill, stroke, radius), c(Color.WHITE, radius))
+    private fun brandedButton(view: TextView, glyph: String): TextView = view.apply {
+        LimbaExperienceIcons.brandedResource(glyph)?.let { resource ->
+            val image = getDrawable(resource)?.mutate()
+            image?.setBounds(0, 0, px(32), px(32))
+            setCompoundDrawablesRelative(image, null, null, null)
+            compoundDrawablePadding = px(8)
+        }
+    }
     private fun motionEnabled(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
     private fun animateEntrance(view: View) {
         view.animate().cancel()
@@ -3469,14 +3477,16 @@ class MainActivity : Activity() {
         content.addView(hero)
         content.addView(space(12))
         fun tile(name: String, glyph: String, action: () -> Unit): View = col().apply {
-            gravity = Gravity.CENTER; minimumHeight = px(90); pad(this, 7, 10)
+            gravity = Gravity.CENTER; minimumHeight = px(110); pad(this, 7, 10)
             background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (darkMode) 0x337ab9ff else 0x22b74410), premiumSurface(22), c(Color.WHITE, 22))
             elevation = px(2).toFloat()
             isClickable = true; isFocusable = true; contentDescription = name; actionRole(this)
             addView(ImageView(this@MainActivity).apply {
-                setImageDrawable(LimbaExperienceIcons.drawable(glyph)); scaleType = ImageView.ScaleType.FIT_CENTER
+                val resource = LimbaExperienceIcons.brandedResource(glyph)
+                if (resource != null) setImageResource(resource) else setImageDrawable(LimbaExperienceIcons.drawable(glyph))
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, lp(44, 44))
+            }, lp(64, 64))
             addView(text(name, 12f, ink, true).apply { gravity = Gravity.CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
             setOnClickListener { action() }
         }
@@ -3512,7 +3522,7 @@ class MainActivity : Activity() {
         if (personal) {
             content.addView(btn(t("notifications") + if (unreadNotificationCount > 0) " · $unreadNotificationCount" else "", false) { navigate("notifications") })
             content.addView(btn(t("messages") + if (unreadChatCount > 0) " · $unreadChatCount" else "", false) { navigate("messages") })
-            content.addView(btn(t("homeRadar"), false) { navigate("searches") })
+            content.addView(brandedButton(btn(t("homeRadar"), false) { navigate("searches") }, "radar"))
             if (cloudSearches.isNotEmpty()) {
                 content.addView(space(12)); content.addView(text(t("yourSavedSearch"), 18f, ink, true))
                 cloudSearches.take(5).forEach { saved ->
@@ -4093,7 +4103,7 @@ class MainActivity : Activity() {
             if(!car.optBoolean("isDemo")&&!car.optBoolean("isPreview")&&!car.optString("id").startsWith("demo-")){
                 val owner=cloudUser?.uid
                 backend.readLimbaValueAvailability{available->
-                    if(available&&cloudUser?.uid==owner&&history.isAttachedToWindow)history.addView(btn("Limba Value",false){showLimbaValue(car)})
+                    if(available&&cloudUser?.uid==owner&&history.isAttachedToWindow)history.addView(brandedButton(btn("Limba Value",false){showLimbaValue(car)}, "value"))
                 }
             }
             if(cloudUser?.isEmailVerified==true && car.optString("uid")!=cloudUser?.uid) history.addView(btn(t("priceAlertVehicle"),false){showVehiclePriceAlert(car)})
@@ -5735,7 +5745,7 @@ class MainActivity : Activity() {
             photosStage.addView(text(t(if(draft!=null&&backend.draftPhotoLocalEnabled)"draftPhotoDeviceInfo" else "draftPhotosLocal"), 13f, muted))
             photosStage.addView(text(t("photoGuide"), 13f, muted))
             photosStage.addView(btn(t("choosePhoto"), false) { pickListingPhotos() })
-            if(backend.scanEnabled)photosStage.addView(btn("Limba Scan",false){openLocalScan()})
+            if(backend.scanEnabled)photosStage.addView(brandedButton(btn("Limba Scan",false){openLocalScan()}, "scan"))
             photosStage.addView(btn(permissionText("Foto aufnehmen", "Take photo"), false) { requestListingCamera() })
             photosStage.addView(btn(permissionText("Fotoauswahl löschen", "Clear selected photos"), false) {
                 clearPickedPhotos()

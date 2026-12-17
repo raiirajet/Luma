@@ -30,6 +30,18 @@ internal object LimbaExperienceIcons {
         "mycar" to listOf(intArrayOf(8, 16, 11, 11, 21, 11, 24, 16, 25, 21, 7, 21, 8, 16, 24, 16), intArrayOf(10, 21, 10, 24), intArrayOf(22, 21, 22, 24), intArrayOf(12, 8, 16, 5, 20, 8), intArrayOf(11, 19, 13, 19), intArrayOf(19, 19, 21, 19)),
         "ai_assistant" to listOf(intArrayOf(16, 7, 18, 13, 24, 16, 18, 19, 16, 25, 14, 19, 8, 16, 14, 13, 16, 7), intArrayOf(23, 7, 24, 10, 27, 11, 24, 12, 23, 15, 22, 12, 19, 11, 22, 10, 23, 7))
     )
+    private val branded = mapOf(
+        "showroom" to R.drawable.limba_premium_showroom,
+        "drive" to R.drawable.limba_premium_drive,
+        "garage" to R.drawable.limba_premium_garage,
+        "performance" to R.drawable.limba_premium_performance,
+        "borderless" to R.drawable.limba_premium_borderless,
+        "radar" to R.drawable.limba_premium_radar,
+        "value" to R.drawable.limba_premium_value,
+        "scan" to R.drawable.limba_premium_scan,
+        "trust" to R.drawable.limba_premium_trust
+    )
+    fun brandedResource(name: String): Int? = branded[name]
     fun drawable(name: String): Drawable? {
         val lines = paths[name] ?: return null
         return object : Drawable() {
