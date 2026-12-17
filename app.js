@@ -81,7 +81,7 @@ function searchHistoryKey(){return (state.user?.uid?'user:'+state.user.uid+':':'
 function readSmartHistory(){const stored=restore(searchHistoryKey(),[]);return Array.isArray(stored)?stored.filter(v=>typeof v==='string'&&v.trim()).slice(0,12):[];}
 function rememberSmartSearch(){const term=state.filters.keyword.trim().slice(0,120);if(term)persist(searchHistoryKey(),[term,...readSmartHistory().filter(v=>v!==term)].slice(0,12));}
 function searchInventory(){
- const source=offlinePreview?state.listings:[...serverActive,...(marketplaceSearch.enabled?marketplaceSearch.items:[])];
+ const source=offlinePreview?state.listings:[...confirmedInventory,...(marketplaceSearch.enabled?marketplaceSearch.items:[])];
  return source.filter(c=>c.category==='vehicles'&&c.status==='active'&&(!c.isPreview||offlinePreview&&state.user?.isPreview&&c.uid===state.user.uid)&&(!state.countries.length||state.countries.includes(c.country)));
 }
 function inventoryValues(field, make='', model=''){
@@ -128,7 +128,7 @@ function switchAccount(user){
  if(['settings','account'].includes(state.view))void refreshProfileRoles();
 }
 let legacyAtLimit=false;
-let serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
+let confirmedInventory=[],serverActive=[],serverOwned=[],unsubscribeOwned=null,unsubscribeSearches=null,unsubscribeFavorites=null,accountLoad=0;
 const favoriteCars=new Map();
 let listingLoad = offlinePreview ? 'ready' : 'loading';
 let legacyRetry;
@@ -344,8 +344,8 @@ function refreshInventoryOptions(){
   const first={fuel:'allFuel',transmission:'allTransmission',body:'allBody',sellerType:'allSeller'}[field];
   // Retain a saved/current unavailable filter until the user explicitly clears it.
   const markup=opts(values,first,f[field])+(f[field]&&!values.includes(f[field])?`<option hidden selected value="${h(f[field])}">${h(T(f[field]))}</option>`:'');
-  if($(field).innerHTML!==markup)$(field).innerHTML=markup;
-  $(field).value=f[field];
+  if($(field).dataset.inventoryMarkup!==markup){$(field).innerHTML=markup;$(field).dataset.inventoryMarkup=markup;}
+  if($(field).value!==f[field])$(field).value=f[field];
  }
 }
 function renderInputs(){const f=state.filters;refreshInventoryOptions();
@@ -1891,10 +1891,13 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
   stopLegacySearch=db.onSnapshot(query,{includeMetadataChanges:true},snapshot=>{
    legacyAtLimit=snapshot.size>=300;
    serverActive=snapshot.docs.map(doc=>({id:doc.id,...doc.data(),createdAt:doc.data().createdAt?.toMillis?.()||0})).filter(x=>x.category==='vehicles'&&x.make&&x.model);
-   if(snapshot.metadata.fromCache){serverActive=[];if(marketplaceSearch.enabled)mergeListings();return;}
+   if(snapshot.metadata.fromCache){
+    confirmedInventory=[];
+    if(!serverActive.length){if(marketplaceSearch.enabled)mergeListings();return;}
+   } else confirmedInventory=serverActive.filter(car=>!snapshot.docs.find(doc=>doc.id===car.id)?.metadata.hasPendingWrites);
    clearTimeout(legacyDeadline);listingLoad='ready';
    mergeListings();
-  },error=>{console.error('cars fetch',error);serverActive=[];listingLoad='failed';mergeListings()});
+  },error=>{console.error('cars fetch',error);confirmedInventory=[];listingLoad='failed';mergeListings()});
  }
  applySearchRelease(false);
  db.onSnapshot(db.doc(state.fb.db,'marketplaceRelease','v1_9'),{includeMetadataChanges:true},snapshot=>{
