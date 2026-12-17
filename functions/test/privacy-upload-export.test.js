@@ -47,3 +47,15 @@ test('export rechecks thread membership and listing ownership after page read',a
   await assert.rejects(handler.exportPersonalData({auth:{uid:'owner',token:{auth_time:Math.floor(Date.now()/1000)}},data:{scope,threadId:'thread',listingId:'car'}}),{code:'permission-denied'});
  }
 });
+
+
+test('every export scope rechecks live identity after a successful read',async()=>{
+ for(const scope of ['listings','favorites','photoUploads','vehiclePassEntries']){
+  let reads=0;
+  const q={where:()=>q,orderBy:()=>q,limit:()=>q,get:async()=>({docs:[]})};
+  const db={collection:()=>q};
+  const handler=privacyModerationHandlers(db,{getUser:async uid=>({uid,disabled:++reads===2})});
+  await assert.rejects(handler.exportPersonalData({auth:{uid:'owner',token:{auth_time:Math.floor(Date.now()/1000)}},data:{scope}}),{code:'permission-denied'});
+  assert.equal(reads,2);
+ }
+});

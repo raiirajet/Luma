@@ -32,3 +32,7 @@ Stand 17.12.2026. Gilt für Arbeitsblock 3.7/3.8; keine Phase-7-Freigabe. Keine 
 ## Noch offen
 
 Synthetische integrierte Restore-Übung über Auth/Firestore/Storage, tatsächliches Backup/Restore-Manifest, revisionssicheres Löschjournal ausserhalb des zurückgespielten Datenstands, rechtliche Retention, IAM-/Schlüssel-/Kostenprüfung und Betreiberfreigabe. Dieses Konzept ist kein ausgeführtes Backup und kein Wiederherstellungsnachweis. Externe Blocker B04/B05 im Masterplan bleiben bestehen.
+
+## Synthetische CI-Übung (Nachweis ausstehend)
+
+`functions/test/backup-restore.test.js` verwendet zwei lokale Demo-Projekte mit Auth, Firestore und Storage, ein begrenztes In-Memory-Manifest und den bestehenden Demo-Löschprozess. Prüft Löschjournal, Objekt-Hash, nicht wiederbelebte Konten, deaktivierte wiederhergestellte Identität, neue Indexgeneration und Exportverweigerung. Kein allgemeines Restore-Verfahren, kein produktiver Backup-/Restore-Nachweis. CI-Ergebnis noch offen; RPO/RTO, vollständiges Manifest, echte Retention und IAM bleiben offen.

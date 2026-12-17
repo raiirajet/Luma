@@ -87,7 +87,13 @@ function privacyModerationHandlers(db, auth) {
       next: rows.length > PAGE ? rows[PAGE - 1].id : null };
   }
   async function exportPersonalData(request) {
-    const { uid, record } = await identity(request);
+    const session=await identity(request);
+    const result=await readExport(request,session);
+    // Every scope checks the live account again before returning private data.
+    await identity(request);
+    return result;
+  }
+  async function readExport(request,{uid,record}) {
     const { scope, cursor, threadId } = request.data ?? {};
     if (scope === 'account') {
       const docs = await db.getAll(db.doc(`dealerApplications/${uid}`), db.doc(`dealerProfiles/${uid}`), db.doc(`privacyDeletionRequests/${uid}`), db.doc(`accountRestrictions/${uid}`), db.doc(`dealerMedia/${uid}`), db.doc(`dealerPackageAssignments/${uid}`),db.doc(`accountAppeals/${uid}`));
@@ -136,7 +142,6 @@ function privacyModerationHandlers(db, auth) {
         }
         return {items,next:rows.length>PAGE?rows[PAGE-1].id:null};
       });
-      await identity(request);
       return result;
     }
     if(scope==='vehiclePassGrants')return page(db.collection('vehiclePassGrants').where('ownerUid','==',uid),cursor,row=>({listingId:row.listingId,entryId:row.entryId,expiresAt:row.expiresAt??null}));
