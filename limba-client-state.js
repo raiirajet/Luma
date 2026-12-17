@@ -207,3 +207,15 @@ export function driveDeck(previous,ranked){
  const ids=new Set(ranked);const kept=[...new Set(previous)].filter(id=>ids.has(id));
  const known=new Set(kept);return [...kept,...[...ids].filter(id=>!known.has(id))];
 }
+
+// The public listener is authoritative; a previous search page or cached favorite is not.
+export function publicInventoryRows(rows){
+ const unique=new Map();
+ for(const c of rows){
+  if(!c||typeof c.id!=='string'||!c.id||c.id.startsWith('demo-')||c.isDemo||c.isPreview||c.category!=='vehicles'||c.status!=='active'||typeof c.make!=='string'||!c.make.trim()||typeof c.model!=='string'||!c.model.trim())continue;
+  unique.set(c.id,Object.fromEntries(['id','category','status','make','model','country','engineName','fuel','transmission','body','sellerType'].map(k=>[k,typeof c[k]==='string'?c[k]:''])));
+ }
+ return [...unique.values()];
+}
+export const LOCAL_RESULT_BATCH=48;
+export function localResultWindow(items,limit){return items.slice(0,Math.max(LOCAL_RESULT_BATCH,limit));}
