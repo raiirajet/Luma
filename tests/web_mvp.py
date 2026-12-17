@@ -60,6 +60,7 @@ try:
    assert form.locator('.wizard-counter').inner_text().startswith('2 / 10')
    if form.locator('#sellMakeDropdown').is_hidden():
     form.locator('[data-catalog-toggle="sellMake"]').click()
+   assert form.locator('#sellMakeDropdown .catalog-option:not(.catalog-clear)').count()>=600
    assert form.locator('#sellMakeDropdown [data-catalog-choice="Toyota"]').count()==1
    form.locator('#sellMakeDropdown [data-catalog-choice="Toyota"]').click()
    form.locator('[data-catalog-toggle="sellModel"]').click()
