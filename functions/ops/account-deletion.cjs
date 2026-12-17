@@ -34,7 +34,7 @@ async function processDemoDeletion({db,auth,bucket,uid,execute=false,serverTimes
   const queryFor=({collection,field})=>db.collection(collection).where(field,'==',uid);
   const threads=db.collection('chatThreads').where('participants','array-contains',uid);
   const ownMessages=db.collectionGroup ? db.collectionGroup('messages').where('senderUid','==',uid) : null;
-  const roots=['users','dealerApplications','dealerRevocationProposals','dealerPackageAssignments','dealerProfiles','dealerMedia','androidPushAccounts','dealerAnalytics','marketplaceQuotas'];
+  const roots=['users','dealerApplications','dealerRevocationProposals','dealerPackageAssignments','dealerProfiles','dealerMedia','androidPushAccounts','dealerAnalytics','marketplaceQuotas','accountAppeals'];
   const plan={demo:true,uid,status:current.status,roots,ownedQueries:scopedQueries(uid).map(x=>x.collection),sharedChatPolicy:'Remove own messages and participant reference, block future sends, retain counterparty messages.',storagePrefix:`listings/${uid}/`,retained:'Restricted deletion receipt, account tombstone, moderation records, backup copies, expiring hashed analytics/receipt metadata.'};
   if (!execute) return plan;
   if (!ownMessages) throw Error('Collection group inspection required.');

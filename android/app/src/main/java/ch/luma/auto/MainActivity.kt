@@ -4517,10 +4517,23 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun showAccountAppeal(uid:String){
+        val generation=++adminGeneration
+        backend.adminCall(uid,"limbaAccountAppeal",mapOf("action" to "status")) { result ->
+            if(!adminCurrent(uid,generation))return@adminCall
+            if(result==null){toast(t("featureUnavailable"));return@adminCall}
+            val appeal=result.optJSONObject("appeal")
+            val key=when(appeal?.optString("status")){"pending","in_review"->"appealPending";"rejected"->"appealRejected";"lifted"->"appealLifted";else->"appealNone"}
+            val builder=dialogBuilder().setTitle(t("appealTitle")).setMessage(listOf(t(key),appeal?.optString("decisionReason")?.takeUnless{it=="null"||it.isBlank()}).filterNotNull().joinToString(" · ")).setNegativeButton(t("cancel"),null)
+            if(result.optBoolean("canSubmit"))builder.setPositiveButton(t("appealSubmit")){_,_->if(adminCurrent(uid,generation))nativeAdminAction(uid,"limbaAccountAppeal",mapOf("action" to "submit"),true){showAccountAppeal(uid)}}
+            adminDialog=builder.show()
+        }
+    }
+
     private fun showPrivacyAccount() {
         val uid = cloudUser?.uid ?: return
         val title = t("privacyTitle")
-        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"),t("privacyLocalPhotoExport"),"Limba Trust")
+        val choices = mutableListOf(t("privacyExport"),t("privacyRequest"),t("privacyStatus"),t("privacyWeb"),t("privacyLocalPhotoExport"),"Limba Trust",t("appealTitle"))
         if(profileAdminAllowed())choices.add(t("adminConsole"))
         fun request(submit: Boolean) {
             backend.privacyDeletionStatus(submit) { status, _ ->
@@ -4554,7 +4567,8 @@ class MainActivity : Activity() {
                 3 -> openHttpUrl("https://limba-auto.web.app/")
                 4 -> beginLocalPhotoExport(uid)
                 5 -> showTrustStatus(uid)
-                6 -> if(profileAdminAllowed())showNativeAdmin(uid)
+                6 -> showAccountAppeal(uid)
+                7 -> if(profileAdminAllowed())showNativeAdmin(uid)
                 else -> Unit
             }
         }.setNegativeButton(t("cancel"), null).show()
@@ -4782,7 +4796,7 @@ class MainActivity : Activity() {
             val choices = mutableListOf<Pair<String, String>>()
             if (roles?.optBoolean("moderator") == true) choices.addAll(listOf(
                 "adminAccounts" to "accounts", "adminAccountLookup" to "lookup", "adminRestrictions" to "restrictions",
-                "adminListingReports" to "listingReports", "adminChatReports" to "chatReports"))
+                "adminListingReports" to "listingReports", "adminChatReports" to "chatReports", "appealTitle" to "accountAppeals"))
             if (roles?.optBoolean("dealerAdmin") == true) choices.addAll(listOf("dealerReview" to "dealers", "dealerPackages" to "packages", "dealerPackageAssignments" to "packageAssignments"))
             if (roles?.optBoolean("privacyAdmin") == true) choices.add("privacyRequest" to "deletion")
             if (choices.isEmpty()) { toast(t("featureUnavailable")); return@adminCall }
@@ -4896,6 +4910,10 @@ class MainActivity : Activity() {
                         "pending" -> action("adminReview", "reviewDeletion", mapOf("uid" to id), false)
                         "in_review" -> action("adminSecondApproval", "approveDeletion", mapOf("uid" to id), false)
                         else -> Unit
+                    }
+                    "accountAppeals" -> if(status in setOf("pending","in_review")&&id!=uid){
+                        action("appealReject","limbaAccountAppeal",mapOf("action" to "reject","uid" to id))
+                        action("adminLift","restrictAccount",mapOf("active" to false,"uid" to id))
                     }
                     "listingReports", "chatReports" -> if (review.isBlank()) {
                         if (queue == "listingReports") action("adminHold", "reviewReport", mapOf("queue" to queue, "id" to id, "action" to "hold"))

@@ -103,3 +103,5 @@ for(const locale of Object.keys(native))for(const key of ["scanResolution","scan
 for(const locale of Object.keys(native))for(const key of ["riskNotice","riskLowPrice","riskPriceChange","riskDuplicateListing","riskSamePhoto","riskPayment","riskLink","riskSpam"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 
 for(const locale of Object.keys(native))for(const key of ["riskSameBytes","riskUploadBurst"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for(const locale of Object.keys(native))for(const key of ["appealTitle","appealSubmit","appealNone","appealPending","appealRejected","appealLifted","appealReject"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}

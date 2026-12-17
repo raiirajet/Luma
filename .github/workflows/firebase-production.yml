@@ -106,7 +106,7 @@ jobs:
             setAndroidPushRegistration deleteAndroidPushRegistration deliverChatMessagePush deliverSearchMatchPush
             recordDealerListingView recordDealerInquiry getDealerStatistics
             exportPersonalData requestAccountDeletion getDeletionStatus getPrivacyRoles listAdminCases
-            reviewDeletion approveDeletion reviewReport releaseListingHold restrictAccount
+            reviewDeletion approveDeletion reviewReport releaseListingHold restrictAccount limbaAccountAppeal
             lookupAdminAccount reviewDealer revokeDealer getDealerPackage saveDealerPackage assignDealerPackage setDealerMedia replaceListingPhoto cleanupReplacedListingPhotos)
           function_targets=$(printf ',functions:%s' "${function_names[@]}")
           npx -y firebase-tools@15.37.0 deploy --project limba-auto --non-interactive \

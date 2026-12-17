@@ -86,7 +86,7 @@ if(process.env.LIMBA_AI_PROVIDER_ENABLED==='true'){
 const market = marketHandlers(db, getStorage().bucket());
 // New operations remain inactive until a deliberate Firebase deployment.
 for (const name of ['exportPersonalData', 'requestAccountDeletion', 'getDeletionStatus', 'getPrivacyRoles',
-  'listAdminCases', 'lookupAdminAccount', 'reviewDealer', 'revokeDealer', 'getDealerPackage', 'saveDealerPackage', 'assignDealerPackage', 'reviewDeletion', 'approveDeletion', 'reviewReport', 'releaseListingHold', 'restrictAccount']) {
+  'listAdminCases', 'lookupAdminAccount', 'reviewDealer', 'revokeDealer', 'getDealerPackage', 'saveDealerPackage', 'assignDealerPackage', 'reviewDeletion', 'approveDeletion', 'reviewReport', 'releaseListingHold', 'restrictAccount', 'limbaAccountAppeal']) {
   exports[name] = onCall(protectedOptions, privacy[name]);
 }
 

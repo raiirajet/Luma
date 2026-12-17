@@ -1,0 +1,20 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
+const {initializeApp,deleteApp}=require('firebase-admin/app'),{getFirestore,Timestamp}=require('firebase-admin/firestore');
+const {privacyModerationHandlers}=require('../privacy-moderation');
+test('restricted user may appeal once; independent reviewers and deletion protection',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async t=>{
+ const project='demo-appeal-'+randomUUID().slice(0,8),app=initializeApp({projectId:project},project);t.after(()=>deleteApp(app));const db=getFirestore(app);
+ const roles={mod1:{limbaModerator:true},mod2:{limbaModerator:true},original:{limbaModerator:true}},auth={getUser:async uid=>({uid,emailVerified:true,disabled:false,customClaims:roles[uid]??{}})};
+ const h=privacyModerationHandlers(db,auth),req=(uid,data)=>({auth:{uid,token:{auth_time:Math.floor(Date.now()/1000),email_verified:true,...roles[uid]}},data});
+ const flag=db.doc('marketplaceRelease/v1_9'),restriction=db.doc('accountRestrictions/owner');await restriction.set({active:true,updatedAt:Timestamp.now(),reviewers:['original']});
+ await assert.rejects(h.limbaAccountAppeal(req('owner',{action:'status'})),{code:'failed-precondition'});
+ await flag.set({limbaAppealEnabled:true});
+ assert.equal((await h.limbaAccountAppeal(req('owner',{action:'status'}))).canSubmit,true);
+ const submit={action:'submit',reason:'Please review my case'};await h.limbaAccountAppeal(req('owner',submit));await assert.rejects(h.limbaAccountAppeal(req('owner',submit)),{code:'failed-precondition'});
+ assert.equal((await h.limbaAccountAppeal(req('other',{action:'status'}))).appeal,null);
+ const reject={action:'reject',uid:'owner',reason:'Reviewed evidence'};
+ await assert.rejects(h.limbaAccountAppeal(req('other',reject)),{code:'permission-denied'});await assert.rejects(h.limbaAccountAppeal(req('original',reject)),{code:'permission-denied'});
+ assert.equal((await h.limbaAccountAppeal(req('mod1',reject))).pendingApproval,true);await assert.rejects(h.limbaAccountAppeal(req('mod1',reject)),{code:'permission-denied'});
+ await h.limbaAccountAppeal(req('mod2',reject));assert.equal((await restriction.get()).get('active'),true);
+ const own=await h.exportPersonalData(req('owner',{scope:'account'}));assert.equal(own.items[0].data.accountAppeal.status,'rejected');assert(!JSON.stringify(own).includes('firstActor'));
+ await restriction.update({deletion:true});await assert.rejects(h.limbaAccountAppeal(req('owner',{action:'status'})),{code:'failed-precondition'});
+});

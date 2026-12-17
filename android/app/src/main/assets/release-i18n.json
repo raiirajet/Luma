@@ -512,7 +512,14 @@
     "riskLink": "Externer Link im gemeldeten Chat",
     "riskSpam": "Wiederholte Nachricht im gemeldeten Chat",
     "riskSameBytes": "Identische gespeicherte Bildbytes bei anderem Konto",
-    "riskUploadBurst": "Viele neue Upload-Reservierungen innerhalb einer Stunde"
+    "riskUploadBurst": "Viele neue Upload-Reservierungen innerhalb einer Stunde",
+    "appealTitle": "Einspruch gegen Kontosperre",
+    "appealSubmit": "Einspruch einreichen",
+    "appealNone": "Kein Einspruch vorhanden",
+    "appealPending": "Einspruch in Prüfung",
+    "appealRejected": "Einspruch abgelehnt",
+    "appealLifted": "Schreibsperre aufgehoben",
+    "appealReject": "Einspruch ablehnen / zweitprüfen"
   },
   "en": {
     "messages": "Messages",
@@ -1027,7 +1034,14 @@
     "riskLink": "External link in reported chat",
     "riskSpam": "Repeated message in reported chat",
     "riskSameBytes": "Identical stored image bytes on another account",
-    "riskUploadBurst": "Many new upload reservations within one hour"
+    "riskUploadBurst": "Many new upload reservations within one hour",
+    "appealTitle": "Appeal account restriction",
+    "appealSubmit": "Submit appeal",
+    "appealNone": "No appeal",
+    "appealPending": "Appeal under review",
+    "appealRejected": "Appeal rejected",
+    "appealLifted": "Write restriction lifted",
+    "appealReject": "Reject appeal / second review"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1542,7 +1556,14 @@
     "riskLink": "Lidhje e jashtme në bisedën e raportuar",
     "riskSpam": "Mesazh i përsëritur në bisedën e raportuar",
     "riskSameBytes": "Bajte identike të imazhit në llogari tjetër",
-    "riskUploadBurst": "Shumë rezervime të reja ngarkimi brenda një ore"
+    "riskUploadBurst": "Shumë rezervime të reja ngarkimi brenda një ore",
+    "appealTitle": "Ankim ndaj kufizimit të llogarisë",
+    "appealSubmit": "Paraqit ankimin",
+    "appealNone": "Nuk ka ankim",
+    "appealPending": "Ankimi në shqyrtim",
+    "appealRejected": "Ankimi u refuzua",
+    "appealLifted": "Kufizimi i shkrimit u hoq",
+    "appealReject": "Refuzo ankimin / shqyrtim i dytë"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -2002,7 +2023,14 @@
     "riskLink": "Bildirilen sohbette harici bağlantı",
     "riskSpam": "Bildirilen sohbette tekrarlanan mesaj",
     "riskSameBytes": "Başka hesapta aynı kayıtlı görüntü baytları",
-    "riskUploadBurst": "Bir saat içinde çok sayıda yeni yükleme rezervasyonu"
+    "riskUploadBurst": "Bir saat içinde çok sayıda yeni yükleme rezervasyonu",
+    "appealTitle": "Hesap kısıtlamasına itiraz",
+    "appealSubmit": "İtiraz gönder",
+    "appealNone": "İtiraz yok",
+    "appealPending": "İtiraz inceleniyor",
+    "appealRejected": "İtiraz reddedildi",
+    "appealLifted": "Yazma kısıtlaması kaldırıldı",
+    "appealReject": "İtirazı reddet / ikinci inceleme"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2462,7 +2490,14 @@
     "riskLink": "Εξωτερικός σύνδεσμος στην αναφερθείσα συνομιλία",
     "riskSpam": "Επαναλαμβανόμενο μήνυμα στην αναφερθείσα συνομιλία",
     "riskSameBytes": "Ίδια αποθηκευμένα byte εικόνας σε άλλο λογαριασμό",
-    "riskUploadBurst": "Πολλές νέες κρατήσεις μεταφόρτωσης σε μία ώρα"
+    "riskUploadBurst": "Πολλές νέες κρατήσεις μεταφόρτωσης σε μία ώρα",
+    "appealTitle": "Ένσταση κατά περιορισμού λογαριασμού",
+    "appealSubmit": "Υποβολή ένστασης",
+    "appealNone": "Δεν υπάρχει ένσταση",
+    "appealPending": "Η ένσταση εξετάζεται",
+    "appealRejected": "Η ένσταση απορρίφθηκε",
+    "appealLifted": "Ο περιορισμός εγγραφής άρθηκε",
+    "appealReject": "Απόρριψη ένστασης / δεύτερος έλεγχος"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2922,7 +2957,14 @@
     "riskLink": "Spoljna veza u prijavljenom razgovoru",
     "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
     "riskSameBytes": "Identični sačuvani bajtovi slike na drugom nalogu",
-    "riskUploadBurst": "Mnogo novih rezervacija otpremanja u jednom satu"
+    "riskUploadBurst": "Mnogo novih rezervacija otpremanja u jednom satu",
+    "appealTitle": "Žalba na ograničenje naloga",
+    "appealSubmit": "Podnesi žalbu",
+    "appealNone": "Nema žalbe",
+    "appealPending": "Žalba se razmatra",
+    "appealRejected": "Žalba odbijena",
+    "appealLifted": "Zabrana upisa ukinuta",
+    "appealReject": "Odbij žalbu / druga provera"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -3382,7 +3424,14 @@
     "riskLink": "Спољна веза у пријављеном разговору",
     "riskSpam": "Поновљена порука у пријављеном разговору",
     "riskSameBytes": "Идентични сачувани бајтови слике на другом налогу",
-    "riskUploadBurst": "Много нових резервација отпремања у једном сату"
+    "riskUploadBurst": "Много нових резервација отпремања у једном сату",
+    "appealTitle": "Жалба на ограничење налога",
+    "appealSubmit": "Поднеси жалбу",
+    "appealNone": "Нема жалбе",
+    "appealPending": "Жалба се разматра",
+    "appealRejected": "Жалба одбијена",
+    "appealLifted": "Забрана уписа укинута",
+    "appealReject": "Одбиј жалбу / друга провера"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3842,7 +3891,14 @@
     "riskLink": "Zunanja povezava v prijavljenem klepetu",
     "riskSpam": "Ponovljeno sporočilo v prijavljenem klepetu",
     "riskSameBytes": "Enaki shranjeni bajti slike na drugem računu",
-    "riskUploadBurst": "Veliko novih rezervacij nalaganja v eni uri"
+    "riskUploadBurst": "Veliko novih rezervacij nalaganja v eni uri",
+    "appealTitle": "Pritožba na omejitev računa",
+    "appealSubmit": "Oddaj pritožbo",
+    "appealNone": "Ni pritožbe",
+    "appealPending": "Pritožba v obravnavi",
+    "appealRejected": "Pritožba zavrnjena",
+    "appealLifted": "Omejitev pisanja odpravljena",
+    "appealReject": "Zavrni pritožbo / drugi pregled"
   },
   "hr": {
     "messages": "Poruke",
@@ -4302,7 +4358,14 @@
     "riskLink": "Vanjska poveznica u prijavljenom razgovoru",
     "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
     "riskSameBytes": "Identični pohranjeni bajtovi slike na drugom računu",
-    "riskUploadBurst": "Mnogo novih rezervacija prijenosa u jednom satu"
+    "riskUploadBurst": "Mnogo novih rezervacija prijenosa u jednom satu",
+    "appealTitle": "Žalba na ograničenje računa",
+    "appealSubmit": "Podnesi žalbu",
+    "appealNone": "Nema žalbe",
+    "appealPending": "Žalba u obradi",
+    "appealRejected": "Žalba odbijena",
+    "appealLifted": "Ograničenje pisanja ukinuto",
+    "appealReject": "Odbij žalbu / druga provjera"
   },
   "mk": {
     "messages": "Пораки",
@@ -4762,7 +4825,14 @@
     "riskLink": "Надворешна врска во пријавениот разговор",
     "riskSpam": "Повторена порака во пријавениот разговор",
     "riskSameBytes": "Идентични зачувани бајти на слика на друга сметка",
-    "riskUploadBurst": "Многу нови резервации за прикачување во еден час"
+    "riskUploadBurst": "Многу нови резервации за прикачување во еден час",
+    "appealTitle": "Жалба за ограничување на сметка",
+    "appealSubmit": "Поднеси жалба",
+    "appealNone": "Нема жалба",
+    "appealPending": "Жалбата се разгледува",
+    "appealRejected": "Жалбата е одбиена",
+    "appealLifted": "Ограничувањето за запишување е укинато",
+    "appealReject": "Одбиј жалба / втор преглед"
   },
   "bs": {
     "messages": "Poruke",
@@ -5222,7 +5292,14 @@
     "riskLink": "Vanjska veza u prijavljenom razgovoru",
     "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
     "riskSameBytes": "Identični pohranjeni bajtovi slike na drugom računu",
-    "riskUploadBurst": "Mnogo novih rezervacija učitavanja u jednom satu"
+    "riskUploadBurst": "Mnogo novih rezervacija učitavanja u jednom satu",
+    "appealTitle": "Žalba na ograničenje računa",
+    "appealSubmit": "Podnesi žalbu",
+    "appealNone": "Nema žalbe",
+    "appealPending": "Žalba se razmatra",
+    "appealRejected": "Žalba odbijena",
+    "appealLifted": "Ograničenje pisanja ukinuto",
+    "appealReject": "Odbij žalbu / druga provjera"
   },
   "cnr": {
     "messages": "Poruke",
@@ -5682,7 +5759,14 @@
     "riskLink": "Spoljna veza u prijavljenom razgovoru",
     "riskSpam": "Ponovljena poruka u prijavljenom razgovoru",
     "riskSameBytes": "Identični sačuvani bajtovi slike na drugom nalogu",
-    "riskUploadBurst": "Mnogo novih rezervacija otpremanja u jednom satu"
+    "riskUploadBurst": "Mnogo novih rezervacija otpremanja u jednom satu",
+    "appealTitle": "Žalba na ograničenje naloga",
+    "appealSubmit": "Podnesi žalbu",
+    "appealNone": "Nema žalbe",
+    "appealPending": "Žalba se razmatra",
+    "appealRejected": "Žalba odbijena",
+    "appealLifted": "Zabrana upisa ukinuta",
+    "appealReject": "Odbij žalbu / druga provjera"
   },
   "bg": {
     "messages": "Съобщения",
@@ -6142,7 +6226,14 @@
     "riskLink": "Външна връзка в докладвания чат",
     "riskSpam": "Повторено съобщение в докладвания чат",
     "riskSameBytes": "Идентични запазени байтове на снимка в друг профил",
-    "riskUploadBurst": "Много нови резервации за качване в рамките на час"
+    "riskUploadBurst": "Много нови резервации за качване в рамките на час",
+    "appealTitle": "Обжалване на ограничение на профил",
+    "appealSubmit": "Подай жалба",
+    "appealNone": "Няма жалба",
+    "appealPending": "Жалбата се разглежда",
+    "appealRejected": "Жалбата е отхвърлена",
+    "appealLifted": "Ограничението за запис е отменено",
+    "appealReject": "Отхвърли жалбата / втори преглед"
   },
   "ro": {
     "messages": "Mesaje",
@@ -6602,6 +6693,13 @@
     "riskLink": "Link extern în conversația raportată",
     "riskSpam": "Mesaj repetat în conversația raportată",
     "riskSameBytes": "Octeți identici ai imaginii stocate în alt cont",
-    "riskUploadBurst": "Multe rezervări noi de încărcare într-o oră"
+    "riskUploadBurst": "Multe rezervări noi de încărcare într-o oră",
+    "appealTitle": "Contestație privind restricția contului",
+    "appealSubmit": "Trimite contestația",
+    "appealNone": "Nicio contestație",
+    "appealPending": "Contestație în analiză",
+    "appealRejected": "Contestație respinsă",
+    "appealLifted": "Restricția de scriere a fost ridicată",
+    "appealReject": "Respinge contestația / a doua verificare"
   }
 }

@@ -293,6 +293,27 @@
       "fieldPath": "purgeAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "accountAppeals",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "accountAppeals",
+      "fieldPath": "reason",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "accountAppeals",
+      "fieldPath": "firstReason",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "accountAppeals",
+      "fieldPath": "decisionReason",
+      "indexes": []
     }
   ]
 }

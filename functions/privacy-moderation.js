@@ -9,6 +9,9 @@ const { KINDS,caseKey,exportCase }=require('./trust-case-model');
 const { exportEntry,exportEvidence }=require('./vehicle-pass-model');
 const { inputId, inputText, stableId, verifiedUid } = require('./model');
 const PAGE = 5;
+const appealGeneration=row=>Number.isInteger(row?.updatedAt?.seconds)&&Number.isInteger(row?.updatedAt?.nanoseconds)?String(row.updatedAt.seconds)+':'+String(row.updatedAt.nanoseconds):null;
+const appealOpen=(row,t=Date.now())=>row&&['pending','in_review'].includes(row.status)&&row.purgeAt?.toMillis?.()>t;
+const appealPublic=row=>row&&row.purgeAt?.toMillis?.()>Date.now()?{status:row.status,reason:row.reason,decisionReason:row.decisionReason??null,createdAt:row.createdAt??null,updatedAt:row.updatedAt??null}:null;
 const RECENT_SECONDS = 600;
 const ownPaths = Object.freeze({ preferences: 'data', favorites: 'favorites', drafts: 'listingDrafts', alerts: 'searchAlerts', notifications: 'notifications' });
 const rootQueries = Object.freeze({ listings: ['listings', 'uid'], listingReports: ['reports', 'reporterUid'], chatReports: ['chatReports', 'reporterUid'], threads: ['chatThreads', 'participants'] });
@@ -87,7 +90,7 @@ function privacyModerationHandlers(db, auth) {
     const { uid, record } = await identity(request);
     const { scope, cursor, threadId } = request.data ?? {};
     if (scope === 'account') {
-      const docs = await db.getAll(db.doc(`dealerApplications/${uid}`), db.doc(`dealerProfiles/${uid}`), db.doc(`privacyDeletionRequests/${uid}`), db.doc(`accountRestrictions/${uid}`), db.doc(`dealerMedia/${uid}`), db.doc(`dealerPackageAssignments/${uid}`));
+      const docs = await db.getAll(db.doc(`dealerApplications/${uid}`), db.doc(`dealerProfiles/${uid}`), db.doc(`privacyDeletionRequests/${uid}`), db.doc(`accountRestrictions/${uid}`), db.doc(`dealerMedia/${uid}`), db.doc(`dealerPackageAssignments/${uid}`),db.doc(`accountAppeals/${uid}`));
       const application = docs[0].data();
       const deletion = docs[2].data();
       const trust=await db.getAll(...KINDS.flatMap(kind=>[db.doc('trustCases/'+caseKey(uid,kind)),db.doc('trustEvidence/'+caseKey(uid,kind))]));
@@ -96,7 +99,7 @@ function privacyModerationHandlers(db, auth) {
         createdAt: record.metadata?.creationTime ?? null, lastSignInAt: record.metadata?.lastSignInTime ?? null,
         dealerApplication: application ? { companyName: application.companyName, email: application.email, status: application.status, createdAt: application.createdAt, updatedAt: application.updatedAt } : null,
         dealerProfile: docs[1].data() ?? null, dealerMedia: docs[4].data() ?? null, dealerPackage: docs[5].data() ? {packageId:docs[5].get('packageId'),expiresAt:docs[5].get('expiresAt')} : null, deletionRequest: deletion ? { status: deletion.status, createdAt: deletion.createdAt, updatedAt: deletion.updatedAt } : null,
-        restricted: docs[3].get('active') === true, trustCases } }], next: null };
+        restricted: docs[3].get('active') === true, accountAppeal:appealPublic(docs[6].data()), trustCases } }], next: null };
     }
     if (typeof scope === 'string' && has(ownPaths, scope)) {
       return page(db.collection(`users/${uid}/${ownPaths[scope]}`), cursor);
@@ -196,6 +199,16 @@ function privacyModerationHandlers(db, auth) {
       await admin(request,'limbaAdmin');
       const result=await page(db.collection('dealerApplications'),cursor,row=>({companyName:row.companyName,status:row.status,reviewerUid:row.reviewerUid ?? null}));
       for(const item of result.items){const proposal=(await db.doc(`dealerRevocationProposals/${item.id}`).get()).data();if(proposal?.expiresAt>Date.now())item.data.revocationProposalId=proposal.id;}
+      return result;
+    }
+    if(queue==='accountAppeals'){
+      await admin(request,'limbaModerator');
+      const flag=db.doc('marketplaceRelease/v1_9');
+      if((await flag.get()).get('limbaAppealEnabled')!==true)throw new HttpsError('failed-precondition','Appeals unavailable.');
+      const result=await page(db.collection('accountAppeals'),cursor,row=>appealPublic(row));
+      const actor=await admin(request,'limbaModerator');
+      result.items=result.items.filter(x=>x.id!==actor&&x.data);
+      if((await flag.get()).get('limbaAppealEnabled')!==true)throw new HttpsError('failed-precondition','Appeals unavailable.');
       return result;
     }
     if (queue === 'restrictions') {
@@ -432,6 +445,37 @@ function privacyModerationHandlers(db, auth) {
       return { released: true };
     });
   }
+  // A restricted but authenticated account can appeal without passing accountGuard.
+  async function limbaAccountAppeal(request){
+    const data=request.data??{},action=data.action;
+    if(!['status','submit','reject'].includes(action)||Object.keys(data).some(k=>!(action==='status'?['action']:action==='submit'?['action','reason']:['action','uid','reason']).includes(k)))throw new HttpsError('invalid-argument','Invalid appeal.');
+    const actor=action==='reject'?await admin(request,'limbaModerator'):(await identity(request)).uid;
+    const uid=action==='reject'?inputId(data.uid,'account'):inputId(actor,'account');
+    if(action==='reject'&&actor===uid)throw new HttpsError('permission-denied','Independent review required.');
+    const reason=action==='status'?null:inputText(data.reason,500,'reason'),ref=db.doc('accountAppeals/'+uid);
+    return db.runTransaction(async tx=>{
+      const [flag,restriction,del,old]=await tx.getAll(db.doc('marketplaceRelease/v1_9'),db.doc('accountRestrictions/'+uid),db.doc('privacyDeletionRequests/'+uid),ref);
+      if(flag.get('limbaAppealEnabled')!==true||restriction.get('deletion')===true||['approved','processing','completed'].includes(del.get('status')))throw new HttpsError('failed-precondition','Appeal unavailable.');
+      if(action==='reject')await assertAdminNotRestricted(tx,actor);
+      const row=old.data(),generation=appealGeneration(restriction.data()),active=restriction.get('active')===true;
+      if(action==='status')return {canSubmit:active&&!!generation&&row?.generation!==generation,appeal:appealPublic(row)};
+      if(!active||!generation)throw new HttpsError('failed-precondition','Restriction changed.');
+      if(action==='submit'){
+        if(row?.generation===generation)throw new HttpsError('failed-precondition','Appeal already submitted.');
+        tx.set(ref,{uid,generation,status:'pending',reason,createdAt:now(),updatedAt:now(),purgeAt:Timestamp.fromMillis(Date.now()+90*86400000)});
+        return {status:'pending'};
+      }
+      if(!appealOpen(row)||row.generation!==generation)throw new HttpsError('failed-precondition','Appeal changed.');
+      const reviewers=restriction.get('reviewers');
+      if(!Array.isArray(reviewers)||reviewers.includes(actor)||row.firstActor===actor)throw new HttpsError('permission-denied','Independent review required.');
+      if(row.status==='pending'){
+        tx.update(ref,{status:'in_review',firstActor:actor,firstReason:reason,updatedAt:now()});return {pendingApproval:true,status:'in_review'};
+      }
+      if(typeof row.firstActor!=='string'||!row.firstActor||row.firstActor===uid||reviewers.includes(row.firstActor))throw new HttpsError('failed-precondition','Independent review required.');
+      tx.update(ref,{status:'rejected',decisionReason:reason,secondActor:actor,updatedAt:now()});
+      return {status:'rejected'};
+    });
+  }
   async function restrictAccount(request) {
     const actor = await admin(request, 'limbaModerator');
     const uid = inputId(request.data?.uid, 'account');
@@ -452,16 +496,18 @@ function privacyModerationHandlers(db, auth) {
       if (active === current) throw new HttpsError('failed-precondition', 'No change required.');
       const proposal = row.get('proposal');
       const matching = proposal?.active === active && proposal?.expiresAt > Date.now();
+      const appeal=matching&&!active?await tx.get(db.doc('accountAppeals/'+uid)):null;
       if (matching && proposal.actor === actor) throw new HttpsError('permission-denied', 'Second moderator required.');
       if (!matching) {
         tx.set(ref, { active: current, proposal: { active, actor, reason, expiresAt: Date.now() + 86400000 } }, { merge: true });
       } else {
-        tx.set(ref, { active, proposal: FieldValue.delete(), updatedAt: now() }, { merge: true });
+        tx.set(ref, { active, proposal: FieldValue.delete(), updatedAt: now(), reviewers:[proposal.actor,actor] }, { merge: true });
+        if(appeal?.exists&&appeal.get('generation')===appealGeneration(row.data())&&appealOpen(appeal.data()))tx.update(appeal.ref,{status:'lifted',decisionReason:reason,updatedAt:now()});
       }
       tx.create(db.collection('moderationAudit').doc(), { actor, target: uid, action: matching ? 'restriction_approved' : 'restriction_proposed', active, reason, createdAt: now() });
       return { active: matching ? active : current, pendingApproval: !matching };
     });
   }
-  return { accountGuard, exportPersonalData, requestAccountDeletion, getDeletionStatus, getPrivacyRoles, listAdminCases, lookupAdminAccount, reviewDealer, revokeDealer, getDealerPackage, saveDealerPackage, assignDealerPackage, reviewDeletion, approveDeletion, reviewReport, releaseListingHold, restrictAccount };
+  return { accountGuard, exportPersonalData, requestAccountDeletion, getDeletionStatus, getPrivacyRoles, listAdminCases, lookupAdminAccount, reviewDealer, revokeDealer, getDealerPackage, saveDealerPackage, assignDealerPackage, reviewDeletion, approveDeletion, reviewReport, releaseListingHold, restrictAccount, limbaAccountAppeal };
 }
 module.exports = { privacyModerationHandlers, recentIdentity, sanitizeThread, sanitizeUploadGrant };
