@@ -718,3 +718,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag 17.12.2026:** Synthetischer Auth-/Firestore-/Storage-Restore-Test mit Löschjournal, Hash und neuem Index; erneute Live-Auth-Prüfung für alle Exportscopes. Ausgangs-QA dc9e439: Android 50081014764, Web 50081014776, Firebase 50081014775, Prebuild 50081013141 erfolgreich. Neue QA ausstehend. Kein produktiver Restore, keine vollständige Abnahme; Details im Masterplan. Version 2.0.3/28 unverändert.
+
+
+**P0-Nachtrag 17.12.2026:** Synthetischer Restore und Export-Session-QA auf cc949b7/39a6714 bestanden (Firebase 50090814230/50091048712; je 96 Tests, keine Skips). Neue opt-in Aktivitäts-, kontenübergreifende Dubletten- und lokale Linkreputationshinweise mit 14-sprachiger UI, ohne automatische Sanktionen/Netzwerk. Neue QA und echte Quellen-/Kalibrierungs-/Datenschutzabnahme ausstehend. Version 2.0.3/28, kein Deploy, keine APK. Siehe Masterplan.

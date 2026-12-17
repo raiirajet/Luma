@@ -18,6 +18,12 @@ test('moderator fraud hints are opt-in, bounded to the reported counterparty and
  await flag.set({limbaFraudHintsEnabled:true});
  const page=await h.listAdminCases(req('mod'));assert.deepEqual(page.items[0].data.riskHints,['riskLink']);
  assert(!JSON.stringify(page).includes('example.invalid'));assert(!JSON.stringify(page).includes('gift card'));
+ await db.doc('fraudLinkReputation/current').set({entries:[{host:'example.invalid',source:'synthetic fixture',reviewedAt:now-1000,expiresAt:now+60000}]});
+ await flag.update({limbaFraudLinkReputationEnabled:true});
+ const reputation=await h.listAdminCases(req('mod'));assert.deepEqual(reputation.items[0].data.riskHints,['riskLink','riskListedDomain']);
+ assert(!JSON.stringify(reputation).includes('example.invalid'));assert(!JSON.stringify(reputation).includes('synthetic fixture'));
+ await flag.update({limbaFraudLinkReputationEnabled:false});
+ assert.deepEqual((await h.listAdminCases(req('mod'))).items[0].data.riskHints,['riskLink']);
  assert.equal((await h.listAdminCases(req('buyer'))).items[0].data.riskHints,undefined);
  assert.equal((await db.doc('accountRestrictions/seller').get()).exists,false);
  assert.equal((await db.doc('chatReports/report').get()).get('reviewStatus'),undefined);

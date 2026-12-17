@@ -461,7 +461,8 @@
     "trustRevoke": "Widerruf vorschlagen / bestätigen",
     "trustView": "Nachweis ansehen",
     "trustAttest": "Ich habe die Echtheit, Zuordnung zum Antragsteller und Berechtigung anhand geeigneter unabhängiger Nachweise geprüft.",
-    "trustNext": "Weitere Fälle", "trustReassign": "Prüfer-Neuzuweisung beantragen",
+    "trustNext": "Weitere Fälle",
+    "trustReassign": "Prüfer-Neuzuweisung beantragen",
     "passIdentification": "Fahrzeugidentifikation",
     "passRepair": "Reparatur",
     "passInvoice": "Rechnung",
@@ -532,7 +533,11 @@
     "sellerReviewHidden": "Nicht öffentlich",
     "sellerReviewReports": "Bewertungsmeldungen",
     "sellerReviewPublish": "Freigeben",
-    "sellerReviewHide": "Ausblenden", "sellerReviewWithdraw": "Bewertung zurückziehen"
+    "sellerReviewHide": "Ausblenden",
+    "sellerReviewWithdraw": "Bewertung zurückziehen",
+    "riskListingBurst": "Mehrere ähnliche Inserate in kurzer Zeit",
+    "riskCrossAccountDuplicate": "Möglicherweise doppeltes Inserat bei anderem Konto",
+    "riskListedDomain": "Linkdomain auf geprüfter Risikoliste"
   },
   "en": {
     "messages": "Messages",
@@ -996,7 +1001,8 @@
     "trustRevoke": "Propose / confirm revocation",
     "trustView": "View evidence",
     "trustAttest": "I checked authenticity, the link to the applicant and authorization against appropriate independent evidence.",
-    "trustNext": "More cases", "trustReassign": "Request reviewer reassignment",
+    "trustNext": "More cases",
+    "trustReassign": "Request reviewer reassignment",
     "passIdentification": "Vehicle identification",
     "passRepair": "Repair",
     "passInvoice": "Invoice",
@@ -1067,7 +1073,11 @@
     "sellerReviewHidden": "Not public",
     "sellerReviewReports": "Review reports",
     "sellerReviewPublish": "Approve publication",
-    "sellerReviewHide": "Hide", "sellerReviewWithdraw": "Withdraw review"
+    "sellerReviewHide": "Hide",
+    "sellerReviewWithdraw": "Withdraw review",
+    "riskListingBurst": "Several similar listings in a short time",
+    "riskCrossAccountDuplicate": "Possible duplicate listing on another account",
+    "riskListedDomain": "Link domain on reviewed risk list"
   },
   "sq": {
     "messages": "Mesazhet",
@@ -1531,7 +1541,8 @@
     "trustRevoke": "Propozo / konfirmo revokimin",
     "trustView": "Shiko dëshminë",
     "trustAttest": "Kam kontrolluar autenticitetin, lidhjen me aplikuesin dhe autorizimin me dëshmi të përshtatshme të pavarura.",
-    "trustNext": "Më shumë raste", "trustReassign": "Kërko ricaktimin e shqyrtuesit",
+    "trustNext": "Më shumë raste",
+    "trustReassign": "Kërko ricaktimin e shqyrtuesit",
     "passIdentification": "Identifikimi i automjetit",
     "passRepair": "Riparimi",
     "passInvoice": "Fatura",
@@ -1602,7 +1613,11 @@
     "sellerReviewHidden": "Jo publik",
     "sellerReviewReports": "Raportimet e vlerësimeve",
     "sellerReviewPublish": "Mirato publikimin",
-    "sellerReviewHide": "Fshih", "sellerReviewWithdraw": "Tërhiq vlerësimin"
+    "sellerReviewHide": "Fshih",
+    "sellerReviewWithdraw": "Tërhiq vlerësimin",
+    "riskListingBurst": "Disa njoftime të ngjashme në një kohë të shkurtër",
+    "riskCrossAccountDuplicate": "Njoftim ndoshta i dyfishtë në një llogari tjetër",
+    "riskListedDomain": "Domeni i lidhjes në listën e shqyrtuar të rrezikut"
   },
   "tr": {
     "messages": "Mesajlar",
@@ -2011,7 +2026,8 @@
     "trustRevoke": "İptal öner / onayla",
     "trustView": "Belgeyi görüntüle",
     "trustAttest": "Belgenin gerçekliğini, başvuru sahibiyle bağlantısını ve yetkisini uygun bağımsız kanıtlarla kontrol ettim.",
-    "trustNext": "Diğer başvurular", "trustReassign": "İnceleyenin yeniden atanmasını iste",
+    "trustNext": "Diğer başvurular",
+    "trustReassign": "İnceleyenin yeniden atanmasını iste",
     "passIdentification": "Araç kimliği",
     "passRepair": "Onarım",
     "passInvoice": "Fatura",
@@ -2082,7 +2098,11 @@
     "sellerReviewHidden": "Herkese açık değil",
     "sellerReviewReports": "Değerlendirme bildirimleri",
     "sellerReviewPublish": "Yayımlamayı onayla",
-    "sellerReviewHide": "Gizle", "sellerReviewWithdraw": "Değerlendirmeyi geri çek"
+    "sellerReviewHide": "Gizle",
+    "sellerReviewWithdraw": "Değerlendirmeyi geri çek",
+    "riskListingBurst": "Kısa sürede birden fazla benzer ilan",
+    "riskCrossAccountDuplicate": "Başka hesapta olası mükerrer ilan",
+    "riskListedDomain": "Bağlantı alan adı incelenmiş risk listesinde"
   },
   "el": {
     "messages": "Μηνύματα",
@@ -2491,7 +2511,8 @@
     "trustRevoke": "Πρόταση / επιβεβαίωση ανάκλησης",
     "trustView": "Προβολή αποδεικτικού",
     "trustAttest": "Έλεγξα τη γνησιότητα, τη σύνδεση με τον αιτούντα και την εξουσιοδότηση με κατάλληλα ανεξάρτητα αποδεικτικά.",
-    "trustNext": "Περισσότερες υποθέσεις", "trustReassign": "Αίτημα επανατοποθέτησης αξιολογητή",
+    "trustNext": "Περισσότερες υποθέσεις",
+    "trustReassign": "Αίτημα επανατοποθέτησης αξιολογητή",
     "passIdentification": "Ταυτοποίηση οχήματος",
     "passRepair": "Επισκευή",
     "passInvoice": "Τιμολόγιο",
@@ -2562,7 +2583,11 @@
     "sellerReviewHidden": "Μη δημόσιο",
     "sellerReviewReports": "Αναφορές αξιολογήσεων",
     "sellerReviewPublish": "Έγκριση δημοσίευσης",
-    "sellerReviewHide": "Απόκρυψη", "sellerReviewWithdraw": "Απόσυρση αξιολόγησης"
+    "sellerReviewHide": "Απόκρυψη",
+    "sellerReviewWithdraw": "Απόσυρση αξιολόγησης",
+    "riskListingBurst": "Πολλές παρόμοιες αγγελίες σε σύντομο χρόνο",
+    "riskCrossAccountDuplicate": "Πιθανή διπλή αγγελία σε άλλον λογαριασμό",
+    "riskListedDomain": "Τομέας συνδέσμου σε ελεγμένη λίστα κινδύνου"
   },
   "sr-Latn": {
     "messages": "Poruke",
@@ -2971,7 +2996,8 @@
     "trustRevoke": "Predloži / potvrdi opoziv",
     "trustView": "Pogledaj dokaz",
     "trustAttest": "Proverio sam autentičnost, vezu sa podnosiocem i ovlašćenje odgovarajućim nezavisnim dokazima.",
-    "trustNext": "Više predmeta", "trustReassign": "Zatraži preraspodelu pregledavača",
+    "trustNext": "Više predmeta",
+    "trustReassign": "Zatraži preraspodelu pregledavača",
     "passIdentification": "Identifikacija vozila",
     "passRepair": "Popravka",
     "passInvoice": "Račun",
@@ -3042,7 +3068,11 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocenu"
+    "sellerReviewHide": "Sakrij",
+    "sellerReviewWithdraw": "Povuci ocenu",
+    "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
+    "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom nalogu",
+    "riskListedDomain": "Domen veze na pregledanoj listi rizika"
   },
   "sr-Cyrl": {
     "messages": "Поруке",
@@ -3451,7 +3481,8 @@
     "trustRevoke": "Предложи / потврди опозив",
     "trustView": "Погледај доказ",
     "trustAttest": "Проверио сам аутентичност, везу са подносиоцем и овлашћење одговарајућим независним доказима.",
-    "trustNext": "Више предмета", "trustReassign": "Затражи прерасподелу прегледавача",
+    "trustNext": "Више предмета",
+    "trustReassign": "Затражи прерасподелу прегледавача",
     "passIdentification": "Идентификација возила",
     "passRepair": "Поправка",
     "passInvoice": "Рачун",
@@ -3522,7 +3553,11 @@
     "sellerReviewHidden": "Није јавно",
     "sellerReviewReports": "Пријаве оцена",
     "sellerReviewPublish": "Одобри објаву",
-    "sellerReviewHide": "Сакриј", "sellerReviewWithdraw": "Повуци оцену"
+    "sellerReviewHide": "Сакриј",
+    "sellerReviewWithdraw": "Повуци оцену",
+    "riskListingBurst": "Више сличних огласа у кратком времену",
+    "riskCrossAccountDuplicate": "Могући дупликат огласа на другом налогу",
+    "riskListedDomain": "Домен везе на прегледаној листи ризика"
   },
   "sl": {
     "messages": "Sporočila",
@@ -3931,7 +3966,8 @@
     "trustRevoke": "Predlagaj / potrdi preklic",
     "trustView": "Prikaži dokazilo",
     "trustAttest": "Pristnost, povezavo s prosilcem in pooblastilo sem preveril z ustreznimi neodvisnimi dokazili.",
-    "trustNext": "Več primerov", "trustReassign": "Zahtevaj ponovno dodelitev pregledovalca",
+    "trustNext": "Več primerov",
+    "trustReassign": "Zahtevaj ponovno dodelitev pregledovalca",
     "passIdentification": "Identifikacija vozila",
     "passRepair": "Popravilo",
     "passInvoice": "Račun",
@@ -4002,7 +4038,11 @@
     "sellerReviewHidden": "Ni javno",
     "sellerReviewReports": "Prijave ocen",
     "sellerReviewPublish": "Odobri objavo",
-    "sellerReviewHide": "Skrij", "sellerReviewWithdraw": "Umik ocene"
+    "sellerReviewHide": "Skrij",
+    "sellerReviewWithdraw": "Umik ocene",
+    "riskListingBurst": "Več podobnih oglasov v kratkem času",
+    "riskCrossAccountDuplicate": "Morebitni podvojeni oglas na drugem računu",
+    "riskListedDomain": "Domena povezave na pregledanem seznamu tveganj"
   },
   "hr": {
     "messages": "Poruke",
@@ -4411,7 +4451,8 @@
     "trustRevoke": "Predloži / potvrdi opoziv",
     "trustView": "Pogledaj dokaz",
     "trustAttest": "Provjerio sam autentičnost, vezu s podnositeljem i ovlaštenje odgovarajućim neovisnim dokazima.",
-    "trustNext": "Više predmeta", "trustReassign": "Zatraži preraspodjelu pregledavatelja",
+    "trustNext": "Više predmeta",
+    "trustReassign": "Zatraži preraspodjelu pregledavatelja",
     "passIdentification": "Identifikacija vozila",
     "passRepair": "Popravak",
     "passInvoice": "Račun",
@@ -4482,7 +4523,11 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocjena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocjenu"
+    "sellerReviewHide": "Sakrij",
+    "sellerReviewWithdraw": "Povuci ocjenu",
+    "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
+    "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom računu",
+    "riskListedDomain": "Domena poveznice na pregledanom popisu rizika"
   },
   "mk": {
     "messages": "Пораки",
@@ -4891,7 +4936,8 @@
     "trustRevoke": "Предложи / потврди повлекување",
     "trustView": "Погледни доказ",
     "trustAttest": "Ги проверив автентичноста, поврзаноста со подносителот и овластувањето со соодветни независни докази.",
-    "trustNext": "Повеќе случаи", "trustReassign": "Побарај прераспределба на проверувачот",
+    "trustNext": "Повеќе случаи",
+    "trustReassign": "Побарај прераспределба на проверувачот",
     "passIdentification": "Идентификација на возилото",
     "passRepair": "Поправка",
     "passInvoice": "Фактура",
@@ -4962,7 +5008,11 @@
     "sellerReviewHidden": "Не е јавно",
     "sellerReviewReports": "Пријави на оценки",
     "sellerReviewPublish": "Одобри објава",
-    "sellerReviewHide": "Сокриј", "sellerReviewWithdraw": "Повлечи ја оценката"
+    "sellerReviewHide": "Сокриј",
+    "sellerReviewWithdraw": "Повлечи ја оценката",
+    "riskListingBurst": "Повеќе слични огласи за кратко време",
+    "riskCrossAccountDuplicate": "Можен дупликат на оглас на друга сметка",
+    "riskListedDomain": "Домен на врската на прегледана листа на ризици"
   },
   "bs": {
     "messages": "Poruke",
@@ -5371,7 +5421,8 @@
     "trustRevoke": "Predloži / potvrdi opoziv",
     "trustView": "Pogledaj dokaz",
     "trustAttest": "Provjerio sam autentičnost, vezu s podnosiocem i ovlaštenje odgovarajućim nezavisnim dokazima.",
-    "trustNext": "Više predmeta", "trustReassign": "Zatraži preraspodjelu pregledavača",
+    "trustNext": "Više predmeta",
+    "trustReassign": "Zatraži preraspodjelu pregledavača",
     "passIdentification": "Identifikacija vozila",
     "passRepair": "Popravka",
     "passInvoice": "Račun",
@@ -5442,7 +5493,11 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocjena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocjenu"
+    "sellerReviewHide": "Sakrij",
+    "sellerReviewWithdraw": "Povuci ocjenu",
+    "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
+    "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom računu",
+    "riskListedDomain": "Domena linka na pregledanoj listi rizika"
   },
   "cnr": {
     "messages": "Poruke",
@@ -5851,7 +5906,8 @@
     "trustRevoke": "Predloži / potvrdi opoziv",
     "trustView": "Pogledaj dokaz",
     "trustAttest": "Provjerio sam autentičnost, vezu s podnosiocem i ovlašćenje odgovarajućim nezavisnim dokazima.",
-    "trustNext": "Više predmeta", "trustReassign": "Zatraži preraspodjelu pregledavača",
+    "trustNext": "Više predmeta",
+    "trustReassign": "Zatraži preraspodjelu pregledavača",
     "passIdentification": "Identifikacija vozila",
     "passRepair": "Popravka",
     "passInvoice": "Račun",
@@ -5922,7 +5978,11 @@
     "sellerReviewHidden": "Nije javno",
     "sellerReviewReports": "Prijave ocjena",
     "sellerReviewPublish": "Odobri objavu",
-    "sellerReviewHide": "Sakrij", "sellerReviewWithdraw": "Povuci ocjenu"
+    "sellerReviewHide": "Sakrij",
+    "sellerReviewWithdraw": "Povuci ocjenu",
+    "riskListingBurst": "Više sličnih oglasa u kratkom vremenu",
+    "riskCrossAccountDuplicate": "Mogući duplikat oglasa na drugom nalogu",
+    "riskListedDomain": "Domen linka na pregledanoj listi rizika"
   },
   "bg": {
     "messages": "Съобщения",
@@ -6331,7 +6391,8 @@
     "trustRevoke": "Предложи / потвърди отмяна",
     "trustView": "Преглед на доказателството",
     "trustAttest": "Проверих автентичността, връзката със заявителя и правомощията чрез подходящи независими доказателства.",
-    "trustNext": "Още случаи", "trustReassign": "Поискай преназначаване на проверяващия",
+    "trustNext": "Още случаи",
+    "trustReassign": "Поискай преназначаване на проверяващия",
     "passIdentification": "Идентификация на автомобила",
     "passRepair": "Ремонт",
     "passInvoice": "Фактура",
@@ -6402,7 +6463,11 @@
     "sellerReviewHidden": "Не е публично",
     "sellerReviewReports": "Сигнали за оценки",
     "sellerReviewPublish": "Одобри публикуването",
-    "sellerReviewHide": "Скрий", "sellerReviewWithdraw": "Оттегли оценката"
+    "sellerReviewHide": "Скрий",
+    "sellerReviewWithdraw": "Оттегли оценката",
+    "riskListingBurst": "Няколко сходни обяви за кратко време",
+    "riskCrossAccountDuplicate": "Възможна дублирана обява в друг акаунт",
+    "riskListedDomain": "Домейнът на връзката е в проверен списък с рискове"
   },
   "ro": {
     "messages": "Mesaje",
@@ -6811,7 +6876,8 @@
     "trustRevoke": "Propune / confirmă revocarea",
     "trustView": "Vezi dovada",
     "trustAttest": "Am verificat autenticitatea, legătura cu solicitantul și autorizarea prin dovezi independente adecvate.",
-    "trustNext": "Mai multe cazuri", "trustReassign": "Solicită realocarea evaluatorului",
+    "trustNext": "Mai multe cazuri",
+    "trustReassign": "Solicită realocarea evaluatorului",
     "passIdentification": "Identificarea vehiculului",
     "passRepair": "Reparație",
     "passInvoice": "Factură",
@@ -6882,6 +6948,10 @@
     "sellerReviewHidden": "Nepublic",
     "sellerReviewReports": "Raportări ale evaluărilor",
     "sellerReviewPublish": "Aprobă publicarea",
-    "sellerReviewHide": "Ascunde", "sellerReviewWithdraw": "Retrage evaluarea"
+    "sellerReviewHide": "Ascunde",
+    "sellerReviewWithdraw": "Retrage evaluarea",
+    "riskListingBurst": "Mai multe anunțuri similare într-un timp scurt",
+    "riskCrossAccountDuplicate": "Posibil anunț duplicat pe alt cont",
+    "riskListedDomain": "Domeniul linkului pe lista de riscuri verificată"
   }
 }

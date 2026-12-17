@@ -36,3 +36,7 @@ Synthetische integrierte Restore-Übung über Auth/Firestore/Storage, tatsächli
 ## Synthetische CI-Übung (Nachweis ausstehend)
 
 `functions/test/backup-restore.test.js` verwendet zwei lokale Demo-Projekte mit Auth, Firestore und Storage, ein begrenztes In-Memory-Manifest und den bestehenden Demo-Löschprozess. Prüft Löschjournal, Objekt-Hash, nicht wiederbelebte Konten, deaktivierte wiederhergestellte Identität, neue Indexgeneration und Exportverweigerung. Kein allgemeines Restore-Verfahren, kein produktiver Backup-/Restore-Nachweis. CI-Ergebnis noch offen; RPO/RTO, vollständiges Manifest, echte Retention und IAM bleiben offen.
+
+
+### Synthetischer Nachweis 17.12.2026
+Firebase-QA 50090814230 (Validate 154436187942) und 50091048712 (Validate 154437018490) erfolgreich; beide Logs je 96 Tests, 96 bestanden, 0 Fehler, 0 übersprungen. Restore-Übung Subtest 31 tatsächlich ausgeführt. Begrenzte synthetische Übung bestanden; keine produktive Sicherung oder Wiederherstellung, vollständiges Manifest/RPO/RTO/Retention/IAM offen.

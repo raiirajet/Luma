@@ -3,6 +3,7 @@ const {FieldPath}=require('firebase-admin/firestore');
 const {publicSearchListing}=require('./listing-search');
 const {estimateValue}=require('./limba-value');
 const {listingSignals,chatSignals}=require('./fraud-signals');
+const {activitySignals,linkReputation}=require('./fraud-context');
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const deletion=x=>['approved','processing','completed'].includes(x);
 async function reportRisk(db,queue,report,actor,now=Date.now()){
@@ -16,11 +17,14 @@ async function reportRisk(db,queue,report,actor,now=Date.now()){
   const del=db.doc('privacyDeletionRequests/'+other),reporterDel=db.doc('privacyDeletionRequests/'+report.reporterUid);
   if((await db.getAll(del,reporterDel)).some(x=>deletion(x.get('status'))))return null;
   const messages=(await thread.collection('messages').orderBy('sequence','desc').limit(20).get()).docs;
-  const [latest,...deletions]=await db.getAll(thread,del,reporterDel);
-  if(!latest.updateTime?.isEqual(snap.updateTime)||deletions.some(x=>deletion(x.get('status'))))return null;
+  const flag=db.doc('marketplaceRelease/v1_9'),reputation=db.doc('fraudLinkReputation/current');
+  const enabled=(await flag.get()).get('limbaFraudLinkReputationEnabled')===true;
+  const [latest,otherDel,ownDel,current,config]=await db.getAll(thread,del,reporterDel,flag,...(enabled?[reputation]:[]));
+  if(!latest.updateTime?.isEqual(snap.updateTime)||[otherDel,ownDel].some(x=>deletion(x.get('status')))||current.get('limbaFraudHintsEnabled')!==true)return null;
   // Only reported counterparty's messages; no excerpts, URLs or identities in result.
   const cutoff=report.createdAt?.toMillis?.();if(!Number.isFinite(cutoff))return null;
-  return chatSignals(messages.filter(x=>x.get('senderUid')===other&&Number.isFinite(x.get('createdAt')?.toMillis?.())&&x.get('createdAt').toMillis()<=cutoff).map(x=>x.data()));
+  const scoped=messages.filter(x=>x.get('senderUid')===other&&Number.isFinite(x.get('createdAt')?.toMillis?.())&&x.get('createdAt').toMillis()<=cutoff).map(x=>x.data());
+  return [...chatSignals(scoped),...(enabled&&current.get('limbaFraudLinkReputationEnabled')===true?linkReputation(scoped,config?.data(),now):[])];
  }
  if(queue!=='listingReports'||!validId(report.listingId))return null;
  const id=report.listingId,ref=db.doc('listings/'+id),subject=await ref.get(),row=subject.data();
@@ -43,6 +47,16 @@ async function reportRisk(db,queue,report,actor,now=Date.now()){
  if(Number.isSafeInteger(usage?.count)&&usage.count>=5&&Number.isFinite(usage.start)&&usage.start<=now&&now-usage.start<3600000)hints.push('riskUploadBurst');
  const flag=db.doc('marketplaceRelease/v1_9');
  const flags=await flag.get(),visual=flags.get('limbaFraudVisualEnabled')===true;
+ if(flags.get('limbaFraudHintsEnabled')===true&&flags.get('limbaFraudActivityEnabled')===true){
+  // Re-read the bounded sample before the optional cross-account/time hints.
+  const latestRows=await db.getAll(ref,db.doc('listingModeration/'+id),db.doc('accountRestrictions/'+row.uid),db.doc('privacyDeletionRequests/'+row.uid),flag,
+   ...rows.flatMap(x=>[db.doc('listings/'+x.id),db.doc('listingModeration/'+x.id),db.doc('accountRestrictions/'+x.row.uid),db.doc('privacyDeletionRequests/'+x.row.uid)]));
+  const [l,h,r,d,f]=latestRows;
+  if(l.updateTime?.isEqual(subject.updateTime)&&!h.exists&&r.get('active')!==true&&!deletion(d.get('status'))&&f.get('limbaFraudHintsEnabled')===true&&f.get('limbaFraudActivityEnabled')===true){
+   const still=rows.filter((x,i)=>{const [a,b,c,d]=latestRows.slice(5+i*4,9+i*4);return a.updateTime?.isEqual(x.version)&&!b.exists&&c.get('active')!==true&&!deletion(d.get('status'));});
+   hints.push(...activitySignals(row,still.map(x=>x.row),now));
+  }
+ }
  if(flags.get('limbaFraudPhotoEnabled')===true){
   try{
    const {getStorage}=require('firebase-admin/storage'),{photoMatch}=require('./fraud-photo');

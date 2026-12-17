@@ -621,6 +621,12 @@ try {
     await updateDoc(doc(context.firestore(),'marketplaceRelease','v1_9'),{inventoryIndexEnabled:false});
   });
   await assertFails(getDoc(indexRow(dbGuest)));
+  const riskConfig=db=>doc(db,'fraudLinkReputation','current');
+  await env.withSecurityRulesDisabled(async context=>setDoc(riskConfig(context.firestore()),{entries:[]}));
+  await assertFails(getDoc(riskConfig(dbGuest)));
+  await assertFails(getDoc(riskConfig(dbA)));
+  await assertFails(setDoc(riskConfig(dbA),{entries:[]}));
+  console.log('PASS: server-only reputation configuration');
   console.log('PASS: inventory generation visibility, readiness, write and private-ledger protections');
   console.log('PASS: Limba listing, chat, alert, price history and Storage access rules');
 } finally {

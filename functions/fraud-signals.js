@@ -1,7 +1,7 @@
 // Advisory signals only: no score, sanction, persisted profile or diagnosis.
 const price=x=>Number.isSafeInteger(x)&&x>0&&x<=999999999;
 const norm=x=>typeof x==='string'?x.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' '):'';
-const codes=['riskLowPrice','riskPriceChange','riskDuplicateListing','riskSamePhoto','riskPayment','riskLink','riskSpam','riskSameBytes','riskVisualPhoto','riskUploadBurst'];
+const codes=['riskLowPrice','riskPriceChange','riskDuplicateListing','riskSamePhoto','riskPayment','riskLink','riskSpam','riskSameBytes','riskVisualPhoto','riskUploadBurst','riskListingBurst','riskCrossAccountDuplicate','riskListedDomain'];
 function listingSignals(subject,candidates,estimate,history){
  const hints=new Set();
  if(estimate?.status==='ok'&&estimate.count>=6&&price(estimate.median)&&price(subject.price)&&subject.price<estimate.median*.6&&subject.price<estimate.lower)hints.add('riskLowPrice');
