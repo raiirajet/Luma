@@ -4858,9 +4858,44 @@ class MainActivity : Activity() {
             if(next!=null)names.add(t("trustNext"))
             if(names.isEmpty()){toast(t("adminEmpty"));return@trustReviewAction}
             adminDialog=dialogBuilder().setTitle(t("trustQueue")).setItems(names.toTypedArray()){_,i->
-                if(adminCurrent(uid,generation)){if(i==rows.size)showTrustQueue(uid,next) else showTrustReviewCase(uid,rows[i],cursor)}
+                if(adminCurrent(uid,generation)){if(i==rows.size)showTrustQueue(uid,next) else showTrustReviewOptions(uid,rows[i],cursor)}
             }.setNegativeButton(t("cancel"),null).show()
         }
+    }
+
+    private fun showTrustReviewOptions(uid:String,row:JSONObject,cursor:String?) {
+        if(row.optBoolean("reassignCandidate") != true){showTrustReviewCase(uid,row,cursor);return}
+        val generation=++adminGeneration
+        adminDialog=dialogBuilder().setTitle("Limba Trust").setItems(arrayOf(t(if(row.optBoolean("canRevoke"))"trustRevoke" else "trustView"),t("trustReassign"))){_,choice->
+            if(adminCurrent(uid,generation)){
+                if(choice==0)showTrustReviewCase(uid,row,cursor) else showTrustReassignment(uid,row,cursor)
+            }
+        }.setNegativeButton(t("cancel"),null).show()
+    }
+
+    private fun showTrustReassignment(uid:String,row:JSONObject,cursor:String?) {
+        val generation=++adminGeneration
+        val panel=col();val reason=editField(panel,t("trustReason"),"","")
+        reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
+        val dialog=dialogBuilder().setTitle(t("trustReassign")).setView(panel)
+            .setNegativeButton(t("cancel"),null).setPositiveButton(t("trustReassign"),null).create()
+        adminDialog=dialog
+        dialog.setOnShowListener{
+            dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            val submit=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            submit.setOnClickListener{
+                if(adminCurrent(uid,generation)&&reason.text.toString().isNotBlank()){
+                    submit.isEnabled=false
+                    backend.trustReviewAction(uid,mapOf("action" to "reassign","caseId" to row.optString("id"),"attempt" to row.optString("attempt"),"reason" to reason.text.toString())){result->
+                        if(adminCurrent(uid,generation)&&dialog.isShowing){
+                            if(result.isSuccess){dialog.dismiss();showTrustQueue(uid,cursor)}
+                            else{submit.isEnabled=true;toast(t("featureUnavailable"))}
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun showTrustReviewCase(uid:String,row:JSONObject,cursor:String?) {

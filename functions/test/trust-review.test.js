@@ -114,6 +114,12 @@ test('reassignment revokes stale receipts, preserves expiry and never restores a
  const original=(await c.get()).data(),attempt=original.attempt;
  const view={action:'view',caseId:id,attempt},decide={action:'decide',caseId:id,attempt,decision:'confirmed',reason:'Synthetic manual check',checksCompleted:true},reset={action:'reassign',caseId:id,attempt,reason:'First reviewer unavailable'};
  await h.action(req('r1',view));await h.action(req('r2',view));await h.action(req('r1',decide));
+ const queue2=await h.action(req('r2',{action:'queue'}));
+ const candidate=queue2.items.find(x=>x.id===id);
+ assert.equal(candidate.reassignCandidate,true);
+ assert.equal(Object.hasOwn(candidate,'first'),false);
+ assert.equal(Object.hasOwn(candidate,'uid'),false);
+ assert.equal((await h.action(req('r1',{action:'queue'}))).items.find(x=>x.id===id).reassignCandidate,false);
  await assert.rejects(h.action(req('r2',reset)),{code:'failed-precondition'});
  await assert.rejects(h.action(req('owner',reset)),{code:'permission-denied'});
  await assert.rejects(h.action(req('stranger',reset)),{code:'permission-denied'});
@@ -121,6 +127,7 @@ test('reassignment revokes stale receipts, preserves expiry and never restores a
  const reopened=await h.action(req('r2',reset));assert.equal(reopened.status,'pending');assert.notEqual(reopened.attempt,attempt);
  assert.equal((await c.get()).get('expiresAt').toMillis(),original.expiresAt.toMillis());
  assert.equal((await e.get()).get('attempt'),reopened.attempt);
+ assert.equal((await h.action(req('r2',{action:'queue'}))).items.find(x=>x.id===id).reassignCandidate,false);
  await assert.rejects(h.action(req('r2',reset)),{code:'permission-denied'});
  await assert.rejects(h.action(req('r2',decide)),{code:'permission-denied'});
  const next={...decide,attempt:reopened.attempt},nextView={...view,attempt:reopened.attempt};
@@ -130,6 +137,8 @@ test('reassignment revokes stale receipts, preserves expiry and never restores a
  assert.equal((await h.action(req('r3',next))).status,'confirmed');
  const revoke={action:'revoke',caseId:id,attempt:reopened.attempt,decision:'revoked',reason:'Synthetic revocation'};
  await h.action(req('r2',revoke));roles.r2=false;roles.r1=true;
+ const revokeCandidate=(await h.action(req('r3',{action:'queue'}))).items.find(x=>x.id===id);
+ assert.equal(revokeCandidate.reassignCandidate,true);assert.equal(revokeCandidate.canRevoke,true);
  const reassigned=await h.action(req('r3',{...reset,attempt:reopened.attempt}));
  assert.equal(reassigned.status,'in_review');assert.equal(effectiveState((await c.get()).data(),now),'in_review');
  await assert.rejects(h.action(req('r3',{...revoke,attempt:reassigned.attempt})),{code:'permission-denied'});

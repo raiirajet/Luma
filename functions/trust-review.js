@@ -81,7 +81,7 @@ function trustReviewHandlers(db,auth,{clock=Date.now}={}){
    if(data.cursor!=null)q=q.startAfter(inputId(data.cursor,'cursor'));
    const docs=(await q.get()).docs;
    await identity(request,true);const [lf,lr,ld]=await db.getAll(flag,restriction(uid),deletion(uid));gate(lf,lr,ld);
-   return {items:docs.slice(0,20).filter(x=>x.get('uid')!==uid&&['pending','in_review','confirmed'].includes(effectiveState(x.data(),clock()))).map(x=>({id:x.id,kind:x.get('kind'),attempt:x.get('attempt'),status:effectiveState(x.data(),clock()),canRevoke:x.get('state')==='confirmed'})),next:docs.length>20?docs[19].id:null};
+   return {items:docs.slice(0,20).filter(x=>x.get('uid')!==uid&&['pending','in_review','confirmed'].includes(effectiveState(x.data(),clock()))).map(x=>({id:x.id,kind:x.get('kind'),attempt:x.get('attempt'),status:effectiveState(x.data(),clock()),canRevoke:x.get('state')==='confirmed',reassignCandidate:(()=>{const first=x.get(x.get('state')==='confirmed'?'revocation':'first');return typeof first?.uid==='string'&&!!first.uid&&first.uid!==uid&&first.uid!==x.get('uid');})()})),next:docs.length>20?docs[19].id:null};
   }
   if(op==='reassign'){
    allowKeys(data,['action','caseId','attempt','reason']);

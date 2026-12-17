@@ -91,11 +91,21 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
                   if(!['identity','company'].includes(item.kind)||!Object.hasOwn(states,item.status))continue;
                   const section=document.createElement('section'),heading=document.createElement('p');heading.textContent=L('trust'+item.kind[0].toUpperCase()+item.kind.slice(1))+': '+L(states[item.status]);section.append(heading);
                   const reason=document.createElement('input');reason.maxLength=300;reason.placeholder=L('trustReason');reason.setAttribute('aria-label',L('trustReason'));
+                  let acting=false;
                   const action=async(op,decision,checksCompleted=false)=>{
-                    if(!reason.value.trim())return;
-                    try{await guardedCall('limbaTrustReview',{action:op,caseId:item.id,attempt:item.attempt,decision,reason:reason.value,...(op==='decide'?{checksCompleted}:{})});await loadQueue(cursor);}
-                    catch{if(current())say(L('featureUnavailable'));}
+                    if(acting||!reason.value.trim()||!current()||!queuePanel.isConnected)return;
+                    acting=true;const actionRevision=revision;
+                    try{
+                      await guardedCall('limbaTrustReview',{action:op,caseId:item.id,attempt:item.attempt,reason:reason.value,...(op==='reassign'?{}:{decision}),...(op==='decide'?{checksCompleted}:{})});
+                      if(actionRevision===revision&&queuePanel.isConnected)await loadQueue(cursor);
+                    }catch{if(current()&&actionRevision===revision)say(L('featureUnavailable'));}
+                    finally{acting=false;}
                   };
+                  if(item.reassignCandidate===true){
+                    section.append(reason,makeButton('trustReassign',()=>{
+                      if(reason.value.trim()&&window.confirm(L('trustReassign')))void action('reassign');
+                    }));
+                  }
                   if(item.canRevoke===true){section.append(reason,makeButton('trustRevoke',()=>void action('revoke','revoked')));}
                   else{
                     section.append(makeButton('trustView',async()=>{
