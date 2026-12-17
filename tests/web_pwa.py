@@ -33,6 +33,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dis
     wait_until(page, "() => navigator.serviceWorker.getRegistration().then(r => Boolean(r?.active))")
     page.reload(wait_until='domcontentloaded')
     wait_until(page, "() => Boolean(navigator.serviceWorker.controller)")
+    # Real staged PWA: decode all local PNGs, including hidden feature assets.
+    keys=['showroom','drive','garage','performance','borderless','radar','value','scan','trust']
+    assert page.evaluate("""async (keys)=> (await Promise.all(keys.map(async key=>{
+        const img=new Image();img.src='assets/limba/premium/'+key+'.png';await img.decode();
+        return img.naturalWidth===192&&img.naturalHeight===192;
+    }))).every(Boolean)""",keys)
+    assert page.locator('#dashboardTiles img.limba-branded-icon').count()==5
+    assert page.locator('#dashboardTiles img.limba-branded-icon').evaluate_all("""async imgs=>{
+        await Promise.all(imgs.map(i=>i.decode()));
+        return imgs.every(i=>i.naturalWidth===192&&i.naturalHeight===192);
+    }""")
+    assert page.locator('#dashboardShowroom img.limba-branded-icon').is_visible()
+    assert page.locator('#dashboardShowroom img.limba-branded-icon').evaluate("(i)=>i.getBoundingClientRect().width>=48")
     entries=page.evaluate("""async()=>{const names=await caches.keys(); const keys=[];for(const name of names){const c=await caches.open(name);keys.push(...(await c.keys()).map(r=>r.url));}return keys.sort()}""")
     assert entries==[site+'offline.css',site+'offline.html'],entries
     context.set_offline(True)
@@ -53,5 +66,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root/'dis
     assert page.locator('#dashboardView .car-card').count() == 0
     page.locator('.main-nav [data-view="home"]').click()
     assert page.locator('#searchForm').is_visible()
+    hero=page.locator('#homeView .market-hero-brand img.limba-branded-icon')
+    assert hero.is_visible()
+    assert hero.evaluate("async i=>{await i.decode();return i.naturalWidth===192}")
+    page.screenshot(path=str(evidence/'1440-pwa-market-premium.png'),animations='disabled')
     print('PASS actual PWA registration, scope, cache allowlist, offline fallback and recovery')
     browser.close()

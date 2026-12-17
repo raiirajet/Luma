@@ -99,6 +99,13 @@ assert.match(icon('messages'),/assets\/limba\/icons\/messages\.png/);
  assert.notDeepEqual(LIMBA_EXPERIENCE_ICONS.admin,LIMBA_EXPERIENCE_ICONS.trust);
 
 assert.deepEqual(LIMBA_BRANDED_ICONS,["showroom","drive","garage","performance","borderless","radar","value","scan","trust"]);
+const homeSource=read('android/app/src/main/java/ch/luma/auto/MainActivity.kt').toString();
+const marketSource=homeSource.slice(homeSource.indexOf('private fun renderHome()'),homeSource.indexOf('private fun renderHome()')+4500);
+for (const name of ['showroom','drive','garage','performance']) assert.ok(marketSource.includes('R.drawable.limba_premium_'+name),name);
+const entryHTML=read('index.html').toString();
+for (const name of ['showroom','drive','garage','performance','borderless']) {
+ assert.ok(entryHTML.includes('data-experience-icon-tile="'+name+'"><img class="ui-icon experience-glyph limba-branded-icon" src="assets/limba/premium/'+name+'.png"'),name);
+}
 const nativeLocale=JSON.parse(read('android/app/src/main/assets/release-i18n.json'));
 for(const lang of Object.keys(nativeLocale)){
  assert.ok(nativeLocale[lang].homeNav?.trim());

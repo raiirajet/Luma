@@ -1405,3 +1405,11 @@ html {scroll-behavior:auto;}
 /* Keep hit regions stationary on hover: a moving primary button in a dialog can
    oscillate at the pointer edge during photo-editor reflow. */
 .primary-btn:hover,.primary-btn:active {transform:none;}
+
+/* Branded icons on static entry surfaces, not only dynamically hydrated dashboard tiles. */
+.market-hero-heading .market-hero-brand {display:flex;align-items:center;gap:10px;}
+.market-hero-brand .limba-branded-icon {width:52px;height:52px;}
+.site-header .main-nav .limba-branded-icon {width:28px;height:28px;}
+.site-header .header-drive .limba-branded-icon {width:36px;height:36px;}
+.account-menu .limba-branded-icon {width:30px;height:30px;}
+.profile-tile .limba-branded-icon {width:34px;height:34px;}

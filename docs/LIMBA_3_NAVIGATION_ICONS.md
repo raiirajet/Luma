@@ -1,5 +1,12 @@
 # Limba 3.0 – Experience – Arbeitsblock 1.3: Icon-System und Navigation
 
+### 17.12.2026 – Branded Icons: Marktplatz, statische PWA und APK-Paketprüfung (3.8)
+
+- Nutzer meldete alte Icons in installierter APK/PWA. Nachweisbare Lücke: renderHome verwendete noch alte PNGs für Drive/Garage/Performance; Web-Header und Profil teilweise ebenfalls. Native Marktplatz-Schnellzugriffe und Showroom-Header auf freigegebene 3D-Grafiken umgestellt, Bildtönung für alle neun Ressourcen ausgeschlossen, Profilaktionen angepasst. Web/PWA: fünf Dashboard-Icons direkt im HTML statt erst per JS, Marktplatz-Header, Desktop-/Mobile-Header, Profil-/Kontomenü und Radar/Scan/Trust-Einstiege ergänzt. Original-Logo, allgemeine Navigation, Assets, Sprachen und Sicherheits-/Feature-Flags unverändert.
+- Staged PWA-Test lädt/dekodiert neun PNGs und prüft sichtbares Dashboard und Marktplatz; native Quellcode-Regression ergänzt. Manueller APK-Workflow prüft Ressourcen im gepackten APK mit aapt2, legt source-commit.txt dem Download bei. Keine Versionserhöhung (2.0.3/28), kein produktiver Deploy, keine Phase 4. APK muss neu gebaut werden; PWA benötigt separate Hosting-Veröffentlichung.
+- Basis eb6feec: Android-QA 50004220153, Web-QA 50004220221, Firebase-QA 50004220078 erfolgreich; Codespaces 50004219697 zuletzt in Create Template. Neue CI und echte Geräteprüfung offen; installierten APK-Commit nicht nachweisbar.
+
+
 ### 17.12.2026 – Limba Logo-inspirierte Premium-Startseitenicons (3.8)
 
 - Neun ausdrücklich freigegebene 3D-Grafiken (Showroom, Drive, Garage, Performance, Borderless, Radar, Value, Scan, Trust), optimiert als transparente 192x192-PNGs; identische Bytes in Web/PWA und Android drawable-nodpi, keine Tönung. Original-Logo und 18 Bestands-PNGs unverändert, sieben weitere Vektorglyphen unverändert; bestehende Sichtbarkeit, Aktionen, Übersetzungen und Feature-Flags bleiben erhalten. 64px/dp Dashboard-Symbole; Radar/Value/Scan auch an vorhandenen nativen Aktionsbuttons. Trust-Bild im nativen Katalog verfügbar, keine neue Startseitenfunktion freigeschaltet.

@@ -710,7 +710,16 @@ class MainActivity : Activity() {
         R.drawable.limba_car, R.drawable.limba_location, R.drawable.limba_settings,
         R.drawable.limba_info, R.drawable.limba_back, R.drawable.limba_camera,
         R.drawable.limba_security, R.drawable.limba_lock, R.drawable.limba_map,
-        R.drawable.limba_logo_symbol, R.drawable.limba_logo_wordmark
+        R.drawable.limba_logo_symbol, R.drawable.limba_logo_wordmark,
+        R.drawable.limba_premium_showroom,
+        R.drawable.limba_premium_drive,
+        R.drawable.limba_premium_garage,
+        R.drawable.limba_premium_performance,
+        R.drawable.limba_premium_borderless,
+        R.drawable.limba_premium_radar,
+        R.drawable.limba_premium_value,
+        R.drawable.limba_premium_scan,
+        R.drawable.limba_premium_trust
     ) }
     private fun drawableIcon(res: Int, color: Int = ink, size: Int = 24): ImageView = ImageView(this).apply {
         setImageResource(res)
@@ -1330,7 +1339,11 @@ class MainActivity : Activity() {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(LimbaDesign.pastel(darkMode, 1), LimbaDesign.pastel(darkMode, 3))).apply { cornerRadius = px(24).toFloat() }
             setPadding(px(19), px(18), px(19), px(18))
         }
-        hero.addView(text("LIMBA SHOWROOM", 12f, orange, true))
+        hero.addView(row().apply {
+            addView(drawableIcon(R.drawable.limba_premium_showroom, ink, 56), lp(56, 56))
+            addView(spaceHorizontal(10))
+            addView(text("LIMBA SHOWROOM", 12f, orange, true), LinearLayout.LayoutParams(0, -2, 1f))
+        })
         hero.addView(space(6))
         hero.addView(text(t("heroTitle1"), 25f, ink, true))
         hero.addView(space(4))
@@ -1338,19 +1351,19 @@ class MainActivity : Activity() {
         content.addView(hero, lp(-1, -2).apply { setMargins(px(16), px(6), px(16), px(12)) })
         val shortcuts = row().apply { gravity = Gravity.CENTER }
         val quickRoutes = listOf(
-            Triple("swipe", R.drawable.limba_vehicle_cards, "Limba Drive"),
-            Triple("favorites", R.drawable.limba_favorites, t("garage")),
-            Triple("performance", R.drawable.limba_car, t("performance"))
+            Triple("swipe", R.drawable.limba_premium_drive, "Limba Drive"),
+            Triple("favorites", R.drawable.limba_premium_garage, t("garage")),
+            Triple("performance", R.drawable.limba_premium_performance, t("performance"))
         )
         quickRoutes.forEachIndexed { index, item ->
             val tile = col().apply {
                 gravity = Gravity.CENTER
-                background = actionBackground(LimbaDesign.pastel(darkMode, index), null, 22)
+                background = actionBackground(paper, border, 22)
                 setPadding(px(4), px(10), px(4), px(10))
-                minimumHeight = px(76)
+                minimumHeight = px(104)
                 isFocusable = true; isClickable = true; contentDescription = item.third
                 actionRole(this)
-                addView(drawableIcon(item.second, ink, 34), lp(34, 34))
+                addView(drawableIcon(item.second, ink, 60), lp(60, 60))
                 addView(text(item.third, 11f, ink, true).apply { gravity = Gravity.CENTER })
                 setOnClickListener { navigate(item.first) }
             }
@@ -3710,6 +3723,10 @@ class MainActivity : Activity() {
             group.forEachIndexed{i,(key,action)->
                 if(i>0)line.addView(spaceHorizontal(8))
                 val tile=btn(t(key),false,action).apply{minimumHeight=px(68)}
+                when(key) {
+                    "favoritesNav" -> brandedButton(tile, "garage")
+                    "yourSavedSearch" -> brandedButton(tile, "radar")
+                }
                 if(key!="settings")profileCounters[key]=tile
                 line.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
             }
@@ -3717,8 +3734,8 @@ class MainActivity : Activity() {
         }
         refreshProfileCounters()
         if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()})
-        content.addView(btn("Limba Drive",false){navigate("swipe")})
-        content.addView(space(6));content.addView(btn(t("performance"),false){navigate("performance")})
+        content.addView(brandedButton(btn("Limba Drive",false){navigate("swipe")}, "drive"))
+        content.addView(space(6));content.addView(brandedButton(btn(t("performance"),false){navigate("performance")}, "performance"))
         if(user!=null){
             content.addView(space(10));content.addView(btn(t("privacyTitle"),false){showPrivacyAccount()})
             if(dealerApplication?.optString("status")=="approved"){
