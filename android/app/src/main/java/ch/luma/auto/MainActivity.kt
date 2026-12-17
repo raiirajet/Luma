@@ -609,7 +609,7 @@ class MainActivity : Activity() {
                     } else { listingsLoaded = true; legacySearchFailure=true; toast(error); render() }
                 }, { confirmed ->
                     confirmedSearchInventory = confirmed
-                    if (screen == "home") refreshSearchInventory?.invoke()
+                    if (screen == "home" && listingSearchEnabled) redrawSearchResults?.invoke()
                 })
             }
         }
@@ -1451,7 +1451,7 @@ class MainActivity : Activity() {
         val keywordLabel = label(t("searchTerms"))
         form.addView(keywordLabel)
         fun inventoryKeywords() = (searchInventoryValues("make") + searchInventoryValues("model") +
-            searchInventoryValues("engineName")).distinct().take(150)
+            searchInventoryValues("engineName")).distinct()
         val keywordField = autoComplete(keyword, t("keywordExample"), inventoryKeywords(),smart=true) { }.apply { id = View.generateViewId() }
         var inventorySignature = Triple(searchInventoryValues("make"), searchInventoryValues("model",make), inventoryKeywords())
         refreshSearchInventory = {
@@ -2173,7 +2173,7 @@ class MainActivity : Activity() {
         val hpStart=editField(engineGroup,t("powerFrom"),minPower,t("minHp"),true)
         val hpEnd=editField(engineGroup,t("powerTo"),maxPower,t("maxHp"),true)
         val motorLabel=label(t("engineTerm"));engineGroup.addView(motorLabel)
-        val motor=autoComplete(engineQuery,t("engineInfo"),searchInventoryValues("engineName",make,model).take(150),smart=true){}.apply { id=View.generateViewId() }
+        val motor=autoComplete(engineQuery,t("engineInfo"),searchInventoryValues("engineName",make,model),smart=true){}.apply { id=View.generateViewId() }
         motorLabel.labelFor=motor.id;engineGroup.addView(motor,lp(-1,-2))
         val capacityStart=editField(engineGroup,t("capacityFrom"),minCapacity,"cm³",true)
         val capacityEnd=editField(engineGroup,t("capacityTo"),maxCapacity,"cm³",true)
