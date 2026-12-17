@@ -845,3 +845,6 @@ PDF-Job 154381442239 und Validate 154381442888 auf 663788a erfolgreich. Keine ko
 
 
 **P0-Nachtrag 17.12.2026:** Eigentümerbezogener Fotoaustausch-Jobexport für Android/Web/PWA und Demo-Lösch-/Restdatenprüfung historischer Chat-UID-Aliasse mit Erhalt fremder Nachrichten. Neue QA ausstehend, keine produktive Löschung. Siehe Masterplan. Version 2.0.3/28 unverändert.
+
+
+**P0-Nachweis 17.12.2026:** cd8052a und 6f70aa2 Android/Web/Firebase erfolgreich (98/98 bzw. 100/100 Functions-Tests); b4afcbd neue QA und fünf Codespaces-Prebuilds beim Abruf laufend. Details im Masterplan. Kein Gesamtabschluss, keine Phase 4.
