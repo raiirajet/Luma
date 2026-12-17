@@ -177,3 +177,30 @@ P0 verbleibt offen: tatsächliche sichere PDF-Produktanbindung und Mehrseitenmod
 ### P0 CI-Korrektur – 17.12.2026
 - 560eb86fb5da9ea66717becbfdfa505271ff3df7: Firebase 50137033200 success; Web 50137033063 (Job 154599226799) und Android 50137033120 (Job 154599227338) failure aufgrund des unveränderten Release-Guard-Vertrags: Manual backend allowlist drift: missing limbaVehicleDocumentReview. Bestehende manuelle Funktionsallowlist im Quellcode um den neuen standardmässig deaktivierten Callable ergänzt; Guard nicht gelockert, kein Workflow-Dispatch, kein produktiver Deploy, keine Flag-Aktivierung. Neue CI erforderlich.
 - Client-/Zugriffskontrollcommit 8df26ede7e9e13455e9f05c2dc8814f153c459c4: Android 50137775407, Web 50137775334, Firebase 50137775140, Prebuild 50137774463 beim Abruf laufend. 560eb86 Prebuild 50137032032 laufend. P0 nicht vollständig abgenommen; Mehrseitenmodell/PDF-Transport, Neuzuweisung, erweiterte Betrugserkennung und vollständige Datenschutzinventur bleiben offen. Version 2.0.3/28 unverändert; keine APK, neuen Branches, produktive Migration, kostenpflichtige KI oder Phase 4.
+
+
+### 17.12.2026 – Nachweisregister Fahrzeugdokumentprüfung / Mehrseiten
+
+- `560eb86fb5da9ea66717becbfdfa505271ff3df7` erfolgreich per Fast-Forward auf main integriert; Firebase 50137033200 (Job 154599227058) 102/102, 0 Fehler/Skips. Web 50137033063 und Android 50137033120 roter Release-Guard, fehlende manuelle Allowlist. `8df26ede7e9e13455e9f05c2dc8814f153c459c4` Clientintegration, Firebase 50137775140 success, Web 50137775334/Android 50137775407 failure. Fehler im Web-Job 154601838008 gleicher Guard. `709223032a8a05b8323efd97083e993fcb2fce60` Korrektur: Android 50138031547, Web 50138031633, Firebase 50138031488 (154602734816, 102/102, null Fehler/Skips) success. Kein Deployment ausgelöst.
+- `c45016838b9893209b2fb810ea67181c2423239a`: Firebase 50138614443 / Validate 154604814862 104/104, null Fehler/Skips; Tests 103 (Format) und 104 (synthetischer Adapter, vollständige Review/Export/Löschung) tatsächlich ausgeführt. PDF-Sandbox 154604815790 fünf Tests success. Android 50138614447 success.
+- `f944b8546ba0a686a7aae4fbfeacd1b6c1a7f493`: Mehrseitenanzeige/Neuzuweisung. Neuer Browser-Mock-Test für separate Dokumentprüfung, Reassign, zwei vollständig angezeigte synthetische Seiten und keine Bestätigung ohne Checkbox. Noch keine echte Geräte-/Live-QA.
+- Letzter Abfragezustand (Run-ID, Status):
+  - [50139091836](https://github.com/raiirajet/Luma/actions/runs/50139091836): f944b85 [main]: feat(trust): render complete document pages and reassign invalid revi… in_progress
+  - [50139092114](https://github.com/raiirajet/Luma/actions/runs/50139092114): f944b85 Limba web QA in_progress
+  - [50139092096](https://github.com/raiirajet/Luma/actions/runs/50139092096): f944b85 Limba Android QA (no APK) in_progress
+  - [50139092162](https://github.com/raiirajet/Luma/actions/runs/50139092162): f944b85 Limba Firebase rules validation success
+  - [50138614899](https://github.com/raiirajet/Luma/actions/runs/50138614899): c450168 [main]: feat(trust): prepare bounded multipage evidence and gated PDF intake in_progress
+  - [50138614447](https://github.com/raiirajet/Luma/actions/runs/50138614447): c450168 Limba Android QA (no APK) success
+  - [50138614443](https://github.com/raiirajet/Luma/actions/runs/50138614443): c450168 Limba Firebase rules validation success
+  - [50138614296](https://github.com/raiirajet/Luma/actions/runs/50138614296): c450168 Limba web QA success
+  - [50138029153](https://github.com/raiirajet/Luma/actions/runs/50138029153): 7092230 [main]: fix(ci): align manual backend manifest with gated document review in_progress
+  - [50138031488](https://github.com/raiirajet/Luma/actions/runs/50138031488): 7092230 Limba Firebase rules validation success
+  - [50138031633](https://github.com/raiirajet/Luma/actions/runs/50138031633): 7092230 Limba web QA success
+  - [50138031547](https://github.com/raiirajet/Luma/actions/runs/50138031547): 7092230 Limba Android QA (no APK) success
+  - [50137775140](https://github.com/raiirajet/Luma/actions/runs/50137775140): 8df26ed Limba Firebase rules validation success
+  - [50137775407](https://github.com/raiirajet/Luma/actions/runs/50137775407): 8df26ed Limba Android QA (no APK) failure
+  - [50137775334](https://github.com/raiirajet/Luma/actions/runs/50137775334): 8df26ed Limba web QA failure
+  - [50137774463](https://github.com/raiirajet/Luma/actions/runs/50137774463): 8df26ed [main]: feat(trust): connect vehicle document review to native and web clients in_progress
+  - [50137033200](https://github.com/raiirajet/Luma/actions/runs/50137033200): 560eb86 Limba Firebase rules validation success
+  - [50137032032](https://github.com/raiirajet/Luma/actions/runs/50137032032): 560eb86 [main]: feat(trust): prepare vehicle-bound independent document review in_progress
+- Offene P0-Kriterien: produktiver authentifizierter isolierter PDF-Transport, Dateiauswahl nach Sicherheitsfreigabe, amtliche Quellen, tatsächliche Rollen-/Geräte-/Rechts-/Retention-/IAM-Abnahme, erweiterte Bot-/Mehrkonten-/Linkreputation, vollständige Datenschutz-/Restdateninventur. Keine produktive Aktivierung, keine APK/Versionserhöhung/Branch/Deploy/Migration/paid AI/P1/P2/Phase 4. Keine vollständige historische Loganalyse.
