@@ -8,3 +8,16 @@ def launch_chromium(playwright, **options):
         options['executable_path'] = executable
     return playwright.chromium.launch(**options)
 
+
+
+def classic_icon_source(root):
+    """Execute the actual shared icon implementation in isolated classic-script fixtures."""
+    import re
+    return re.sub(r'\bexport\s+(?=(?:const|function)\b)', '', (root/'icons.js').read_text())
+
+
+def classic_icon_module(root, name):
+    """Keep production logic, removing only ESM syntax for the isolated browser fixture."""
+    import re
+    source = (root/name).read_text().replace("import {icon} from './icons.js';", '')
+    return classic_icon_source(root) + '\n' + re.sub(r'\bexport\s+(?=(?:const|function)\b)', '', source)

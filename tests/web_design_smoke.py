@@ -225,12 +225,15 @@ with sync_playwright() as p:
         page.evaluate("showView('account')")
         assert page.locator('#accountView').is_visible()
         assert page.locator('#profileName').inner_text()!=''
-        assert page.locator('#profileAdmin').is_hidden()
+        assert page.locator('#profileAdmin').count()==0
+        assert page.locator('#profilePrivacy').count()==0
+        assert page.locator('#accountView .profile-group').count()==3
         assert page.locator('#profileMineCount').is_hidden()
         page.locator('#accountView [data-view="settings"]').click()
         assert page.locator('#settingsView details.settings-category').count()==8
         assert page.locator('#settingsCatAdmin').is_hidden()
         assert page.locator('#settingsCatDealers').is_hidden()
+        assert page.locator('#settingsView details[open]').count()==0
         if width in [390,1440]:
             for theme in ['light','dark']:
                 page.evaluate('(theme)=>setTheme(theme)',theme)
@@ -277,6 +280,17 @@ with sync_playwright() as p:
                 assert page.locator('html').get_attribute('lang')==language
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,theme,language)
                 assert page.locator('#carGrid .card-details').first.is_visible(),language
+                page.evaluate("showView('account')")
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,theme,language,'profile')
+                assert page.locator('#accountView [data-view=settings]').is_visible()
+                page.evaluate("showView('settings')")
+                assert page.locator('#settingsView details[open]').count()==0
+                for category in ['Account','Design','Countries','Notifications','Privacy','App']:
+                    page.locator('#settingsCat'+category+' summary').click()
+                    assert page.locator('#settingsView details[open]').count()==1
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,theme,language,category)
+                    page.locator('#settingsCat'+category+' summary').click()
+                page.evaluate("showView('home')")
         page.evaluate("state.locale='de';applyTranslations();setTheme('light')")
         if width in [390,1440]:
             for view in ['dashboard','account','favorites','performance','mine']:

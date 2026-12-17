@@ -4,7 +4,7 @@ import sys
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
-from qa_browser import launch_chromium
+from qa_browser import launch_chromium, classic_icon_source
 source=(root/'app.js').read_text()
 fn=source[source.index('async function openPhotoOrder('):source.index('function openSell(id=null)')]
 fixture='''
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         page.route('**/*',lambda route:route.abort())
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content('<main id="modal"></main>')
-        page.add_script_tag(content=fixture+fn+"\nvoid openPhotoOrder('car');")
+        page.add_script_tag(content=classic_icon_source(root)+fixture+fn+"\nvoid openPhotoOrder('car');")
         page.locator('#photoOrderRows button[data-move="1"][data-step="-1"]').click()
         assert page.locator('#photoOrderRows img').first.get_attribute('src').endswith('/b.jpg')
         page.locator('#photoOrderSave').click()

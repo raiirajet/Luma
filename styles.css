@@ -1442,3 +1442,20 @@ html {scroll-behavior:auto;}
 #settingsView .settings-inline-label{margin:0;}
 #homePersonalizationRow:not(.hidden){display:flex;align-items:center;gap:10px;min-height:48px;line-height:1.45;font-size:inherit;}
 #homePersonalization{width:22px;height:22px;flex:none;}
+
+/* Profile navigation: one consistent list per task family. */
+#accountView>h2,#accountView>.profile-hero,#accountView>#profileLoadedNote,#accountView>.profile-groups{max-width:760px;margin-inline:auto;}
+#accountView .profile-hero{margin-bottom:14px;}
+#accountView .profile-groups{display:grid;gap:14px;}
+#accountView .profile-group{min-width:0;background:var(--paper);border:1px solid var(--border);border-radius:18px;padding:12px 14px;}
+#accountView .profile-group h3{font-size:0.9rem;color:var(--muted);margin:4px 0 8px;}
+#accountView .account-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:0;}
+#accountView .account-actions button:not(.hidden):not([hidden]){justify-content:flex-start;flex-wrap:nowrap;text-align:start;min-height:56px;width:100%;border:0;border-radius:10px;box-shadow:none;padding:10px 8px;}
+#accountView .account-actions button>span:not(.market-inbox-count){min-width:0;overflow-wrap:anywhere;}
+#accountView .account-actions button>strong,#accountView .account-actions button>.market-inbox-count{margin-inline-start:auto;flex:none;}
+#accountView .profile-settings-entry button:not(.hidden):not([hidden]){border:1px solid var(--border);padding:12px 16px;border-radius:18px;}
+#accountView .account-actions button:focus-visible{outline:2px solid var(--accent-ink);outline-offset:-2px;}
+#settingsView .settings-category-body a.outline-btn{display:flex;align-items:center;gap:8px;}
+#settingsView .settings-category-body a.outline-btn>.ui-icon{width:32px;height:32px;object-fit:contain;flex:none;}
+#settingsView .settings-category-body label{overflow-wrap:anywhere;}
+#settingsView .settings-category-body select{margin:0;min-width:0;}

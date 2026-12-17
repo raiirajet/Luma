@@ -115,14 +115,14 @@ console.log('PASS original icon inventory, 16 vector concepts, shared geometry a
 
 // Account and settings must retain actual image elements and localized labels.
 const accountSection=entryHTML.slice(entryHTML.indexOf('id="accountView"'),entryHTML.indexOf('id="settingsView"'));
-for(const [id,asset] of [["navInbox","icons/messages"],["profileNotifications","icons/notifications"],["mobileSavedSearches","premium/radar"],["profilePrivacy","icons/security"],["profileAdmin","premium/admin"],["accountSignIn","icons/profile"]]){
+for(const [id,asset] of [["navInbox","icons/messages"],["profileNotifications","icons/notifications"],["mobileSavedSearches","premium/radar"],["accountSignIn","icons/profile"]]){
  const button=accountSection.match(new RegExp('<button[^>]*id="'+id+'"[^>]*>[\\s\\S]*?<\\/button>'))?.[0];
  assert.ok(button?.includes('assets/limba/'+asset+'.png'),id);
 }
 for(const key of ["myAds","favoritesNav","yourSavedSearch","messages","notifications","settings","privacyTitle","privacyInfo","accountLogin","manageAccount","profileDetails","dealerPublicProfile","dealerStatistics","dealerMediaTitle","adminConsole","prefAccount","prefDesign","prefLanguage","prefCountries","prefCurrency","prefNotifications","prefPrivacy","prefSecurity","prefDealers","prefAdministration","prefHelp","prefApp","prefChangelog","filterCountry","driveSettings","helpWebsite","verifiedRequired","safeTrading"]) assert.ok(homeSource.includes('"'+key+'" -> R.drawable.limba_'),key);
 assert.ok(homeSource.includes('actionIcon(tile, key)'));
 assert.ok(homeSource.includes('actionIcon(header, key)'));
-for(const cat of ["Account","Design","Language","Countries","Currency","Notifications","Privacy","Security","Dealers","Admin","Help","App","Changelog"]) assert.match(entryHTML,new RegExp('id="settingsCat'+cat+'"[^>]*><summary><img '));
+for(const cat of ["Account","Design","Countries","Notifications","Privacy","Dealers","Admin","App"]) assert.match(entryHTML,new RegExp('id="settingsCat'+cat+'"[^>]*><summary><img '));
 assert.ok(read('app.js').toString().includes("$('accountSignInText').textContent"));
 
 for(const name of ["dealer","admin","vehicle_pass","comparison","connect","mycar","ai_assistant","language","export","delete","edit","share","check","undo"]){
@@ -131,3 +131,9 @@ for(const name of ["dealer","admin","vehicle_pass","comparison","connect","mycar
  assert.ok(icon(name).includes('assets/limba/premium/'+name+'.png'),name);
  assert.ok(nativeIcons.includes('"'+name+'" to R.drawable.limba_premium_'+name),name);
 }
+
+assert.doesNotMatch(accountSection,/id="profile(?:Privacy|Admin)"/);
+assert.match(entryHTML,/id="settingsPrivacyAccount"/);
+assert.match(entryHTML,/id="settingsAdmin"/);
+assert.equal((accountSection.match(/data-view="settings"/g)||[]).length,1);
+assert.doesNotMatch(entryHTML,/id="settingsSecurityAccount"/);

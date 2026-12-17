@@ -4,8 +4,8 @@ import sys, json, re
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
-from qa_browser import launch_chromium
-module=(root/'limba-privacy-ui.js').read_text().replace('export function','function',1)
+from qa_browser import launch_chromium, classic_icon_module
+module=classic_icon_module(root,'limba-privacy-ui.js')
 with sync_playwright() as p:
     browser=launch_chromium(p,headless=True,args=['--no-sandbox'])
     for width,height in [(1440,900),(390,844)]:

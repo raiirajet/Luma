@@ -3,8 +3,8 @@ from pathlib import Path
 import re, sys
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root))
-from qa_browser import launch_chromium
-module=re.sub(r'\bexport (function|const)\b',r'\1',(root/'limba-market-ui.js').read_text())
+from qa_browser import launch_chromium, classic_icon_module
+module=classic_icon_module(root,'limba-market-ui.js')
 lux=re.sub(r'\bexport (function|const)\b',r'\1',(root/'limba-lux-ui.js').read_text())
 fixture='''
 const $=id=>document.getElementById(id), h=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'), L=s=>s;

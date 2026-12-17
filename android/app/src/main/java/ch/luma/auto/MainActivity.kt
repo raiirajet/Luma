@@ -3669,16 +3669,14 @@ class MainActivity : Activity() {
         category("prefPrivacy","prefSecurity"){panel->
             user?.uid?.let{uid->
                 panel.addView(CheckBox(this).apply {
-                    text=t("homePersonalize");setTextColor(ink);isChecked=dashboardPersonal();minimumHeight=px(48)
+                    text=t("homePersonalize");setTextColor(ink);isChecked=dashboardPersonal();minimumHeight=px(48);gravity=Gravity.CENTER_VERTICAL or Gravity.START
                     setOnCheckedChangeListener{_,checked->if(cloudUser?.uid==uid){prefs.edit().putBoolean("homePersonal:$uid",checked).apply();if(!checked)dashboardRecent.clear()}}
                 })
                 if(backend.driveEnabled)panel.addView(actionButton("driveSettings",false){showDriveSettings()})
                 panel.addView(actionButton("privacyTitle",false){if(cloudUser?.uid==uid)showPrivacyAccount()})
             }
             panel.addView(actionButton("privacyInfo",false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
-            panel.addView(space(12));panel.addView(text(t("prefSecurity"),16f,ink,true))
-            if(user!=null)panel.addView(text(t(if(user.isEmailVerified)"verifiedBadge" else "notVerified"),13f,muted))
-            panel.addView(actionButton("profileDetails",false){showAccount()})
+
         }
         if(user!=null)category("prefDealers"){panel->
             panel.addView(text(dealerStatusLabel(),14f,ink,true))
@@ -3960,39 +3958,38 @@ class MainActivity : Activity() {
         hero.addView(space(10));hero.addView(actionButton(if(user==null&&!local)"accountLogin" else "manageAccount"){showAccount()})
         content.addView(hero);content.addView(space(12))
         if(user!=null||local)content.addView(text(t("profileLoaded"),12f,muted))
-        val items=listOf<Pair<String,()->Unit>>(
-            "myAds" to {navigate("mine")},"favoritesNav" to {navigate("favorites")},
-            "yourSavedSearch" to {navigate("searches")},"messages" to {if(requireOnlineAccount()!=null)navigate("messages")},
-            "notifications" to {if(requireOnlineAccount()!=null)navigate("notifications")},"settings" to {navigate("settings")}
-        )
-        val columns=if(resources.configuration.screenWidthDp>=360&&resources.configuration.fontScale<=1.25f)2 else 1
-        items.chunked(columns).forEach{group->
-            val line=row()
-            group.forEachIndexed{i,(key,action)->
-                if(i>0)line.addView(spaceHorizontal(8))
-                val tile=btn(t(key),false,action).apply{minimumHeight=px(68)}
+        fun group(title:String,items:List<Pair<String,()->Unit>>) {
+            val panel=col(paper).apply {background=premiumSurface(18);pad(this,12,10)}
+            panel.addView(text(title,14f,muted,true));panel.addView(space(6))
+            items.forEachIndexed { index,(key,action) ->
+                if(index>0)panel.addView(space(6))
+                val tile=btn(t(key),false,action).apply {
+                    minimumHeight=px(56);gravity=Gravity.CENTER_VERTICAL or Gravity.START
+                }
                 actionIcon(tile, key)
-                if(key!="settings")profileCounters[key]=tile
-                line.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
+                if(key in setOf("myAds","favoritesNav","yourSavedSearch","messages","notifications"))profileCounters[key]=tile
+                panel.addView(tile,lp(-1,-2))
             }
-            content.addView(line);content.addView(space(8))
+            content.addView(panel);content.addView(space(12))
         }
+        group(t("myAds"),listOf(
+            "myAds" to {navigate("mine")},"favoritesNav" to {navigate("favorites")},
+            "yourSavedSearch" to {navigate("searches")}
+        ))
+        group("Limba Connect",listOf(
+            "messages" to {if(requireOnlineAccount()!=null)navigate("messages")},
+            "notifications" to {if(requireOnlineAccount()!=null)navigate("notifications")}
+        ))
         refreshProfileCounters()
-        if(user?.isEmailVerified==true&&backend.aiEnabled)content.addView(brandedButton(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()}, "ai_assistant"))
-        content.addView(brandedButton(btn("Limba Drive",false){navigate("swipe")}, "drive"))
-        content.addView(space(6));content.addView(brandedButton(btn(t("performance"),false){navigate("performance")}, "performance"))
-        if(user!=null){
-            content.addView(space(10));content.addView(actionButton("privacyTitle",false){showPrivacyAccount()})
-            if(dealerApplication?.optString("status")=="approved"){
-                content.addView(space(10));content.addView(text(t("prefDealers"),18f,ink,true))
-                content.addView(actionButton("dealerPublicProfile",false){editDealerProfile()})
-                content.addView(space(6));content.addView(actionButton("dealerStatistics",false){showDealerStatistics()})
-                content.addView(space(6));content.addView(actionButton("dealerMediaTitle",false){showDealerMediaEditor()})
-            }
-            if(profileAdminAllowed()){
-                content.addView(space(10));content.addView(actionButton("adminConsole",false){if(profileAdminAllowed())showNativeAdmin(user.uid)})
-            }
+        val experiences=col(paper).apply{background=premiumSurface(18);pad(this,12,10)}
+        experiences.addView(text("Limba",14f,muted,true));experiences.addView(space(6))
+        experiences.addView(brandedButton(btn("Limba Drive",false){navigate("swipe")}.apply{gravity=Gravity.CENTER_VERTICAL or Gravity.START}, "drive"))
+        experiences.addView(space(6));experiences.addView(brandedButton(btn(t("performance"),false){navigate("performance")}.apply{gravity=Gravity.CENTER_VERTICAL or Gravity.START}, "performance"))
+        if(user?.isEmailVerified==true&&backend.aiEnabled){
+            experiences.addView(space(6));experiences.addView(brandedButton(btn("Limba AI · "+t("aiTitle"),false){showLimbaAi()}.apply{gravity=Gravity.CENTER_VERTICAL or Gravity.START}, "ai_assistant"))
         }
+        content.addView(experiences);content.addView(space(12))
+        content.addView(actionButton("settings",false){navigate("settings")}.apply{gravity=Gravity.CENTER_VERTICAL or Gravity.START;minimumHeight=px(56)})
         body(main,content);navigation(main)
     }
 
@@ -7025,9 +7022,9 @@ class MainActivity : Activity() {
 
     private fun showPushSettings(parent: LinearLayout) {
         val prefs = LimbaPush.preferences(this)
-        val message = CheckBox(this).apply { text = t("pushMessages"); setTextColor(ink); isChecked = prefs.messages }
-        val matches = CheckBox(this).apply { text = t("pushSearchMatches"); setTextColor(ink); isChecked = prefs.searchMatches }
-        val prices = CheckBox(this).apply { text = t("pushPriceDrops"); setTextColor(ink); isChecked = prefs.priceDrops }
+        val message = CheckBox(this).apply { text = t("pushMessages"); setTextColor(ink); minimumHeight=px(48); isChecked = prefs.messages }
+        val matches = CheckBox(this).apply { text = t("pushSearchMatches"); setTextColor(ink); minimumHeight=px(48); isChecked = prefs.searchMatches }
+        val prices = CheckBox(this).apply { text = t("pushPriceDrops"); setTextColor(ink); minimumHeight=px(48); isChecked = prefs.priceDrops }
         val change = { enable: Boolean ->
             LimbaPush.updatePreferences(this, backend, message.isChecked, matches.isChecked, locale, prices.isChecked)
             if (enable && !deviceNotificationsAllowed()) requestDeviceNotifications()

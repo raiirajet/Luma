@@ -527,10 +527,10 @@ function renderProfile(){
  const dealerLabel=dealer==='privateSeller'?T(dealer):dealer?L(dealer):'';
  $('profileDealerStatus').textContent=dealerLabel;$('settingsDealerStatus').textContent=dealerLabel;
  $('settingsCatDealers').hidden=!real;
- let ai=$('profileAi');if(!ai){ai=document.createElement('button');ai.id='profileAi';ai.type='button';ai.className='outline-btn';$('profilePrivacy').insertAdjacentElement('beforebegin',ai);ai.onclick=()=>openLimbaAi();}ai.innerHTML=icon('ai_assistant')+'<span></span>';ai.querySelector('span').textContent='Limba AI · '+L('aiTitle');ai.hidden=!(real&&aiEnabled&&user.emailVerified);
- $('profilePrivacy').classList.toggle('hidden',!real);$('settingsPrivacyAccount').classList.toggle('hidden',!real);
+ let ai=$('profileAi');if(!ai){ai=document.createElement('button');ai.id='profileAi';ai.type='button';ai.className='outline-btn';$('profileDiscoverActions').append(ai);ai.onclick=()=>openLimbaAi();}ai.innerHTML=icon('ai_assistant')+'<span></span>';ai.querySelector('span').textContent='Limba AI · '+L('aiTitle');ai.hidden=!(real&&aiEnabled&&user.emailVerified);
+ $('settingsPrivacyAccount').classList.toggle('hidden',!real);
  const admin=real&&profileRolesUid===user.uid&&profileAdminAllowed(profileRoles);
- $('profileAdmin').classList.toggle('hidden',!admin);$('settingsCatAdmin').hidden=!admin;if(!admin)$('settingsCatAdmin').open=false;
+ $('settingsCatAdmin').hidden=!admin;if(!admin)$('settingsCatAdmin').open=false;
  $('profileLoadedNote').hidden=!user;
  for(const [id,count] of [['profileMineCount',data.own],['profileFavoritesCount',data.favorites],['profileSearchCount',data.searches],['profileNotificationCount',data.notifications]]){
   const el=$(id);el.hidden=!(Number.isInteger(count)&&count>0);el.textContent=el.hidden?'':number(count);
@@ -712,6 +712,7 @@ function showView(view,{fromHistory=false,searchTab=false}={}){
  const views=['dashboard','home','swipe','favorites','performance','mine','settings','account'];if(!views.includes(view))return;
  const changed=state.view!==view;
  if(changed&&state.view==='home')rememberSearchAnchor();
+ if(changed&&view==='settings')document.querySelectorAll('#settingsView details.settings-category').forEach(panel=>panel.open=false);
  if(changed&&view==='home')restoreAnchorPending=true;
  if(changed&&!fromHistory)history.pushState({lumaView:view,lumaSearchTab:view==='home'},'',location.pathname+location.search);
  state.view=view;
@@ -2029,11 +2030,11 @@ function wireMarketplace(){
  const theme=restore('theme','light');
  setTheme(['light','dark','system'].includes(theme)?theme:'light');
  $('settingsNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
- for(const id of ['accountSignIn','settingsAccount','settingsSecurityAccount','settingsDealerAccount'])$(id).addEventListener('click',openAuth);
+ for(const id of ['accountSignIn','settingsAccount','settingsDealerAccount'])$(id).addEventListener('click',openAuth);
  $('profileNotifications').addEventListener('click',()=>marketUI.openInbox('notifications'));
  $('settingsAlerts').addEventListener('click',()=>openSettingsCategory('settingsCatCountries','savedSearchesList'));
- for(const id of ['profilePrivacy','settingsPrivacyAccount'])$(id).addEventListener('click',()=>privacyUI.open());
- for(const id of ['profileAdmin','settingsAdmin'])$(id).addEventListener('click',()=>{if(state.user?.uid===profileRolesUid&&profileAdminAllowed(profileRoles))privacyUI.open();});
+ $('settingsPrivacyAccount').addEventListener('click',()=>privacyUI.open());
+ $('settingsAdmin').addEventListener('click',()=>{if(state.user?.uid===profileRolesUid&&profileAdminAllowed(profileRoles))privacyUI.open();});
  $('settingsPrivacy').addEventListener('click',()=>$('footerPrivacy').click());
  $('settingsSafety').addEventListener('click',()=>$('footerSafety').click());
  $('settingsCountries').addEventListener('click',()=>{
