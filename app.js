@@ -459,7 +459,7 @@ function aiFactText(facts,language){
 }
 function openLimbaAi(listingId=null){
  const uid=state.user?.uid;if(!uid||!state.user.emailVerified||!aiEnabled||state.user.isPreview||!state.fb)return toast(L('featureUnavailable'));
- modal('<h2 id="modalTitle">Limba AI · '+h(L('aiTitle'))+'</h2><p>'+h(L('aiBounded'))+'</p><form id="limbaAiForm" class="form-stack"><label>'+h(L('aiTitle'))+'<select id="aiMode">'+Object.entries(aiModes).map(([k,v])=>'<option value="'+k+'" '+(k===(listingId?'facts':'search')?'selected':'')+'>'+h(L(v))+'</option>').join('')+'</select></label><label id="aiPromptRow"><span id="aiPromptLabel">'+h(L('aiPrompt'))+'</span><textarea id="aiPrompt" maxlength="400" rows="3"></textarea></label><label>'+h(L('aiLanguage'))+'<select id="aiLanguage">'+LANGS.map(([code])=>'<option value="'+h(code)+'" '+(code===state.locale?'selected':'')+'>'+h(code)+'</option>').join('')+'</select></label>'+(aiModelEnabled?'<label><input type="checkbox" id="aiConsent"> '+h(L('aiConsent'))+'</label>':'')+'<button class="primary-btn" type="submit">'+h(L('aiReview'))+'</button></form><div id="aiOutput" aria-live="polite"></div>');
+ modal('<h2 id="modalTitle" data-glyph="ai_assistant">Limba AI · '+h(L('aiTitle'))+'</h2><p>'+h(L('aiBounded'))+'</p><form id="limbaAiForm" class="form-stack"><label>'+h(L('aiTitle'))+'<select id="aiMode">'+Object.entries(aiModes).map(([k,v])=>'<option value="'+k+'" '+(k===(listingId?'facts':'search')?'selected':'')+'>'+h(L(v))+'</option>').join('')+'</select></label><label id="aiPromptRow"><span id="aiPromptLabel">'+h(L('aiPrompt'))+'</span><textarea id="aiPrompt" maxlength="400" rows="3"></textarea></label><label>'+h(L('aiLanguage'))+'<select id="aiLanguage">'+LANGS.map(([code])=>'<option value="'+h(code)+'" '+(code===state.locale?'selected':'')+'>'+h(code)+'</option>').join('')+'</select></label>'+(aiModelEnabled?'<label><input type="checkbox" id="aiConsent"> '+h(L('aiConsent'))+'</label>':'')+'<button class="primary-btn" type="submit">'+h(L('aiReview'))+'</button></form><div id="aiOutput" aria-live="polite"></div>');
  const form=$('limbaAiForm'),out=$('aiOutput'),mode=$('aiMode'),prompt=$('aiPrompt'),language=$('aiLanguage'),consent=$('aiConsent');
  let generation=0;
  const current=()=>form.isConnected&&state.user?.uid===uid&&aiEnabled;
@@ -671,12 +671,29 @@ function closeSearchCountries(){
  for(const id of ['searchCountryToggle','resultCountries','settingsCountries'])$(id).setAttribute('aria-expanded','false');
 }
 function closeAccountMenu(){
+ if($('accountMenu').contains(document.activeElement))$('loginBtn').focus({preventScroll:true});
  $('accountMenu').classList.add('hidden');$('loginBtn').setAttribute('aria-expanded','false');
 }
 function toggleAccountMenu(){
  const opening=$('accountMenu').classList.contains('hidden');
  $('accountMenu').classList.toggle('hidden',!opening);$('loginBtn').setAttribute('aria-expanded',String(opening));
  if(opening)$('accountOpenBtn').focus();
+}
+function navigateAccountMenu(event){
+ const trigger=event.currentTarget===$('loginBtn');
+ if(trigger){
+  if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+  if($('accountMenu').classList.contains('hidden'))toggleAccountMenu();
+ }
+ const menu=$('accountMenu');
+ const items=[...menu.querySelectorAll('[role="menuitem"]')].filter(item=>!item.disabled&&item.getClientRects().length);
+ if(!items.length)return;
+ const index=items.indexOf(document.activeElement);
+ const positions={Home:0,End:items.length-1,ArrowDown:(index+1)%items.length,ArrowUp:(index+items.length-1)%items.length};
+ if(!Object.hasOwn(positions,event.key))return;
+ event.preventDefault();
+ const next=trigger?(event.key==='ArrowUp'?items.length-1:0):positions[event.key];
+ items[next].focus();
 }
 function rememberSearchAnchor(){
  if(state.view!=='home'||$('homeView').classList.contains('hidden'))return;
@@ -780,7 +797,7 @@ function driveReset(uid){
 function driveSettings(){
  const uid=driveOwner();if(!uid||!driveEnabled)return;
  const p=drivePrefs(uid);
- modal('<h2 id="modalTitle">'+h(L('driveSettings'))+'</h2><p>'+h(L('driveConsent'))+'</p><p>'+h(L('driveHistory'))+'</p><p>'+h(L('driveNoPaid'))+'</p><div id="driveSettingsForm" class="form-stack">'+[['favorites','driveFavorites'],['searches','driveSearches'],['swipes','driveSwipes']].map(([k,l])=>'<label><input type="checkbox" data-drive-consent="'+k+'" '+(p[k]?'checked':'')+'> '+h(L(l))+'</label>').join('')+'<button type="button" class="outline-btn" id="driveReset">'+icon('undo')+' '+h(L('driveReset'))+'</button></div>');
+ modal('<h2 id="modalTitle" data-glyph="drive">'+h(L('driveSettings'))+'</h2><p>'+h(L('driveConsent'))+'</p><p>'+h(L('driveHistory'))+'</p><p>'+h(L('driveNoPaid'))+'</p><div id="driveSettingsForm" class="form-stack">'+[['favorites','driveFavorites'],['searches','driveSearches'],['swipes','driveSwipes']].map(([k,l])=>'<label><input type="checkbox" data-drive-consent="'+k+'" '+(p[k]?'checked':'')+'> '+h(L(l))+'</label>').join('')+'<button type="button" class="outline-btn" id="driveReset">'+icon('undo')+' '+h(L('driveReset'))+'</button></div>');
  const form=$('driveSettingsForm');
  form.querySelectorAll('[data-drive-consent]').forEach(control=>control.onchange=()=>{
   if(!form.isConnected||driveOwner()!==uid||!driveEnabled)return;
@@ -877,8 +894,12 @@ function modal(content){
  const wasClosed=$('modal').classList.contains('hidden');
  marketUI.stopPanel();$('modal').querySelector('.modal-panel').classList.remove('market-detail');
  listingWizard?.destroy();listingWizard=null;
- if(wasClosed)modalReturnFocus=document.activeElement;
- $('modalContent').innerHTML=content;$('modal').classList.remove('hidden');$('modal').querySelector('.modal-panel').scrollTop=0;$('modalClose').focus();setModalBackgroundInert(true);
+ if(wasClosed)modalReturnFocus=$('accountMenu').contains(document.activeElement)?$('loginBtn'):document.activeElement;
+ const body=$('modalContent');
+ body.innerHTML=content;
+ const title=body.querySelector('#modalTitle[data-glyph]');
+ if(title)title.insertAdjacentHTML('afterbegin',icon(title.dataset.glyph));
+ $('modal').classList.remove('hidden');$('modal').querySelector('.modal-panel').scrollTop=0;$('modalClose').focus();setModalBackgroundInert(true);
  if(wasClosed)animateViewEntrance($('modal').querySelector('.modal-panel'));
  if(wasClosed&&!detailModalOpening)history.pushState({lumaView:state.view,lumaSearchTab:mobileSearchSelected,lumaModal:true},'',location.pathname+location.search);
 }
@@ -888,7 +909,7 @@ function closeModal({fromHistory=false,replaceHistory=false}={}){
  if(wasOpen&&pendingContact)clearContact();
  listingWizard?.destroy();listingWizard=null;
  $('modal').classList.add('hidden');setModalBackgroundInert(false);$('modalContent').innerHTML='';sellCatalogChooser?.destroy();sellCatalogChooser=null;
- if(wasOpen){const target=modalReturnFocus?.isConnected?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):$('mainContent'));try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
+ if(wasOpen){const target=modalReturnFocus?.isConnected&&modalReturnFocus.getClientRects().length?modalReturnFocus:(state.view==='swipe'?$('swipeCard'):$('mainContent'));try{target?.focus?.({preventScroll:true})}catch{}modalReturnFocus=null}
  if(wasOpen&&!fromHistory&&(history.state?.lumaDetail||history.state?.lumaModal)){
   if(replaceHistory)history.replaceState({lumaView:state.view,lumaSearchTab:mobileSearchSelected},'',location.pathname+location.search);
   else history.back();
@@ -922,7 +943,7 @@ function showDetails(id,{focusSpecs=false,fromHistory=false,listing=null}={}){co
  <figcaption class="detail-photo-caption" id="detailPhotoCaption" aria-live="polite"></figcaption>
  <div class="detail-actions" id="photoControls"><button class="outline-btn" id="photoPrev" type="button" aria-label="${h(L('prevPhoto'))}">${icon('arrow_left')}</button><button class="outline-btn" id="photoNext" type="button" aria-label="${h(L('nextPhoto'))}">${icon('arrow_right')}</button></div>
  ${images.length>1?`<div class="detail-thumbnails">${images.map((image,index)=>`<button type="button" data-photo-index="${index}" aria-current="${index===0}" aria-label="${h(L('photoNumber')+' '+(index+1))}"><img loading="lazy" src="${h(image.src)}" alt="">${image.detail?`<span>${h(marketUI.photoSummary(image.detail))}</span>`:''}</button>`).join('')}</div>`:''}</figure>`;
- const overview=`<div class="detail-head"><div><h2 id="modalTitle">${h(x.title)}</h2><p>${x.country?flag(x.country):''} ${h([x.city,x.country?countryLabel(x.country):''].filter(Boolean).join(', '))} · ${h(seller)}</p></div><div class="detail-price">${h(detailKnownNumber(x.price,1)!==null?displayPrice(x.price):X('noInfo'))}${evidence.drop!==null?`<small class="card-reduction"><s>${h(displayPrice(evidence.drop))}</s> ${h(L('priceDrop'))}</small>`:''}</div></div>
+ const overview=`<div class="detail-head"><div><h2 id="modalTitle" data-glyph="car">${h(x.title)}</h2><p>${x.country?flag(x.country):''} ${h([x.city,x.country?countryLabel(x.country):''].filter(Boolean).join(', '))} · ${h(seller)}</p></div><div class="detail-price">${h(detailKnownNumber(x.price,1)!==null?displayPrice(x.price):X('noInfo'))}${evidence.drop!==null?`<small class="card-reduction"><s>${h(displayPrice(evidence.drop))}</s> ${h(L('priceDrop'))}</small>`:''}</div></div>
  ${evidence.recent?`<span class="card-new">${h(L('cardNewListing'))}</span>`:''}
  ${isDemo(x)?`<p class="sample-note">${h(F('previewOnly'))}</p>`:''}
  <div class="detail-summary">${known('firstReg',x.year,'',1950,2100)}${known('mileage',x.mileage,' '+T('kmUnit'),0,1500000)}${known('power',x.power,' '+T('powerUnit'),1,2000)}</div>`;
@@ -1408,7 +1429,7 @@ async function openPhotoReplacement(id){
   const listing=await fetchListing(id,{fresh:true});
   if(!photoReplacementEnabled||!uid||state.user?.uid!==uid||state.view!=='mine'||listing?.uid!==uid||!listing.images?.length)return;
   const expected=[...listing.images];
-  modal(`<h2 id="modalTitle">${h(L('photoDetails'))}</h2><form id="replacePhotoForm" class="form-stack"><label>${h(L('photoDetails'))}<select name="operation"><option value="replace">${h(L('replacePhoto'))}</option>${expected.length<6?`<option value="add">${h(L('addListingPhoto'))}</option>`:''}${expected.length>1?`<option value="remove">${h(L('removeCompanyPhoto'))}</option>`:''}${typeof photoTransformEnabled!=='undefined'&&photoTransformEnabled?`<option value="rotate">${h(L('photoRotate'))}</option><option value="crop">${h(L('photoCrop'))} (4:3)</option><option value="freeCrop">${h(L('photoCrop'))}</option>`:''}</select></label><label>${h(L('photoNumber'))}<select name="slot">${expected.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('')}</select></label><img id="replacePhotoThumb" class="photo-order-thumb" width="160" height="120" alt="${h(L('photoNumber'))}" src="${h(safeURL(expected[0]))}"><label>${h(L('replacePhoto'))}<input name="file" type="file" required accept="image/jpeg,image/png,image/webp"></label><div id="remoteCropEditor" class="form-stack" hidden></div><p>${h(L('replacePhotoNote'))}</p><button class="primary-btn" type="submit">${icon('check')}${h(L('saveChanges'))}</button><p role="status"></p></form>`);
+  modal(`<h2 id="modalTitle" data-glyph="camera">${h(L('photoDetails'))}</h2><form id="replacePhotoForm" class="form-stack"><label>${h(L('photoDetails'))}<select name="operation"><option value="replace">${h(L('replacePhoto'))}</option>${expected.length<6?`<option value="add">${h(L('addListingPhoto'))}</option>`:''}${expected.length>1?`<option value="remove">${h(L('removeCompanyPhoto'))}</option>`:''}${typeof photoTransformEnabled!=='undefined'&&photoTransformEnabled?`<option value="rotate">${h(L('photoRotate'))}</option><option value="crop">${h(L('photoCrop'))} (4:3)</option><option value="freeCrop">${h(L('photoCrop'))}</option>`:''}</select></label><label>${h(L('photoNumber'))}<select name="slot">${expected.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('')}</select></label><img id="replacePhotoThumb" class="photo-order-thumb" width="160" height="120" alt="${h(L('photoNumber'))}" src="${h(safeURL(expected[0]))}"><label>${h(L('replacePhoto'))}<input name="file" type="file" required accept="image/jpeg,image/png,image/webp"></label><div id="remoteCropEditor" class="form-stack" hidden></div><p>${h(L('replacePhotoNote'))}</p><button class="primary-btn" type="submit">${icon('check')}${h(L('saveChanges'))}</button><p role="status"></p></form>`);
   const form=$('replacePhotoForm'),note=form.querySelector('[role=status]'),button=form.querySelector('button'),slotInput=form.querySelector('[name=slot]'),fileInput=form.querySelector('[name=file]'),opInput=form.querySelector('[name=operation]'),thumb=$('replacePhotoThumb');
   const current=()=>state.user?.uid===uid&&form.isConnected;
   const cropEditor=$('remoteCropEditor');let margins=[0,0,0,0],cropEpoch=0,cropReady=false;
@@ -1447,7 +1468,7 @@ async function openPhotoOrder(id){
   if(!uid||state.view!=='mine'||state.user?.uid!==uid||listing?.uid!==uid||!Array.isArray(listing.images)||listing.images.length<2)return;
   const expected=[...listing.images],order=expected.map((_,i)=>i);
   const de=state.locale==='de';
-  modal(`<h2 id="modalTitle">${de?'Fotos sortieren':'Reorder photos'}</h2><p>${de?'Das erste Foto ist das Titelbild.':'The first photo is the cover.'}</p><div id="photoOrderRows"></div><p id="photoOrderNote" role="status"></p><button class="primary-btn" id="photoOrderSave">${icon('check')}${de?'Speichern':'Save'}</button>`);
+  modal(`<h2 id="modalTitle" data-glyph="camera">${de?'Fotos sortieren':'Reorder photos'}</h2><p>${de?'Das erste Foto ist das Titelbild.':'The first photo is the cover.'}</p><div id="photoOrderRows"></div><p id="photoOrderNote" role="status"></p><button class="primary-btn" id="photoOrderSave">${icon('check')}${de?'Speichern':'Save'}</button>`);
   const rows=$('photoOrderRows'),save=$('photoOrderSave'),note=$('photoOrderNote');
   function draw(){rows.innerHTML=order.map((index,slot)=>`<div class="market-listing-section"><img width="100" height="75" class="photo-order-thumb" src="${h(safeURL(expected[index]))}" alt="${h(de?'Foto':'Photo')} ${index+1}"><span> ${slot===0?(de?'Titelbild':'Cover'):slot+1} </span><button type="button" class="outline-btn" data-move="${slot}" data-step="-1" aria-label="${de?'Nach oben':'Move up'}" ${slot===0?'disabled':''}>↑</button><button type="button" class="outline-btn" data-move="${slot}" data-step="1" aria-label="${de?'Nach unten':'Move down'}" ${slot===order.length-1?'disabled':''}>↓</button></div>`).join('');}
   rows.addEventListener('click',event=>{const b=event.target.closest('[data-move]');if(!b||save.disabled)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.step);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];draw()});
@@ -1958,6 +1979,11 @@ async function startFirebase(){const conf=window.LIMBA_FIREBASE_CONFIG || window
  return true;
  }catch(e){console.error('firebase init',e);state.firebaseReady=false;toast(T('firebaseFailed'));return false}}
 function wireMarketplace(){
+ $('accountMenu').addEventListener('keydown',navigateAccountMenu);
+ $('accountArea').addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!$('accountArea').contains(event.relatedTarget))closeAccountMenu();
+ });
+ $('loginBtn').addEventListener('keydown',navigateAccountMenu);
  $('inboxBtn').addEventListener('click',()=>{closeAccountMenu();marketUI.openInbox()});
  $('navInbox').addEventListener('click',()=>marketUI.openInbox());
  $('navSell').addEventListener('click',()=>openSell());
@@ -2143,13 +2169,13 @@ function wire(){
  $('dashboardBorderless').addEventListener('click',()=>{
   const cars=dashboardListings(marketplaceSearch.enabled?marketplaceSearch.items:serverActive).newest;
   if(!cars.length)return;
-  modal('<h2 id="modalTitle">Limba Borderless</h2><div class="market-list">'+cars.map(car=>'<button type="button" class="outline-btn" data-border-car="'+h(car.id)+'">'+h(car.title)+' · '+h(displayPrice(car.price))+'</button>').join('')+'</div>');
+  modal('<h2 id="modalTitle" data-glyph="borderless">Limba Borderless</h2><div class="market-list">'+cars.map(car=>'<button type="button" class="outline-btn" data-border-car="'+h(car.id)+'">'+h(car.title)+' · '+h(displayPrice(car.price))+'</button>').join('')+'</div>');
   $('modal').querySelectorAll('[data-border-car]').forEach(button=>button.addEventListener('click',async()=>{
    try{
     const car=await fetchListing(button.dataset.borderCar,{fresh:true});
     if(!button.isConnected)return;
     if(car?.status!=='active'||isDemo(car))throw Error('unavailable');
-    modal('<h2 id="modalTitle">Limba Borderless</h2><p>'+h(car.title)+' · '+h(displayPrice(car.price))+'</p>'+luxUI.borderless(car));
+    modal('<h2 id="modalTitle" data-glyph="borderless">Limba Borderless</h2><p>'+h(car.title)+' · '+h(displayPrice(car.price))+'</p>'+luxUI.borderless(car));
     $('borderlessForm').closest('details').open=true;luxUI.attachBorderless(car);
    }catch{if(button.isConnected)toast(L('listingUnavailable'));}
   }));
@@ -2185,7 +2211,7 @@ wireMarketplace();catalogChooser=setupCatalogChooser();const language=$('languag
  let pointer=null;const swipe=$('swipeCard');swipe.addEventListener('pointerdown',e=>{if(!$('swipeTutorial').classList.contains('hidden'))return;e.preventDefault();pointer={x:e.clientX,y:e.clientY};swipe.setPointerCapture(e.pointerId)});swipe.addEventListener('pointerup',e=>{if(!pointer)return;e.preventDefault();const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;if(Math.max(Math.abs(dx),Math.abs(dy))<48)return;swipeAction(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down')});
  swipe.addEventListener('pointercancel',()=>{pointer=null});
  swipe.addEventListener('lostpointercapture',()=>{pointer=null});
- swipe.addEventListener('click',e=>{if(e.detail===0&&state.view==='swipe'&&$('swipeTutorial').classList.contains('hidden')){const arr=driveCandidates();if(arr.length)void openListing(arr[state.swipeIndex].id)}});document.addEventListener('keydown',e=>{if(state.view==='swipe'&&$('modal').classList.contains('hidden')&&$('swipeTutorial').classList.contains('hidden')){const move={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(move&&!e.target.closest?.('button,a,input,select,textarea,[contenteditable=true]')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();swipeAction(move)}}if(e.key==='Escape'){if(!$('accountMenu').classList.contains('hidden'))closeAccountMenu();else if(!$('modal').classList.contains('hidden'))closeModal();else if(state.view==='swipe'&&!$('swipeTutorial').classList.contains('hidden'))hideTutorial();else if(state.view==='swipe')showView('home')}});$('modalClose').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target.dataset.close==='true')closeModal()});$('footerSafety').addEventListener('click',()=>modal(`<h2 id="modalTitle">${icon('trust')} ${h(T('safeTrading'))}</h2><p>${h(T('safeCarAdvice'))}</p>`));$('footerPrivacy').addEventListener('click',()=>modal(`<h2 id="modalTitle">${icon('lock')} ${h(T('privacy'))}</h2><p>${h(T('privacyDemo'))}</p>`));
+ swipe.addEventListener('click',e=>{if(e.detail===0&&state.view==='swipe'&&$('swipeTutorial').classList.contains('hidden')){const arr=driveCandidates();if(arr.length)void openListing(arr[state.swipeIndex].id)}});document.addEventListener('keydown',e=>{if(state.view==='swipe'&&$('modal').classList.contains('hidden')&&$('swipeTutorial').classList.contains('hidden')){const move={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(move&&!e.target.closest?.('button,a,input,select,textarea,[contenteditable=true]')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();swipeAction(move)}}if(e.key==='Escape'&&!e.defaultPrevented&&!$('searchCountryPanel').open){if(!$('accountMenu').classList.contains('hidden'))closeAccountMenu();else if(!$('modal').classList.contains('hidden'))closeModal();else if(state.view==='swipe'&&!$('swipeTutorial').classList.contains('hidden'))hideTutorial();else if(state.view==='swipe')showView('home')}});$('modalClose').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target.dataset.close==='true')closeModal()});$('footerSafety').addEventListener('click',()=>modal(`<h2 id="modalTitle">${icon('trust')} ${h(T('safeTrading'))}</h2><p>${h(T('safeCarAdvice'))}</p>`));$('footerPrivacy').addEventListener('click',()=>modal(`<h2 id="modalTitle">${icon('lock')} ${h(T('privacy'))}</h2><p>${h(T('privacyDemo'))}</p>`));
  history.scrollRestoration='manual';
  if(!location.hash)history.replaceState({lumaView:offlinePreview?'home':'dashboard'},'',location.pathname+location.search);
  window.addEventListener('popstate',event=>{

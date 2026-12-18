@@ -1,0 +1,24 @@
+<resources>
+    <style name="LimbaDialogLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#17263E</item>
+        <item name="android:colorAccent">#B74410</item>
+        <item name="android:windowBackground">@drawable/limba_dialog_surface</item>
+        <item name="android:buttonBarButtonStyle">@style/LimbaDialogAction</item>
+    </style>
+    <style name="LimbaDialogDark" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#182632</item>
+        <item name="android:textColorPrimary">#EFF5FA</item>
+        <item name="android:colorAccent">#7AB9FF</item>
+        <item name="android:windowBackground">@drawable/limba_dialog_surface</item>
+        <item name="android:buttonBarButtonStyle">@style/LimbaDialogAction</item>
+    </style>
+    <style name="LimbaDialogAction" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:textColor">@color/limba_dialog_action</item>
+    </style>
+</resources>

@@ -1,3 +1,9 @@
+### 18.12.2026 – Dialoge und Untermenüs
+
+Dialoge, Länderwahl und Untermenüs erhalten einheitliche Aktionsflächen, Abstände und vorhandene Limba-Symbole. Fokus nach dem Schliessen verbessert. Den veralteten Test für die Sprachauswahl auf die gemeinsame Designgruppe umgestellt.
+
+Ausgangsstand fa18131 auf main. Android 50151470421, Firebase 50151470460 und Codespaces 50151468854 erfolgreich. Web 50151470579 scheiterte am entfernten Selektor settingsCatLanguage. Neue Browserprüfungen decken Länderwahl und Sicherheitshinweise in 14 Sprachen, zwei Farbmodi und vier Breiten ab. Geräteabnahme offen.
+
 ### 17.12.2026 – Profil- und Einstellungsnavigation, QA-Fix
 
 - Profil in Fahrzeuge, Kommunikation und Limba-Funktionen gegliedert; Einstellungen als zentraler Zugang zu Datenschutz, Händlerverwaltung und Administration. Doppelte Profil-/Sicherheitsaktionen entfernt, bestehende Kontoaktionen, Rollenprüfungen und Datenschutz-Einwilligungen erhalten. Einheitliche einspaltige Zeilen, Fokus, Touch-Flächen und Icons, Light/Dark sowie vorhandene 14-Sprachen-Schlüssel. Web-Einstellungsgruppen beim erneuten Eintritt geschlossen. Browser-Prüfung für Profil und sechs öffentliche Einstellungsgruppen bei vier Bildschirmbreiten, 14 Sprachen und zwei Themes erweitert. Statischen Icon-Test auf acht Gruppen korrigiert; isolierte Foto-, Chat- und Datenschutz-Smokes laden die tatsächliche Icon-Implementierung statt fehlender ESM-Abhängigkeiten. Vorheriger Stand 160343a: Android 50149575680 und Firebase 50149575700 erfolgreich; Web 50149575726 fehlgeschlagen (veraltete Kategorien-Assertion); Prebuild 50149574870 offen. Neue CI und physische Geräteabnahme ausstehend. Keine APK, neue Branches, Versionserhöhung, Phase 4 oder Deploy.

@@ -286,7 +286,7 @@ export function createLimbaMarketplace(api) {
   const details=Object.entries(target.filters).filter(([,v])=>String(v).trim()).map(([k,v])=>((api.radarFilterTitle?.(k)||k)+': '+v));
   if(target.countries.length)details.push(target.countries.join(', '));
   if(target.radius)details.push(target.radius.placeId+' · '+target.radius.km+' km');
-  modal(`<h2 id="modalTitle">${h(L('radarEdit'))}</h2><p>${h(L('radarEditPrompt'))}</p><label>${h(L('radarEditName'))}<input id="radarEditName" maxlength="120" value="${h(target.name)}"></label><p>${h(details.join(' · ')||L('filterGroupVehicle'))}</p><button type="button" class="primary-btn" id="radarEditSave">${icon('check')}${h(L('saveChanges'))}</button><p id="radarEditStatus" role="status"></p>`);
+  modal(`<h2 id="modalTitle" data-glyph="radar">${h(L('radarEdit'))}</h2><p>${h(L('radarEditPrompt'))}</p><label>${h(L('radarEditName'))}<input id="radarEditName" maxlength="120" value="${h(target.name)}"></label><p>${h(details.join(' · ')||L('filterGroupVehicle'))}</p><button type="button" class="primary-btn" id="radarEditSave">${icon('check')}${h(L('saveChanges'))}</button><p id="radarEditStatus" role="status"></p>`);
   const button=el('radarEditSave');
   button.onclick=async()=>{if(generation!==accountGeneration||owner!==state.user?.uid)return;
    const name=el('radarEditName').value.trim();if(!name)return;button.disabled=true;
@@ -299,7 +299,7 @@ export function createLimbaMarketplace(api) {
  function openInbox(tab = 'messages') {
   if (!state.user || state.user.isPreview) { openAuth(); return; }
   if (!canUseAccount()) { toast(L('featureUnavailable')); return; }
-  modal(`<h2 id="modalTitle">${h(L(tab))}</h2>
+  modal(`<h2 id="modalTitle" data-glyph="${tab === 'notifications' ? 'notifications' : 'messages'}">${h(L(tab))}</h2>
    <div class="market-tabs">
     <button type="button" class="${tab === 'messages' ? 'primary-btn' : 'outline-btn'}" id="marketChatTab">${icon('messages')}${h(L('messages'))}</button>
     <button type="button" class="${tab === 'notifications' ? 'primary-btn' : 'outline-btn'}" id="marketNotificationsTab">${icon('notifications')}${h(L('notifications'))}</button>
@@ -424,8 +424,8 @@ export function createLimbaMarketplace(api) {
   const uid = state.user?.uid;
   if (!canUseAccount() || !uid) return;
   const verified = state.user.emailVerified;
-  modal(`<button type="button" class="detail-back outline-btn" id="marketChatBack">${h(L(listingId ? 'backToAd' : 'chatBack'))}</button>
-   <h2 id="modalTitle">${h(L('messages'))}</h2>
+  modal(`<button type="button" class="detail-back outline-btn" id="marketChatBack">${icon('arrow_left')}${h(L(listingId ? 'backToAd' : 'chatBack'))}</button>
+   <h2 id="modalTitle" data-glyph="messages"><span>${h(L('messages'))}</span></h2>
    <button type="button" class="outline-btn hidden" id="marketOlder">${icon('notifications')}${h(L('chatOlder'))}</button>
    <div id="marketMessageList" class="market-messages" role="log" aria-label="${h(L('messages'))}"><p>${h(L('loading'))}</p></div>
    <p id="marketChatStatus" role="status"></p>
@@ -539,7 +539,7 @@ export function createLimbaMarketplace(api) {
   panelStops.push(m.onSnapshot(documentRef('chatThreads', threadId), snapshot => {
    if (!isCurrent()) return;
    thread = snapshot.exists() ? snapshot.data() : null;
-   if (thread) el('modalTitle').textContent = thread.listingTitle;
+   if (thread) el('modalTitle').querySelector('span').textContent = thread.listingTitle;
    else {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');}
    refreshThreadControls();
    if (thread && !messagesStarted) { messagesStarted = true; subscribeMessages(); }

@@ -398,8 +398,8 @@ with sync_playwright() as p:
    assert page.locator('#modal').is_visible()
    page.locator('#modalClose').click()
    account_action(page,'settings')
-   if not page.locator('#settingsCatLanguage').evaluate('(e)=>e.open'):
-    page.locator('#settingsCatLanguage summary').click()
+   if not page.locator('#settingsCatDesign').evaluate('(e)=>e.open'):
+    page.locator('#settingsCatDesign summary').click()
    assert page.locator('#settingsLanguage').is_visible()
   context.close()
  # Large isolated fixture: only the preview origin receives synthetic listings.

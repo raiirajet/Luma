@@ -16,7 +16,7 @@ export function createPrivacyUI({state,el,modal,toast,call,openAuth,L,localCompa
   function open() {
     const uid=state.user?.uid;
     if (!uid || state.user?.isPreview) return;
-    modal(`<h2 id="modalTitle">${safe(text('Datenschutz und Moderation','Privacy and moderation'))}</h2>
+    modal(`<h2 id="modalTitle" data-glyph="security">${safe(text('Datenschutz und Moderation','Privacy and moderation'))}</h2>
       <p>${safe(text('Der Export umfasst Kontodaten, eigene Inserate, Einstellungen, Favoriten, Entwürfe, Suchalarme, Meldungen und selbst verfasste Chatnachrichten. Fotos werden als vorhandene Referenzen ausgegeben.','Export includes account data, own listings, preferences, favorites, drafts, search alerts, reports and your own chat messages. Photos are included as existing references.'))}</p>
       <p>${safe(text('Löschanträge werden geprüft; ein Antrag löscht das Konto noch nicht.','Deletion requests are reviewed; submitting one does not delete the account.'))}</p>
       <div class="detail-actions"><button id="privacyExport" class="primary-btn">${icon('export')}${safe(label('privacyExport','Daten als JSON exportieren','Export data as JSON'))}</button>

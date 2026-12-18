@@ -1,3 +1,11 @@
+### 18.12.2026 – Dialoge und Untermenüs
+
+- [x] Versionsschutz 2.0.3 (28), Web-Staging, JavaScript-Syntax, Node-Tests und 14 EEA-Tests lokal geprüft.
+- [ ] Neue CI für Android ohne Paketierung, Web/PWA, Firebase-Emulator und Prebuild bestätigen.
+- [ ] Auf Geräten lange Dialogtitel, grosse Schrift, Bildschirmtastatur, Zurück, TalkBack und installierte PWA prüfen. Rollenabhängige Aktionen und Einwilligungen mit Testkonten kontrollieren.
+
+Ausgangsstand fa18131 auf main. Android 50151470421, Firebase 50151470460 und Codespaces 50151468854 erfolgreich. Web 50151470579 scheiterte am entfernten Selektor settingsCatLanguage. Neue Browserprüfungen decken Länderwahl und Sicherheitshinweise in 14 Sprachen, zwei Farbmodi und vier Breiten ab. Geräteabnahme offen.
+
 ### 17.12.2026 – Profil- und Einstellungsnavigation, QA-Fix
 
 - Profil in Fahrzeuge, Kommunikation und Limba-Funktionen gegliedert; Einstellungen als zentraler Zugang zu Datenschutz, Händlerverwaltung und Administration. Doppelte Profil-/Sicherheitsaktionen entfernt, bestehende Kontoaktionen, Rollenprüfungen und Datenschutz-Einwilligungen erhalten. Einheitliche einspaltige Zeilen, Fokus, Touch-Flächen und Icons, Light/Dark sowie vorhandene 14-Sprachen-Schlüssel. Web-Einstellungsgruppen beim erneuten Eintritt geschlossen. Browser-Prüfung für Profil und sechs öffentliche Einstellungsgruppen bei vier Bildschirmbreiten, 14 Sprachen und zwei Themes erweitert. Statischen Icon-Test auf acht Gruppen korrigiert; isolierte Foto-, Chat- und Datenschutz-Smokes laden die tatsächliche Icon-Implementierung statt fehlender ESM-Abhängigkeiten. Vorheriger Stand 160343a: Android 50149575680 und Firebase 50149575700 erfolgreich; Web 50149575726 fehlgeschlagen (veraltete Kategorien-Assertion); Prebuild 50149574870 offen. Neue CI und physische Geräteabnahme ausstehend. Keine APK, neue Branches, Versionserhöhung, Phase 4 oder Deploy.

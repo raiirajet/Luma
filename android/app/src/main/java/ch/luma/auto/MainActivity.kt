@@ -618,7 +618,7 @@ class MainActivity : Activity() {
     }
 
     private fun chooseFirstLanguage() {
-        dialogBuilder().setTitle(t("chooseLanguage"))
+        dialogBuilder(R.drawable.limba_premium_language).setTitle(t("chooseLanguage"))
             .setCancelable(false)
             .setItems(codes.map { messages.optJSONObject(it)?.optString("displayName") ?: it }.toTypedArray()) { _,index ->
                 locale = codes[index]
@@ -627,8 +627,9 @@ class MainActivity : Activity() {
             }.show()
     }
 
-    private fun dialogBuilder(): AlertDialog.Builder = AlertDialog.Builder(this,
-        if (darkMode) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert)
+    private fun dialogBuilder(icon: Int = R.drawable.limba_info): AlertDialog.Builder =
+        AlertDialog.Builder(this, if (darkMode) R.style.LimbaDialogDark else R.style.LimbaDialogLight)
+            .setIcon(icon)
 
     private fun t(k: String): String {
         releaseMessages.optJSONObject(locale)?.optString(k)?.takeIf { it.isNotBlank() }?.let { return it }
@@ -955,7 +956,7 @@ class MainActivity : Activity() {
     }
     private fun showCurrencyPicker() {
         val currencies = listOf("EUR", "MKD", "ALL", "RSD", "CHF")
-        dialogBuilder().setTitle(t("prefCurrency")+" · EUR")
+        dialogBuilder(R.drawable.limba_premium_value).setTitle(t("prefCurrency")+" · EUR")
             .setSingleChoiceItems(currencies.toTypedArray(), currencies.indexOf(priceCurrency)) { dialog, index ->
                 priceCurrency = currencies[index]
                 prefs.edit().putString("displayCurrency", priceCurrency).apply()
@@ -1443,7 +1444,7 @@ class MainActivity : Activity() {
                 t("total") + ": " + format.format(estimate.total)
             ).joinToString("\n")
         })
-        dialogBuilder().setTitle(t("borderless")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).show()
+        dialogBuilder(R.drawable.limba_premium_borderless).setTitle(t("borderless")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).show()
     }
 
     private fun showDetailBattery(panel: LinearLayout, car: JSONObject?) {
@@ -1804,7 +1805,7 @@ class MainActivity : Activity() {
     }
     private fun showSearchCountries(fromSettings: Boolean = false) {
         val selected = countries.map { it.first in activeCountry }.toBooleanArray()
-        dialogBuilder().setTitle(t("filterCountry"))
+        dialogBuilder(R.drawable.limba_map).setTitle(t("filterCountry"))
             .setMultiChoiceItems(countries.map { "${it.second} ${countryName(it.first)}" }.toTypedArray(), selected) { _, index, checked ->
                 selected[index] = checked
             }
@@ -1868,7 +1869,7 @@ class MainActivity : Activity() {
 
     private fun chooseListingSort() {
         val choices = listOf("recent" to "sortNewest", "priceLow" to "sortPriceLow", "priceHigh" to "sortPriceHigh")
-        dialogBuilder().setTitle(t("sortListings"))
+        dialogBuilder(R.drawable.limba_filter).setTitle(t("sortListings"))
             .setSingleChoiceItems(choices.map { t(it.second) }.toTypedArray(), choices.indexOfFirst { it.first == sortOrder }) { dialog, index ->
                 dialog.dismiss()
                 sortOrder = choices[index].first
@@ -1899,7 +1900,7 @@ class MainActivity : Activity() {
             }
         }
         panel.addView(space(8)); panel.addView(submit); panel.addView(space(8)); panel.addView(list)
-        dialog = dialogBuilder().setTitle(t("selectLocation"))
+        dialog = dialogBuilder(R.drawable.limba_location).setTitle(t("selectLocation"))
             .setView(ScrollView(this).apply { addView(panel) })
             .setNegativeButton(t("cancel"), null)
             .setNeutralButton(t("removeFilter")) { _, _ -> onSelected(null) }.create()
@@ -1908,7 +1909,7 @@ class MainActivity : Activity() {
 
     private fun chooseRadius(place: LimbaPlace) {
         val choices = listOf(25, 50, 100, 250)
-        dialogBuilder().setTitle("${place.name} · ${t("radiusSearch")}")
+        dialogBuilder(R.drawable.limba_location).setTitle("${place.name} · ${t("radiusSearch")}")
             .setSingleChoiceItems(choices.map { "$it km" }.toTypedArray(), choices.indexOf(radiusKm)) { dialog, index ->
                 dialog.dismiss()
                 searchPlace = place
@@ -2341,7 +2342,7 @@ class MainActivity : Activity() {
         }
         panel.addView(space(9))
         val scroll=ScrollView(this).apply{addView(panel)}
-        val dialog=dialogBuilder().setTitle(t("moreFilters")).setView(scroll)
+        val dialog=dialogBuilder(R.drawable.limba_filter).setTitle(t("moreFilters")).setView(scroll)
             .setPositiveButton(t("showResults"),null)
             .setNegativeButton(t("cancel"),null).create()
         dialog.show()
@@ -2649,7 +2650,7 @@ class MainActivity : Activity() {
         }
         panel.addView(actionButton("clearCompare",false) { compareVehicleIds.clear(); quickCompareIds.clear(); quickCompareGeneration++; comparisonDialog?.dismiss(); if (screen == "details") syncDetailActions() else render() })
         comparisonDialog?.dismiss()
-        val dialog = dialogBuilder().setTitle(t("compare")+" ("+pair.size+"/4)").setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"),null).show()
+        val dialog = dialogBuilder(R.drawable.limba_premium_comparison).setTitle(t("compare")+" ("+pair.size+"/4)").setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"),null).show()
         comparisonDialog = dialog
         dialog.setOnDismissListener { if (comparisonDialog === dialog) comparisonDialog = null }
         if (backend.ready) backend.readLimbaValueAvailability { available ->
@@ -2834,7 +2835,7 @@ class MainActivity : Activity() {
                     frequency = btn(t("radarFrequency") + ": " + labels[intervalIndex], false) {
                         val owner = cloudUser?.uid
                         if (owner != null && requireOnlineAccount(verified = true) != null) {
-                            dialogBuilder().setTitle(t("radarFrequency")).setSingleChoiceItems(labels.toTypedArray(),intervalIndex) { dialog, index ->
+                            dialogBuilder(R.drawable.limba_premium_radar).setTitle(t("radarFrequency")).setSingleChoiceItems(labels.toTypedArray(),intervalIndex) { dialog, index ->
                                 dialog.dismiss()
                                 if (cloudUser?.uid == owner && screen == "searches") {
                                     frequency.isEnabled=false
@@ -2860,7 +2861,7 @@ class MainActivity : Activity() {
                             if(countries.isNotEmpty())details.add(countries.joinToString(", "))
                             target.optJSONObject("radius")?.let{details.add(it.optString("placeId")+" · "+it.optInt("km")+" km")}
                             val name=input(item.optString("name"),t("radarEditName")).apply{filters=arrayOf(android.text.InputFilter.LengthFilter(120))}
-                            val dialog=dialogBuilder().setTitle(t("radarEdit")).setMessage(t("radarEditPrompt")+"\n\n"+details.joinToString(" · "))
+                            val dialog=dialogBuilder(R.drawable.limba_premium_radar).setTitle(t("radarEdit")).setMessage(t("radarEditPrompt")+"\n\n"+details.joinToString(" · "))
                                 .setView(name).setNegativeButton(t("cancel"),null).setPositiveButton(t("saveChanges"),null).create()
                             dialog.setOnShowListener{
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
@@ -2916,7 +2917,7 @@ class MainActivity : Activity() {
         val content=col().apply{pad(this,18,12)}
         content.addView(label(t("valueDisclaimer")))
         val result=col();content.addView(result);result.addView(label(t("loading")))
-        val dialog=dialogBuilder().setTitle("Limba Value").setView(ScrollView(this).apply{addView(content)}).setPositiveButton(t("cancel"),null).show()
+        val dialog=dialogBuilder(R.drawable.limba_premium_value).setTitle("Limba Value").setView(ScrollView(this).apply{addView(content)}).setPositiveButton(t("cancel"),null).show()
         loadComparisonValue(car,result,{dialog.isShowing&&cloudUser?.uid==owner}) {}
     }
 
@@ -2957,7 +2958,7 @@ class MainActivity : Activity() {
         val id=car.optString("id")
         val content=col().apply{pad(this,18,12)}
         content.addView(text(t("loading"),14f,muted))
-        val dialog=dialogBuilder().setTitle(t("priceAlertVehicle")).setView(ScrollView(this).apply{addView(content)})
+        val dialog=dialogBuilder(R.drawable.limba_premium_radar).setTitle(t("priceAlertVehicle")).setView(ScrollView(this).apply{addView(content)})
             .setNegativeButton(t("cancel"),null).show()
         backend.readVehiclePriceAlert(id){config,saved,available,error->
             if(!dialog.isShowing||cloudUser?.uid!=owner)return@readVehiclePriceAlert
@@ -2989,7 +2990,7 @@ class MainActivity : Activity() {
     private fun showPriceHistory(car: JSONObject) {
         val content = col().apply { pad(this, 18, 12) }
         content.addView(text(t("loading"), 14f, muted))
-        val dialog = dialogBuilder().setTitle(t("priceHistory"))
+        val dialog = dialogBuilder(R.drawable.limba_premium_value).setTitle(t("priceHistory"))
             .setView(ScrollView(this).apply { addView(content) }).setPositiveButton(t("cancel"), null).show()
         backend.listPriceHistory(car.optString("id")) { events, error ->
             if (!dialog.isShowing) return@listPriceHistory
@@ -3443,7 +3444,7 @@ class MainActivity : Activity() {
                 if(!review.isNull("reply"))panel.addView(text(t("sellerReviewReply")+": "+review.optString("reply")+" · "+sellerReviewStatus(review.optString("replyState")),14f,ink))
             }
             val submit=result.optBoolean("canSubmit");val reply=result.optBoolean("canReply")
-            val builder=dialogBuilder().setTitle(t("sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
+            val builder=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
             var rating:EditText?=null;var body:EditText?=null
             if(submit||reply){
                 if(submit)rating=editField(panel,t("sellerReviewScore"),"5","",true)
@@ -3480,7 +3481,7 @@ class MainActivity : Activity() {
             if(result.optBoolean("canWithdraw")&&review!=null){
                 panel.addView(actionButton("sellerReviewWithdraw",false){
                     if(adminCurrent(uid,generation)&&dialog.isShowing){
-                        dialogBuilder().setTitle(t("sellerReviewWithdraw")).setNegativeButton(t("cancel"),null)
+                        dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("sellerReviewWithdraw")).setNegativeButton(t("cancel"),null)
                             .setPositiveButton(t("sellerReviewWithdraw")){_,_->
                                 if(adminCurrent(uid,generation)&&dialog.isShowing){
                                     backend.adminCall(uid,"limbaSellerReview",mapOf("action" to "withdraw","reviewId" to review.optString("id"),"revision" to review.optInt("revision"))){outcome->
@@ -3510,7 +3511,7 @@ class MainActivity : Activity() {
             if(!adminCurrent(uid,generation))return@adminCall
             if(result==null){toast(t("featureUnavailable"));return@adminCall}
             val panel=col().apply{pad(this,16,12)};panel.addView(text(t("sellerReviewCommunication"),13f,muted))
-            val dialog=dialogBuilder().setTitle(t("sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
+            val dialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
             val items=result.optJSONArray("items")
             if(items==null||items.length()==0)panel.addView(text(t("adminEmpty"),14f,muted))
             if(items!=null)for(i in 0 until items.length()){
@@ -3529,7 +3530,7 @@ class MainActivity : Activity() {
             if(!adminCurrent(uid,generation))return@adminCall
             if(result==null){toast(t("featureUnavailable"));return@adminCall}
             val panel=col().apply{pad(this,16,12)}
-            val dialog=dialogBuilder().setTitle(t(if(queue=="reports")"sellerReviewReports" else "sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
+            val dialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t(if(queue=="reports")"sellerReviewReports" else "sellerReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
             val items=result.optJSONArray("items")
             if(items==null||items.length()==0)panel.addView(text(t("adminEmpty"),14f,muted))
             if(items!=null)for(i in 0 until items.length()){
@@ -3557,7 +3558,7 @@ class MainActivity : Activity() {
         val reason = editField(container, t("chatReportReason"), "", t("chatReportReason")).apply {
             filters = arrayOf(android.text.InputFilter.LengthFilter(500))
         }
-        val dialog = dialogBuilder().setTitle(t("chatReport")).setView(container)
+        val dialog = dialogBuilder(R.drawable.limba_security).setTitle(t("chatReport")).setView(container)
             .setPositiveButton(t("chatReport"), null).setNegativeButton(t("cancel"), null).create()
         dialog.setOnShowListener {
             val submit = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -3675,7 +3676,7 @@ class MainActivity : Activity() {
                 if(backend.driveEnabled)panel.addView(actionButton("driveSettings",false){showDriveSettings()})
                 panel.addView(actionButton("privacyTitle",false){if(cloudUser?.uid==uid)showPrivacyAccount()})
             }
-            panel.addView(actionButton("privacyInfo",false){dialogBuilder().setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
+            panel.addView(actionButton("privacyInfo",false){dialogBuilder(R.drawable.limba_security).setTitle(t("privacyInfo")).setMessage(t("privacySummary")).setPositiveButton(android.R.string.ok,null).show()})
 
         }
         if(user!=null)category("prefDealers"){panel->
@@ -3756,7 +3757,7 @@ class MainActivity : Activity() {
             t("performance") to ("performance" to { navigate("performance") })
         )
         if (newest.isNotEmpty()) tiles.add("Limba Borderless" to ("borderless" to {
-            dialogBuilder().setTitle(t("borderless")).setItems(newest.map { vehicleDisplayName(it) }.toTypedArray()) { _, index ->
+            dialogBuilder(R.drawable.limba_premium_borderless).setTitle(t("borderless")).setItems(newest.map { vehicleDisplayName(it) }.toTypedArray()) { _, index ->
                 backend.fetchServerListing(newest[index].optString("id")) { car, _ ->
                     if (!isDestroyed && screen == "discover") {
                         if (car?.optString("status") == "active") showBorderless(car) else toast(t("listingUnavailable"))
@@ -3931,7 +3932,7 @@ class MainActivity : Activity() {
             }
         }
         panel.addView(submit);panel.addView(result)
-        aiDialog?.dismiss();dialog=dialogBuilder().setTitle("Limba AI · "+t("aiTitle")).setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("cancel"),null).show()
+        aiDialog?.dismiss();dialog=dialogBuilder(R.drawable.limba_premium_ai_assistant).setTitle("Limba AI · "+t("aiTitle")).setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("cancel"),null).show()
         aiDialog=dialog
         dialog.setOnDismissListener{if(aiDialog===dialog)aiDialog=null}
     }
@@ -4053,7 +4054,7 @@ class MainActivity : Activity() {
         content.addView(actionButton("driveReset",false){if(cloudUser?.uid==uid&&backend.driveEnabled){
             if(writeDrivePrefs(uid,DrivePrefs())){updating=true;checks.forEach{it.isChecked=false};updating=false;resetDriveSession();render();toast(t("driveResetDone"))}else toast(t("featureUnavailable"))
         }})
-        driveSettingsDialog?.dismiss();val dialog=dialogBuilder().setTitle(t("driveSettings")).setView(ScrollView(this).apply{addView(content)}).setPositiveButton(android.R.string.ok,null).show();driveSettingsDialog=dialog;dialog.setOnDismissListener{if(driveSettingsDialog===dialog)driveSettingsDialog=null}
+        driveSettingsDialog?.dismiss();val dialog=dialogBuilder(R.drawable.limba_premium_drive).setTitle(t("driveSettings")).setView(ScrollView(this).apply{addView(content)}).setPositiveButton(android.R.string.ok,null).show();driveSettingsDialog=dialog;dialog.setOnDismissListener{if(driveSettingsDialog===dialog)driveSettingsDialog=null}
     }
     private fun moveDrive(all:List<JSONObject?>,target:Int,kind:String){
         if(target !in all.indices||target==swipeIndex)return
@@ -4415,7 +4416,7 @@ class MainActivity : Activity() {
         if(capabilities.report) sellerPanel.addView(actionButton("reportCar",false) {
             if(cloudUser==null) showAccount()
             else if(cloudUser?.isEmailVerified!=true) toast(t("verifiedRequired"))
-            else dialogBuilder().setTitle(t("reportCar")).setItems(arrayOf(t("reportFraud"),t("reportDuplicate"),t("reportInappropriate"),t("reportOther"))) { _,choice ->
+            else dialogBuilder(R.drawable.limba_security).setTitle(t("reportCar")).setItems(arrayOf(t("reportFraud"),t("reportDuplicate"),t("reportInappropriate"),t("reportOther"))) { _,choice ->
                 backend.report(id,listOf("fraud","duplicate","inappropriate","other")[choice]) { error -> toast(error ?: t("reportSent")) }
             }.show()
         })
@@ -4564,7 +4565,7 @@ class MainActivity : Activity() {
                 isChecked = profile?.published == true
             }
             panel.addView(published)
-            val dialog = dialogBuilder().setTitle(t("dealerPublicProfile"))
+            val dialog = dialogBuilder(R.drawable.limba_premium_dealer).setTitle(t("dealerPublicProfile"))
                 .setView(ScrollView(this).apply { addView(panel) })
                 .setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
             dialog.setOnShowListener {
@@ -4603,7 +4604,7 @@ class MainActivity : Activity() {
             panel.addView(space(12))
             val listings = col()
             panel.addView(listings)
-            val dialog = dialogBuilder().setTitle(profile.companyName)
+            val dialog = dialogBuilder(R.drawable.limba_premium_dealer).setTitle(profile.companyName)
                 .setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).create()
             var anyListings = false
             fun load(cursor: String?) {
@@ -4680,7 +4681,7 @@ class MainActivity : Activity() {
             periods.addView(btn("$days ${t("daysLabel")}", false) { load(days) }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         panel.addView(periods); panel.addView(space(8)); panel.addView(data)
-        dialog = dialogBuilder().setTitle(t("dealerStatistics")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).create()
+        dialog = dialogBuilder(R.drawable.limba_premium_performance).setTitle(t("dealerStatistics")).setView(ScrollView(this).apply { addView(panel) }).setPositiveButton(t("cancel"), null).create()
         dialog.show()
         load(7)
         val uid = cloudUser?.uid ?: return
@@ -4690,7 +4691,7 @@ class MainActivity : Activity() {
             if (!plan.optBoolean("customStatisticsWindow") || plan.optLong("expiresAt") <= System.currentTimeMillis()) return@adminCall
             panel.addView(text(t("dealerPackages") + ": " + plan.optString("name") + " · " + java.text.DateFormat.getDateInstance().format(java.util.Date(plan.optLong("expiresAt"))), 13f, muted), 1)
             panel.addView(btn(t("dealerCustomStatistics"), false) {
-                if (dialog.isShowing && cloudUser?.uid == uid) dialogBuilder().setTitle(t("dealerCustomStatistics"))
+                if (dialog.isShowing && cloudUser?.uid == uid) dialogBuilder(R.drawable.limba_premium_performance).setTitle(t("dealerCustomStatistics"))
                     .setItems((1..30).map { "$it ${t("daysLabel")}" }.toTypedArray()) { _, selected ->
                         if (dialog.isShowing && cloudUser?.uid == uid) load(selected + 1)
                     }.setNegativeButton(t("cancel"), null).show()
@@ -4706,7 +4707,7 @@ class MainActivity : Activity() {
         if (backend.ready) { showFirebaseAccount(); return }
         if (!BuildConfig.DEBUG) { showBackendInfo(); return }
         if(previewUser.isNotBlank()) {
-            dialogBuilder().setTitle(t("accountLogin")+" · "+previewUser)
+            dialogBuilder(R.drawable.limba_profile).setTitle(t("accountLogin")+" · "+previewUser)
                 .setMessage(t("previewMode")+"\n"+t("previewNotSynced"))
                 .setPositiveButton(t("signOut")){_,_->previewUser="";prefs.edit().remove("previewUser").apply();render()}
                 .setNegativeButton(t("cancelPreview"),null).show()
@@ -4716,7 +4717,7 @@ class MainActivity : Activity() {
         val username=editField(body,t("usernameOrEmail"),"","")
         val password=editField(body,t("password"),"","")
         password.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        dialogBuilder().setTitle(t("accountLogin"))
+        dialogBuilder(R.drawable.limba_profile).setTitle(t("accountLogin"))
             .setMessage(t("previewNotSynced"))
             .setView(body)
             .setPositiveButton(t("login"),null)
@@ -4778,14 +4779,14 @@ class MainActivity : Activity() {
                 if (status == null || status == "rejected") actions.add("dealerApply" to ::showDealerApplication)
                 if (reviewer) actions.add("dealerReview" to ::showDealerReview)
                 actions.add("signOut" to { clearPendingContact(); LimbaPush.signOut(this, backend) })
-                dialogBuilder().setTitle("${user.email ?: "Limba"}\n$label")
+                dialogBuilder(R.drawable.limba_profile).setTitle("${user.email ?: "Limba"}\n$label")
                     .setItems(actions.map { t(it.first) }.toTypedArray()) { _, chosen -> actions[chosen].second() }
                     .setNegativeButton(t("cancel")) { _, _ -> if (contact) clearPendingContact() }
                     .setOnCancelListener { if (contact) clearPendingContact() }.show()
             }
             return
         }
-        dialogBuilder().setTitle(t("accountLogin"))
+        dialogBuilder(R.drawable.limba_profile).setTitle(t("accountLogin"))
             .setItems(arrayOf(t("login"),t("register"),t("forgotPassword"))) { _,which ->
                 when(which){
                     0->showFirebaseAuthForm("login", contact)
@@ -4855,7 +4856,7 @@ class MainActivity : Activity() {
                 if(!current())return@runOnUiThread
                 privacyExportBusy=false
                 if(count==0){toast(t("draftPhotoMissing"));return@runOnUiThread}
-                dialogBuilder().setTitle(t("privacyLocalPhotoExport")).setItems(Array(count){i->t("photoNumber")+" "+(i+1)+" · JPEG"}) { _, index ->
+                dialogBuilder(R.drawable.limba_premium_export).setTitle(t("privacyLocalPhotoExport")).setItems(Array(count){i->t("photoNumber")+" "+(i+1)+" · JPEG"}) { _, index ->
                     if(current()&&!privacyExportBusy&&!privacyPickerOpen){
                         privacyExportBusy=true
                         Thread {
@@ -4889,7 +4890,7 @@ class MainActivity : Activity() {
             if(result==null){toast(t("featureUnavailable"));return@adminCall}
             val appeal=result.optJSONObject("appeal")
             val key=when(appeal?.optString("status")){"pending","in_review"->"appealPending";"rejected"->"appealRejected";"lifted"->"appealLifted";else->"appealNone"}
-            val builder=dialogBuilder().setTitle(t("appealTitle")).setMessage(listOf(t(key),appeal?.optString("decisionReason")?.takeUnless{it=="null"||it.isBlank()}).filterNotNull().joinToString(" · ")).setNegativeButton(t("cancel"),null)
+            val builder=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("appealTitle")).setMessage(listOf(t(key),appeal?.optString("decisionReason")?.takeUnless{it=="null"||it.isBlank()}).filterNotNull().joinToString(" · ")).setNegativeButton(t("cancel"),null)
             if(result.optBoolean("canSubmit"))builder.setPositiveButton(t("appealSubmit")){_,_->if(adminCurrent(uid,generation))nativeAdminAction(uid,"limbaAccountAppeal",mapOf("action" to "submit"),true){showAccountAppeal(uid)}}
             adminDialog=builder.show()
         }
@@ -4940,7 +4941,7 @@ class MainActivity : Activity() {
     }
 
     private fun showTrustStatus(uid: String) {
-        val dialog = dialogBuilder().setTitle("Limba Trust").setMessage(t("loading"))
+        val dialog = dialogBuilder(R.drawable.limba_premium_trust).setTitle("Limba Trust").setMessage(t("loading"))
             .setPositiveButton(android.R.string.ok, null)
             .setNeutralButton(t("trustManage"), null).create()
         adminDialog = dialog
@@ -4965,7 +4966,7 @@ class MainActivity : Activity() {
                 if (result?.optBoolean("reviewEnabled") == true || result?.optBoolean("vehicleDocumentReviewer") == true) {
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
                         isEnabled = true
-                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); val actions=mutableListOf<Pair<String,()->Unit>>(); if(result.optBoolean("reviewEnabled"))actions.add(t("trustManage") to {showTrustManage(uid,checks)});if(result.optBoolean("canReview"))actions.add(t("trustQueue") to {showTrustQueue(uid)});if(result.optBoolean("vehicleDocumentReviewer"))actions.add(t("documentReviewTitle") to {showVehicleDocumentQueue(uid)});adminDialog=dialogBuilder().setTitle("Limba Trust").setItems(actions.map{it.first}.toTypedArray()){_,i->if(cloudUser?.uid==uid)actions[i].second()}.setNegativeButton(t("cancel"),null).show() } }
+                        setOnClickListener { if (cloudUser?.uid == uid) { dialog.dismiss(); val actions=mutableListOf<Pair<String,()->Unit>>(); if(result.optBoolean("reviewEnabled"))actions.add(t("trustManage") to {showTrustManage(uid,checks)});if(result.optBoolean("canReview"))actions.add(t("trustQueue") to {showTrustQueue(uid)});if(result.optBoolean("vehicleDocumentReviewer"))actions.add(t("documentReviewTitle") to {showVehicleDocumentQueue(uid)});adminDialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle("Limba Trust").setItems(actions.map{it.first}.toTypedArray()){_,i->if(cloudUser?.uid==uid)actions[i].second()}.setNegativeButton(t("cancel"),null).show() } }
                     }
                 }
             }
@@ -4975,7 +4976,7 @@ class MainActivity : Activity() {
     private fun showTrustManage(uid: String, checks: JSONObject) {
         if (cloudUser?.uid != uid || mediaBusy || mediaPickerOpen) return
         val kinds = listOf("identity" to "trustIdentity", "company" to "trustCompany")
-        val dialog = dialogBuilder().setTitle("Limba Trust")
+        val dialog = dialogBuilder(R.drawable.limba_premium_trust).setTitle("Limba Trust")
             .setItems(kinds.map { t(it.second) }.toTypedArray()) { _, index ->
                 if (cloudUser?.uid == uid) {
                     val kind = kinds[index].first
@@ -5034,7 +5035,7 @@ class MainActivity : Activity() {
             val next=payload.optString("next").takeIf{!payload.isNull("next")&&it.isNotBlank()}
             if(next!=null)names.add(t("trustNext"))
             if(names.isEmpty()){toast(t("adminEmpty"));return@trustReviewAction}
-            adminDialog=dialogBuilder().setTitle(t("trustQueue")).setItems(names.toTypedArray()){_,i->
+            adminDialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("trustQueue")).setItems(names.toTypedArray()){_,i->
                 if(adminCurrent(uid,generation)){if(i==rows.size)showTrustQueue(uid,next) else showTrustReviewOptions(uid,rows[i],cursor)}
             }.setNegativeButton(t("cancel"),null).show()
         }
@@ -5043,7 +5044,7 @@ class MainActivity : Activity() {
     private fun showTrustReviewOptions(uid:String,row:JSONObject,cursor:String?) {
         if(row.optBoolean("reassignCandidate") != true){showTrustReviewCase(uid,row,cursor);return}
         val generation=++adminGeneration
-        adminDialog=dialogBuilder().setTitle("Limba Trust").setItems(arrayOf(t(if(row.optBoolean("canRevoke"))"trustRevoke" else "trustView"),t("trustReassign"))){_,choice->
+        adminDialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle("Limba Trust").setItems(arrayOf(t(if(row.optBoolean("canRevoke"))"trustRevoke" else "trustView"),t("trustReassign"))){_,choice->
             if(adminCurrent(uid,generation)){
                 if(choice==0)showTrustReviewCase(uid,row,cursor) else showTrustReassignment(uid,row,cursor)
             }
@@ -5054,7 +5055,7 @@ class MainActivity : Activity() {
         val generation=++adminGeneration
         val panel=col();val reason=editField(panel,t("trustReason"),"","")
         reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
-        val dialog=dialogBuilder().setTitle(t("trustReassign")).setView(panel)
+        val dialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("trustReassign")).setView(panel)
             .setNegativeButton(t("cancel"),null).setPositiveButton(t("trustReassign"),null).create()
         adminDialog=dialog
         dialog.setOnShowListener{
@@ -5084,7 +5085,7 @@ class MainActivity : Activity() {
             val revoke=row.optBoolean("canRevoke")
             val check=CheckBox(this).apply{text=t("trustAttest");setTextColor(ink)}
             if(bitmap!=null){panel.addView(ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true},lp(-1,px(240)));panel.addView(check)}
-            val dialog=dialogBuilder().setTitle("Limba Trust").setView(panel).setNegativeButton(t("cancel"),null)
+            val dialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle("Limba Trust").setView(panel).setNegativeButton(t("cancel"),null)
                 .setPositiveButton(t(if(revoke)"trustRevoke" else "trustConfirmed"),null)
                 .apply{if(!revoke)setNeutralButton(t("trustRejected"),null)}.create()
             adminDialog=dialog;dialog.setOnDismissListener{bitmap?.recycle()}
@@ -5135,7 +5136,7 @@ class MainActivity : Activity() {
             val next=payload.optString("next").takeIf{!payload.isNull("next")&&it.isNotBlank()}
             if(next!=null)names.add(t("trustNext"))
             if(names.isEmpty()){toast(t("adminEmpty"));return@vehicleDocumentReviewAction}
-            adminDialog=dialogBuilder().setTitle(t("documentReviewTitle")).setItems(names.toTypedArray()){_,i->
+            adminDialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("documentReviewTitle")).setItems(names.toTypedArray()){_,i->
                 if(adminCurrent(uid,generation)){if(i==rows.size)showVehicleDocumentQueue(uid,next) else showVehicleDocumentOptions(uid,rows[i],cursor)}
             }.setNegativeButton(t("cancel"),null).show()
         }
@@ -5144,11 +5145,11 @@ class MainActivity : Activity() {
     private fun showVehicleDocumentOptions(uid:String,row:JSONObject,cursor:String?){
         if(!row.optBoolean("canReassign")){showVehicleDocumentCase(uid,row,cursor);return}
         val generation=++adminGeneration
-        adminDialog=dialogBuilder().setTitle(t("documentReviewTitle")).setItems(arrayOf(t("trustView"),t("trustReassign"))){_,i->
+        adminDialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("documentReviewTitle")).setItems(arrayOf(t("trustView"),t("trustReassign"))){_,i->
             if(adminCurrent(uid,generation)){
                 if(i==0)showVehicleDocumentCase(uid,row,cursor) else {
                     val panel=col();val reason=editField(panel,t("trustReason"),"","");reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
-                    val dialog=dialogBuilder().setTitle(t("trustReassign")).setView(panel).setNegativeButton(t("cancel"),null).setPositiveButton(t("trustReassign"),null).create()
+                    val dialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("trustReassign")).setView(panel).setNegativeButton(t("cancel"),null).setPositiveButton(t("trustReassign"),null).create()
                     adminDialog=dialog;dialog.setOnShowListener{
                         dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                         val submit=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -5181,7 +5182,7 @@ class MainActivity : Activity() {
             val reason=editField(panel,t("trustReason"),"","");reason.filters=arrayOf(android.text.InputFilter.LengthFilter(300))
             val check=CheckBox(this).apply{text=t("trustAttest");setTextColor(ink)}
             if(!revoke)panel.addView(check)
-            val dialog=dialogBuilder().setTitle(t("documentReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
+            val dialog=dialogBuilder(R.drawable.limba_premium_trust).setTitle(t("documentReviewTitle")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null)
                 .setPositiveButton(t(if(revoke)"trustRevoke" else "documentReviewed"),null).apply{if(!revoke)setNeutralButton(t("trustRejected"),null)}.create()
             adminDialog=dialog;dialog.setOnDismissListener{images.forEach{it.setImageDrawable(null)};bitmaps.forEach{it.recycle()};if(adminDialog===dialog)adminDialog=null}
             dialog.setOnShowListener{
@@ -5232,7 +5233,7 @@ class MainActivity : Activity() {
                                     pages.addView(text(t("passEvidence")+" "+(i+1)+"/"+bitmaps.size,13f,muted))
                                     ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true;contentDescription=t("passEvidence")+" "+(i+1)+"/"+bitmaps.size;pages.addView(this,lp(-1,-2))}
                                 }
-                                val view=dialogBuilder().setTitle("Limba Vehicle Pass+").setView(ScrollView(this).apply{addView(pages)}).setPositiveButton(android.R.string.ok,null).create()
+                                val view=dialogBuilder(R.drawable.limba_premium_vehicle_pass).setTitle("Limba Vehicle Pass+").setView(ScrollView(this).apply{addView(pages)}).setPositiveButton(android.R.string.ok,null).create()
                                 view.setOnDismissListener{views.forEach{it.setImageDrawable(null)};bitmaps.forEach{it.recycle()};if(adminDialog===view)adminDialog=null};adminDialog=view;view.show();view.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                             }
                         }
@@ -5256,7 +5257,7 @@ class MainActivity : Activity() {
                             val form=col();val recipient=editField(form,t("passRecipient"),"","");recipient.filters=arrayOf(android.text.InputFilter.LengthFilter(128))
                             form.addView(text(t("passShareConsent"),12f,muted))
                             adminDialog?.dismiss()
-                            adminDialog=dialogBuilder().setTitle(t("passShare")).setView(form).setPositiveButton(t("passShare")){_,_->if(adminCurrent(uid,generation))act("share",entry,mapOf("recipientUid" to recipient.text.toString().trim(),"consent" to true))}.setNegativeButton(t("cancel"),null).show()
+                            adminDialog=dialogBuilder(R.drawable.limba_premium_share).setTitle(t("passShare")).setView(form).setPositiveButton(t("passShare")){_,_->if(adminCurrent(uid,generation))act("share",entry,mapOf("recipientUid" to recipient.text.toString().trim(),"consent" to true))}.setNegativeButton(t("cancel"),null).show()
                         })
                         panel.addView(actionButton("passUnshare",false){act("unshare",entry)})
                     }
@@ -5264,7 +5265,7 @@ class MainActivity : Activity() {
                 }
             }
             if(payload.optBoolean("owner"))panel.addView(btn(t("passAdd"),true){adminDialog?.dismiss();showPassAdd(uid,id)})
-            val passDialog=dialogBuilder().setTitle("Limba Vehicle Pass+").setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
+            val passDialog=dialogBuilder(R.drawable.limba_premium_vehicle_pass).setTitle("Limba Vehicle Pass+").setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).create()
             adminDialog=passDialog;passDialog.setOnDismissListener{if(adminDialog===passDialog)adminDialog=null};passDialog.show();passDialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
@@ -5280,7 +5281,7 @@ class MainActivity : Activity() {
         val vin=editField(panel,t("passVin"),"","");vin.filters=arrayOf(android.text.InputFilter.LengthFilter(17))
         val pub=CheckBox(this).apply{text=t("passPublic");setTextColor(ink)};panel.addView(pub)
         val evidence=CheckBox(this).apply{text=t("passEvidence");setTextColor(ink)};panel.addView(evidence)
-        val addDialog=dialogBuilder().setTitle(t("passAdd")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).setPositiveButton(t("passAdd")){_,_->
+        val addDialog=dialogBuilder(R.drawable.limba_premium_vehicle_pass).setTitle(t("passAdd")).setView(ScrollView(this).apply{addView(panel)}).setNegativeButton(t("cancel"),null).setPositiveButton(t("passAdd")){_,_->
             if(cloudUser?.uid==uid&&!mediaBusy&&!mediaPickerOpen){
                 val fields=mutableMapOf<String,Any>("action" to "add","listingId" to id,"kind" to passTypes[kind.selectedItemPosition],"date" to date.text.toString(),"notes" to notes.text.toString(),"vin" to vin.text.toString().trim().uppercase(java.util.Locale.ROOT),"public" to pub.isChecked)
                 if(km.text.isNotBlank()){val value=km.text.toString().toIntOrNull();if(value==null){toast(t("featureUnavailable"));return@setPositiveButton};fields["mileage"]=value}
@@ -5311,7 +5312,7 @@ class MainActivity : Activity() {
             if (roles?.optBoolean("privacyAdmin") == true) choices.add("privacyRequest" to "deletion")
             if (choices.isEmpty()) { toast(t("featureUnavailable")); return@adminCall }
             choices.add("adminAudit" to "audit")
-            adminDialog = dialogBuilder().setTitle(t("adminConsole"))
+            adminDialog = dialogBuilder(R.drawable.limba_premium_admin).setTitle(t("adminConsole"))
                 .setItems(choices.map { t(it.first) }.toTypedArray()) { _, i ->
                     if (adminCurrent(uid, generation)) {
                         val (label, queue) = choices[i]
@@ -5326,7 +5327,7 @@ class MainActivity : Activity() {
         val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
         val account = editField(form, t("adminAccountId"), "", "")
         account.filters = arrayOf(android.text.InputFilter.LengthFilter(128))
-        val dialog = dialogBuilder().setTitle(t("adminAccountLookup")).setView(form)
+        val dialog = dialogBuilder(R.drawable.limba_premium_admin).setTitle(t("adminAccountLookup")).setView(form)
             .setPositiveButton(t("adminAccountLookup"), null).setNegativeButton(t("cancel"), null).create()
         adminDialog = dialog
         dialog.setOnShowListener {
@@ -5355,7 +5356,7 @@ class MainActivity : Activity() {
 
     private fun nativeAccountDetails(uid: String, target: String, row: JSONObject) {
         val generation = ++adminGeneration
-        val builder = dialogBuilder().setTitle(target).setMessage(nativeAccountSummary(row))
+        val builder = dialogBuilder(R.drawable.limba_premium_admin).setTitle(target).setMessage(nativeAccountSummary(row))
             .setNegativeButton(t("cancel"), null)
         if (target != uid && !row.optBoolean("deletion")) builder.setPositiveButton(t(if (row.optBoolean("restricted")) "adminLift" else "adminRestrict")) { _, _ ->
             if (adminCurrent(uid, generation)) nativeAdminAction(uid, "restrictAccount", mapOf("uid" to target, "active" to !row.optBoolean("restricted")), true) { showNativeAdmin(uid) }
@@ -5449,7 +5450,7 @@ class MainActivity : Activity() {
         val name = if (create) editField(form, t("dealerPackageName"), "", "") else null
         val duration = if (!create) editField(form, t("dealerPackageDuration"), "", "", true) else null
         val reason = editField(form, t("adminDecisionReason"), "", "")
-        val dialog = dialogBuilder().setTitle(t(if (create) "dealerPackageCreate" else "dealerPackageAssign"))
+        val dialog = dialogBuilder(R.drawable.limba_premium_dealer).setTitle(t(if (create) "dealerPackageCreate" else "dealerPackageAssign"))
             .setView(ScrollView(this).apply { addView(form) }).setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
         adminDialog = dialog
         dialog.setOnShowListener {
@@ -5486,7 +5487,7 @@ class MainActivity : Activity() {
         val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
         form.addView(text(args.values.joinToString(" · "), 14f, ink))
         val field = if (requiresReason) editField(form, t("adminDecisionReason"), "", "").apply { filters = arrayOf(android.text.InputFilter.LengthFilter(500)) } else null
-        val dialog = dialogBuilder().setTitle(t("adminConfirm")).setView(form).setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
+        val dialog = dialogBuilder(R.drawable.limba_premium_admin).setTitle(t("adminConfirm")).setView(form).setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
         adminDialog = dialog
         dialog.setOnShowListener {
             val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -5509,7 +5510,7 @@ class MainActivity : Activity() {
         val form = col().apply { setPadding(px(18), px(9), px(18), px(9)) }
         val company = editField(form, t("dealerCompany"), dealerApplication?.optString("companyName").orEmpty(), "")
         company.filters = arrayOf(android.text.InputFilter.LengthFilter(120))
-        val dialog = dialogBuilder().setTitle(t("dealerApply")).setView(form)
+        val dialog = dialogBuilder(R.drawable.limba_premium_dealer).setTitle(t("dealerApply")).setView(form)
             .setPositiveButton(t("dealerSend"), null).setNegativeButton(t("cancel"), null).create()
         dialog.setOnShowListener {
             val submit = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -5535,7 +5536,7 @@ class MainActivity : Activity() {
     private fun showDealerReview() {
         backend.pendingDealers { rows, error ->
             if (isFinishing || isDestroyed) return@pendingDealers
-            val dialog = dialogBuilder().setTitle(t("dealerReview")).setNegativeButton(t("cancel"), null)
+            val dialog = dialogBuilder(R.drawable.limba_premium_dealer).setTitle(t("dealerReview")).setNegativeButton(t("cancel"), null)
             if (error != null || rows.isEmpty()) {
                 dialog.setMessage(t(if (error == null) "dealerQueueEmpty" else "dealerLoadError")).show()
                 return@pendingDealers
@@ -5548,7 +5549,7 @@ class MainActivity : Activity() {
                     val reviewer = cloudUser?.uid ?: return
                     val form = col().apply { setPadding(px(16), px(8), px(16), px(8)) }
                     val reason = editField(form, t("adminDecisionReason"), "", "")
-                    val confirm = dialogBuilder().setTitle(t("adminDecisionReason")).setView(form)
+                    val confirm = dialogBuilder(R.drawable.limba_premium_admin).setTitle(t("adminDecisionReason")).setView(form)
                         .setPositiveButton(t("saveChanges"), null).setNegativeButton(t("cancel"), null).create()
                     confirm.setOnShowListener {
                         val save = confirm.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -5565,7 +5566,7 @@ class MainActivity : Activity() {
                     }
                     confirm.show()
                 }
-                dialogBuilder().setTitle(application.optString("companyName"))
+                dialogBuilder(R.drawable.limba_premium_dealer).setTitle(application.optString("companyName"))
                     .setMessage(application.optString("email"))
                     .setPositiveButton(t("dealerApprove")) { _, _ -> review(true) }
                     .setNeutralButton(t("dealerReject")) { _, _ -> review(false) }
@@ -5659,7 +5660,7 @@ class MainActivity : Activity() {
         val confirm=editField(layout,t("confirmPassword"),"","")
         pass.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         confirm.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        dialogBuilder().setTitle(t("localRegister")).setMessage(t("previewNotSynced"))
+        dialogBuilder(R.drawable.limba_profile).setTitle(t("localRegister")).setMessage(t("previewNotSynced"))
             .setView(layout).setPositiveButton(t("register"),null).setNegativeButton(t("cancelPreview"),null)
             .create().also{dlg->
                 dlg.setOnShowListener { dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -5752,7 +5753,7 @@ class MainActivity : Activity() {
     }
 
     private fun chooseDraftConflict(result: (Boolean) -> Unit) {
-        dialogBuilder().setTitle(t("draftConflict")).setMessage(t("draftConflictHelp"))
+        dialogBuilder(R.drawable.limba_premium_edit).setTitle(t("draftConflict")).setMessage(t("draftConflictHelp"))
             .setPositiveButton(t("draftUseDevice")) { _, _ -> result(true) }
             .setNeutralButton(t("draftUseCloud")) { _, _ -> result(false) }
             .setNegativeButton(t("cancel"), null).show()
@@ -5870,7 +5871,7 @@ class MainActivity : Activity() {
                 }
                 if(matches.isEmpty())"" else "\n\n"+t("eeaReferenceTitle")+" "+y+"\n"+matches.joinToString("\n")+"\n"+t("eeaReferenceNote")
             }.getOrDefault("")
-            dialogBuilder().setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\n"))+"\n\n"+t("engineReferenceNote")+eea).setPositiveButton(android.R.string.ok,null).show()
+            dialogBuilder(R.drawable.limba_car).setTitle(t("engineReferenceTitle")).setMessage((if(results.isEmpty())t("engineReferenceEmpty") else results.joinToString("\n"))+"\n\n"+t("engineReferenceNote")+eea).setPositiveButton(android.R.string.ok,null).show()
         })
         val optionalSpecInputs=mutableMapOf<String,EditText>()
         if(smartSpecUiEnabled()) {
@@ -6126,7 +6127,7 @@ class MainActivity : Activity() {
                                         }
                                         val scroll=ScrollView(this@MainActivity).apply{addView(layout)}
                                         var confirmed=false
-                                        val dialog=dialogBuilder().setTitle(t("photoCrop")).setView(scroll)
+                                        val dialog=dialogBuilder(R.drawable.limba_camera).setTitle(t("photoCrop")).setView(scroll)
                                             .setNegativeButton(t("cancel"),null)
                                             .setPositiveButton(t("saveChanges")){_,_->confirmed=true}.create()
                                         dialog.setOnDismissListener{
@@ -6367,7 +6368,7 @@ class MainActivity : Activity() {
                 jumpRows.addView(line)
             }
         }
-        dialogBuilder().setTitle(t("vehicleProfile")).setView(scroll)
+        dialogBuilder(R.drawable.limba_add_car).setTitle(t("vehicleProfile")).setView(scroll)
             .setPositiveButton(if(isPreview)t("savePreviewCar")else if(existing!=null)t("editAd")else t("publish"),null)
             .setNegativeButton(t("cancel"),null).setNeutralButton(t("draftDiscard"), null)
             .create().also{dlg->
@@ -6408,7 +6409,7 @@ class MainActivity : Activity() {
                     }
                     dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                         if (draft == null || savingDraft) return@setOnClickListener
-                        dialogBuilder().setTitle(t("draftDiscard")).setMessage(t("draftDiscardConfirm"))
+                        dialogBuilder(R.drawable.limba_premium_delete).setTitle(t("draftDiscard")).setMessage(t("draftDiscardConfirm"))
                             .setPositiveButton(t("draftDiscard")) { _, _ ->
                                 stopAutosave = true
                                 fun discardDone(error: String?) {
@@ -6692,7 +6693,7 @@ class MainActivity : Activity() {
                                             });layout.addView(slider)
                                         }
                                         var confirmed=false
-                                        val cropDialog=dialogBuilder().setTitle(t("photoCrop")).setView(ScrollView(this@MainActivity).apply{addView(layout)})
+                                        val cropDialog=dialogBuilder(R.drawable.limba_camera).setTitle(t("photoCrop")).setView(ScrollView(this@MainActivity).apply{addView(layout)})
                                             .setNegativeButton(t("cancel"),null).setPositiveButton(t("saveChanges")){_,_->confirmed=true}.create()
                                         cropDialog.setOnDismissListener{
                                             bitmap.recycle();mediaBusy=false
@@ -6717,7 +6718,7 @@ class MainActivity : Activity() {
                     actions.add(add); panel.addView(add)
                 }
                 panel.addView(status)
-                mediaDialog = dialogBuilder().setTitle(t("listingPhotos")).setView(ScrollView(this).apply { addView(panel) })
+                mediaDialog = dialogBuilder(R.drawable.limba_camera).setTitle(t("listingPhotos")).setView(ScrollView(this).apply { addView(panel) })
                     .setNegativeButton(t("cancel"), null).create().also { dlg ->
                         dlg.setOnDismissListener { if (mediaDialog === dlg && !mediaBusy) { mediaAction = null; mediaGeneration++ } }
                         dlg.show()
@@ -6781,7 +6782,7 @@ class MainActivity : Activity() {
                     }
                 }
                 panel.addView(status)
-                mediaDialog = dialogBuilder().setTitle(t("dealerMediaTitle")).setView(ScrollView(this).apply { addView(panel) })
+                mediaDialog = dialogBuilder(R.drawable.limba_camera).setTitle(t("dealerMediaTitle")).setView(ScrollView(this).apply { addView(panel) })
                     .setNegativeButton(t("cancel"), null).create().also { dlg ->
                         dlg.setOnDismissListener { if (mediaDialog === dlg && !mediaBusy) { mediaAction = null; mediaGeneration++ } }
                         dlg.show()
@@ -6811,7 +6812,7 @@ class MainActivity : Activity() {
         }
         draw()
         val scroll = ScrollView(this).apply { addView(content) }
-        dialogBuilder().setTitle(permissionText("Fotos sortieren", "Reorder photos")).setView(scroll)
+        dialogBuilder(R.drawable.limba_camera).setTitle(permissionText("Fotos sortieren", "Reorder photos")).setView(scroll)
             .setPositiveButton(permissionText("Speichern", "Save")) { _, _ ->
                 if (cloudUser?.uid == uid) backend.reorderListingPhotos(car.optString("id"), expected, order.toList()) { result ->
                     if (!isDestroyed && cloudUser?.uid == uid) toast(if (result.isSuccess) permissionText("Fotos gespeichert", "Photos saved") else permissionText("Nicht gespeichert. Bitte neu laden.", "Not saved. Reload and try again."))
@@ -6841,7 +6842,7 @@ class MainActivity : Activity() {
                 }
             }else content.addView(actionButton("editAd",false){showCarForm(car)})
             content.addView(actionButton("removeAd",false) {
-                dialogBuilder().setTitle(t("removeAd")).setMessage(t("removeConfirm"))
+                dialogBuilder(R.drawable.limba_premium_delete).setTitle(t("removeAd")).setMessage(t("removeConfirm"))
                     .setPositiveButton(t("removeAd")){_,_->
                         if(previewUser.isNotBlank()){
                             previewCars.remove(car);savePreviewCars();renderMine()
@@ -6854,7 +6855,7 @@ class MainActivity : Activity() {
         body(main,content);navigation(main)
     }
     private fun showBackendInfo() {
-        dialogBuilder().setTitle(t("registerToSell"))
+        dialogBuilder(R.drawable.limba_profile).setTitle(t("registerToSell"))
             .setMessage(t("authUnavailable"))
             .setPositiveButton("OK",null).show()
     }
@@ -6919,7 +6920,7 @@ class MainActivity : Activity() {
                         fun refresh(){val remaining=LimbaScan.missing(chosen);missing.text=t("scanMissing")+": "+if(remaining.isEmpty())t("scanComplete")else remaining.joinToString(", "){t(it)}}
                         LimbaScan.views.forEach{key->panel.addView(CheckBox(this@MainActivity).apply{text=t(key);setTextColor(ink);setOnCheckedChangeListener{_,checked->if(checked)chosen.add(key)else chosen.remove(key);refresh()}})}
                         refresh();panel.addView(missing)
-                        val dialog=dialogBuilder().setTitle("Limba Scan").setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("scanAcknowledge"),null).create()
+                        val dialog=dialogBuilder(R.drawable.limba_premium_scan).setTitle("Limba Scan").setView(ScrollView(this).apply{addView(panel)}).setPositiveButton(t("scanAcknowledge"),null).create()
                         adminDialog=dialog;dialog.show();dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                     }
                     }
@@ -6983,7 +6984,7 @@ class MainActivity : Activity() {
             launchListingCamera()
         } else if (prefs.getBoolean("limbaCameraPermissionRequested", false) &&
             !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
-            dialogBuilder().setTitle(permissionText("Kamera", "Camera"))
+            dialogBuilder(R.drawable.limba_camera).setTitle(permissionText("Kamera", "Camera"))
                 .setMessage(permissionText("Erlaube den Kamerazugriff in den App-Einstellungen.", "Allow camera access in app settings."))
                 .setPositiveButton(t("settings")) { _, _ ->
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))

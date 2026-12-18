@@ -221,6 +221,15 @@ with sync_playwright() as p:
         assert page.locator('#homeView').is_visible()
         assert page.locator('#keyword').input_value()=='Golf'
         page.evaluate("setFilter('keyword','');renderInputs()")
+        if width==1440:
+            page.locator('#loginBtn').focus()
+            page.keyboard.press('ArrowDown')
+            assert page.evaluate("document.activeElement.id==='accountOpenBtn'")
+            page.keyboard.press('ArrowUp')
+            assert page.evaluate("document.activeElement===Array.from(document.querySelectorAll('#accountMenu [role=menuitem]')).filter(e=>e.getClientRects().length&&!e.disabled).at(-1)")
+            page.keyboard.press('Escape')
+            assert page.locator('#accountMenu').is_hidden()
+            assert page.evaluate("document.activeElement.id==='loginBtn'")
         # Profile navigation and accordions use actual controls, not hidden elements.
         page.evaluate("showView('account')")
         assert page.locator('#accountView').is_visible()
@@ -289,6 +298,22 @@ with sync_playwright() as p:
                     page.locator('#settingsCat'+category+' summary').click()
                     assert page.locator('#settingsView details[open]').count()==1
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), (width,theme,language,category)
+                    if category=='Privacy':
+                        page.locator('#settingsSafety').click()
+                        assert page.locator('#modalTitle img').is_visible()
+                        assert page.locator('#modalClose').evaluate('(b)=>b.offsetWidth>=48 && b.offsetHeight>=48')
+                        assert page.locator('.modal-panel').evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'), (width,theme,language,'safety')
+                        if language=='de' and width in [390,1440]:
+                            capture(page,'safety',width,theme)
+                        page.evaluate('closeModal({replaceHistory:true})')
+                        assert page.evaluate("document.activeElement.id==='settingsSafety'")
+                    if category=='Countries':
+                        page.locator('#settingsCountries').click()
+                        assert page.locator('#countryDialogTitle span').inner_text().strip()
+                        assert page.locator('.country-dialog-content').evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'), (width,theme,language,'countries')
+                        page.keyboard.press('Escape')
+                        assert page.locator('#searchCountryPanel').is_hidden()
+                        assert page.evaluate("document.activeElement.id==='settingsCountries'")
                     page.locator('#settingsCat'+category+' summary').click()
                 page.evaluate("showView('home')")
         page.evaluate("state.locale='de';applyTranslations();setTheme('light')")

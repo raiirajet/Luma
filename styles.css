@@ -1459,3 +1459,87 @@ html {scroll-behavior:auto;}
 #settingsView .settings-category-body a.outline-btn>.ui-icon{width:32px;height:32px;object-fit:contain;flex:none;}
 #settingsView .settings-category-body label{overflow-wrap:anywhere;}
 #settingsView .settings-category-body select{margin:0;min-width:0;}
+
+/* Shared dialog surfaces, keyboard navigation and compact submenus. */
+html:has(.modal-wrap:not(.hidden),.country-dialog[open]) {overflow:hidden}
+.modal-wrap {
+  grid-template-columns:minmax(0,1fr);
+  padding:clamp(10px,2vw,24px);
+  padding-block:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom));
+}
+.modal-panel,.country-dialog,.account-menu {
+  min-width:0;
+  color:var(--ink);
+  background:var(--paper);
+  border:1px solid var(--border);
+  border-radius:24px;
+  box-shadow:var(--air-surface-shadow);
+  overscroll-behavior:contain;
+}
+.modal-panel {
+  padding:clamp(14px,3vw,24px);
+  max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)));
+  scroll-padding-block:60px 20px;
+}
+.modal-close {
+  margin:0 0 8px 10px;
+  width:48px;
+  height:48px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--paper);
+  box-shadow:0 3px 12px #091b3214;
+}
+#modalContent,.country-dialog-content,.account-menu button {overflow-wrap:anywhere}
+#modalContent>#modalTitle,.country-dialog h2 {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:48px;
+  margin:0 0 12px;
+  line-height:1.25;
+  font-size:clamp(1.125rem,2.6vw,1.4rem);
+}
+#modalContent>#modalTitle:first-child {margin-inline-end:58px}
+#modalTitle>.ui-icon,.country-dialog h2>.ui-icon,.account-menu button>.ui-icon {
+  flex:none;
+  width:32px;
+  height:32px;
+  object-fit:contain;
+}
+#modalContent>.detail-back {
+  width:fit-content;
+  max-width:calc(100% - 58px);
+  margin:0 0 12px;
+  color:var(--ink);
+  background:var(--input-surface);
+  border-color:var(--border);
+}
+#modalContent>:is(.detail-back,#modalTitle)+* {clear:both}
+:is(.modal-panel,.country-dialog,.settings-category-body) :is(.primary-btn,.outline-btn,.white-btn,.detail-back,select) {
+  min-height:48px;
+  min-width:0;
+  max-width:100%;
+  border-radius:16px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.modal-panel :is(.market-tabs,.detail-actions,.garage-toolbar,.market-chat-actions) {gap:8px;flex-wrap:wrap}
+.modal-panel :is(.market-tabs,.garage-toolbar,.market-chat-actions)>button {flex:1 1 9rem}
+.modal-panel :is(.primary-btn,.outline-btn)>.ui-icon {flex:none;object-fit:contain}
+:is(.modal-panel,.account-menu,.country-dialog,.settings-category-body) :focus-visible {
+  outline:2px solid var(--accent-ink);
+  outline-offset:2px;
+}
+.account-menu {max-height:calc(100dvh - 96px);overflow:auto;padding:8px}
+.account-menu button {min-height:52px;border-radius:16px}
+.country-dialog-content {padding:16px;gap:8px;overflow:auto;grid-template-rows:auto minmax(96px,1fr) auto auto}
+.country-dialog h2 {margin:0}
+.country-dialog .country-choice {min-height:48px;border-radius:12px}
+.country-dialog .country-choice:has(:checked),.country-dialog .country-choice:focus-within {background:var(--selection)}
+.country-dialog-actions {gap:8px}
+.country-dialog-actions button {flex:1 1 auto}
+@media (max-width:480px) {
+  .country-dialog #allCountries {flex-basis:100%}
+  .modal-panel:not(.market-detail) .detail-actions {grid-template-columns:minmax(0,1fr)}
+}

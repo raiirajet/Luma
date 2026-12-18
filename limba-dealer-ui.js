@@ -145,7 +145,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     const uid = state.user?.uid;
     const companyName = application?.companyName;
     if (!uid || application?.status !== 'approved' || !state.fb) return;
-    modal(`<h2 id="modalTitle">${h(L('dealerEditProfile'))}</h2><p id="dealerProfileLoading" role="status">${h(L('loading'))}</p>`);
+    modal(`<h2 id="modalTitle" data-glyph="dealer">${h(L('dealerEditProfile'))}</h2><p id="dealerProfileLoading" role="status">${h(L('loading'))}</p>`);
     const anchor = el('dealerProfileLoading');
     const { modules } = state.fb;
     try {
@@ -153,7 +153,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
       if (!anchor.isConnected || state.user?.uid !== uid) return;
       const profile = snapshot.data() || {};
       const countries = COUNTRIES.map(([code]) => `<option value="${h(code)}" ${code === profile.country ? 'selected' : ''}>${h(countryLabel(code))}</option>`).join('');
-      modal(`<h2 id="modalTitle">${h(L('dealerEditProfile'))}</h2>
+      modal(`<h2 id="modalTitle" data-glyph="dealer">${h(L('dealerEditProfile'))}</h2>
         <form class="form-stack" id="dealerProfileForm">
          <p><strong>${h(companyName)}</strong> · ${h(L('dealerApprovedPublic'))}</p>
          <label>${h(T('country'))}<select name="country" required>${countries}</select></label>
@@ -200,7 +200,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
   async function showStatistics() {
     const uid = state.user?.uid;
     if (!uid || application?.status !== 'approved') return;
-    modal(`<h2 id="modalTitle">${h(L('dealerStatistics'))}</h2>
+    modal(`<h2 id="modalTitle" data-glyph="performance">${h(L('dealerStatistics'))}</h2>
       <p class="muted-copy">${h(L('dealerStatisticsNote'))}</p>
       <label for="dealerPeriod">${h(L('dealerStatisticsWindow'))}</label>
       <select id="dealerPeriod" class="settings-language-select"><option value="7">7 ${h(L('days'))}</option><option value="30" selected>30 ${h(L('days'))}</option></select>
@@ -235,7 +235,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
 
   async function openPublic(uid, fromAd = null) {
     if (!state.fb || !uid || uid.length > 128 || uid.includes('/')) return;
-    modal(`<h2 id="modalTitle">${h(L('dealerProfile'))}</h2><p id="dealerPublicLoading" role="status">${h(L('loading'))}</p>`);
+    modal(`<h2 id="modalTitle" data-glyph="dealer">${h(L('dealerProfile'))}</h2><p id="dealerPublicLoading" role="status">${h(L('loading'))}</p>`);
     const anchor = el('dealerPublicLoading'), viewer = state.user?.uid;
     const { db, modules: m } = state.fb;
     let profile;
@@ -247,8 +247,8 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
     if (!anchor.isConnected || state.user?.uid !== viewer) return;
     if (!profile?.published || (viewer === uid && application?.status !== 'approved')) { anchor.textContent = L('dealerProfileUnavailable'); return; }
     const website = validWebsite(profile.website);
-    modal(`${fromAd ? `<button type="button" class="detail-back outline-btn" id="dealerBackToListing">${h(L('backToAd'))}</button>` : ''}
-      <h2 id="modalTitle">${h(profile.companyName)}</h2>
+    modal(`${fromAd ? `<button type="button" class="detail-back outline-btn" id="dealerBackToListing">${icon('arrow_left')}${h(L('backToAd'))}</button>` : ''}
+      <h2 id="modalTitle" data-glyph="dealer">${h(profile.companyName)}</h2>
       <p class="dealer-badge">${h(L('dealerApprovedPublic'))}</p><p>${h(profile.city)}, ${h(countryLabel(profile.country))}</p>
       <div class="detail-actions">
        ${website ? `<a class="outline-btn" href="${h(website)}" target="_blank" rel="noopener noreferrer">${h(L('dealerWebsite'))}</a>` : ''}
@@ -320,7 +320,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
   function openApplication() {
     const user = state.user;
     if (!user || user.isPreview) return;
-    modal(`<h2 id="modalTitle">${h(L('dealerApply'))}</h2>
+    modal(`<h2 id="modalTitle" data-glyph="dealer">${h(L('dealerApply'))}</h2>
       <form id="dealerForm" class="form-stack">
         <label>${h(L('dealerCompany'))}<input id="dealerCompany" required minlength="2" maxlength="120"
           autocomplete="organization" value="${h(application?.companyName ?? '')}"></label>
@@ -350,7 +350,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
 
   function showReview() {
     if (!canReview) return;
-    modal(`<h2 id="modalTitle">${h(L('dealerReview'))}</h2><div id="dealerQueue" class="form-stack" aria-live="polite"></div>`);
+    modal(`<h2 id="modalTitle" data-glyph="admin">${h(L('dealerReview'))}</h2><div id="dealerQueue" class="form-stack" aria-live="polite"></div>`);
     const panel = el('dealerQueue');
     const uid = state.user.uid;
     const { db, modules } = state.fb;
