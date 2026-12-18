@@ -1,3 +1,9 @@
+### 18.12.2026 – Beginn von 4.1 Chat 2.0
+
+Die Suche im geöffneten Chat filtert nach 180 ms. Sie verwendet keinen zusätzlichen Serveraufruf, deaktiviert Autofill und speichert den Suchtext nicht im View-Zustand. Der Nachrichtenentwurf zeigt bis zu vier Zeilen. Geräteprüfung von Tastatur, Fokus, langen Verläufen und TalkBack ausstehend.
+
+Remote-Basis fa18131. Android 50151470421, Firebase 50151470460 und Prebuild 50151468854 erfolgreich. Web 50151470579 fehlgeschlagen. Lokale Korrektur in c3acfe8, neue CI ausstehend.
+
 ### 18.12.2026 – Dialoge und Untermenüs
 
 Der gemeinsame AlertDialog.Builder wählt LimbaDialogLight oder LimbaDialogDark nach der App-Einstellung. Die Dialogaktionen verwenden 48 dp Mindesthöhe, umbrechbare Beschriftungen und einen eigenen deaktivierten Zustand. Icons werden an den Aufrufstellen über Drawable-Ressourcen gewählt. Native Auswahl-, Bestätigungs- und Abbruchereignisse bleiben erhalten.

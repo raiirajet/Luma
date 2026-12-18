@@ -30,13 +30,33 @@ with sync_playwright() as p:
         page.set_content('<style>.hidden{display:none}</style><main id="modal"></main>')
         page.add_script_tag(content=module+fixture)
         assert page.locator('.market-message').count()==50
+        search=page.locator('#chatFilter')
+        search.fill(' MESSAGE 49 ')
+        assert page.locator('#chatMatches').inner_text()=='0 / 50'
+        assert page.locator('.market-message').count()==0
         page.locator('#marketOlder').click()
+        assert page.locator('#chatMatches').inner_text()=='1 / 52'
+        assert page.locator('.market-message').count()==1
+        search.fill('.*')
+        assert page.locator('.market-message').count()==0
+        search.fill('')
+        page.locator('#marketMessage').fill('Entwurf')
+        page.locator('[data-quick]').first.click()
+        assert page.locator('#marketMessage').input_value()=='Entwurf\nchatAvailableQuestion'
+        assert not page.evaluate("calls.some(([name])=>name==='sendListingMessage')")
         assert page.locator('.market-message').count()==52
         assert page.locator('.market-message').first.inner_text().startswith('message 49')
         assert not page.locator('#marketOlder').is_visible()
         page.evaluate("thread.sellerReadSequence=99;callbacks['chatThreads/thread']({exists:()=>true,data:()=>thread})")
         assert 'chatRead' in page.locator('.market-message.mine').inner_text()
         assert page.evaluate("calls.some(([n,args])=>n==='page'&&args.includes('m51'))")
+        search.fill('message 49')
+        page.evaluate("calls.length=0;callbacks['chatThreads/thread/messages'](snap([doc(101)]))")
+        assert page.locator('#chatMatches').inner_text()=='1 / 53'
+        assert not page.evaluate("calls.some(([name])=>name==='markListingChatRead')")
+        page.evaluate("callbacks['chatThreads/thread']({exists:()=>false})")
+        assert search.is_disabled() and not search.input_value()
+        assert page.locator('.market-message').count()==0
         page.add_script_tag(content=lux+'''
         const experiences=createLimbaExperiences({el:$,state,h,L,T:L,F:L,X:L,price:n=>String(n)});
         modal(experiences.borderless({price:10000})); experiences.attachBorderless({price:10000});

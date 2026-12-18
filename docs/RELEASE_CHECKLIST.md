@@ -1,3 +1,11 @@
+### 18.12.2026 – Beginn von 4.1 Chat 2.0
+
+- [x] Web-Staging, Release-Schutz und Node-Prüfungen inklusive Sprachvergleich und Unicode-Fällen lokal erfolgreich.
+- [ ] Browserregression für Suche, Nachladen, neue Nachrichten, Entwurf und Zugriffsverlust ausführen. Android-Kompilierung, Unit-Tests, Lint, Firebase-Emulator und Codespaces für den neuen Stand bestätigen.
+- [ ] Geräteabnahme und verbleibende Funktionen gemäss Masterplan offen.
+
+Remote-Basis fa18131. Android 50151470421, Firebase 50151470460 und Prebuild 50151468854 erfolgreich. Web 50151470579 fehlgeschlagen. Lokale Korrektur in c3acfe8, neue CI ausstehend.
+
 ### 18.12.2026 – Dialoge und Untermenüs
 
 - [x] Versionsschutz 2.0.3 (28), Web-Staging, JavaScript-Syntax, Node-Tests und 14 EEA-Tests lokal geprüft.

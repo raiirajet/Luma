@@ -77,6 +77,10 @@ export function notificationPage(docs) {
  const rows=docs.slice(0,100);
  return {rows:rows.map(doc=>({...doc.data(),id:doc.id})),cursor:docs.length>100?rows.at(-1):null};
 }
+export function chatSearchTerm(value, locale) {
+ return String(value ?? '').normalize('NFC').toLocaleLowerCase(locale).trim();
+}
+
 export function createLimbaMarketplace(api) {
  const {el, state, h, price, number, L, F, W, X, modal, toast, openAuth, openListing, renderSavedSearches, queueContact} = api;
  let accountStops = [];
@@ -426,7 +430,9 @@ export function createLimbaMarketplace(api) {
   const verified = state.user.emailVerified;
   modal(`<button type="button" class="detail-back outline-btn" id="marketChatBack">${icon('arrow_left')}${h(L(listingId ? 'backToAd' : 'chatBack'))}</button>
    <h2 id="modalTitle" data-glyph="messages"><span>${h(L('messages'))}</span></h2>
-   <button type="button" class="outline-btn hidden" id="marketOlder">${icon('notifications')}${h(L('chatOlder'))}</button>
+   <label class="chat-filter" for="chatFilter">${icon('search')}${h(L('chatSearchLoaded'))}</label>
+   <div class="chat-filter"><input id="chatFilter" type="search" maxlength="120" autocomplete="off" spellcheck="false" disabled aria-controls="marketMessageList"><output id="chatMatches" for="chatFilter"></output></div>
+   <button type="button" class="outline-btn hidden" id="marketOlder">${icon('messages')}${h(L('chatOlder'))}</button>
    <div id="marketMessageList" class="market-messages" role="log" aria-label="${h(L('messages'))}"><p>${h(L('loading'))}</p></div>
    <p id="marketChatStatus" role="status"></p>
    <form id="marketChatForm" class="market-compose">
@@ -476,6 +482,16 @@ export function createLimbaMarketplace(api) {
   refreshThreadControls();
   let messagesStarted = false;
   const older = el('marketOlder');
+  const filter = el('chatFilter'), matches = el('chatMatches');
+  let query = '';
+  function clearConversation() {
+   history.clear();
+   cursor = null;
+   query = filter.value = matches.textContent = '';
+   filter.disabled = true;
+   target.textContent = L('featureUnavailable');
+   older.classList.add('hidden');
+  }
   const history = new Map();
   let cursor = null, loadingOlder = false, exhausted = false, requestedRead = 0;
   const isCurrent = () => target.isConnected && state.user?.uid === uid;
@@ -488,19 +504,27 @@ export function createLimbaMarketplace(api) {
    const height = target.scrollHeight, top = target.scrollTop;
    const nearBottom = height - top - target.clientHeight < 45;
    const read = Number((uid === thread?.buyerUid ? thread?.sellerReadSequence : thread?.buyerReadSequence) || 0);
-   const rows = ordered();
+   const rows = ordered().filter(doc => !query || chatSearchTerm(doc.data().text, state.locale).includes(query));
+   matches.textContent = query ? rows.length+' / '+history.size : '';
    target.innerHTML = rows.length ? rows.map(doc => {
     const message = doc.data(), own = message.senderUid === uid;
     const receipt = own && Number.isSafeInteger(message.sequence) ? ` · ${h(L(read >= message.sequence ? 'chatRead' : 'chatSent'))}` : '';
     return `<div class="market-message ${own ? 'mine' : ''}"><p>${h(message.text)}</p><small>${h(dateText(message.createdAt))}${receipt}</small></div>`;
-   }).join('') : `<p>${h(L('chatEmpty'))}</p>`;
+   }).join('') : query ? '' : `<p>${h(L('chatEmpty'))}</p>`;
    if (preserve) target.scrollTop = top + target.scrollHeight - height;
    else if (nearBottom) target.scrollTop = target.scrollHeight;
    older.classList.toggle('hidden', !cursor || exhausted || history.size >= 1000);
    older.disabled = loadingOlder;
   }
+  filter.addEventListener('input', () => {
+   if (!isCurrent() || filter.disabled) return;
+   query = chatSearchTerm(filter.value, state.locale);
+   renderMessages();
+   target.scrollTop = query ? 0 : target.scrollHeight;
+   if (!query) acknowledge();
+  });
   function acknowledge() {
-   if (!isCurrent() || !thread || !verified || document.visibilityState !== 'visible' || !document.hasFocus() || target.scrollHeight-target.scrollTop-target.clientHeight >= 45) return;
+   if (query || !isCurrent() || !thread || !verified || document.visibilityState !== 'visible' || !document.hasFocus() || target.scrollHeight-target.scrollTop-target.clientHeight >= 45) return;
    const row = ordered().reverse().find(doc => doc.metadata?.fromCache === false && doc.data().senderUid !== uid && Number.isSafeInteger(doc.data().sequence));
    if (!row) return;
    const seq = row.data().sequence;
@@ -518,7 +542,7 @@ export function createLimbaMarketplace(api) {
    loadingOlder = true; older.disabled = true;
    try {
     const page = await m.getDocsFromServer(m.query(...baseQuery(), m.startAfter(cursor), m.limit(50)));
-    if (!isCurrent()) return;
+    if (!isCurrent() || !thread || filter.disabled) return;
     for (const doc of page.docs) history.set(doc.id, doc);
     if (page.docs.length) cursor = page.docs.at(-1);
     exhausted = page.size < 50;
@@ -528,23 +552,24 @@ export function createLimbaMarketplace(api) {
   });
   function subscribeMessages() {
    panelStops.push(m.onSnapshot(m.query(...baseQuery(), m.limit(50)), {includeMetadataChanges:true}, snapshot => {
-    if (!isCurrent()) return;
+    if (!isCurrent() || !thread) return;
+    filter.disabled = false;
     // Keep previous live windows so incoming messages cannot evict already loaded history.
     for (const doc of snapshot.docs) history.set(doc.id, doc);
     if (!cursor && !snapshot.metadata.fromCache && snapshot.docs.length) {cursor = snapshot.docs.at(-1); exhausted = snapshot.size < 50;}
     if (history.size > 1050) {const rows = ordered(); for (const doc of rows.slice(0,rows.length-1000)) history.delete(doc.id); cursor=ordered()[0]; exhausted=false;}
     renderMessages(); acknowledge();
-   }, () => { if (isCurrent()) {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');} }));
+   }, () => { if (isCurrent()) {clearConversation();} }));
   }
   panelStops.push(m.onSnapshot(documentRef('chatThreads', threadId), snapshot => {
    if (!isCurrent()) return;
    thread = snapshot.exists() ? snapshot.data() : null;
    if (thread) el('modalTitle').querySelector('span').textContent = thread.listingTitle;
-   else {history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden');}
+   else {clearConversation();}
    refreshThreadControls();
    if (thread && !messagesStarted) { messagesStarted = true; subscribeMessages(); }
    else if (thread && history.size) {renderMessages(); acknowledge();}
-  }, () => { if (isCurrent()) {thread=null; history.clear(); cursor=null; target.textContent = L('featureUnavailable'); older.classList.add('hidden'); refreshThreadControls();} }));
+  }, () => { if (isCurrent()) {thread=null; clearConversation(); refreshThreadControls();} }));
 
   el('marketChatBack').addEventListener('click', () => {
    if (listingId) {
@@ -553,7 +578,9 @@ export function createLimbaMarketplace(api) {
    } else openInbox();
   });
   form.querySelectorAll('[data-quick]').forEach(button => button.addEventListener('click', () => {
-   input.value = L(button.dataset.quick);
+   const suggestion = L(button.dataset.quick);
+   const next = input.value ? input.value+'\n'+suggestion : suggestion;
+   if (next.length <= input.maxLength) input.value = next;
    input.focus();
   }));
   form.addEventListener('submit', async event => {

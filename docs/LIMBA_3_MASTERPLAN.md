@@ -1,6 +1,6 @@
 # Limba Auto 3.0 – verbindlicher Masterplan und Restaufgabenregister
 
-Stand 17.12.2026. Basis `7b186c9f5e3cb6d367a6b68c6ddd76214021425b` auf `raiirajet/Luma main`. Quelle: Original Schreiben.txt, 2'165 Zeilen, Version vom 15.12.2026, und AGENTS.md; [Phase 1](LIMBA_3_PHASE1_ACCEPTANCE.md), [Phase 2](LIMBA_3_PHASE2_ACCEPTANCE.md), [Phase 3](LIMBA_3_PHASE3_ACCEPTANCE.md), [Release-Checkliste](RELEASE_CHECKLIST.md). Dieses Register konkretisiert, ersetzt aber nicht die Originalanforderungen. Alle 65 IDs genau einmal. Keine Fortschrittsprozente.
+Stand 18.12.2026. Ursprüngliche Basis `7b186c9f5e3cb6d367a6b68c6ddd76214021425b` auf `raiirajet/Luma main`. Quelle: Original Schreiben.txt, 2'165 Zeilen, Version vom 15.12.2026, und AGENTS.md; [Phase 1](LIMBA_3_PHASE1_ACCEPTANCE.md), [Phase 2](LIMBA_3_PHASE2_ACCEPTANCE.md), [Phase 3](LIMBA_3_PHASE3_ACCEPTANCE.md), [Release-Checkliste](RELEASE_CHECKLIST.md). Dieses Register konkretisiert, ersetzt aber nicht die Originalanforderungen. Alle 65 IDs genau einmal. Keine Fortschrittsprozente.
 
 ## Status und Priorität
 
@@ -62,15 +62,17 @@ Android [50071159000](https://github.com/raiirajet/Luma/actions/runs/50071159000
 
 ### Phase 4 – Limba Connect
 
+Am 18.12.2026 zum Start freigegeben. Begonnen mit 4.1. Die offenen P0-Kriterien aus Phase 1–3 bleiben bestehen. Für 4.2–4.7 liegt noch keine Abnahme vor.
+
 | ID / Arbeitsblock | Status | Vorhandener Stand | Konkrete Restaufgaben | Abnahmekriterium / Blocker | Priorität |
 |---|---|---|---|---|---|
-| 4.1 Chat 2.0 | T+G | Bestehender Textchat, Meldung/Blockierung, Status/Pagination als Grundlage | Inventarisieren und sichere Bilder/Dokumente/Audio, Schreibindikator, Suche, Archiv, Stumm, Vorlagen vervollständigen | Servervalidierung, keine öffentlichen privaten Tokens, Beteiligten-/Race-Tests | G |
-| 4.2 Automatische Chat-Übersetzung | N+B+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Originaltext, optionale automatische Übersetzung, 14 Sprachen, Präferenz je Chat, Fehlerzustände | Datenschutz-/Anbieterfreigabe; Opt-in und Original erhalten | G |
-| 4.3 Limba Connect – Termine | N+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Besichtigung/Probefahrt, Vorschlag/Gegenvorschlag, Bestätigung/Verschieben/Absage, Kalender, Verfügbarkeit, Erinnerungen | Transaktionen gegen Doppelbuchung, Zeitzonen, Teilnehmerrechte | G |
-| 4.4 Kaufangebote und Preisverhandlungen | N+B+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Angebot/Gegenangebot, Bedingungen, Fristen, Annahme/Ablehnung/Rückzug/Ablauf | Beteiligtenrechte, Revision, rechtliche Wirkung vor Livebetrieb | G |
-| 4.5 Fahrzeugreservierungen | N+B+G | Keine vollständige Phase-4-Implementierung nachgewiesen | Anfrage, Entscheidung, Beendigung, Ablauf und Historie | Konfliktschutz; Anzahlungen/Zahlung separat freigeben | G |
-| 4.6 Benachrichtigungszentrale 2.0 | T+G | Bestehender Posteingang, Radar/Preis-Push-Grundlage | Alle neun Kategorien, gelesen/entfernen einzeln/gesamt, Einstellungen, Zähler und Deep Links | Keine Auditlöschung, keine Duplikate; FCM-Gerätetest | G |
-| 4.7 Abnahme Phase 4 | N+G | Nicht begonnen | Chatmedien, Pagination, Termine, Angebote, Reservierungen, Zeit/Zeitzonen, blockierte Nutzer, Übersetzung/Datenschutz | Vollständige Regression und Freigabe | G |
+| 4.1 Chat 2.0 | T | Bestehender Textchat, Meldung/Blockierung, Status, Pagination, zwei Schnellantworten und lokale Suche in geladenen Nachrichten | Sichere Bilder/Dokumente/Audio, Schreibindikator, Archiv, Stumm, erweiterte Vorlagen und Suche über den geladenen Verlauf hinaus prüfen | Servervalidierung, keine öffentlichen privaten Tokens, Beteiligten-/Race-Tests | P1 |
+| 4.2 Automatische Chat-Übersetzung | N+B | Keine vollständige Phase-4-Implementierung nachgewiesen | Originaltext, optionale automatische Übersetzung, 14 Sprachen, Präferenz je Chat, Fehlerzustände | Datenschutz-/Anbieterfreigabe; Opt-in und Original erhalten | P1 |
+| 4.3 Limba Connect – Termine | N | Keine vollständige Phase-4-Implementierung nachgewiesen | Besichtigung/Probefahrt, Vorschlag/Gegenvorschlag, Bestätigung/Verschieben/Absage, Kalender, Verfügbarkeit, Erinnerungen | Transaktionen gegen Doppelbuchung, Zeitzonen, Teilnehmerrechte | P1 |
+| 4.4 Kaufangebote und Preisverhandlungen | N+B | Keine vollständige Phase-4-Implementierung nachgewiesen | Angebot/Gegenangebot, Bedingungen, Fristen, Annahme/Ablehnung/Rückzug/Ablauf | Beteiligtenrechte, Revision, rechtliche Wirkung vor Livebetrieb | P1 |
+| 4.5 Fahrzeugreservierungen | N+B | Keine vollständige Phase-4-Implementierung nachgewiesen | Anfrage, Entscheidung, Beendigung, Ablauf und Historie | Konfliktschutz; Anzahlungen/Zahlung separat freigeben | P1 |
+| 4.6 Benachrichtigungszentrale 2.0 | T | Bestehender Posteingang, Radar/Preis-Push-Grundlage | Alle neun Kategorien, gelesen/entfernen einzeln/gesamt, Einstellungen, Zähler und Deep Links | Keine Auditlöschung, keine Duplikate; FCM-Gerätetest | P1 |
+| 4.7 Abnahme Phase 4 | N | Nicht begonnen | Chatmedien, Pagination, Termine, Angebote, Reservierungen, Zeit/Zeitzonen, blockierte Nutzer, Übersetzung/Datenschutz | Vollständige Regression und Freigabe | P1 |
 
 ### Phase 5 – Limba Business
 
@@ -291,3 +293,9 @@ P0 verbleibt offen: tatsächliche sichere PDF-Produktanbindung und Mehrseitenmod
   - [50137033200](https://github.com/raiirajet/Luma/actions/runs/50137033200): 560eb86 Limba Firebase rules validation success
   - [50137032032](https://github.com/raiirajet/Luma/actions/runs/50137032032): 560eb86 [main]: feat(trust): prepare vehicle-bound independent document review in_progress
 - Offene P0-Kriterien: produktiver authentifizierter isolierter PDF-Transport, Dateiauswahl nach Sicherheitsfreigabe, amtliche Quellen, tatsächliche Rollen-/Geräte-/Rechts-/Retention-/IAM-Abnahme, erweiterte Bot-/Mehrkonten-/Linkreputation, vollständige Datenschutz-/Restdateninventur. Keine produktive Aktivierung, keine APK/Versionserhöhung/Branch/Deploy/Migration/paid AI/P1/P2/Phase 4. Keine vollständige historische Loganalyse.
+
+### 18.12.2026 – Beginn von 4.1 Chat 2.0
+
+Inventar für 4.1 ergänzt. Lokale Suche und Schutz des Entwurfs umgesetzt. Node-Prüfungen für 14 Sprachfassungen und Unicode erfolgreich. Browser- und Geräteabnahme offen.
+
+Remote-Basis fa18131. Android 50151470421, Firebase 50151470460 und Prebuild 50151468854 erfolgreich. Web 50151470579 fehlgeschlagen. Lokale Korrektur in c3acfe8, neue CI ausstehend.

@@ -1,3 +1,9 @@
+### 18.12.2026 – Beginn von 4.1 Chat 2.0
+
+Lokale Chatsuche für Android, Web und PWA mit 14 Beschriftungen, Unicode-Normalisierung und Berücksichtigung der gewählten Sprache. Während der Suche werden keine neuen Lesebestätigungen ausgelöst. Beide Schnellantworten erhalten vorhandenen Text. Passt die Ergänzung nicht in 2 000 Zeichen, bleibt der Entwurf unverändert.
+
+Remote-Basis fa18131. Android 50151470421, Firebase 50151470460 und Prebuild 50151468854 erfolgreich. Web 50151470579 fehlgeschlagen. Lokale Korrektur in c3acfe8, neue CI ausstehend.
+
 ### 18.12.2026 – Dialoge und Untermenüs
 
 Dialoge, Länderwahl und Untermenüs erhalten einheitliche Aktionsflächen, Abstände und vorhandene Limba-Symbole. Fokus nach dem Schliessen verbessert. Den veralteten Test für die Sprachauswahl auf die gemeinsame Designgruppe umgestellt.

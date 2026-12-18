@@ -3242,19 +3242,44 @@ class MainActivity : Activity() {
             isFillViewport = true
             addView(feed)
         }
-        val olderButton = btn(t("chatOlder"), false) {}.apply { visibility = View.GONE }
+        val searchLabel = t("chatSearchLoaded")
+        val search = editField(content, searchLabel, "", searchLabel).apply {
+            filters = arrayOf(android.text.InputFilter.LengthFilter(120))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            isSaveEnabled = false
+            isEnabled = false
+        }
+        val matches = text("", 13f, muted).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
+        content.addView(matches)
+        val language = Locale.forLanguageTag(locale)
+        fun fold(value: String) = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC).lowercase(language)
+        val olderButton = actionButton("chatOlder", false) {}.apply { visibility = View.GONE }
         content.addView(olderButton)
         content.addView(viewport, lp(-1, 188))
         feed.addView(text(t("loading"), 14f, muted))
         val status = text("", 13f, muted).apply { visibility = View.GONE }
         content.addView(status)
         val composer = editField(content, t("chatMessage"), "", t("chatMessage")).apply {
+            setSingleLine(false)
+            maxLines = 4
             filters = arrayOf(android.text.InputFilter.LengthFilter(2000))
         }
         val shortcuts = row()
         val quick = listOf("chatAvailableQuestion", "chatTestDriveQuestion").map { key ->
             val value = t(key)
-            btn(value, false) { composer.setText(value); composer.setSelection(value.length) }.also {
+            btn(value, false) {
+                val next = if (composer.length() == 0) value else composer.text.toString() + "\n" + value
+                if (next.length <= 2000) {
+                    composer.setText(next)
+                    composer.setSelection(next.length)
+                }
+                composer.requestFocus()
+            }.also {
                 shortcuts.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
             }
         }
@@ -3263,7 +3288,7 @@ class MainActivity : Activity() {
         val controls = row()
         content.addView(space(6))
         content.addView(controls)
-        val dialog = dialogBuilder().setTitle(title)
+        val dialog = dialogBuilder(R.drawable.limba_messages).setTitle(title)
             .setView(ScrollView(this).apply { addView(content) }).setPositiveButton(t("chatSend"), null)
             .setNegativeButton(t("chatBack"), null).create()
         var thread: JSONObject? = null
@@ -3307,6 +3332,7 @@ class MainActivity : Activity() {
         var messagesFailed = false
         fun orderedMessages() = history.values.sortedWith(compareBy<JSONObject> { it.optLong("createdAtSeconds") }.thenBy { it.optInt("createdAtNanos") }.thenBy { it.optString("id") })
         fun acknowledgeVisibleMessages() {
+        if (search.text.isNotBlank() || matches.visibility == View.VISIBLE) return
         if (dialog.isShowing && cloudUser?.uid == user.uid && dialog.window?.decorView?.hasWindowFocus() == true && user.isEmailVerified && !messagesFailed && !listenerFailed && thread != null && feed.height - viewport.scrollY - viewport.height < px(45)) {
             val received = orderedMessages().lastOrNull { it.optString("senderUid") != user.uid && it.optBoolean("serverConfirmed") && it.optLong("sequence") > 0 }
             val seq = received?.optLong("sequence") ?: 0L
@@ -3318,15 +3344,23 @@ class MainActivity : Activity() {
         }
         }
         viewport.setOnScrollChangeListener { _, _, _, _, _ -> acknowledgeVisibleMessages() }
-        fun renderFeed(preserve: Boolean = false) {
+        fun renderFeed(preserve: Boolean = false, filtering: Boolean = false) {
             if (!dialog.isShowing || cloudUser?.uid != user.uid) return
             val priorHeight = feed.height
             val priorY = viewport.scrollY
             val nearBottom = priorHeight - priorY - viewport.height < px(45)
             feed.removeAllViews()
+            val available = !messagesFailed && !listenerFailed && thread != null
+            search.isEnabled = available
+            val query = fold(search.text.toString().trim())
+            val rows = if (available) orderedMessages().filter {
+                query.isEmpty() || fold(it.optString("text")).contains(query)
+            } else emptyList()
+            matches.visibility = if (available && query.isNotEmpty()) View.VISIBLE else View.GONE
+            matches.text = if (available) "${rows.size} / ${history.size}" else ""
             if (messagesFailed || listenerFailed || history.isEmpty()) {
                 feed.addView(text(t(if (messagesFailed || listenerFailed) "featureUnavailable" else "chatEmpty"), 14f, muted))
-            } else for (message in orderedMessages()) {
+            } else for (message in rows) {
                 val own = user.uid == message.optString("senderUid")
                 val align = row().apply { gravity = if (own) Gravity.END else Gravity.START }
                 val ownBubble = if (darkMode) Color.rgb(28, 57, 87) else Color.rgb(226, 241, 255)
@@ -3342,11 +3376,22 @@ class MainActivity : Activity() {
             olderButton.visibility = if (cursor != null && !exhausted && history.size < 1000 && !messagesFailed && !listenerFailed) View.VISIBLE else View.GONE
             olderButton.isEnabled = !loadingOlder
             viewport.post {
-                if (preserve) viewport.scrollTo(0, priorY + feed.height - priorHeight)
-                else if (nearBottom) viewport.fullScroll(View.FOCUS_DOWN)
+                if (!dialog.isShowing || cloudUser?.uid != user.uid) return@post
+                if (filtering) viewport.scrollTo(0, if (query.isEmpty()) feed.height else 0)
+                else if (preserve) viewport.scrollTo(0, priorY + feed.height - priorHeight)
+                else if (nearBottom && query.isEmpty()) viewport.scrollTo(0, feed.height)
                 acknowledgeVisibleMessages()
             }
         }
+        val refreshSearch = Runnable { renderFeed(filtering = true) }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                search.removeCallbacks(refreshSearch)
+                search.postDelayed(refreshSearch, 180L)
+            }
+        })
         olderButton.setOnClickListener {
             val before = cursor ?: return@setOnClickListener
             if (loadingOlder || exhausted) return@setOnClickListener
@@ -3354,6 +3399,7 @@ class MainActivity : Activity() {
             backend.olderMessages(threadId, before) { rows, error ->
                 if (!dialog.isShowing || cloudUser?.uid != user.uid) return@olderMessages
                 loadingOlder = false; olderButton.isEnabled = true
+                if (listenerFailed || messagesFailed || thread == null) return@olderMessages
                 if (error != null) toast(t("featureUnavailable")) else {
                     rows.forEach { history[it.optString("id")] = it }
                     if (rows.isNotEmpty()) cursor = rows.first().optString("id")
@@ -3364,6 +3410,7 @@ class MainActivity : Activity() {
         }
         val registrations = mutableListOf<ListenerRegistration>()
         dialog.setOnDismissListener {
+            search.removeCallbacks(refreshSearch)
             registrations.forEach { it.remove() }
             if (conversationDialog === dialog) conversationDialog = null
         }
@@ -3400,10 +3447,10 @@ class MainActivity : Activity() {
             }
             syncControls()
             backend.watchThread(threadId) { value, error ->
-                if (dialog.isShowing) {
+                if (dialog.isShowing && cloudUser?.uid == user.uid) {
                     thread = value
                     listenerFailed = error != null || value == null
-                    if (listenerFailed) { history.clear(); cursor = null }
+                    if (listenerFailed) { history.clear(); cursor = null; search.text.clear() }
                     syncControls()
                     renderFeed()
                 }
@@ -3411,7 +3458,7 @@ class MainActivity : Activity() {
             backend.watchMessages(threadId) { messages, error ->
                 if (!dialog.isShowing || cloudUser?.uid != user.uid) return@watchMessages
                 messagesFailed = error != null
-                if (messagesFailed) { history.clear(); cursor = null } else {
+                if (messagesFailed || listenerFailed) { history.clear(); cursor = null; search.text.clear() } else {
                     messages.forEach { history[it.optString("id")] = it }
                     if (cursor == null && messages.isNotEmpty() && messages.all { it.optBoolean("serverConfirmed") }) {
                         cursor = messages.first().optString("id"); exhausted = messages.size < 50

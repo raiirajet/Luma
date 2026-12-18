@@ -111,3 +111,16 @@ for(const locale of Object.keys(native))for(const key of ["sellerReviewTitle","s
 for(const locale of Object.keys(native))for(const key of ["riskListingBurst","riskCrossAccountDuplicate","riskListedDomain"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
 
 for(const locale of Object.keys(native))for(const key of ["documentReviewTitle","documentReviewed","documentReviewNote","documentReviewConsent"]){assert.ok(native[locale][key]?.trim());assert.equal(releaseText(locale,key),native[locale][key]);}
+
+for (const [locale,labels] of Object.entries(native)) {
+ assert.ok(labels.chatSearchLoaded?.trim(),locale);
+ assert.equal(releaseText(locale,'chatSearchLoaded'),labels.chatSearchLoaded,locale);
+}
+console.log('PASS chat search labels in 14 languages on Android and web');
+
+import {chatSearchTerm} from '../limba-market-ui.js';
+assert.equal(chatSearchTerm('  İLAN  ', 'tr'), 'ilan');
+assert.equal(chatSearchTerm('Café', 'fr'), chatSearchTerm('CAFE\u0301', 'fr'));
+assert.equal(chatSearchTerm('ПОРУКА', 'sr-Cyrl'), 'порука');
+assert.equal(chatSearchTerm(null, 'de'), '');
+assert.equal(chatSearchTerm('.*', 'de'), '.*');

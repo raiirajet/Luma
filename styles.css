@@ -1543,3 +1543,8 @@ html:has(.modal-wrap:not(.hidden),.country-dialog[open]) {overflow:hidden}
   .country-dialog #allCountries {flex-basis:100%}
   .modal-panel:not(.market-detail) .detail-actions {grid-template-columns:minmax(0,1fr)}
 }
+
+.chat-filter {display:flex;align-items:center;gap:8px;margin-block:8px;color:var(--ink)}
+.chat-filter .ui-icon {width:28px;height:28px;flex:none;object-fit:contain}
+.chat-filter input {min-width:0;flex:1;min-height:48px;background:var(--input-surface);color:var(--ink);border:1px solid var(--border);border-radius:16px;padding:8px 12px}
+.chat-filter output {font-variant-numeric:tabular-nums;color:var(--muted)}

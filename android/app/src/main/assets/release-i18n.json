@@ -1,5 +1,6 @@
 {
   "de": {
+    "chatSearchLoaded": "Geladene Nachrichten durchsuchen",
     "messages": "Nachrichten",
     "notifications": "Benachrichtigungen",
     "sellerMessage": "Verkäufer anschreiben",
@@ -544,6 +545,7 @@
     "documentReviewConsent": "Ich erlaube berechtigten Prüfern den Zugriff auf diesen Nachweis und die zugehörigen Fahrzeugdaten."
   },
   "en": {
+    "chatSearchLoaded": "Search loaded messages",
     "messages": "Messages",
     "notifications": "Notifications",
     "sellerMessage": "Message seller",
@@ -1088,6 +1090,7 @@
     "documentReviewConsent": "I allow authorized reviewers to access this evidence and the related vehicle data."
   },
   "sq": {
+    "chatSearchLoaded": "Kërko në mesazhet e ngarkuara",
     "messages": "Mesazhet",
     "notifications": "Njoftimet",
     "sellerMessage": "Shkruaji shitësit",
@@ -1632,6 +1635,7 @@
     "documentReviewConsent": "Lejoj shqyrtuesit e autorizuar të kenë qasje në këtë dëshmi dhe të dhënat e automjetit."
   },
   "tr": {
+    "chatSearchLoaded": "Yüklenen mesajlarda ara",
     "messages": "Mesajlar",
     "notifications": "Bildirimler",
     "sellerMessage": "Satıcıya yaz",
@@ -2121,6 +2125,7 @@
     "documentReviewConsent": "Yetkili inceleyicilerin bu belgeye ve ilgili araç verilerine erişmesine izin veriyorum."
   },
   "el": {
+    "chatSearchLoaded": "Αναζήτηση στα φορτωμένα μηνύματα",
     "messages": "Μηνύματα",
     "notifications": "Ειδοποιήσεις",
     "sellerMessage": "Μήνυμα στον πωλητή",
@@ -2610,6 +2615,7 @@
     "documentReviewConsent": "Επιτρέπω στους εξουσιοδοτημένους ελεγκτές πρόσβαση στο αποδεικτικό και στα σχετικά στοιχεία οχήματος."
   },
   "sr-Latn": {
+    "chatSearchLoaded": "Pretraži učitane poruke",
     "messages": "Poruke",
     "notifications": "Obaveštenja",
     "sellerMessage": "Piši prodavcu",
@@ -3099,6 +3105,7 @@
     "documentReviewConsent": "Dozvoljavam ovlašćenim preglednicima pristup dokazu i povezanim podacima vozila."
   },
   "sr-Cyrl": {
+    "chatSearchLoaded": "Претражи учитане поруке",
     "messages": "Поруке",
     "notifications": "Обавештења",
     "sellerMessage": "Пиши продавцу",
@@ -3588,6 +3595,7 @@
     "documentReviewConsent": "Дозвољавам овлашћеним прегледницима приступ доказу и повезаним подацима возила."
   },
   "sl": {
+    "chatSearchLoaded": "Išči po naloženih sporočilih",
     "messages": "Sporočila",
     "notifications": "Obvestila",
     "sellerMessage": "Piši prodajalcu",
@@ -4077,6 +4085,7 @@
     "documentReviewConsent": "Pooblaščenim pregledovalcem dovoljujem dostop do dokazila in povezanih podatkov vozila."
   },
   "hr": {
+    "chatSearchLoaded": "Pretraži učitane poruke",
     "messages": "Poruke",
     "notifications": "Obavijesti",
     "sellerMessage": "Piši prodavatelju",
@@ -4566,6 +4575,7 @@
     "documentReviewConsent": "Dopuštam ovlaštenim pregledavateljima pristup dokazu i povezanim podacima vozila."
   },
   "mk": {
+    "chatSearchLoaded": "Пребарај ги вчитаните пораки",
     "messages": "Пораки",
     "notifications": "Известувања",
     "sellerMessage": "Пиши му на продавачот",
@@ -5055,6 +5065,7 @@
     "documentReviewConsent": "Дозволувам овластени проверувачи да пристапат до доказот и поврзаните податоци за возилото."
   },
   "bs": {
+    "chatSearchLoaded": "Pretraži učitane poruke",
     "messages": "Poruke",
     "notifications": "Obavijesti",
     "sellerMessage": "Piši prodavaču",
@@ -5544,6 +5555,7 @@
     "documentReviewConsent": "Dopuštam ovlaštenim preglednicima pristup dokazu i povezanim podacima vozila."
   },
   "cnr": {
+    "chatSearchLoaded": "Pretraži učitane poruke",
     "messages": "Poruke",
     "notifications": "Obavještenja",
     "sellerMessage": "Piši prodavcu",
@@ -6033,6 +6045,7 @@
     "documentReviewConsent": "Dozvoljavam ovlašćenim preglednicima pristup dokazu i povezanim podacima vozila."
   },
   "bg": {
+    "chatSearchLoaded": "Търсене в заредените съобщения",
     "messages": "Съобщения",
     "notifications": "Известия",
     "sellerMessage": "Пиши на продавача",
@@ -6522,6 +6535,7 @@
     "documentReviewConsent": "Разрешавам на упълномощени проверяващи достъп до доказателството и свързаните данни за автомобила."
   },
   "ro": {
+    "chatSearchLoaded": "Caută în mesajele încărcate",
     "messages": "Mesaje",
     "notifications": "Notificări",
     "sellerMessage": "Scrie vânzătorului",

@@ -1,3 +1,9 @@
+### 18.12.2026 – Beginn von 4.1 Chat 2.0
+
+Die Suche in Chat 2.0 filtert ausschliesslich bereits geladene Nachrichten. Die Anzeige nennt Treffer und geladene Gesamtzahl. Ältere Nachrichten lassen sich bei aktivem Filter nachladen. Schnellantworten ergänzen den Entwurf und erfordern weiterhin bewusstes Senden.
+
+Remote-Basis fa18131. Android 50151470421, Firebase 50151470460 und Prebuild 50151468854 erfolgreich. Web 50151470579 fehlgeschlagen. Lokale Korrektur in c3acfe8, neue CI ausstehend.
+
 ### 18.12.2026 – Dialoge und Untermenüs
 
 Android verwendet für die nativen Dialoge ein gemeinsames helles und dunkles Design. Website und PWA teilen sich die Dialogstile und die 3D-Symbole. Im Kontomenü navigieren Pfeiltasten, Pos1 und Ende durch die verfügbaren Aktionen. Escape schliesst das Menü und führt zum Kontoknopf zurück.
