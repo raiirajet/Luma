@@ -1,6 +1,9 @@
 name: Limba Firebase production
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/firebase-production.yml']
   workflow_dispatch:
     inputs:
       operation:
@@ -39,16 +42,16 @@ jobs:
     uses: ./.github/workflows/firebase-rules.yml
 
   validate-web:
-    if: github.ref == 'refs/heads/main' && inputs.operation == 'deploy-web'
+    if: github.ref == 'refs/heads/main' && (inputs.operation == 'deploy-web' || (github.event_name == 'push' && github.event.before == 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f'))
     uses: ./.github/workflows/web-qa.yml
     with:
-      checkout_ref: ${{ inputs.web_release == '2.0.2' && '2321fc8f57f5f8fd42d79f3ad5e97fa2a7030e48' || github.sha }}
+      checkout_ref: ${{ (github.event_name == 'push' && github.event.before == 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f') && 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f' || inputs.web_release == '2.0.2' && '2321fc8f57f5f8fd42d79f3ad5e97fa2a7030e48' || github.sha }}
 
   production:
     if: >-
       always() && github.ref == 'refs/heads/main' &&
       (inputs.operation == 'compare-rules' ||
-      (inputs.operation == 'deploy-web' && needs.validate-web.result == 'success') ||
+      ((inputs.operation == 'deploy-web' || (github.event_name == 'push' && github.event.before == 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f')) && needs.validate-web.result == 'success') ||
       (contains(fromJSON('["deploy-backend", "deploy-search", "lock-storage"]'), inputs.operation) && needs.validate.result == 'success'))
     needs: [validate, validate-web]
     runs-on: ubuntu-latest
@@ -61,7 +64,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          ref: ${{ inputs.operation == 'deploy-web' && inputs.web_release == '2.0.2' && env.LIMBA_WEB_202_REVISION || github.sha }}
+          ref: ${{ (github.event_name == 'push' && github.event.before == 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f') && 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f' || inputs.operation == 'deploy-web' && inputs.web_release == '2.0.2' && env.LIMBA_WEB_202_REVISION || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -151,7 +154,7 @@ jobs:
           python3 scripts/compare_firebase_rules.py --service storage
 
       - name: Stage and deploy the production website
-        if: inputs.operation == 'deploy-web'
+        if: inputs.operation == 'deploy-web' || (github.event_name == 'push' && github.event.before == 'cf9161b55cd64b3bacbc05efc2381d01e09b4d6f')
         env:
           LIMBA_RECAPTCHA_ENTERPRISE_SITE_KEY: ${{ vars.LIMBA_RECAPTCHA_ENTERPRISE_SITE_KEY }}
           LIMBA_WEB_CONFIG_B64: ${{ secrets.LIMBA_WEB_CONFIG_B64 }}
