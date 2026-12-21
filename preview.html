@@ -1034,6 +1034,193 @@ body { overflow-x:clip; }
   .swipe-full .swipe-actions { bottom:calc(24px + env(safe-area-inset-bottom)); }
 }
 
+
+/* Limba Premium Showroom + App-First design layer (2026-12-21).
+   Visual layer only: no routes, data, Firebase or language changes.
+   Logo and original 3D assets are preserved; dense UI icons are calmer. */
+:root{
+  --showroom-navy:#061c2b;
+  --showroom-navy-2:#0c3a55;
+  --showroom-glass:color-mix(in srgb,var(--paper) 92%,transparent);
+  --showroom-shadow:0 24px 60px #041c2c2e;
+  --showroom-card-shadow:0 10px 30px #0b2a3d14;
+  --showroom-radius:24px;
+}
+body{font-size:15px;line-height:1.5}
+.wrap{width:min(1240px,calc(100% - 48px))}
+.site-header{box-shadow:0 1px 0 var(--border),0 10px 30px #06283c0d}
+.primary-btn{border-radius:14px;min-height:50px;font-size:14px;box-shadow:0 10px 24px #1479ed33}
+.outline-btn,.white-btn{border-radius:14px;min-height:48px;font-size:13px}
+
+/* Showroom hero */
+.market-hero{
+  position:relative;overflow:hidden;color:#fff;
+  background:
+    radial-gradient(720px 360px at 85% -10%,#2f9bff55,transparent 60%),
+    radial-gradient(560px 320px at 8% 110%,#1479ed33,transparent 60%),
+    linear-gradient(150deg,var(--showroom-navy),var(--showroom-navy-2) 68%,#10517a);
+}
+.market-hero-heading{padding-block:clamp(34px,6vw,72px) clamp(64px,8vw,96px)}
+.market-hero-brand{letter-spacing:.18em;font-size:12px;font-weight:850;opacity:.92}
+#marketHeroTitle{
+  max-width:12ch;margin:.35em 0 .3em;color:#fff;
+  font-size:clamp(38px,6vw,72px);line-height:1.02;letter-spacing:-.035em;font-weight:900;
+}
+.market-hero-heading p{max-width:56ch;font-size:clamp(15px,2vw,18px);line-height:1.65;color:#d7e8f2}
+
+/* Floating glass search, compact and sticky on desktop */
+.search-wrap{position:relative;z-index:26;margin-top:clamp(-72px,-6vw,-48px)}
+.search-panel{
+  border-radius:var(--showroom-radius);padding:clamp(18px,3vw,28px);
+  background:var(--showroom-glass);border:1px solid var(--border);
+  box-shadow:var(--showroom-shadow);
+}
+@supports(backdrop-filter:blur(16px)){
+  .search-panel{backdrop-filter:blur(16px) saturate(130%)}
+}
+.search-top h2{font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em}
+.search-field label,.search-field>span{font-size:12px}
+.search-field input,.search-field select,.search-country-toggle{
+  min-height:52px;border-radius:14px;font-size:14px;
+}
+.search-main{min-height:52px;border-radius:14px;font-size:14px}
+.filter-categories{max-height:min(52vh,560px);overflow:auto;overscroll-behavior:contain;padding-inline-end:4px}
+.active-filters{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.active-filters button,.active-filters .filter-chip{
+  min-height:40px;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:750;
+}
+@media(min-width:761px){
+  .search-wrap{position:sticky;top:88px}
+  .market-result-meta{
+    position:sticky;top:88px;z-index:20;padding-block:10px;
+    background:color-mix(in srgb,var(--soft) 88%,transparent);
+  }
+  @supports(backdrop-filter:blur(12px)){
+    .market-result-meta{backdrop-filter:blur(12px)}
+  }
+}
+
+/* Trust strip */
+.trust-strip{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;
+}
+.trust-strip>div{
+  display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 16px;
+  background:var(--paper);border:1px solid var(--border);border-radius:18px;
+  box-shadow:var(--showroom-card-shadow);font-weight:800;font-size:14px;color:var(--ink);
+}
+.trust-strip img{width:38px;height:38px;object-fit:contain;flex:none}
+.trust-strip small{display:block;font-weight:600;font-size:12px;color:var(--muted);line-height:1.4}
+
+/* Vehicle cards */
+.car-grid{gap:24px}
+.car-card{
+  border-radius:28px;border:1px solid var(--border);background:var(--paper);
+  box-shadow:var(--showroom-card-shadow);overflow:hidden;
+  transition:transform .22s ease,box-shadow .22s ease;
+}
+@media(hover:hover){
+  .car-card:hover{transform:translateY(-5px);box-shadow:0 22px 44px #0b2a3d24}
+  .car-card:hover .car-img img,.car-card:hover .card-gallery>img{transform:scale(1.045)}
+}
+.car-img,.card-gallery{aspect-ratio:4/3;height:auto;overflow:hidden;background:var(--soft)}
+.car-img img,.card-gallery>img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.card-body{padding:18px}
+.car-title{font-size:18px;line-height:1.3;letter-spacing:-.015em}
+.car-sub{font-size:13px;color:var(--muted)}
+.car-specs{display:flex;flex-wrap:wrap;gap:7px}
+.car-specs span{
+  font-size:12px;font-weight:700;padding:7px 10px;border-radius:999px;
+  background:var(--soft);color:var(--ink);border:1px solid var(--border);
+}
+.car-price{font-size:clamp(24px,3vw,30px);font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+.car-location{font-size:12px;color:var(--muted)}
+.car-tag,.card-new,.card-reduction{
+  border-radius:999px;padding:7px 11px;font-size:12px;font-weight:850;
+  box-shadow:0 8px 20px #041c2c2b;
+}
+.card-heart{
+  width:44px;height:44px;border-radius:50%;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  box-shadow:0 8px 20px #041c2c26;
+}
+@supports(backdrop-filter:blur(10px)){.card-heart{backdrop-filter:blur(10px)}}
+.card-details{min-height:50px;border-radius:14px;font-size:14px;font-weight:850}
+
+/* Calmer icons in dense areas; large 3D icons stay on dashboard tiles */
+.search-panel .ui-icon,.car-card .ui-icon,.account-menu .ui-icon,
+.settings-category summary>.ui-icon,.settings-category-body button>.ui-icon,
+#accountView .account-actions button>.ui-icon{width:24px;height:24px}
+.dashboard-tiles button{border-radius:24px;min-height:124px;box-shadow:var(--showroom-card-shadow)}
+.dashboard-tiles button .limba-branded-icon{width:64px;height:64px}
+.quick-card{border-radius:18px;min-height:68px;font-size:13px}
+.quick-card .limba-3d-icon,.quick-card .ui-icon{width:32px;height:32px}
+
+/* Detail view */
+.modal-panel{border-radius:28px}
+.details-image,.detail-gallery img{border-radius:22px}
+.detail-price{font-size:clamp(28px,4vw,38px);font-weight:900;letter-spacing:-.03em}
+.detail-floating-actions{
+  position:sticky;bottom:0;z-index:5;display:flex;gap:10px;flex-wrap:wrap;
+  padding:14px;margin-top:18px;border-radius:20px;
+  background:var(--showroom-glass);border:1px solid var(--border);
+  box-shadow:0 -12px 34px #041c2c1f;
+}
+@supports(backdrop-filter:blur(14px)){.detail-floating-actions{backdrop-filter:blur(14px)}}
+.detail-floating-actions :is(.primary-btn,.outline-btn){flex:1 1 160px;min-height:52px}
+#detailSeller,.limba-passport{
+  border:1px solid var(--border);border-radius:20px;padding:16px;
+  background:var(--paper);box-shadow:var(--showroom-card-shadow);
+}
+.spec-table>div{border-radius:14px;padding:14px}
+.spec-table small{font-size:12px}
+.spec-table strong{font-size:14px}
+
+/* Readability floor */
+.muted-copy,.helper,.result-count,.footer-layout p,.footer-links button{font-size:13px}
+.mobile-nav small{font-size:11px}
+
+/* App-first mobile navigation */
+@media(max-width:760px){
+  .wrap{width:calc(100% - 28px)}
+  .market-hero-heading{padding-block:28px 64px}
+  #marketHeroTitle{font-size:clamp(34px,10vw,44px)}
+  .search-wrap{margin-top:-52px}
+  .search-panel{border-radius:22px;padding:16px}
+  .trust-strip{grid-template-columns:1fr;gap:8px}
+  .trust-strip>div{min-height:56px;padding:10px 14px}
+  .car-grid{gap:16px}
+  .car-card{border-radius:24px}
+  .card-body{padding:14px}
+  .car-title{font-size:16px}
+  .car-price{font-size:23px}
+  .mobile-nav{
+    left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));
+    height:72px;border-radius:30px;border:1px solid var(--border);
+    box-shadow:0 18px 44px #041c2c38;padding:6px;
+  }
+  .mobile-nav button{border-radius:24px;min-width:0;flex:1}
+  .mobile-nav .nav-sell{border-radius:24px}
+  body{padding-bottom:96px}
+  .fab-add{bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px))}
+  .detail-floating-actions{bottom:8px;padding:10px;border-radius:18px}
+  .filter-categories{max-height:46vh}
+}
+@media(max-width:430px){
+  .car-specs span{font-size:11px;padding:6px 8px}
+  .trust-strip img{width:32px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+  .car-card,.car-img img,.card-gallery>img{transition:none!important}
+  .car-card:hover{transform:none}
+  .car-card:hover .car-img img,.car-card:hover .card-gallery>img{transform:none}
+}
+@media(forced-colors:active){
+  .market-hero,.search-panel,.trust-strip>div,.car-card,.detail-floating-actions{
+    background-image:none;box-shadow:none;border:1px solid CanvasText;
+  }
+}
+
 </style>
 <script>window.LIMBA_OFFLINE_PREVIEW=true;window.LIMBA_FIREBASE_CONFIG=null;window.LUMA_FIREBASE_CONFIG=null;</script>
 
@@ -1098,6 +1285,11 @@ body { overflow-x:clip; }
   </div>
  </div>
 </dialog>
+<div class="wrap trust-strip" aria-label="Limba Trust">
+<div><img src="assets/limba/premium/trust.png" alt="" aria-hidden="true" draggable="false" width="192" height="192"><span><span data-i18n="safeTrading">Sicher handeln</span><small>Limba Trust</small></span></div>
+<div><img src="assets/limba/icons/messages.png" alt="" aria-hidden="true" draggable="false"><span><span data-release="messages">Nachrichten</span><small>Limba Connect</small></span></div>
+<div><img src="assets/limba/premium/vehicle_pass.png" alt="" aria-hidden="true" draggable="false" width="192" height="192"><span>Vehicle Pass<small>Limba Passport</small></span></div>
+</div>
 <section class="wrap main-content" id="resultsSection" aria-labelledby="resultsTitle">
  <div class="market-result-heading">
   <h2 id="resultsTitle" data-i18n="latestCars">Aktuelle Fahrzeugangebote</h2>

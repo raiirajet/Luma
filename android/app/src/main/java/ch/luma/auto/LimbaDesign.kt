@@ -35,4 +35,14 @@ internal object LimbaDesign {
     fun premiumAccentEnd(dark: Boolean) = if (dark) 0xff0753b3.toInt() else 0xff94350c.toInt()
     fun premiumElevation(dark: Boolean) = if (dark) 2 else 5
     fun twoColumns(widthDp: Int, fontScale: Float) = widthDp >= 700 && fontScale <= 1.25f
+    // Premium Showroom + App-First layer (2026-12-21), mirrored in styles.css.
+    const val ShowroomRadius = 24
+    const val ShowroomCardPadding = 18
+    const val ShowroomBodyText = 15f
+    const val ShowroomPriceText = 28f
+    const val ShowroomDenseIcon = 24
+    const val ShowroomDashboardIcon = 64
+    fun showroomNavy(dark: Boolean) = if (dark) 0xff04121d.toInt() else 0xff061c2b.toInt()
+    fun showroomNavyEnd(dark: Boolean) = if (dark) 0xff0a2c42.toInt() else 0xff0c3a55.toInt()
+    fun showroomGlass(dark: Boolean) = if (dark) 0xe6182632.toInt() else 0xebffffff.toInt()
 }
