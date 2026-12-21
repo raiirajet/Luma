@@ -1603,16 +1603,7 @@ body{font-size:15px;line-height:1.5}
 .active-filters button,.active-filters .filter-chip{
   min-height:40px;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:750;
 }
-@media(min-width:761px){
-  .search-wrap{position:sticky;top:88px}
-  .market-result-meta{
-    position:sticky;top:88px;z-index:20;padding-block:10px;
-    background:color-mix(in srgb,var(--soft) 88%,transparent);
-  }
-  @supports(backdrop-filter:blur(12px)){
-    .market-result-meta{backdrop-filter:blur(12px)}
-  }
-}
+/* Search stays in flow so it never covers results or controls. */
 
 /* Trust strip */
 .trust-strip{
