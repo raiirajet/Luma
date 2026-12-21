@@ -1221,6 +1221,88 @@ body{font-size:15px;line-height:1.5}
   }
 }
 
+
+/* Limba Admin Dashboard (2026-12-21): overview, queue cards, case cards.
+   Uses the existing queues, roles and backend calls only. */
+.admin-dashboard{display:grid;gap:16px;margin-top:18px}
+.admin-hero{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;
+  padding:clamp(18px,3vw,28px);border-radius:24px;color:#fff;
+  background:radial-gradient(520px 260px at 90% -20%,#2f9bff55,transparent 60%),
+    linear-gradient(145deg,#061c2b,#0c3a55 72%,#10517a);
+  box-shadow:0 20px 46px #041c2c33;
+}
+.admin-eyebrow{margin:0 0 6px;font-size:11px;font-weight:900;letter-spacing:.18em;color:#9fd0ff}
+.admin-hero h3{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.1;letter-spacing:-.03em;color:#fff}
+.admin-subtitle{margin:8px 0 0;color:#d7e8f2;font-size:14px;line-height:1.55;max-width:52ch}
+.admin-roles{display:flex;gap:8px;flex-wrap:wrap}
+.admin-roles span{
+  padding:8px 12px;border-radius:999px;font-size:12px;font-weight:850;color:#fff;
+  background:#ffffff1f;border:1px solid #ffffff3d;
+}
+.admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.admin-kpi{
+  padding:16px;border-radius:20px;background:var(--paper);
+  border:1px solid var(--border);box-shadow:0 10px 28px #0b2a3d12;
+}
+.admin-kpi strong{display:block;font-size:30px;line-height:1;letter-spacing:-.03em;color:var(--ink)}
+.admin-kpi span{display:block;margin-top:7px;font-size:12px;font-weight:750;color:var(--muted)}
+.admin-kpi-alert strong{color:#d92d20}
+.admin-kpi-ok strong{color:#067647;font-size:24px}
+.admin-section-title{margin:4px 0 0;font-size:17px;letter-spacing:-.015em;color:var(--ink)}
+.admin-queues{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0;
+}
+.admin-queue-card{
+  position:relative;justify-content:flex-start!important;text-align:start;
+  min-height:72px!important;padding:14px 52px 14px 16px!important;border-radius:18px!important;
+  font-size:14px!important;font-weight:850;box-shadow:0 8px 22px #0b2a3d10;
+}
+.admin-queue-card .ui-icon{width:28px;height:28px}
+.admin-queue-card.is-active{
+  border-color:var(--accent)!important;background:var(--selection)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent);
+}
+.admin-count{
+  position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);
+  min-width:34px;padding:5px 9px;border-radius:999px;text-align:center;
+  font-size:12px;font-weight:900;background:var(--soft);color:var(--muted);
+  border:1px solid var(--border);
+}
+.admin-count.is-alert{background:#fef3f2;color:#b42318;border-color:#fecdca}
+.admin-case-filter{display:grid;gap:7px;font-size:12px;font-weight:850;color:var(--ink)}
+.admin-case-filter input{
+  min-height:50px;border-radius:14px;border:1px solid var(--border);
+  background:var(--paper);color:var(--ink);padding:0 14px;font-size:14px;
+}
+.admin-cases{display:grid;gap:12px}
+.admin-case-card{
+  padding:16px;border-radius:20px;background:var(--paper);
+  border:1px solid var(--border);box-shadow:0 10px 28px #0b2a3d10;
+}
+.admin-case-caption{margin:0;font-size:14px;line-height:1.65;color:var(--ink);overflow-wrap:anywhere}
+.admin-case-card .helper{
+  margin:0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.55;
+  background:#fffaeb;color:#93370d;border:1px solid #fedf89;
+}
+.admin-case-card button{min-height:48px;border-radius:14px;font-weight:800}
+#privacyLookup,#privacyRestriction{
+  padding:16px;border-radius:20px;background:var(--paper);
+  border:1px solid var(--border);box-shadow:0 10px 28px #0b2a3d10;
+}
+@media(max-width:760px){
+  .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-queues{grid-template-columns:1fr}
+  .admin-queue-card{min-height:64px!important}
+  .admin-hero{border-radius:20px}
+  .admin-kpi strong{font-size:26px}
+}
+@media(forced-colors:active){
+  .admin-hero,.admin-kpi,.admin-case-card,#privacyLookup,#privacyRestriction{
+    background-image:none;box-shadow:none;border:1px solid CanvasText;
+  }
+}
+
 </style>
 <script>window.LIMBA_OFFLINE_PREVIEW=true;window.LIMBA_FIREBASE_CONFIG=null;window.LUMA_FIREBASE_CONFIG=null;</script>
 
@@ -5639,15 +5721,26 @@ function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
   function adminPanel(roles,uid,call,say){
     if(!roles?.moderator&&!roles?.privacyAdmin&&!roles?.dealerAdmin)return;
     const panel=el('privacyAdminPanel');
-    panel.innerHTML=`<h3>${safe(label('adminConsole','Administration','Administration'))}</h3><div class="detail-actions">${roles.privacyAdmin?`<button class="outline-btn" data-queue="deletion">${safe(text('Löschanträge','Deletion requests'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="listingReports">${safe(label('adminListingReports','Inseratmeldungen','Listing reports'))}</button><button class="outline-btn" data-queue="chatReports">${safe(label('adminChatReports','Chatmeldungen','Chat reports'))}</button>`:''}${roles.dealerAdmin?`<button class="outline-btn" data-queue="dealers">${safe(label('dealerReview','Händlerverwaltung','Dealer review'))}</button><button class="outline-btn" data-queue="packages">${safe(L('dealerPackages'))}</button><button class="outline-btn" data-queue="packageAssignments">${safe(L('dealerPackageAssignments'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="accounts">${safe(label('adminAccounts','Benutzerkonten','User accounts'))}</button><button class="outline-btn" data-queue="restrictions">${safe(label('adminRestrictions','Kontosperren','Account restrictions'))}</button>`:''}<button class="outline-btn" data-queue="audit">${safe(label('adminAudit','Auditprotokoll','Audit log'))}</button></div>${roles.moderator?`<form id="privacyLookup" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><button class="outline-btn">${safe(label('adminAccountLookup','Konto suchen','Look up account'))}</button><p role="status"></p></form>`:''}<div id="privacyCases"></div>${roles.moderator?`<form id="privacyRestriction" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><label>${safe(text('Aktion','Action'))}<select name="active"><option value="true">${safe(label('adminRestrict','Schreibsperre','Restrict writes'))}</option><option value="false">${safe(label('adminLift','Sperre aufheben','Lift restriction'))}</option></select></label><label>${safe(text('Begründung','Reason'))}<input name="reason" required maxlength="500"></label><button class="outline-btn">${safe(text('Vorschlagen / zweitprüfen','Propose / second approval'))}</button></form>`:''}`;
+    panel.innerHTML=`<div class="admin-hero"><div><p class="admin-eyebrow">LIMBA ADMIN</p><h3>${safe(label('adminConsole','Administration','Administration'))}</h3><p class="admin-subtitle">${safe(text('Übersicht, Moderation, Händler und System an einem Ort.','Overview, moderation, dealers and system in one place.'))}</p></div><div class="admin-roles">${roles.moderator?`<span>${safe(text('Moderator','Moderator'))}</span>`:''}${roles.privacyAdmin?`<button class="outline-btn" data-queue="deletion">${safe(text('Löschanträge','Deletion requests'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="listingReports">${safe(label('adminListingReports','Inseratmeldungen','Listing reports'))}</button><button class="outline-btn" data-queue="chatReports">${safe(label('adminChatReports','Chatmeldungen','Chat reports'))}</button>`:''}${roles.dealerAdmin?`<button class="outline-btn" data-queue="dealers">${safe(label('dealerReview','Händlerverwaltung','Dealer review'))}</button><button class="outline-btn" data-queue="packages">${safe(L('dealerPackages'))}</button><button class="outline-btn" data-queue="packageAssignments">${safe(L('dealerPackageAssignments'))}</button>`:''}${roles.moderator?`<button class="outline-btn" data-queue="accounts">${safe(label('adminAccounts','Benutzerkonten','User accounts'))}</button><button class="outline-btn" data-queue="restrictions">${safe(label('adminRestrictions','Kontosperren','Account restrictions'))}</button>`:''}<button class="outline-btn" data-queue="audit">${safe(label('adminAudit','Auditprotokoll','Audit log'))}</button></div>${roles.moderator?`<form id="privacyLookup" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><button class="outline-btn">${safe(label('adminAccountLookup','Konto suchen','Look up account'))}</button><p role="status"></p></form>`:''}<label class="admin-case-filter"><span>${safe(text('Fälle filtern','Filter cases'))}</span><input id="adminCaseFilter" type="search" maxlength="120" placeholder="${safe(text('Konto, Inserat, Risiko …','Account, listing, risk …'))}"></label><div id="privacyCases" class="admin-cases"></div>${roles.moderator?`<form id="privacyRestriction" class="form-stack"><label>${safe(label('adminAccountId','Konto-ID','Account ID'))}<input name="uid" required maxlength="128"></label><label>${safe(text('Aktion','Action'))}<select name="active"><option value="true">${safe(label('adminRestrict','Schreibsperre','Restrict writes'))}</option><option value="false">${safe(label('adminLift','Sperre aufheben','Lift restriction'))}</option></select></label><label>${safe(text('Begründung','Reason'))}<input name="reason" required maxlength="500"></label><button class="outline-btn">${safe(text('Vorschlagen / zweitprüfen','Propose / second approval'))}</button></form>`:''}`;
     let generation=0;
+    panel.classList.add('admin-dashboard');
+    const queueButtons=[...panel.querySelectorAll('[data-queue],[data-review-queue]')];
+    const queueCounts=new Map();
+    const updateAdminKpis=()=>{const open=el('adminKpiOpen');if(open)open.textContent=queueCounts.size?String([...queueCounts.values()].reduce((sum,value)=>sum+value,0)):'–';const queues=el('adminKpiQueues');if(queues)queues.textContent=String(queueButtons.length);};
+    const setQueueCount=(queue,count,more=false)=>{queueCounts.set(queue,count);const button=queueButtons.find(item=>(item.dataset.queue||item.dataset.reviewQueue)===queue);const badge=button?.querySelector('.admin-count');if(badge){badge.textContent=String(count)+(more?'+':'');badge.classList.toggle('is-alert',count>0);}updateAdminKpis();};
+    const setActiveQueue=queue=>{queueButtons.forEach(button=>{const active=(button.dataset.queue||button.dataset.reviewQueue)===queue;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));});};
+    queueButtons.forEach(button=>{button.classList.add('admin-queue-card');button.setAttribute('aria-pressed','false');const badge=document.createElement('span');badge.className='admin-count';badge.textContent='–';button.append(badge);});
+    updateAdminKpis();
+    const caseFilter=el('adminCaseFilter');
+    if(caseFilter)caseFilter.addEventListener('input',()=>{const query=caseFilter.value.trim().toLocaleLowerCase();panel.querySelectorAll('#privacyCases>section').forEach(row=>{row.hidden=Boolean(query)&&!row.textContent.toLocaleLowerCase().includes(query);});});
+    void Promise.allSettled(queueButtons.map(async button=>{const queue=button.dataset.queue||button.dataset.reviewQueue;try{const result=button.dataset.reviewQueue?await call('limbaSellerReview',{action:'queue',queue}):await call('listAdminCases',{queue,cursor:null});if(panel.isConnected&&Array.isArray(result?.items))setQueueCount(queue,result.items.length,Boolean(result.next));}catch{/* count stays unknown; queue itself remains available */}}));
     async function load(queue,cursor=null){
-      const mine=++generation, list=el('privacyCases');list.replaceChildren();
+      setActiveQueue(queue);const mine=++generation, list=el('privacyCases');list.replaceChildren();
       try{
-        const result=await call('listAdminCases',{queue,cursor});if(mine!==generation||!list.isConnected)return;
+        const result=await call('listAdminCases',{queue,cursor});if(mine!==generation||!list.isConnected)return;setQueueCount(queue,result.items.length,Boolean(result.next));
         if(!result.items.length)list.textContent=label('adminEmpty','Keine Einträge','No entries');
         for(const item of result.items){
-          const row=document.createElement('section');row.className='form-stack';const caption=document.createElement('p');
+          const row=document.createElement('section');row.className='form-stack admin-case-card';const caption=document.createElement('p');caption.className='admin-case-caption';
           const data=item.data;
           const yesNo=(v)=>v?'✓':'–';
           caption.textContent=queue==='audit'?[data.actor,data.action,data.target,data.reason,data.createdAt?.seconds!=null?new Date(data.createdAt.seconds*1000).toLocaleString():null].filter(Boolean).join(' · '):queue==='accounts'?[item.id,...[['adminAccountVerified',data.emailVerified],['adminAccountDisabled',data.disabled],['adminAccountRestricted',data.restricted],['adminDeletionLock',data.deletion]].map(([key,value])=>`${L?.(key)||key}: ${yesNo(value)}`),`${L?.('adminDealerStatus')||text('Händlerstatus','Dealer status')}: ${data.dealerStatus??'–'}`].join(' · '):queue==='restrictions'?[item.id,`${L?.('adminAccountRestricted')||text('Schreibsperre','Write restriction')}: ${yesNo(data.active)}`,`${L?.('adminDeletionLock')||text('Löschsperre','Deletion lock')}: ${yesNo(data.deletion)}`,data.proposal?L?.('adminPendingDecision')||text('Freigabe ausstehend','Approval pending'):null].filter(Boolean).join(' · '):[item.id,data.companyName,data.name,data.packageId,data.expiresAt?new Date(data.expiresAt).toLocaleDateString():null,queue==='packages'?(data.active?'✓':'–'):null,data.revocationProposalId?L?.('adminPendingDecision'):null,data.status==='revoked'?L?.('dealerRevoked'):data.status||data.reviewStatus||text('Offen','Open'),data.listingId,data.threadId,data.reporterUid,data.reason].filter(Boolean).join(' · ');row.append(caption);
