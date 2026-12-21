@@ -20,4 +20,9 @@ def classic_icon_module(root, name):
     """Keep production logic, removing only ESM syntax for the isolated browser fixture."""
     import re
     source = (root/name).read_text().replace("import {icon} from './icons.js';", '')
-    return classic_icon_source(root) + '\n' + re.sub(r'\bexport\s+(?=(?:const|function)\b)', '', source)
+    prefix = classic_icon_source(root)
+    if "from './limba-admin-dialog.js'" in source:
+        source = source.replace("import {askAdminReason} from './limba-admin-dialog.js';", '')
+        dialog = (root/'limba-admin-dialog.js').read_text()
+        prefix += '\n' + re.sub(r'\bexport\s+(?=(?:const|function)\b)', '', dialog)
+    return prefix + '\n' + re.sub(r'\bexport\s+(?=(?:const|function)\b)', '', source)
