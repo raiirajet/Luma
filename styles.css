@@ -1815,3 +1815,31 @@ body{font-size:15px;line-height:1.5}
     background-image:none;box-shadow:none;border:1px solid CanvasText;
   }
 }
+
+/* Limba Admin decision dialog (2026-12-21): templates instead of window.prompt. */
+.admin-decision-dialog{
+  width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;
+  border:1px solid var(--border);border-radius:24px;padding:clamp(18px,3vw,26px);
+  background:var(--paper);color:var(--ink);box-shadow:0 28px 70px #041c2c45;
+}
+.admin-decision-dialog::backdrop{background:#041c2cb8;backdrop-filter:blur(4px)}
+.admin-decision-dialog h3{margin:0;font-size:22px;letter-spacing:-.02em}
+.admin-decision-hint{margin:8px 0 16px;font-size:13px;line-height:1.55;color:var(--muted)}
+.admin-reason-templates{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.admin-reason-chip{
+  min-height:42px;padding:9px 13px;border-radius:999px;font-size:13px;font-weight:750;
+  background:var(--soft);color:var(--ink);border:1px solid var(--border);cursor:pointer;
+}
+.admin-reason-chip:hover,.admin-reason-chip:focus-visible{border-color:var(--accent);background:var(--selection)}
+.admin-reason-text{
+  width:100%;min-height:112px;resize:vertical;border-radius:16px;padding:14px;
+  border:1px solid var(--border);background:var(--paper);color:var(--ink);
+  font:inherit;font-size:15px;line-height:1.55;
+}
+.admin-reason-text:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.admin-reason-counter{margin:7px 2px 0;text-align:end;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.admin-decision-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.admin-decision-actions button{flex:1 1 180px;min-height:52px;border-radius:14px;font-weight:850}
+.admin-decision-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.admin-decision-actions button{flex-basis:100%}}
+@media(forced-colors:active){.admin-decision-dialog{box-shadow:none;border:1px solid CanvasText}}

@@ -1303,6 +1303,35 @@ body{font-size:15px;line-height:1.5}
   }
 }
 
+
+/* Limba Admin decision dialog (2026-12-21): templates instead of window.prompt. */
+.admin-decision-dialog{
+  width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;
+  border:1px solid var(--border);border-radius:24px;padding:clamp(18px,3vw,26px);
+  background:var(--paper);color:var(--ink);box-shadow:0 28px 70px #041c2c45;
+}
+.admin-decision-dialog::backdrop{background:#041c2cb8;backdrop-filter:blur(4px)}
+.admin-decision-dialog h3{margin:0;font-size:22px;letter-spacing:-.02em}
+.admin-decision-hint{margin:8px 0 16px;font-size:13px;line-height:1.55;color:var(--muted)}
+.admin-reason-templates{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.admin-reason-chip{
+  min-height:42px;padding:9px 13px;border-radius:999px;font-size:13px;font-weight:750;
+  background:var(--soft);color:var(--ink);border:1px solid var(--border);cursor:pointer;
+}
+.admin-reason-chip:hover,.admin-reason-chip:focus-visible{border-color:var(--accent);background:var(--selection)}
+.admin-reason-text{
+  width:100%;min-height:112px;resize:vertical;border-radius:16px;padding:14px;
+  border:1px solid var(--border);background:var(--paper);color:var(--ink);
+  font:inherit;font-size:15px;line-height:1.55;
+}
+.admin-reason-text:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.admin-reason-counter{margin:7px 2px 0;text-align:end;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.admin-decision-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.admin-decision-actions button{flex:1 1 180px;min-height:52px;border-radius:14px;font-weight:850}
+.admin-decision-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.admin-decision-actions button{flex-basis:100%}}
+@media(forced-colors:active){.admin-decision-dialog{box-shadow:none;border:1px solid CanvasText}}
+
 </style>
 <script>window.LIMBA_OFFLINE_PREVIEW=true;window.LIMBA_FIREBASE_CONFIG=null;window.LUMA_FIREBASE_CONFIG=null;</script>
 
@@ -4030,6 +4059,88 @@ const releaseText = (locale, key) =>
   RELEASE202[locale]?.[key] ?? RELEASE201[locale]?.[key] ?? RELEASE200[locale]?.[key] ?? RELEASE199[locale]?.[key] ?? PHASE6_TRANSLATIONS[locale]?.[key] ?? experience5Text[locale]?.[key] ?? phase5Text[locale]?.[key] ?? borderlessText[locale]?.[key] ?? RELEASE_TRANSLATIONS[locale]?.[key] ?? experience5Text.en[key] ?? phase5Text.en[key] ?? borderlessText.en[key] ?? RELEASE_TRANSLATIONS.en[key];
 
 
+/* limba-admin-dialog.js */
+// Shared admin decision dialog: reason templates instead of window.prompt.
+// Returns the trimmed reason, or null when cancelled. No backend calls here.
+function askAdminReason(title) {
+  const de = document.documentElement.lang === 'de';
+  const text = (german, english) => de ? german : english;
+  const templates = de
+    ? ['Betrugsverdacht nach Prüfung', 'Spam oder Werbung', 'Dublette eines bestehenden Inserats',
+       'Falsche oder irreführende Angaben', 'Verstoss gegen die Limba-Richtlinien',
+       'Dokumente unvollständig', 'Nach Prüfung freigegeben', 'Sonstiges: ']
+    : ['Suspected fraud after review', 'Spam or advertising', 'Duplicate of an existing listing',
+       'Incorrect or misleading information', 'Violation of the Limba guidelines',
+       'Incomplete documents', 'Approved after review', 'Other: '];
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'admin-decision-dialog';
+    dialog.setAttribute('aria-labelledby', 'adminDecisionTitle');
+    const heading = document.createElement('h3');
+    heading.id = 'adminDecisionTitle';
+    heading.textContent = title || text('Begründung der Entscheidung', 'Reason for decision');
+    const hint = document.createElement('p');
+    hint.className = 'admin-decision-hint';
+    hint.textContent = text(
+      'Wähle eine Vorlage oder schreibe eine eigene Begründung. Sie wird im Auditprotokoll gespeichert.',
+      'Choose a template or write your own reason. It is stored in the audit log.');
+    const chips = document.createElement('div');
+    chips.className = 'admin-reason-templates';
+    const area = document.createElement('textarea');
+    area.className = 'admin-reason-text';
+    area.maxLength = 500;
+    area.rows = 4;
+    area.required = true;
+    area.placeholder = text('Begründung …', 'Reason …');
+    area.setAttribute('aria-label', heading.textContent);
+    const counter = document.createElement('p');
+    counter.className = 'admin-reason-counter';
+    counter.setAttribute('aria-live', 'polite');
+    const actions = document.createElement('div');
+    actions.className = 'admin-decision-actions';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'outline-btn';
+    cancel.textContent = text('Abbrechen', 'Cancel');
+    const confirm = document.createElement('button');
+    confirm.type = 'button';
+    confirm.className = 'primary-btn';
+    confirm.textContent = text('Entscheidung bestätigen', 'Confirm decision');
+    confirm.disabled = true;
+    const update = () => {
+      counter.textContent = area.value.trim().length + ' / 500';
+      confirm.disabled = !area.value.trim();
+    };
+    templates.forEach(template => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'admin-reason-chip';
+      chip.textContent = template.replace(/: $/, '');
+      chip.onclick = () => { area.value = template; update(); area.focus(); };
+      chips.append(chip);
+    });
+    area.addEventListener('input', update);
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
+    cancel.onclick = () => finish(null);
+    confirm.onclick = () => { if (area.value.trim()) finish(area.value.trim()); };
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+    dialog.addEventListener('click', event => { if (event.target === dialog) finish(null); });
+    actions.append(cancel, confirm);
+    dialog.append(heading, hint, chips, area, counter, actions);
+    document.body.append(dialog);
+    update();
+    dialog.showModal();
+    area.focus();
+  });
+}
+
 /* limba-market-ui.js */
 const marketPhotoKinds = ['exterior', 'interior', 'odometer', 'damage', 'other'];
 const marketPhotoLabels = {
@@ -4951,7 +5062,7 @@ function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
           section.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
             section.querySelectorAll('button').forEach(action => action.disabled = true);
             try {
-              const reason=window.prompt(L('adminDecisionReason'))?.trim();
+              const reason=(await askAdminReason(L('adminDecisionReason')))?.trim();
               if (!reason || state.user?.uid!==uid || !panel.isConnected) { section.querySelectorAll('button').forEach(action => action.disabled=false); return; }
               await callSecureMarketplace('reviewDealer',{uid:row.id,decision:button.dataset.dealerDecision,reason});
               if (panel.isConnected) await loadQueue();
@@ -5747,7 +5858,7 @@ function createPrivacyUI({state,el,modal,toast,call,openAuth,L}) {
           const actions=queue==='packages'?(data.active?['retirePackage']:[]):queue==='packageAssignments'?['removePackage']:queue==='audit'||queue==='restrictions'||queue==='accounts'?[]:queue==='dealers'?(item.id===uid?[]:data.status==='pending'?['dealerApprove','dealerReject']:data.status==='approved'?['dealerRevoke']:[]):queue==='deletion'?(item.data.status==='pending'?['review']:item.data.status==='in_review'?['approve']:[]):(!item.data.reviewStatus?(queue==='listingReports'?['hold','dismiss']:['dismiss']):(queue==='listingReports'&&item.data.reviewStatus==='held'?['release']:[]));
           for(const action of actions){
             const button=document.createElement('button');button.className='outline-btn';button.type='button';button.textContent=({review:label('adminReview','Prüfung beginnen','Start review'),approve:label('adminSecondApproval','Zweite Freigabe','Second approval'),hold:label('adminHold','Inserat sperren','Hold listing'),dismiss:label('adminDismiss','Meldung abweisen','Dismiss report'),release:label('adminRelease','Inseratsperre aufheben','Release listing hold'),dealerApprove:L?.('dealerApprove')||text('Händler freigeben','Approve dealer'),dealerReject:L?.('dealerReject')||text('Händler ablehnen','Reject dealer'),retirePackage:L('dealerPackageRetire'),removePackage:L('dealerPackageRemove'),dealerRevoke:data.revocationProposalId?label('adminSecondApproval','Zweite Freigabe','Second approval'):label('dealerRevoke','Händlerfreigabe widerrufen','Revoke dealer approval')})[action];
-            button.onclick=async()=>{let reason='';if(action==='approve'&&!window.confirm(text('Löschantrag zweitprüfen? Die Ausführung erfolgt separat.','Approve deletion request? Execution is separate.')))return;if(!['review','approve'].includes(action)){reason=window.prompt(L?.('adminDecisionReason')||text('Begründung der Entscheidung','Reason for decision'))||'';if(!reason.trim())return;}button.disabled=true;try{const outcome=await (action==='retirePackage'?call('saveDealerPackage',{packageId:item.id,active:false,reason}):action==='removePackage'?call('assignDealerPackage',{uid:item.id,remove:true,reason}):action==='dealerRevoke'?call('revokeDealer',{uid:item.id,reason,...(data.revocationProposalId?{proposalId:data.revocationProposalId}:{})}):action==='dealerApprove'||action==='dealerReject'?call('reviewDealer',{uid:item.id,decision:action==='dealerApprove'?'approved':'rejected',reason}):action==='review'?call('reviewDeletion',{uid:item.id}):action==='approve'?call('approveDeletion',{uid:item.id}):action==='release'?call('releaseListingHold',{listingId:item.data.listingId,reason}):call('reviewReport',{queue,id:item.id,action,reason}));if(action==='dealerRevoke')say(outcome.pendingApproval?(L?.('adminPendingDecision')||'Approval pending'):(L?.('dealerRevoked')||'Dealer approval revoked'));if(mine===generation)await load(queue,cursor);}catch(error){say(errorText(error));button.disabled=false;}};row.append(button);
+            button.onclick=async()=>{let reason='';if(action==='approve'&&!window.confirm(text('Löschantrag zweitprüfen? Die Ausführung erfolgt separat.','Approve deletion request? Execution is separate.')))return;if(!['review','approve'].includes(action)){reason=await askAdminReason(L?.('adminDecisionReason')||text('Begründung der Entscheidung','Reason for decision'))||'';if(!reason.trim())return;}button.disabled=true;try{const outcome=await (action==='retirePackage'?call('saveDealerPackage',{packageId:item.id,active:false,reason}):action==='removePackage'?call('assignDealerPackage',{uid:item.id,remove:true,reason}):action==='dealerRevoke'?call('revokeDealer',{uid:item.id,reason,...(data.revocationProposalId?{proposalId:data.revocationProposalId}:{})}):action==='dealerApprove'||action==='dealerReject'?call('reviewDealer',{uid:item.id,decision:action==='dealerApprove'?'approved':'rejected',reason}):action==='review'?call('reviewDeletion',{uid:item.id}):action==='approve'?call('approveDeletion',{uid:item.id}):action==='release'?call('releaseListingHold',{listingId:item.data.listingId,reason}):call('reviewReport',{queue,id:item.id,action,reason}));if(action==='dealerRevoke')say(outcome.pendingApproval?(L?.('adminPendingDecision')||'Approval pending'):(L?.('dealerRevoked')||'Dealer approval revoked'));if(mine===generation)await load(queue,cursor);}catch(error){say(errorText(error));button.disabled=false;}};row.append(button);
           }list.append(row);
         }
         if(queue==='packages'||queue==='packageAssignments'){

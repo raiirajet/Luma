@@ -1,4 +1,5 @@
 import {icon} from './icons.js';
+import {askAdminReason} from './limba-admin-dialog.js';
 export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAuth,
   carCard, openListing, countryLabel, COUNTRIES, number, callSecureMarketplace, onProfileChange }) {
   let application;
@@ -375,7 +376,7 @@ export function createDealerAccountUI({ el, state, h, L, T, modal, toast, openAu
           section.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
             section.querySelectorAll('button').forEach(action => action.disabled = true);
             try {
-              const reason=window.prompt(L('adminDecisionReason'))?.trim();
+              const reason=(await askAdminReason(L('adminDecisionReason')))?.trim();
               if (!reason || state.user?.uid!==uid || !panel.isConnected) { section.querySelectorAll('button').forEach(action => action.disabled=false); return; }
               await callSecureMarketplace('reviewDealer',{uid:row.id,decision:button.dataset.dealerDecision,reason});
               if (panel.isConnected) await loadQueue();
